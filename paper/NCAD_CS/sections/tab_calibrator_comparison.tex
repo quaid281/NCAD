@@ -30,19 +30,19 @@ MH-1D Softmax ($p_{99.5}$)       & \textbf{.100} & {--} & \underline{.632} & {--
 \end{tabular*}
 
 \vspace{2pt}
-\setlength{\tabcolsep}{0.4pt}
+\setlength{\tabcolsep}{1.8pt}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}} l r ccccc @{}}
 \toprule
-\textbf{(b) Screening \& Complete (Causal)} & {$n$} & {\textbf{ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{FPR$_{\text{hold}}$}} & {\textbf{FPR$_{\text{test}}$}} & {\textbf{Ep.$^\dagger$}} \\
+\textbf{(b) Screening (Causal)} & {$n$} & {\textbf{ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{hFPR}} & {\textbf{tFPR}} & {\textbf{Ep.$^\dagger$}} \\
 \midrule
 Pass cutoff ($N_{\text{cal}}{\ge}500$, \emph{Lite})      & 59  & .572 & .085 & .047 & .155 & 18.5 \\
-\quad + Held-out ($\text{FPR}_{\text{hold}}{\le}5\%$)    & 52  & .543 & .076 & .009 & .110 & 18.1 \\
+\quad + Held-out ($\text{hFPR}{\le}5\%$)                  & 52  & .543 & .076 & .009 & .110 & 18.1 \\
 \quad + Drift ($D_{\text{KS}}{\le}0.50$)                  & 46  & .498 & .068 & .009 & .068 & 16.6 \\
 \addlinespace[1.5pt]
-Complete 1D SPOT (all $118$ 1D)                           & 118 & .525 & .076 & .044 & .088 & 8.8 \\
-3-stage hybrid ($46$ \emph{Lite} $+$ $72$ 1D SPOT)        & 118 & .594 & .091 & .046 & .100 & 12.9 \\
-3-stage hybrid (\emph{Lite} $+$ 1D $p_{99.5}$ fallback)$^\ddagger$ & 118 & .641 & \textbf{.107} & .055 & .123 & 16.0 \\
-Unscreened \emph{Lite} (all $118$ \emph{Lite})            & 118 & \textbf{.646} & .086 & .064 & .170 & 16.8 \\
+Complete 1D SPOT (all $118$)                             & 118 & .525 & .076 & .044 & .088 & 8.8 \\
+Hybrid ($46$ \emph{Lite} $+$ $72$ 1D SPOT)                & 118 & .594 & .091 & .046 & .100 & 12.9 \\
+Hybrid (\emph{Lite} $+$ 1D $p_{99.5}$)$^\ddagger$         & 118 & .641 & \textbf{.107} & .055 & .123 & 16.0 \\
+Unscreened \emph{Lite} (all $118$)                        & 118 & \textbf{.646} & .086 & .064 & .170 & 16.8 \\
 \bottomrule
 \multicolumn{7}{@{}p{\columnwidth}@{}}{\tiny Three-seed means; best \textbf{bold}, second \underline{underlined} per block in~(a). hFPR = $\text{FPR}_{\text{hold}}$; tFPR = $\text{FPR}_{\text{test}}$. Adequate ($N_{\text{cal}}{\ge}500$, $n{=}59$): \emph{Lite} vs.\ MH-1D SPOT gives $.572$ vs.\ $.368$ ER ($.085$ vs.\ $.040$ F1); screened ($n{=}49$, matched $p_{99.5}$): \emph{Lite} vs.\ MH-1D gives $.533$ vs.\ $.493$ ER ($.081$ vs.\ $.059$ F1, $p_{\text{str}}{=}0.014$). $^\dagger$Ep.\ = test false-alarm episodes per $1{,}000$ healthy steps. $^\ddagger$Matched-rate rerun ($49$ accepted); $1$D $p_{99.5}$ alone yields $.632$ ER / $.100$ F1 at $.117$ tFPR.} \\
 \end{tabular*}\par\vspace{-4pt}\end{table}

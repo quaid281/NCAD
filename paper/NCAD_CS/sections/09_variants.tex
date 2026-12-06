@@ -12,43 +12,43 @@
 \begingroup
 \scriptsize
 \renewcommand{\arraystretch}{0.95}
-\setlength{\tabcolsep}{0.4pt}
+\setlength{\tabcolsep}{1.5pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l cc cc cc cc@{}}
 \toprule
-& \multicolumn{2}{c}{\textbf{Pt-F1 $\uparrow$}} & \multicolumn{2}{c}{\textbf{PR-AUC $\uparrow$}} & \multicolumn{2}{c}{\textbf{ER $\uparrow$}} & \multicolumn{2}{c}{\textbf{Delay $\boldsymbol{\Delta t} \downarrow$}} \\
+& \multicolumn{2}{c}{\textbf{Pt-F1 $\uparrow$}} & \multicolumn{2}{c}{\textbf{PR-AUC $\uparrow$}} & \multicolumn{2}{c}{\textbf{ER $\uparrow$}} & \multicolumn{2}{c}{$\boldsymbol{\Delta t \downarrow}$} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
-\textbf{Dial Set} & \textbf{Caus.} & \textbf{Buf.} & \textbf{Caus.} & \textbf{Buf.} & \textbf{Caus.} & \textbf{Buf.} & \textbf{Caus.} & \textbf{Buf.} \\
+\textbf{Dial Set} & \textbf{C.} & \textbf{B.} & \textbf{C.} & \textbf{B.} & \textbf{C.} & \textbf{B.} & \textbf{C.} & \textbf{B.} \\
 \midrule
-1D Scalar Collapse (1 Dial) & .013 & .191 & \textbf{.315} & .413 & .459 & \textbf{.550} & 166.2 & 143.1 \\
-32-Dial Full Horizon ($m{=}4$) & .050 & .135 & .255 & .381 & .500 & .243 & 123.4 & \underline{65.5} \\
-128-Dial Sub-Horizons ($m{=}1..4$) & .063 & \underline{.216} & .294 & \textbf{.449} & .556 & .462 & 110.6 & \textbf{38.8} \\
-160-Dial ($+32$ Horizon Drift) & \textbf{.098} & .198 & \underline{.304} & .429 & \textbf{.591} & \textbf{.550} & \textbf{74.8} & 108.3 \\
-192-Dial ($+32$ Horizon Fluc.) & .067 & .192 & .299 & .443 & \underline{.573} & .453 & \underline{79.1} & 101.6 \\
-\textbf{224-Dial ($+32$ Endpoint/Relays)} & \underline{.071}$^*$ & \textbf{.224} & .299 & \underline{.448} & .564 & .506 & 90.1 & 83.7 \\
+1D Scalar (1 Dial) & .013 & .191 & \textbf{.315} & .413 & .459 & \textbf{.550} & 166.2 & 143.1 \\
+32-Dial ($m{=}4$) & .050 & .135 & .255 & .381 & .500 & .243 & 123.4 & \underline{65.5} \\
+128-Dial ($m{=}1..4$) & .063 & \underline{.216} & .294 & \textbf{.449} & .556 & .462 & 110.6 & \textbf{38.8} \\
+160-Dial ($+32$ Drift) & \textbf{.098} & .198 & \underline{.304} & .429 & \textbf{.591} & \textbf{.550} & \textbf{74.8} & 108.3 \\
+192-Dial ($+32$ Fluc.) & .067 & .192 & .299 & .443 & \underline{.573} & .453 & \underline{79.1} & 101.6 \\
+\textbf{224-Dial ($+$Endpt./Rel.)} & \underline{.071}$^*$ & \textbf{.224} & .299 & \underline{.448} & .564 & .506 & 90.1 & 83.7 \\
 \bottomrule
-\multicolumn{9}{@{}p{\linewidth}@{}}{\tiny $^*$Fixed $M{=}4$ sequential cache ($3$ seeds); vs.\ 1D, causal $\Delta\text{F1}{=}{+}0.057$ ($p{=}0.0023$) and buffered $\Delta\text{F1}{=}{+}0.033$ ($p{=}0.53$). The 1D row collapses this cache's residuals into one score, unlike the separately trained Multi-Horizon JEPA (1D) in~(c).} \\
+\multicolumn{9}{@{}p{\linewidth}@{}}{\tiny C./B.\ = causal/buffered; $\Delta t$ = delay. $^*$Fixed $M{=}4$ seq.\ cache ($3$ seeds); vs.\ 1D, causal $\Delta\text{F1}{=}{+}0.057$ ($p{=}0.0023$), buffered $\Delta\text{F1}{=}{+}0.033$ ($p{=}0.53$). The 1D row collapses this cache, unlike Multi-Horizon JEPA (1D) in~(c).} \\
 \end{tabular*}%
 \endgroup%
 &
 \begingroup
 \scriptsize
 \renewcommand{\arraystretch}{0.95}
-\setlength{\tabcolsep}{0.4pt}
+\setlength{\tabcolsep}{1.5pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l cc cc cc cc@{}}
 \toprule
-& \multicolumn{2}{c}{\textbf{Pt-F1 $\uparrow$}} & \multicolumn{2}{c}{\textbf{ER $\uparrow$}} & \multicolumn{2}{c}{\textbf{FPR$_{\text{hold}} \downarrow$}} & \multicolumn{2}{c}{\textbf{Delay $\boldsymbol{\Delta t} \downarrow$}} \\
+& \multicolumn{2}{c}{\textbf{Pt-F1 $\uparrow$}} & \multicolumn{2}{c}{\textbf{ER $\uparrow$}} & \multicolumn{2}{c}{\textbf{hFPR $\downarrow$}} & \multicolumn{2}{c}{$\boldsymbol{\Delta t \downarrow}$} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
-\textbf{Single-Factor Arm} & \textbf{Caus.} & \textbf{Buf.} & \textbf{Caus.} & \textbf{Buf.} & \textbf{Caus.} & \textbf{Buf.} & \textbf{Caus.} & \textbf{Buf.} \\
+\textbf{Single-Factor Arm} & \textbf{C.} & \textbf{B.} & \textbf{C.} & \textbf{B.} & \textbf{C.} & \textbf{B.} & \textbf{C.} & \textbf{B.} \\
 \midrule
-\textbf{Lite Base (32D, 4-Blk, Par, $M{=}3$)} & .106 & .212 & .604 & .583 & \underline{.007} & .046 & 89.4 & \textbf{61.6} \\
-Drift Dials Muted (96 Position) & .092 & .193 & \underline{.620} & .581 & \textbf{.006} & \textbf{.026} & 89.4 & 123.8 \\
-Encoder Depth: 5 Blocks & .102 & \underline{.227} & .602 & .546 & .008 & .052 & \underline{80.3} & 150.8 \\
+\textbf{Lite Base (32D, 4-Blk)} & .106 & .212 & .604 & .583 & \underline{.007} & .046 & 89.4 & \textbf{61.6} \\
+Drift Muted (96 Pos.) & .092 & .193 & \underline{.620} & .581 & \textbf{.006} & \textbf{.026} & 89.4 & 123.8 \\
+Encoder: 5 Blocks & .102 & \underline{.227} & .602 & .546 & .008 & .052 & \underline{80.3} & 150.8 \\
 Head: 64D & .081 & .218 & .566 & .570 & \underline{.007} & .043 & \textbf{74.2} & 101.7 \\
-Horizons: $M{=}4$ (160 Dials) & \underline{.109} & \textbf{.238} & .598 & \underline{.596} & \textbf{.006} & .054 & 133.4 & \underline{84.9} \\
-Predictor: Seq.\ ($M{=}4$, 160 Dials) & .057 & .179 & .568 & .564 & \textbf{.006} & \underline{.039} & 152.7 & 97.6 \\
-Panel: 224 Dials, $M{=}4$ & \textbf{.110} & .226 & \textbf{.694} & \textbf{.650} & .009 & .104 & 86.7 & 127.6 \\
+Horizons: $M{=}4$ (160D) & \underline{.109} & \textbf{.238} & .598 & \underline{.596} & \textbf{.006} & .054 & 133.4 & \underline{84.9} \\
+Seq.\ Pred.\ ($M{=}4$, 160D) & .057 & .179 & .568 & .564 & \textbf{.006} & \underline{.039} & 152.7 & 97.6 \\
+Panel: 224D, $M{=}4$ & \textbf{.110} & .226 & \textbf{.694} & \textbf{.650} & .009 & .104 & 86.7 & 127.6 \\
 \bottomrule
-\multicolumn{9}{@{}p{\linewidth}@{}}{\tiny Disjoint $4$-block retraining ($\mathbf{X}_{\text{fit}}, \mathbf{X}_q, \mathbf{X}_{\text{cal}}, \mathbf{X}_{\text{hold}}$; fixed $15$ epochs without $\mathbf{X}_{\text{sel}}$, $3$ seeds) flipping one factor from \textbf{Lite Base} ($124.8\text{k}$ trainable params; $146.5\text{k}$--$148.2\text{k}$ for 64D and 5-block).} \\
+\multicolumn{9}{@{}p{\linewidth}@{}}{\tiny C./B.\ = causal/buffered; hFPR = $\text{FPR}_{\text{hold}}$; $\Delta t$ = delay. Disjoint $4$-block runs ($\mathbf{X}_{\text{fit}}, \mathbf{X}_q, \mathbf{X}_{\text{cal}}, \mathbf{X}_{\text{hold}}$; $15$ epochs, no $\mathbf{X}_{\text{sel}}$, $3$ seeds) flipping one factor from parallel $M{=}3$ \textbf{Lite Base} ($124.8\text{k}$; $146.5\text{k}$--$148.2\text{k}$ for 64D/5-blk).} \\
 \end{tabular*}%
 \endgroup%
 \\
@@ -169,7 +169,7 @@ A separate per-channel guard closes this gap on synthetic faults injected into t
 \subsection{Multiscale Front-End and Latent vs.\ Observation Tails}
 \label{subsec:dyadic_ablation}
 \label{subsec:controlled_backbone}
-The frequency-shell front end curbs false alarms on high-channel streams ($K \ge 25$) but hurts low-channel ones. Disabling it across the $11$ high-channel development streams raises buffered held-out FPR from $4.4\%$ to $7.4\%$ ($p=0.049$) and drops \texttt{SMAP} and \texttt{swan} causal F1, whereas it lowers F1 on nine-channel \texttt{Daphnet} and \texttt{GECCO}. We thus enable it only for $K \ge 25$, making \texttt{GECCO}'s archive result design-informed rather than held out. Separately, latent scoring tames heavy tails (Table~\ref{tab:ablations}(c)): observation reconstructors show kurtosis near $6.2$ and drift $D_{\text{KS}}\approx 0.45$; LayerNorm alone lowers kurtosis to $0.91$, and latent residuals halve drift ($D_{\text{KS}}=0.182\text{--}0.214$, $p\le 0.001$).
+The frequency-shell front end curbs false alarms on high-channel streams ($K \ge 25$) but hurts low-channel ones. Disabling it across the $11$ high-channel development streams raises buffered held-out FPR from $4.4\%$ to $7.4\%$ ($p=0.049$) and drops \texttt{SMAP} and \texttt{SWAN} causal F1, whereas it lowers F1 on nine-channel \texttt{Daphnet} and \texttt{GECCO}. We thus enable it only for $K \ge 25$, making \texttt{GECCO}'s archive result design-informed rather than held out. Separately, latent scoring tames heavy tails (Table~\ref{tab:ablations}(c)): observation reconstructors show kurtosis near $6.2$ and drift $D_{\text{KS}}\approx 0.45$; LayerNorm alone lowers kurtosis to $0.91$, and latent residuals halve drift ($D_{\text{KS}}=0.182\text{--}0.214$, $p\le 0.001$).
 
 \subsection{Computational Footprint and Sensor Dropouts}
 \label{subsec:computational_deployment}
