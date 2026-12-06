@@ -29,15 +29,17 @@
 \midrule
 \multicolumn{13}{@{}l}{\textit{Multi-horizon coordinate circuit-breaker architectures}} \\
 \quad \textbf{Laminar-JEPA (224-Dial)}       & 0.115             & \underline{0.232} & \textbf{0.402}   & \textbf{0.656}   & 100.3             & 0.012             & \underline{0.165} & \textbf{0.701}   & \textbf{58.9}     & 0.005             & 0.000             & \underline{0.130} \\
-\quad \textbf{Laminar-JEPA-Lite (128-Dial)}  & \bfseries 0.047   & \textbf{0.253}    & \underline{0.389} & \underline{0.613} & \underline{61.8}  & \underline{0.007} & 0.142             & \underline{0.622} & \underline{67.9}  & 0.009             & 0.001             & \textbf{0.172}   \\
+\quad \textbf{Laminar-JEPA-Lite (128-Dial)}  & \underline{0.047}   & \textbf{0.253}    & \underline{0.389} & \underline{0.613} & \underline{61.8}  & 0.007 & 0.142             & \underline{0.622} & 67.9  & 0.009             & 0.001             & \textbf{0.172}   \\
 \addlinespace[2.0pt]
 \multicolumn{13}{@{}l}{\textit{1D scalar-scored latent predictive baselines (JEPAs)}} \\
 \quad TS-JEPA (1D)                          & 0.093             & 0.206             & 0.331             & 0.477             & 110.3             & 0.024             & 0.161             & 0.487             & 124.0             & \underline{0.004} & 0.000             & 0.115             \\
-\quad Multi-Horizon JEPA (1D)               & \underline{0.083}            & 0.149             & 0.330             & 0.462             & 113.3             & \bfseries 0.006   & 0.055             & 0.439             & 138.4             & \bfseries 0.002   & 0.000             & 0.074             \\
+\quad Multi-Horizon JEPA (1D)               & 0.083            & 0.149             & 0.330             & 0.462             & 113.3             & \underline{0.006}   & 0.055             & 0.439             & 138.4             & \bfseries 0.002   & 0.000             & 0.074             \\
 \addlinespace[2.0pt]
-\multicolumn{13}{@{}l}{\textit{Observation-space reconstructive baselines}} \\
-\quad TimesNet                              & 0.300             & 0.197             & 0.329             & 0.583             & \bfseries 48.5    & 0.243             & \bfseries 0.209   & 0.588             & \underline{62.2}  & 0.061             & \bfseries 0.022   & 0.100             \\
-\quad TranAD                                & 0.307             & 0.130             & 0.287             & 0.490             & 234.4             & 0.222             & 0.140             & 0.533             & 241.0             & 0.046             & \underline{0.020} & 0.069             \\
+\multicolumn{13}{@{}l}{\textit{Contrastive and observation-space baselines}} \\
+\quad NCAD$^\dagger$                           & \bfseries 0.034             & 0.024             & 0.216             & 0.156             & 340.1             & \bfseries 0.005   & 0.008             & 0.278             & 249.7             & {--}              & {--}              & 0.021             \\
+\quad Anomaly Transformer$^\dagger$            & 0.143             & 0.111             & 0.237             & 0.395             & 117.6             & 0.075             & 0.089             & 0.418             & 140.3             & {--}              & {--}              & 0.065             \\
+\quad TimesNet                                 & 0.300             & 0.197             & 0.329             & 0.583             & \bfseries 48.5    & 0.243             & \bfseries 0.209   & 0.588             & \underline{62.2}  & 0.061             & \bfseries 0.022   & 0.100             \\
+\quad TranAD                                   & 0.307             & 0.130             & 0.287             & 0.490             & 234.4             & 0.222             & 0.140             & 0.533             & 241.0             & 0.046             & \underline{0.020} & 0.069             \\
 \bottomrule
 \end{tabular*}
 
@@ -58,5 +60,5 @@ Metro   & 1  & 5  & 25   & 0.001 & 0.003 & 0.000             & 0.000            
 SWAN    & 1  & 38 & 6615 & 0.279 & 0.437 & 0.069             & \textbf{0.242}    & \underline{0.119} & 0.000             & 0.000             & \textbf{.000/.000}    & \textbf{.000/.000}    & \textbf{.000/.000}    & \textbf{.000/.000} & \textbf{.000/.000} \\
 \bottomrule
 \end{tabular*}\par\vspace{2pt}\noindent
-\parbox{\textwidth}{\tiny\emph{Note:} Five seeds on $19$ non-GHL streams and three seeds on $14$ GHL streams; best \textbf{bold}, second \underline{underlined}. $\Delta t$ = mean end-to-end delay over detected events; $\text{DS-F1}$ = $7$-dataset macro buffered Point-F1; $E$ = events; $\pi$ = anomalous-step fraction; $\text{F1}_{\text{all}} = \text{mean}_i[2\pi_i/(1+\pi_i)]$ (per-stream all-positive baseline). On high-$\pi$ sets (Daphnet, MSL, SWAN), alarming on every step exceeds every detector's buffered Point-F1 at $100\%$ FPR \cite{chicco2020advantages}, so Point-F1 must be read alongside FPR and ER \cite{garg2022evaluation}.}\vspace{-7pt}
+\parbox{\textwidth}{\tiny\emph{Note:} Five seeds on $19$ non-GHL streams and three seeds on $14$ GHL streams ($^\dagger$three seeds on the $19$ non-GHL streams only; $\text{DS-F1}$ over six non-GHL datasets). Best \textbf{bold}, second \underline{underlined}. $\Delta t$ = mean end-to-end delay over detected events; $\text{DS-F1}$ = $7$-dataset macro buffered Point-F1; $E$ = events; $\pi$ = anomalous-step fraction; $\text{F1}_{\text{all}} = \text{mean}_i[2\pi_i/(1+\pi_i)]$ (per-stream all-positive baseline). On high-$\pi$ sets (Daphnet, MSL, SWAN), alarming on every step exceeds every detector's buffered Point-F1 at $100\%$ FPR \cite{chicco2020advantages}, so Point-F1 must be read alongside FPR and ER \cite{garg2022evaluation}.}\vspace{-7pt}
 \end{table*}

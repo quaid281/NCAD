@@ -3,22 +3,22 @@
 \scriptsize
 \setlength{\tabcolsep}{1.0pt}
 \renewcommand{\arraystretch}{0.95}
-\caption{Untouched Archive Breakdown, Out-of-Fold Nested LODO Screening, Cohort Sensitivity, and Cost Routing ($n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l rr cc cc cc rrrr cccc @{}}
+\caption{Untouched Archive Breakdown, Chance-Corrected Excess ER, Nested LODO Screening, and Cost Routing ($n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l rr cc cc cc cc rrrr ccc @{}}
 \toprule
-& & & \multicolumn{2}{c}{\textbf{ER (\%)}} & \multicolumn{2}{c}{\textbf{Pt-F1}} & \multicolumn{2}{c}{\textbf{Delay $\boldsymbol{\Delta t}$}} & \multicolumn{4}{c}{\textbf{Lite FPR$_{\text{hold}}$ \& Drift}} & \multicolumn{4}{c}{\textbf{Nested LODO ($w{=}3$)}} \\
-\cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-13} \cmidrule(lr){14-17}
-\textbf{(a) Dataset} & {$n$} & {$K$} & {\textbf{Lite}} & {\textbf{1D}} & {\textbf{Lite}} & {\textbf{1D}} & {\textbf{Lite}} & {\textbf{1D}} & {\textbf{Mean}} & {\textbf{p95}} & {\textbf{${\le}5\%$}} & {$\boldsymbol{D_{\text{KS}}}$} & {\textbf{$\tau_{\text{F}}/\tau_{\text{K}}$}} & {\textbf{Acc.}} & {\textbf{ER/F1}} & {\textbf{tFPR}} \\
+& & & \multicolumn{2}{c}{\textbf{ER (\%)}} & \multicolumn{2}{c}{\textbf{Exc.\ ER}} & \multicolumn{2}{c}{\textbf{Pt-F1}} & \multicolumn{2}{c}{\textbf{Delay $\boldsymbol{\Delta t}$}} & \multicolumn{4}{c}{\textbf{Lite FPR$_{\text{hold}}$ \& Drift}} & \multicolumn{3}{c}{\textbf{Nested LODO ($w{=}3$)}} \\
+\cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-15} \cmidrule(lr){16-18}
+\textbf{(a) Dataset} & {$n$} & {$K$} & {\textbf{Lite}} & {\textbf{1D}} & {\textbf{Lite}} & {\textbf{1D}} & {\textbf{Lite}} & {\textbf{1D}} & {\textbf{Lite}} & {\textbf{1D}} & {\textbf{Mean}} & {\textbf{p95}} & {\textbf{${\le}5\%$}} & {$\boldsymbol{D_{\text{KS}}}$} & {\textbf{Acc.}} & {\textbf{ER/F1}} & {\textbf{tFPR}} \\
 \midrule
-SMAP             & 40 & 25 & \textbf{74.3} & 73.1 & .088 & \textbf{.131} & \textbf{58}  & 91  & .076 & .66 & 92.5 & .20 & .08/.50 & 0/40  & .731/.131 & .114 \\
-SMD$^*$          & 18 & 38 & \textbf{23.5} & 18.8 & \textbf{.058} & .031 & \textbf{86}  & 146 & .013 & .04 & 94.4 & .16 & .08/.50 & 17/18 & .225/.054 & .016 \\
-Exathlon$^*$     & 17 & 20 & \textbf{90.2} & 63.8 & \textbf{.195} & .092 & \textbf{41}  & 289 & .171 & .73 & 64.7 & .53 & .05/.50 & 5/17  & .704/.133 & .252 \\
-Daphnet          & 15 & 9  & \textbf{85.3} & 56.4 & \textbf{.085} & .019 & \textbf{56}  & 147 & .073 & .33 & 80.0 & .15 & .08/.50 & 8/15  & .742/.067 & .102 \\
-MSL              & 13 & 55 & \textbf{57.3} & 53.8 & .038 & \textbf{.052} & \textbf{52}  & 70  & .011 & .03 & 92.3 & .18 & .08/.50 & 1/13  & .538/.053 & .031 \\
-OPPORT.          & 12 & 32 & \textbf{52.8} & 25.0 & .016 & \textbf{.046} & 111 & \textbf{87}  & .011 & .03 & 100  & .18 & .08/.50 & 12/12 & .528/.016 & .045 \\
-GECCO$^\dagger$  & 1  & 9  & \textbf{31.5} & 4.5  & \textbf{.216} & .061 & \textbf{5}   & 48  & .001 & .00 & 100  & .13 & .08/.50 & 1/1   & .315/.216 & .071 \\
-PSM$^*$          & 1  & 26 & \textbf{23.1} & 0.0  & \textbf{.121} & .000 & \textbf{784} & {--}& .004 & .00 & 100  & .11 & .08/.50 & 1/1   & .231/.121 & .090 \\
-CreditCard$^*$   & 1  & 29 & \textbf{2.0}  & 0.4  & \textbf{.007} & .002 & 1   & \textbf{0}   & .004 & .00 & 100  & .02 & .08/.50 & 1/1   & .020/.007 & .007 \\
+SMAP             & 40 & 25 & \textbf{74.3} & 73.1 & $+7.2$  & $\mathbf{+16.1}$ & .088 & \textbf{.131} & \textbf{58}  & 91  & .076 & .66 & 92.5 & .20 & 0/40  & .731/.131 & .114 \\
+SMD$^*$          & 18 & 38 & \textbf{23.5} & 18.8 & $\mathbf{+8.4}$  & $+2.7$  & \textbf{.058} & .031 & \textbf{86}  & 146 & .013 & .04 & 94.4 & .16 & 17/18 & .225/.054 & .016 \\
+Exathlon$^*$     & 17 & 20 & \textbf{90.2} & 63.8 & $+4.9$  & $\mathbf{+11.3}$ & \textbf{.195} & .092 & \textbf{41}  & 289 & .171 & .73 & 64.7 & .53 & 5/17  & .704/.133 & .252 \\
+Daphnet          & 15 & 9  & \textbf{85.3} & 56.4 & $\mathbf{+20.0}$ & $+15.2$ & \textbf{.085} & .019 & \textbf{56}  & 147 & .073 & .33 & 80.0 & .15 & 8/15  & .742/.067 & .102 \\
+MSL              & 13 & 55 & \textbf{57.3} & 53.8 & $\mathbf{+4.1}$  & $+4.0$  & .038 & \textbf{.052} & \textbf{52}  & 70  & .011 & .03 & 92.3 & .18 & 1/13  & .538/.053 & .031 \\
+OPPORT.          & 12 & 32 & \textbf{52.8} & 25.0 & $-17.4$ & $\mathbf{-11.7}$ & .016 & \textbf{.046} & 111 & \textbf{87}  & .011 & .03 & 100  & .18 & 12/12 & .528/.016 & .045 \\
+GECCO$^\dagger$  & 1  & 9  & \textbf{31.5} & 4.5  & $+3.6$  & $\mathbf{+5.1}$  & \textbf{.216} & .061 & \textbf{5}   & 48  & .001 & .00 & 100  & .13 & 1/1   & .315/.216 & .071 \\
+PSM$^*$          & 1  & 26 & \textbf{23.1} & 0.0  & $\mathbf{+5.8}$  & $+1.0$  & \textbf{.121} & .000 & \textbf{784} & {--}& .004 & .00 & 100  & .11 & 1/1   & .231/.121 & .090 \\
+CreditCard$^*$   & 1  & 29 & \textbf{2.0}  & 0.4  & $\mathbf{+0.1}$  & $-0.1$  & \textbf{.007} & .002 & 1   & \textbf{0}   & .004 & .00 & 100  & .02 & 1/1   & .020/.007 & .007 \\
 \bottomrule
 \end{tabular*}
 
@@ -63,5 +63,5 @@ $w{\ge}20$ (1D SPOT)          & 0/118  & .525 & .076 & \textbf{.088} \\
 \end{minipage}
 
 \par\vspace{1.5pt}
-\parbox{\textwidth}{\tiny\emph{Note:} Three-seed causal means ($37+1+80=118$), except LODO ($s{=}42$ in~(b)). Acc.\ = accepted; tFPR = $\text{FPR}_{\text{test}}$. In~(a), bold marks the better of \emph{Lite} and 1D per dataset; in~(c), best \textbf{bold}, second \underline{underlined}. In~(a,c), $N_{\text{cal}}{\ge}500$ stays fixed while ($\tau_{\text{F}},\tau_{\text{K}}$) optimize on eight labeled training sets; held-out test streams run label-free ($w{=}3$ in~(a), where one $D_{\text{KS}}{\le}0.50$ stream separates $.05$ vs.\ $.08$). In~(b), $p^{\text{str}}$ is stream-level Wilcoxon, while dataset sign-flip $p_{\text{clus}}$ gives $.125$ on $4/4$ zero-tuning sets$^*$ and $.0625$ with design-informed GECCO$^\dagger$. Nine sets give $p_{\text{clus}}{=}.0039$ on ER ($.117$ on F1) and $.0078$ across eight-fold exclusions.}\vspace{-5pt}
+\parbox{\textwidth}{\tiny\emph{Note:} Three-seed causal means ($37+1+80=118$), except LODO ($s{=}42$ in~(b)). Exc.\ ER = $\text{ER} - \text{ER}_{\text{perm}}$ (in percentage points, from the matched-rate circular-shift rerun); Acc.\ = accepted; tFPR = $\text{FPR}_{\text{test}}$. In~(a), bold marks the better of \emph{Lite} and 1D per dataset; in~(c), best \textbf{bold}, second \underline{underlined}. With $N_{\text{cal}}{\ge}500$ fixed, LODO selects $(\tau_{\text{F}}{=}.08, \tau_{\text{K}}{=}.50)$ on all sets except Exathlon ($.05/.50$) while test streams run label-free ($w{=}3$ in~(a)). In~(b), $p^{\text{str}}$ is stream-level Wilcoxon, while dataset sign-flip $p_{\text{clus}}$ gives $.125$ on $4/4$ zero-tuning sets$^*$ and $.0625$ with GECCO$^\dagger$; nine sets give $p_{\text{clus}}{=}.0039$ on ER ($.117$ on F1).}\vspace{-5pt}
 \end{table*}

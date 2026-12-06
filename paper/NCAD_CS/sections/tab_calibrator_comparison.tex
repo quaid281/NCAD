@@ -1,28 +1,31 @@
 \begin{table}[t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{0.5pt}
+\setlength{\tabcolsep}{0.6pt}
 \caption{Disjoint Five-Block Untouched Archive Benchmark ($n{=}118$)\label{tab:calibrator_comparison}}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}} l cc cc cc cccc @{}}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}} l cc cc c c cc @{}}
 \toprule
-& \multicolumn{2}{c}{\textbf{Pt-F1 $\uparrow$}} & \multicolumn{2}{c}{\textbf{ER $\uparrow$}} & \multicolumn{2}{c}{\textbf{FPR$_{\text{hold}} \downarrow$}} & \multicolumn{4}{c}{\textbf{Caus.\ FPR Tail}} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-11}
-\textbf{(a) Archive ($n{=}118$)} & \textbf{Caus.} & \textbf{Buf.} & \textbf{Caus.} & \textbf{Buf.} & \textbf{Caus.} & \textbf{Buf.} & \textbf{Med.} & \textbf{p90} & \textbf{p95} & \textbf{${\le}5\%$} \\
+& \multicolumn{2}{c}{\textbf{Pt-F1 $\uparrow$}} & \multicolumn{2}{c}{\textbf{ER $\uparrow$}} & {\textbf{PR-AUC}} & {\textbf{hFPR}} & \multicolumn{2}{c}{\textbf{Caus.\ tFPR}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-6} \cmidrule(lr){7-7} \cmidrule(lr){8-9}
+\textbf{(a) Archive ($n{=}118$)} & \textbf{Caus.} & \textbf{Buf.} & \textbf{Caus.} & \textbf{Buf.} & {\textbf{Caus.}} & {\textbf{Caus.}} & \textbf{Mean} & \textbf{Med.} \\
 \midrule
-PCA Linear (LayerNorm)            & .023 & .085 & .301 & .384 & \textbf{.014} & \textbf{.061} & \textbf{.000} & \textbf{.024} & \textbf{.054} & \textbf{93.2} \\
-TranAD (SPOT)                     & \underline{.157} & \underline{.166} & .629 & .614 & .246 & .282 & .091 & .709 & 1.00 & 46.6 \\
-TimesNet (SPOT)                   & \textbf{.175} & \textbf{.179} & \underline{.654} & .662 & .256 & .303 & .063 & .861 & 1.00 & 47.5 \\
+PCA Linear (LN)            & .023 & .085 & .301 & .384 & .121 & \textbf{.014} & \underline{.044} & \underline{.005} \\
+NCAD (SPOT)                & .029 & .068 & .333 & .376 & .132 & \underline{.031} & \textbf{.031} & \textbf{.004} \\
+Anomaly Transf.\ (SPOT)    & .124 & .141 & .548 & .556 & \underline{.168} & .119 & .189 & .057 \\
+TranAD (SPOT)              & \underline{.157} & \underline{.166} & .629 & .614 & \textbf{.236} & .246 & .297 & .136 \\
+TimesNet (SPOT)            & \textbf{.175} & \textbf{.179} & \underline{.654} & .662 & \textbf{.236} & .256 & .322 & .144 \\
 \addlinespace[1.5pt]
-TS-JEPA (1D)                      & .057 & .134 & .414 & .459 & \underline{.042} & \underline{.110} & \underline{.004} & .070 & \underline{.209} & 88.1 \\
-MH-1D                             & .076 & .143 & .525 & .590 & .044 & .195 & \underline{.004} & .068 & .237 & \underline{89.0} \\
-\textbf{Laminar-JEPA (224-Dial)} & .091 & \underline{.166} & \textbf{.694} & \underline{.668} & .070 & .210 & .014 & .096 & .493 & 84.7 \\
-\textbf{Lite (128-Dial)}         & .086 & .158 & .646 & \textbf{.677} & .064 & .133 & .009 & \underline{.061} & .647 & 88.1 \\
+TS-JEPA (1D SPOT)          & .057 & .134 & .414 & .459 & .155 & .042 & .083 & .011 \\
+Multi-Horiz.\ 1D (SPOT)    & .076 & .143 & .525 & .590 & .162 & .044 & .088 & .009 \\
+\textbf{Laminar-JEPA (224B)} & .091 & \underline{.166} & \textbf{.694} & \underline{.668} & .157 & .070 & .170 & .029 \\
+\textbf{Laminar-Lite (128B)} & .086 & .158 & .646 & \textbf{.677} & .152 & .064 & .170 & .032 \\
 \addlinespace[1.5pt]
-\multicolumn{11}{@{}l@{}}{\textit{Adequate ($N_{\text{cal}}{\ge}500$, $n{=}59$)} vs.\ \textit{short ($N_{\text{cal}}{<}500$, $n{=}59$) histories}} \\
-MH-1D, $N_{\text{cal}}{\ge}500$   & .040 & .096 & .368 & .457 & \textbf{.020} & .133 & \textbf{.002} & \textbf{.009} & \textbf{.086} & \textbf{93.2} \\
-\textbf{Lite}, $N_{\text{cal}}{\ge}500$ & \textbf{.085} & \textbf{.123} & \textbf{.572} & \textbf{.585} & .047 & \textbf{.098} & .007 & .058 & .200 & 88.1 \\
-MH-1D, $N_{\text{cal}}{<}500$     & \textbf{.112} & .191 & .684 & .727 & \textbf{.069} & .258 & \textbf{.007} & .175 & \textbf{.364} & 84.7 \\
-\textbf{Lite}, $N_{\text{cal}}{<}500$   & .088 & \textbf{.195} & \textbf{.721} & \textbf{.773} & .081 & \textbf{.169} & .010 & \textbf{.059} & .712 & \textbf{88.1} \\
+\multicolumn{9}{@{}l@{}}{\textit{Matched empirical $p_{99.5}$ controls (causal rerun, $n{=}118$; $\text{ER}_{\text{perm}}$ in prose)}} \\
+Lite Raw $\ell_2$ ($p_{99.5}$)   & .055 & {--} & .575 & {--} & .141 & \underline{.056} & \textbf{.076} & \underline{.021} \\
+Lite Mahal.\ $\ell_2$ ($p_{99.5}$) & .084 & {--} & .624 & {--} & \underline{.157} & .061 & .133 & .023 \\
+MH-1D Plain $\ell_2$ ($p_{99.5}$) & .064 & {--} & .528 & {--} & .154 & \textbf{.048} & \underline{.112} & \textbf{.017} \\
+MH-1D Softmax ($p_{99.5}$)       & \textbf{.100} & {--} & \underline{.632} & {--} & \textbf{.163} & \underline{.056} & .117 & \underline{.021} \\
+\textbf{Lite Quorum ($p_{99.5}$)} & \underline{.093} & {--} & \textbf{.662} & {--} & .152 & .088 & .158 & .033 \\
 \bottomrule
 \end{tabular*}
 
@@ -30,16 +33,16 @@ MH-1D, $N_{\text{cal}}{<}500$     & \textbf{.112} & .191 & .684 & .727 & \textbf
 \setlength{\tabcolsep}{0.4pt}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}} l r ccccc @{}}
 \toprule
-\textbf{(b) Screening \& Complete (Causal)} & {$n$} & {\textbf{ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{FPR$_{\text{hold}}$}$\downarrow$} & {\textbf{FPR$_{\text{test}}$}$\downarrow$} & {\textbf{Ep.$^\dagger$}} \\
+\textbf{(b) Screening \& Complete (Causal)} & {$n$} & {\textbf{ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{FPR$_{\text{hold}}$}} & {\textbf{FPR$_{\text{test}}$}} & {\textbf{Ep.$^\dagger$}} \\
 \midrule
 Pass cutoff ($N_{\text{cal}}{\ge}500$, \emph{Lite})      & 59  & .572 & .085 & .047 & .155 & 18.5 \\
 \quad + Held-out ($\text{FPR}_{\text{hold}}{\le}5\%$)    & 52  & .543 & .076 & .009 & .110 & 18.1 \\
 \quad + Drift ($D_{\text{KS}}{\le}0.50$)                  & 46  & .498 & .068 & .009 & .068 & 16.6 \\
 \addlinespace[1.5pt]
 Complete 1D SPOT (all $118$ 1D)                           & 118 & .525 & .076 & .044 & .088 & 8.8 \\
-3-stage hybrid ($46$ \emph{Lite} $+$ $72$ 1D)             & 118 & .594 & .091 & .046 & .100 & 12.9 \\
-2-stage hybrid ($52$ \emph{Lite} $+$ $66$ 1D)             & 118 & .609 & .094 & .046 & .113 & 13.6 \\
-Unscreened \emph{Lite} (all $118$ \emph{Lite})            & 118 & .646 & .086 & .064 & .170 & 16.8 \\
+3-stage hybrid ($46$ \emph{Lite} $+$ $72$ 1D SPOT)        & 118 & .594 & .091 & .046 & .100 & 12.9 \\
+3-stage hybrid (\emph{Lite} $+$ 1D $p_{99.5}$ fallback)$^\ddagger$ & 118 & .641 & \textbf{.107} & .055 & .123 & 16.0 \\
+Unscreened \emph{Lite} (all $118$ \emph{Lite})            & 118 & \textbf{.646} & .086 & .064 & .170 & 16.8 \\
 \bottomrule
-\multicolumn{7}{@{}p{\columnwidth}@{}}{\tiny Three-seed means; best \textbf{bold}, second \underline{underlined} in the upper block of~(a), and bold marks the better of each MH-1D/\emph{Lite} pair in the lower block; MH-1D = Multi-Horizon JEPA (1D); ${\le}5\%$ = share with $\text{FPR}_{\text{hold}}{\le}5\%$. Panel~(b) contrasts accepted subsets against complete $118$-stream systems routing rejected streams to 1D SPOT. Two-stage ($3.9\%$ median $\text{FPR}_{\text{test}}$) keeps $53.8\%$ within $5\%$, vs.\ $60.9\%$ after drift ($2.9\%$ median). $^\dagger$Ep.\ = mean false-alarm episodes per $1{,}000$ test steps, counted in a rerun whose three-stage screen accepted $49$ streams rather than $46$; complete-system rows cover all $118$ streams.} \\
+\multicolumn{7}{@{}p{\columnwidth}@{}}{\tiny Three-seed means; best \textbf{bold}, second \underline{underlined} per block in~(a). hFPR = $\text{FPR}_{\text{hold}}$; tFPR = $\text{FPR}_{\text{test}}$. Adequate ($N_{\text{cal}}{\ge}500$, $n{=}59$): \emph{Lite} vs.\ MH-1D SPOT gives $.572$ vs.\ $.368$ ER ($.085$ vs.\ $.040$ F1); screened ($n{=}49$, matched $p_{99.5}$): \emph{Lite} vs.\ MH-1D gives $.533$ vs.\ $.493$ ER ($.081$ vs.\ $.059$ F1, $p_{\text{str}}{=}0.014$). $^\dagger$Ep.\ = test false-alarm episodes per $1{,}000$ healthy steps. $^\ddagger$Matched-rate rerun ($49$ accepted); $1$D $p_{99.5}$ alone yields $.632$ ER / $.100$ F1 at $.117$ tFPR.} \\
 \end{tabular*}\par\vspace{-4pt}\end{table}
