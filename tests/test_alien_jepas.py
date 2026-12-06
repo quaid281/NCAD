@@ -409,6 +409,7 @@ def test_proposition1_fluctuation_gram_dimensions_and_equality_bounds():
 
 def test_disjoint_checkpoint_selection_split_no_calibration_overlap():
     import pytest
+
     from scripts.run_tier2_exhaustive_benchmark import W, split_train_checkpoint_block
 
     raw_nominal = np.arange(4000 * 3, dtype=np.float32).reshape(4000, 3)

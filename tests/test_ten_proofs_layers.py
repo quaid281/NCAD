@@ -17,9 +17,9 @@ import torch.nn.functional as F
 
 from src.models.geometric_layers import (
     CohnElkiesFilter,
-    MovingSubspaceProjector,
     GTInterlacingLayer,
     HankelMomentFilter,
+    MovingSubspaceProjector,
 )
 
 
@@ -122,9 +122,9 @@ def test_hankel_moment_filter():
 
 def test_top_models_pure_objective():
     """Verify that active models compute clean, pure objectives without auxiliary penalties."""
+    from src.models.encoders.tcn_encoder import HybridTCNEncoder
     from src.models.jepa.causal_ssm_flow_jepa import CausalSSMFlowJEPA
     from src.models.jepa.flow_ts_jepa import FlowTSJEPAModel
-    from src.models.encoders.tcn_encoder import HybridTCNEncoder
 
     B, L_ctx, L_tgt, C, D = 4, 32, 16, 4, 16
 

@@ -1,13 +1,14 @@
 """Tests for Littlewood-Paley Dyadic Shell Layer and Multi-Scale Encoder Integration."""
 
 import math
+
 import pytest
 import torch
 import torch.nn as nn
 
-from src.models.geometric_layers import LittlewoodPaleyDyadicBlock
-from src.models.encoders.tcn_encoder import HybridTCNEncoder
 from src.models.encoders.relational_gat_encoder import RelationalGATEncoder
+from src.models.encoders.tcn_encoder import HybridTCNEncoder
+from src.models.geometric_layers import LittlewoodPaleyDyadicBlock
 from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
 
 

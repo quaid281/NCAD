@@ -213,3 +213,46 @@ def test_disjoint_adaptation_non_leakage_and_score_modes() -> None:
     assert np.array_equal(d_w.test_pred_balanced, d_ue.test_pred_balanced)
     assert np.all(d_w.test_switch_counts >= d_ue.test_switch_counts - 1e-6)
     assert np.all(d_ue.test_switch_counts >= d_u.test_switch_counts - 1e-6)
+
+
+def test_cached_precision_sqrt_invariance_invalidation_and_ema_decay_kwarg() -> None:
+    """Verify cached Omega^{1/2} matches exact Mahalanobis quadratic form, invalidates on copy_, and keeps state_dict clean."""
+    from src.models._jepa_utils import whiten_residuals
+
+    torch.manual_seed(42)
+    np.random.seed(42)
+    enc = LaminarLiteEncoder(input_dim=6, latent_dim=8, filters=12, tcn_layers=2)
+    model = LaminarJEPALiteModel(enc, latent_dim=8, predictor_hidden_dim=16, num_horizons=3)
+
+    windows = np.random.randn(20, 48, 6).astype(np.float32)
+    batch = torch.from_numpy(windows[:6])
+    model.train()
+    loss, _ = model.compute_objective(batch[:, :32], batch[:, 32:])
+    loss.backward()
+    model.update_target_encoder(decay=0.5)
+    assert bool(model.target_encoder.has_centroid.item())
+    assert torch.allclose(model.target_encoder.running_centroid, model.context_encoder.running_centroid)
+
+    model.fit_resolvent_whitening(windows, context_len=32, batch_size=10)
+    assert "_precision_sqrt_cache" not in model.state_dict()
+
+    sqrt1 = model.get_precision_sqrt(torch.float32)
+    sqrt2 = model.get_precision_sqrt(torch.float32)
+    assert sqrt1 is sqrt2
+
+    raw3, white3 = model.extract_raw_and_whitened_residuals(windows, context_len=32, batch_size=10)
+    flat_c = torch.from_numpy(raw3.reshape(len(windows), -1)) - model.residual_mean
+    ref_white = whiten_residuals(flat_c, model.precision_matrix)
+    assert torch.allclose(torch.from_numpy(white3.reshape(len(windows), -1)), ref_white, atol=1e-5)
+
+    # Exact Mahalanobis quadratic identity: ||e @ Omega^{1/2}||_2^2 == e^T Omega e
+    quad_white = (torch.from_numpy(white3.reshape(len(windows), -1)) ** 2).sum(dim=-1)
+    quad_exact = torch.einsum("bi,ij,bj->b", flat_c, model.precision_matrix, flat_c)
+    assert torch.allclose(quad_white, quad_exact, atol=1e-4, rtol=1e-4)
+
+    # Mutating precision_matrix via copy_ must invalidate cached square root immediately
+    scaled_prec = 4.0 * torch.eye(24)
+    model.precision_matrix.copy_(scaled_prec)
+    sqrt_after = model.get_precision_sqrt(torch.float32)
+    assert sqrt_after is not sqrt1
+    assert torch.allclose(sqrt_after, 2.0 * torch.eye(24), atol=1e-6)

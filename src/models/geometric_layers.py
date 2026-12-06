@@ -16,8 +16,9 @@ by construction in the forward pass, eliminating overparameterized loss penaltie
 
 from __future__ import annotations
 
-from typing import Optional, Tuple
 import math
+from typing import Optional, Tuple
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -435,9 +436,9 @@ class CayleyOrthogonalGate(nn.Module):
         # Dissipative non-negative damping D_mat
         D_mat = torch.diag(F.softplus(self.d))
 
-        I = torch.eye(D, device=device, dtype=dtype)
-        A_plus = I + S + D_mat
-        A_minus = I - S - D_mat
+        eye = torch.eye(D, device=device, dtype=dtype)
+        A_plus = eye + S + D_mat
+        A_minus = eye - S - D_mat
 
         # W = (I + S + D)^{-1} (I - S - D)
         W = torch.linalg.solve(A_plus, A_minus)

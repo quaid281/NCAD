@@ -1,15 +1,16 @@
 """Tests for Kurtosis-Adaptive Extreme Value Theory (EVT) Calibrator."""
 
 import math
+
 import numpy as np
 import pytest
 
+from src.scoring.event_fusion import calibrate_evt_threshold
 from src.scoring.evt_calibrator import (
     EVTCalibrator,
     compute_excess_kurtosis,
     kurtosis_adaptive_params,
 )
-from src.scoring.event_fusion import calibrate_evt_threshold
 
 
 def test_compute_excess_kurtosis_distributions():

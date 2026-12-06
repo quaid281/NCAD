@@ -1,4 +1,4 @@
-"""Tests for Geometric Invariant Layers and Simplified Tier 1 Models.
+r"""Tests for Geometric Invariant Layers and Simplified Tier 1 Models.
 
 Validates:
 1. MovingTangentProjection (Chapter 2, §4-5):

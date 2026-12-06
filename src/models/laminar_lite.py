@@ -278,13 +278,6 @@ class LaminarJEPALiteModel(JEPABase):
             for m in range(num_horizons)
         ]
 
-    @torch.no_grad()
-    def update_target_encoder(self, momentum: Optional[float] = None) -> None:
-        super().update_target_encoder(momentum)
-        if hasattr(self.context_encoder, "running_centroid") and hasattr(self.target_encoder, "running_centroid"):
-            self.target_encoder.running_centroid.copy_(self.context_encoder.running_centroid)
-            self.target_encoder.has_centroid.copy_(self.context_encoder.has_centroid)
-
     def predict_horizons(self, z_ctx: torch.Tensor) -> torch.Tensor:
         """Predict all `M` target horizon summaries in one parallel `[B, M, D]` pass."""
         return self.predictor(z_ctx.unsqueeze(1) + self.horizon_embeddings.unsqueeze(0))
@@ -361,15 +354,20 @@ class LaminarJEPALiteModel(JEPABase):
         raw_chunks: list[np.ndarray] = []
         white_chunks: list[np.ndarray] = []
 
+        fitted = bool(self.precision_fitted.item())
+        omega_sqrt = self.get_precision_sqrt(torch.float32) if fitted else None
+
         with torch.inference_mode():
             for i in range(0, len(windows), batch_size):
                 batch = torch.from_numpy(np.ascontiguousarray(windows[i : i + batch_size])).float().to(device)
                 _, _, _, z_sub_pred, z_sub_tgt = self.forward(batch[:, :context_len], batch[:, context_len:])
                 assert z_sub_tgt is not None
                 raw = z_sub_tgt - z_sub_pred
-                if bool(self.precision_fitted.item()):
+                if omega_sqrt is not None:
                     flat = raw.reshape(len(batch), m_cnt * dim) - self.residual_mean
-                    white = whiten_residuals(flat, self.precision_matrix).reshape(len(batch), m_cnt, dim)
+                    white = whiten_residuals(flat, self.precision_matrix, precision_sqrt=omega_sqrt).reshape(
+                        len(batch), m_cnt, dim
+                    )
                 else:
                     white = raw
                 raw_chunks.append(raw.detach().cpu().numpy().astype(np.float32))
@@ -386,7 +384,13 @@ class LaminarJEPALiteModel(JEPABase):
         bsz = ctx.shape[0]
         raw_flat = (z_sub_tgt - z_sub_pred).reshape(bsz, self.num_horizons * self.latent_dim)
         if bool(self.precision_fitted.item()):
-            white_flat = whiten_residuals(raw_flat - self.residual_mean, self.precision_matrix)
+            work_dtype = (
+                torch.float64
+                if (raw_flat.dtype == torch.float64 or self.precision_matrix.dtype == torch.float64)
+                else torch.float32
+            )
+            omega_sqrt = self.get_precision_sqrt(work_dtype)
+            white_flat = whiten_residuals(raw_flat - self.residual_mean, self.precision_matrix, precision_sqrt=omega_sqrt)
             return torch.linalg.norm(white_flat, dim=-1)
         return torch.linalg.norm(raw_flat, dim=-1)
 

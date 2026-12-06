@@ -1,6 +1,7 @@
 """Tests for GAT Layer-Wise Entropy Contraction Regularizer (Chapter 10 of Ten Advances)."""
 
 import math
+
 import pytest
 import torch
 

@@ -1,12 +1,13 @@
 """Tests for CoordinateSaliencyGate and anti-drowning discrepancy integration."""
 
 import math
+
 import pytest
 import torch
 import torch.nn as nn
 
-from src.models.geometric_layers import CoordinateSaliencyGate, CausalChannelSaliencyGate
 from src.models.encoders.tcn_encoder import HybridTCNEncoder
+from src.models.geometric_layers import CausalChannelSaliencyGate, CoordinateSaliencyGate
 from src.models.jepa.ts_jepa import TSJEPAModel
 
 

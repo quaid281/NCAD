@@ -24,10 +24,10 @@ from src.models.encoders import (
 )
 from src.models.geometric_layers import (
     AdmissibleStressConeProjection,
+    CausalChannelSaliencyGate,
     CayleyOrthogonalGate,
     CohnElkiesFilter,
     CoordinateSaliencyGate,
-    CausalChannelSaliencyGate,
     GTInterlacingLayer,
     HankelMomentFilter,
     HankelPolynomialFilter,
@@ -100,9 +100,9 @@ from src.models.jepa import (
     SpatialFrameEncoder,
     SpeculativeJEPA,
     SpeculativeJEPAModel,
-    TSJEPAModel,
     TransferFunctionJEPA,
     TransferFunctionJEPAModel,
+    TSJEPAModel,
     flow_matching_vicreg_loss,
     jepa_vicreg_loss,
     von_neumann_operator_entropy_loss,

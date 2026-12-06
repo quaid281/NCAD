@@ -12,9 +12,9 @@ Validates:
 
 import numpy as np
 import pytest
-from sklearn.metrics import f1_score, precision_score, recall_score, average_precision_score, roc_auc_score
+from sklearn.metrics import average_precision_score, f1_score, precision_score, recall_score, roc_auc_score
 
-from src.scoring.event_fusion import point_adjustment, compute_metrics
+from src.scoring.event_fusion import compute_metrics, point_adjustment
 
 
 class TestPointAdjustment:

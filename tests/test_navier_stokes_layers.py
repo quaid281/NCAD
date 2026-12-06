@@ -9,19 +9,20 @@ Verifies:
 """
 
 import math
+
 import pytest
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from src.models.geometric_layers import (
-    ShearingWaveletPulseBlock,
-    AdmissibleStressConeProjection,
-    StokesStreamCurlFilter,
-    RadialHeatExteriorBoundary,
-)
 from src.models.encoders.tcn_encoder import HybridTCNEncoder
-from src.models.jepa.flow_ts_jepa import FlowTSJEPAModel, FlowLatentPredictor
+from src.models.geometric_layers import (
+    AdmissibleStressConeProjection,
+    RadialHeatExteriorBoundary,
+    ShearingWaveletPulseBlock,
+    StokesStreamCurlFilter,
+)
+from src.models.jepa.flow_ts_jepa import FlowLatentPredictor, FlowTSJEPAModel
 
 
 class TestNavierStokesLayers:

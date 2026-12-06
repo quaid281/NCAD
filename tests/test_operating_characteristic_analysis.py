@@ -3,13 +3,13 @@ import pandas as pd
 import pytest
 import torch
 
+from scripts.run_multiseed_heldout_benchmark import TCNObsForecasterBounded
 from scripts.run_operating_characteristic_analysis import (
     bh_adjust,
     paired_realized_test,
     realized_fpr_analysis,
     realized_fpr_metrics,
 )
-from scripts.run_multiseed_heldout_benchmark import TCNObsForecasterBounded
 
 
 def test_realized_auc_uses_fpr_axis_not_budget_axis():

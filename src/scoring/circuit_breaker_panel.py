@@ -13,11 +13,12 @@ coordinate (7 x 32 = 224 switches) plus 32 fast right-edge onset relays:
 from __future__ import annotations
 
 from dataclasses import dataclass
+
 import numpy as np
 import torch
 import torch.nn as nn
 
-from src.models._jepa_utils import whiten_residuals
+from src.models._jepa_utils import symmetric_sqrt_precision, whiten_residuals
 
 
 def build_224_perspective_dials(ew_signed: np.ndarray) -> np.ndarray:
@@ -327,6 +328,11 @@ def extract_multihorizon_4subblocks(
     """Extract (raw4, white4) of shape (N_win, 4, D) for SpeculativeJEPAModel or SolitonReynoldsJEPAModel."""
     model.eval()
     raw4_list, white4_list = [], []
+    omega_sqrt = (
+        model.get_precision_sqrt(torch.float32)
+        if hasattr(model, "get_precision_sqrt")
+        else symmetric_sqrt_precision(model.precision_matrix.to(torch.float32))
+    )
     with torch.inference_mode():
         for i in range(0, len(windows), 128):
             ch = torch.from_numpy(np.ascontiguousarray(windows[i : i + 128])).float().to(device)
@@ -338,7 +344,9 @@ def extract_multihorizon_4subblocks(
                 diffs3 = z_targets - z_drafts
                 bsz, n_h, dim = diffs3.shape
                 e_white3 = whiten_residuals(
-                    diffs3.reshape(bsz, n_h * dim) - model.residual_mean, model.precision_matrix
+                    diffs3.reshape(bsz, n_h * dim) - model.residual_mean,
+                    model.precision_matrix,
+                    precision_sqrt=omega_sqrt,
                 ).reshape(bsz, n_h, dim)
                 raw4 = torch.stack(
                     [diffs3[:, 0], diffs3[:, 1], 0.5 * (diffs3[:, 1] + diffs3[:, 2]), diffs3[:, 2]], dim=1
@@ -352,7 +360,9 @@ def extract_multihorizon_4subblocks(
                 raw4 = z_sub_tgt - z_sub_pred
                 bsz, n_m, dim = raw4.shape
                 white4 = whiten_residuals(
-                    raw4.reshape(bsz, n_m * dim) - model.residual_mean, model.precision_matrix
+                    raw4.reshape(bsz, n_m * dim) - model.residual_mean,
+                    model.precision_matrix,
+                    precision_sqrt=omega_sqrt,
                 ).reshape(bsz, n_m, dim)
 
             raw4_list.append(raw4.cpu().numpy().astype(np.float32))

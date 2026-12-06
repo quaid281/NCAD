@@ -45,6 +45,33 @@ class JEPABase(nn.Module):
         self.register_buffer("precision_matrix", torch.eye(dim))
         self.register_buffer("residual_mean", torch.zeros(dim))
         self.register_buffer("precision_fitted", torch.tensor(False, dtype=torch.bool))
+        self.register_buffer("_precision_sqrt_cache", torch.empty(0), persistent=False)
+        self._precision_sqrt_key: Optional[tuple[int, torch.device, torch.dtype]] = None
+
+    @torch.no_grad()
+    def get_precision_sqrt(self, work_dtype: Optional[torch.dtype] = None) -> torch.Tensor:
+        """Return cached symmetric square-root precision Omega^{1/2}, invalidating on precision updates."""
+        prec = self.precision_matrix
+        target_dtype = (
+            (torch.float32 if prec.dtype in (torch.float16, torch.bfloat16) else prec.dtype)
+            if work_dtype is None
+            else work_dtype
+        )
+        key = (int(prec._version), prec.device, target_dtype)
+        cache = getattr(self, "_precision_sqrt_cache", None)
+        if (
+            cache is not None
+            and cache.numel() > 0
+            and getattr(self, "_precision_sqrt_key", None) == key
+            and cache.device == prec.device
+            and cache.dtype == target_dtype
+        ):
+            return cache
+        omega_sqrt = symmetric_sqrt_precision(prec.to(target_dtype))
+        if hasattr(self, "_precision_sqrt_cache"):
+            self._precision_sqrt_cache = omega_sqrt
+        self._precision_sqrt_key = key
+        return omega_sqrt
 
     def train(self, mode: bool = True) -> "JEPABase":
         """Override train to keep the target encoder strictly in eval mode."""
@@ -139,11 +166,18 @@ def symmetric_sqrt_precision(precision: torch.Tensor) -> torch.Tensor:
     return sqrt_mat.to(orig_dtype)
 
 
-def whiten_residuals(diff_centered: torch.Tensor, precision: torch.Tensor) -> torch.Tensor:
+def whiten_residuals(
+    diff_centered: torch.Tensor,
+    precision: torch.Tensor,
+    *,
+    precision_sqrt: Optional[torch.Tensor] = None,
+) -> torch.Tensor:
     """Apply exact symmetric square-root Mahalanobis whitening: e_white = diff_centered @ Omega^{1/2}.
 
     Guarantees ||e_white||_2^2 == diff_centered^T Omega diff_centered without clamping negative
     elementwise products to zero, and safely handles mixed-precision (fp16/bf16/fp32/fp64) inputs.
+    Pass a cached `precision_sqrt` (from `JEPABase.get_precision_sqrt`) to avoid repeated `eigh`
+    decompositions across streaming batches.
     """
     orig_dtype = diff_centered.dtype
     work_dtype = (
@@ -151,7 +185,11 @@ def whiten_residuals(diff_centered: torch.Tensor, precision: torch.Tensor) -> to
         if (orig_dtype == torch.float64 or precision.dtype == torch.float64)
         else torch.float32
     )
-    omega_sqrt = symmetric_sqrt_precision(precision.to(work_dtype))
+    omega_sqrt = (
+        symmetric_sqrt_precision(precision.to(work_dtype))
+        if precision_sqrt is None
+        else precision_sqrt.to(device=diff_centered.device, dtype=work_dtype)
+    )
     return (diff_centered.to(work_dtype) @ omega_sqrt).to(orig_dtype)
 
 

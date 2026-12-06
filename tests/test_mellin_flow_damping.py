@@ -1,6 +1,7 @@
 """Tests for Mellin Two-Shell Velocity Damping in Flow Matching (Chapter 1 of Ten Advances)."""
 
 import math
+
 import pytest
 import torch
 
