@@ -1,67 +1,70 @@
 \begin{table*}[t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{1.0pt}
+\setlength{\tabcolsep}{0.8pt}
 \renewcommand{\arraystretch}{0.95}
-\caption{Untouched Archive Breakdown, Chance-Corrected Excess ER, Nested LODO Screening, and Cost Routing ($n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
+\caption{Matched-$p_{99.5}$ Per-Dataset Archive Breakdown, Exclusion Sensitivity, and $3$-Seed Nested LODO Routing ($n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l rr cc cc cc cc rrrr ccc @{}}
 \toprule
-& & & \multicolumn{2}{c}{\textbf{ER (\%)}} & \multicolumn{2}{c}{\textbf{Exc.\ ER}} & \multicolumn{2}{c}{\textbf{Pt-F1}} & \multicolumn{2}{c}{\textbf{Delay $\boldsymbol{\Delta t}$}} & \multicolumn{4}{c}{\textbf{Lite FPR$_{\text{hold}}$ \& Drift}} & \multicolumn{3}{c}{\textbf{Nested LODO ($w{=}3$)}} \\
+& & & \multicolumn{2}{c}{\textbf{ER (\%)}} & \multicolumn{2}{c}{\textbf{Exc.\ ER}} & \multicolumn{2}{c}{\textbf{Pt-F1}} & \multicolumn{2}{c}{\textbf{tFPR $\downarrow$}} & \multicolumn{4}{c}{\textbf{Lite hFPR \& Drift}} & \multicolumn{3}{c}{\textbf{LODO ($w{=}3$, $p_{99.5}$)}} \\
 \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-15} \cmidrule(lr){16-18}
 \textbf{(a) Dataset} & {$n$} & {$K$} & {\textbf{Lite}} & {\textbf{1D}} & {\textbf{Lite}} & {\textbf{1D}} & {\textbf{Lite}} & {\textbf{1D}} & {\textbf{Lite}} & {\textbf{1D}} & {\textbf{Mean}} & {\textbf{p95}} & {\textbf{${\le}5\%$}} & {$\boldsymbol{D_{\text{KS}}}$} & {\textbf{Acc.}} & {\textbf{ER/F1}} & {\textbf{tFPR}} \\
 \midrule
-SMAP             & 40 & 25 & \textbf{74.3} & 73.1 & $+7.2$  & $\mathbf{+16.1}$ & .088 & \textbf{.131} & \textbf{58}  & 91  & .076 & .66 & 92.5 & .20 & 0/40  & .731/.131 & .114 \\
-SMD$^*$          & 18 & 38 & \textbf{23.5} & 18.8 & $\mathbf{+8.4}$  & $+2.7$  & \textbf{.058} & .031 & \textbf{86}  & 146 & .013 & .04 & 94.4 & .16 & 17/18 & .225/.054 & .016 \\
-Exathlon$^*$     & 17 & 20 & \textbf{90.2} & 63.8 & $+4.9$  & $\mathbf{+11.3}$ & \textbf{.195} & .092 & \textbf{41}  & 289 & .171 & .73 & 64.7 & .53 & 5/17  & .704/.133 & .252 \\
-Daphnet          & 15 & 9  & \textbf{85.3} & 56.4 & $\mathbf{+20.0}$ & $+15.2$ & \textbf{.085} & .019 & \textbf{56}  & 147 & .073 & .33 & 80.0 & .15 & 8/15  & .742/.067 & .102 \\
-MSL              & 13 & 55 & \textbf{57.3} & 53.8 & $\mathbf{+4.1}$  & $+4.0$  & .038 & \textbf{.052} & \textbf{52}  & 70  & .011 & .03 & 92.3 & .18 & 1/13  & .538/.053 & .031 \\
-OPPORT.          & 12 & 32 & \textbf{52.8} & 25.0 & $-17.4$ & $\mathbf{-11.7}$ & .016 & \textbf{.046} & 111 & \textbf{87}  & .011 & .03 & 100  & .18 & 12/12 & .528/.016 & .045 \\
-GECCO$^\dagger$  & 1  & 9  & \textbf{31.5} & 4.5  & $+3.6$  & $\mathbf{+5.1}$  & \textbf{.216} & .061 & \textbf{5}   & 48  & .001 & .00 & 100  & .13 & 1/1   & .315/.216 & .071 \\
-PSM$^*$          & 1  & 26 & \textbf{23.1} & 0.0  & $\mathbf{+5.8}$  & $+1.0$  & \textbf{.121} & .000 & \textbf{784} & {--}& .004 & .00 & 100  & .11 & 1/1   & .231/.121 & .090 \\
-CreditCard$^*$   & 1  & 29 & \textbf{2.0}  & 0.4  & $\mathbf{+0.1}$  & $-0.1$  & \textbf{.007} & .002 & 1   & \textbf{0}   & .004 & .00 & 100  & .02 & 1/1   & .020/.007 & .007 \\
+SMAP             & 40 & 25 & 76.2 & \textbf{79.0} & $+8.6$ & $\mathbf{+14.1}$ & .102 & \textbf{.162} & .156 & \textbf{.121} & .136 & 1.00 & 82.5 & .30 & 0/40  & .790/.162 & .121 \\
+SMD$^*$          & 18 & 38 & 26.4 & \textbf{29.6} & $\mathbf{+8.9}$ & $+4.3$ & \textbf{.071} & .054 & \textbf{.024} & .046 & .013 & .04 & 94.4 & .16 & 0/18  & .296/.054 & .046 \\
+Exathlon$^*$     & 17 & 20 & \textbf{91.2} & 72.7 & $+4.1$ & $\mathbf{+5.8}$ & \textbf{.196} & .125 & .481 & \textbf{.370} & .176 & .78 & 70.6 & .53 & 0/17  & .727/.125 & .370 \\
+Daphnet          & 15 & 9  & \textbf{85.2} & 75.2 & $\mathbf{+19.2}$ & $+16.4$ & \textbf{.079} & .036 & .172 & \textbf{.069} & .083 & .38 & 80.0 & .18 & 8/15  & .828/.069 & .110 \\
+MSL              & 13 & 55 & \textbf{63.2} & 61.5 & $\mathbf{+6.3}$ & $+5.4$ & .048 & \textbf{.069} & \textbf{.031} & .046 & .011 & .03 & 92.3 & .19 & 1/13  & .590/.068 & .046 \\
+OPPORT.          & 12 & 32 & 50.0 & 50.0 & $-20.8$ & $\mathbf{-9.7}$ & .018 & \textbf{.053} & .047 & \textbf{.020} & .011 & .03 & 100  & .22 & 10/12 & .472/.025 & .043 \\
+GECCO$^\dagger$  & 1  & 9  & \textbf{41.4} & 9.0  & $+7.6$ & $\mathbf{+8.3}$ & \textbf{.218} & .127 & .226 & \textbf{.002} & .002 & .00 & 100  & .10 & 1/1   & .360/.211 & .197 \\
+PSM$^*$          & 1  & 26 & \textbf{11.1} & 3.4  & $\mathbf{+6.6}$ & $+1.9$ & \textbf{.005} & .001 & .008 & \textbf{.001} & .002 & .00 & 100  & .15 & 0/1   & .034/.001 & .001 \\
+CreditCard$^*$   & 1  & 29 & 0.9  & \textbf{1.7}  & $+0.1$ & $\mathbf{+0.6}$ & .003 & \textbf{.004} & \textbf{.007} & .011 & .003 & .00 & 100  & .02 & 0/1   & .017/.004 & .011 \\
 \bottomrule
 \end{tabular*}
 
 \vspace{2.5pt}
 \begin{minipage}[t]{0.555\textwidth}
 \scriptsize
-\setlength{\tabcolsep}{0.6pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l r cc cc c @{}}
+\setlength{\tabcolsep}{0.55pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l r cc c cc c @{}}
 \toprule
-\textbf{(b) Cohort / Exclusion Sensitivity} & {$n_{\text{eval}}$} & {$\boldsymbol{\Delta}\textbf{ER (\%)}$} & {$\boldsymbol{p}^{\text{str}}_{\textbf{ER}}$} & {$\boldsymbol{\Delta}\textbf{Pt-F1}$} & {$\boldsymbol{p}^{\text{str}}_{\textbf{F1}}$} & {$\boldsymbol{\Delta}\textbf{FPR}$} \\
+\textbf{(b) Matched $p_{99.5}$ ($\text{Lite}{-}\text{1D}$)} & {$n_{\text{eval}}$} & {$\boldsymbol{\Delta}\textbf{ER}$} & {$\boldsymbol{p}^{\text{str}}_{\textbf{ER}}$} & {$\boldsymbol{\Delta}\textbf{Exc.}$} & {$\boldsymbol{\Delta}\textbf{F1}$} & {$\boldsymbol{p}^{\text{str}}_{\textbf{F1}}$} & {$\boldsymbol{\Delta}\textbf{tFPR}$} \\
 \midrule
-Zero-tune external ($4$ sets)        & 37  & $+15.1$ & $.0004$      & $+.064$ & ${<}10^{-6}$ & $+.039$ \\
-Design-informed GECCO ($1$ set)      & 1   & $+27.0$ & {--}         & $+.155$ & {--}         & $+.001$ \\
-Tuned-set unseen ($4$ sets)          & 80  & $+10.5$ & $.0080$      & $-.016$ & $.5542$      & $+.011$ \\
-Nested LODO ($9$ sets, $s{=}42$)     & 118 & $+16.7$ & $.0003$      & $+.018$ & $.0002$      & $+.029$ \\
+Zero-tune external ($4$ sets)    & 37  & $+7.1$  & $.098$ & $+1.6$ & $+.041$ & $.0004$ & $+.041$ \\
+Design-informed GECCO            & 1   & $+32.4$ & {--}   & $-0.7$ & $+.091$ & {--}    & $+.224$ \\
+Tuned-set unseen ($4$ sets)      & 80  & $+0.6$  & $.836$ & $-3.8$ & $-.031$ & $.0491$ & $+.038$ \\
 \addlinespace[1.5pt]
-Excl.\ SMAP ($40$ removed)           & 78  & $+17.8$ & ${<}10^{-5}$ & $+.038$ & ${<}10^{-5}$ & $+.034$ \\
-Excl.\ SMD ($18$ removed)            & 100 & $+13.5$ & $.0002$      & $+.008$ & $.0089$      & $+.022$ \\
-Excl.\ MSL ($13$ removed)            & 105 & $+13.2$ & ${<}10^{-4}$ & $+.014$ & $.0003$      & $+.022$ \\
-Excl.\ OPPORT.\ ($12$ removed)       & 106 & $+10.3$ & $.0002$      & $+.015$ & $.0004$      & $+.021$ \\
-Excl.\ Daphnet ($15$ removed)        & 103 & $+9.8$  & $.0019$      & $+.003$ & $.0205$      & $+.013$ \\
-Excl.\ Exathlon ($17$ removed)       & 101 & $+9.7$  & $.0022$      & $-.005$ & $.0650$      & $+.011$ \\
+Excl.\ SMAP ($40$ removed)       & 78  & $+5.9$  & $.066$ & $-0.3$ & $+.020$ & $.0032$ & $+.044$ \\
+Excl.\ SMD ($18$ removed)        & 100 & $+4.1$  & $.177$ & $-3.3$ & $-.012$ & $.9069$ & $+.052$ \\
+Excl.\ MSL ($13$ removed)        & 105 & $+3.1$  & $.284$ & $-2.5$ & $-.006$ & $.3015$ & $+.047$ \\
+Excl.\ OPPORT.\ ($12$ removed)   & 106 & $+3.3$  & $.251$ & $-1.1$ & $-.004$ & $.3621$ & $+.042$ \\
+Excl.\ Daphnet ($15$ removed)    & 103 & $+2.0$  & $.633$ & $-2.8$ & $-.014$ & $.7806$ & $+.031$ \\
+Excl.\ Exathlon ($17$ removed)   & 101 & $+0.3$  & $.891$ & $-2.2$ & $-.020$ & $.3268$ & $+.029$ \\
 \bottomrule
 \end{tabular*}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.425\textwidth}
 \scriptsize
-\setlength{\tabcolsep}{0.6pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l r ccc @{}}
+\setlength{\tabcolsep}{0.55pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l r cccc @{}}
 \toprule
-\textbf{(c) LODO Cost Routing ($J(w)$)} & {\textbf{Acc.}} & {\textbf{ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{tFPR $\downarrow$}} \\
+\textbf{(c) $3$-Seed LODO ($J(w)$)} & {\textbf{Acc.}} & {\textbf{ER}} & {\textbf{tFPR}} & {$\boldsymbol{J}_{\text{rt}}$} & {$\boldsymbol{J}_{\text{fb}}$} \\
 \midrule
-$w{\in}[0.5,4]$ (recall bias) & 46/118 & \textbf{.594} & \textbf{.091} & .100 \\
-$w{=}5.0$ (near slope)        & 40/118 & \underline{.581} & \underline{.084} & .101 \\
-$w{=}6.0$ (alarm-averse)      & 10/118 & .550 & \underline{.084} & .098 \\
-$w{\in}[8,15]$ (strict)       & 8/118  & .546 & .082 & \underline{.097} \\
-$w{\ge}20$ (1D SPOT)          & 0/118  & .525 & .076 & \textbf{.088} \\
+\multicolumn{6}{@{}l@{}}{\textit{Fallback: 1D Softmax SPOT ($\text{ER}{=}.513$, $\text{tFPR}{=}.088$)}} \\
+$w{=}1.0$ (recall bias)   & 51/118 & .594 & .110 & \textbf{.516} & .575 \\
+$w{=}3.0$ (balanced)      & 48/118 & .583 & .110 & \textbf{.747} & .752 \\
+$w{=}5.0$ (alarm-averse)  & 20/118 & .552 & .103 & .960 & \textbf{.929} \\
 \addlinespace[1.5pt]
-\multicolumn{5}{@{}p{\linewidth}@{}}{\tiny \emph{Out-of-fold routing ($N_{\text{cal}}{\ge}500$ fixed):} Minimizing $J(w){=}(1{-}\text{ER}){+}w\,\text{FPR}_{\text{test}}$ on eight training sets need not minimize test $J(w)$ (e.g., at $w{=}6$). The fixed $46$-stream hybrid breaks even with 1D SPOT at $w{=}5.92$ ($w{=}1.20$ vs.\ the 2-stage hybrid); routed rows already lose at $w{=}5$.} \\
+\multicolumn{6}{@{}l@{}}{\textit{Fallback: 1D Softmax $p_{99.5}$ ($\text{ER}{=}.632$, $\text{tFPR}{=}.117$)}} \\
+$w{=}0.5$ (recall bias)   & 43/118 & .631 & .123 & .430 & \textbf{.426} \\
+$w{=}3.0$ (balanced)      & 20/118 & .638 & .127 & .742 & \textbf{.720} \\
+$w{=}5.0$ (alarm-averse)  & 17/118 & .635 & .126 & .996 & \textbf{.955} \\
+\addlinespace[1.5pt]
+\multicolumn{6}{@{}p{\linewidth}@{}}{\tiny $J(w){=}(1{-}\text{ER}){+}w\,\text{tFPR}$; $J_{\text{rt}}$ vs.\ standalone fallback $J_{\text{fb}}$ (lower better, bold). Fixed $49$-stream hybrid breaks even at $w{=}3.93$ vs.\ SPOT and $w{=}1.66$ vs.\ $p_{99.5}$; LODO vs.\ $p_{99.5}$ trails standalone 1D at all $w{\in}[0.5,20]$.} \\
 \bottomrule
 \end{tabular*}
 \end{minipage}
 
 \par\vspace{1.5pt}
-\parbox{\textwidth}{\tiny\emph{Note:} Three-seed causal means ($37+1+80=118$), except LODO ($s{=}42$ in~(b)). Exc.\ ER = $\text{ER} - \text{ER}_{\text{perm}}$ (in percentage points, from the matched-rate circular-shift rerun); Acc.\ = accepted; tFPR = $\text{FPR}_{\text{test}}$. In~(a), bold marks the better of \emph{Lite} and 1D per dataset; in~(c), best \textbf{bold}, second \underline{underlined}. With $N_{\text{cal}}{\ge}500$ fixed, LODO selects $(\tau_{\text{F}}{=}.08, \tau_{\text{K}}{=}.50)$ on all sets except Exathlon ($.05/.50$) while test streams run label-free ($w{=}3$ in~(a)). In~(b), $p^{\text{str}}$ is stream-level Wilcoxon, while dataset sign-flip $p_{\text{clus}}$ gives $.125$ on $4/4$ zero-tuning sets$^*$ and $.0625$ with GECCO$^\dagger$; nine sets give $p_{\text{clus}}{=}.0039$ on ER ($.117$ on F1).}\vspace{-5pt}
+\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($n{=}118$; $117$ valid ER streams because \texttt{Daphnet~S09R01E4} has its lone fault inside initial warmup). In~(a), Lite vs.\ 1D compare matched $p_{99.5}$ (\texttt{Lite Quorum} vs.\ \texttt{MH-1D Softmax}); bold marks better per dataset; hFPR/drift columns summarize deployed \emph{Lite}. In~(b), $\Delta\text{ER}$ and $\Delta\text{Exc.}$ are in percentage points; dropping any single-stream set (GECCO, PSM, or CreditCard; $n{=}117$) leaves $\Delta\text{ER}\in[+2.7,+3.0]$ ($p_{\text{str}}{\ge}0.32$) and $\Delta\text{Exc.}{\in}[-2.2,-2.1]$. $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
 \end{table*}
