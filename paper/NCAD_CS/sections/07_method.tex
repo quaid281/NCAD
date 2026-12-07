@@ -32,12 +32,14 @@ Predicting only one $64$-step target summary averages out brief faults, as in th
 where $\operatorname{sg}(\cdot)$ stops gradients through $E_\phi$. Across each training batch $\mathbf{Z} \in \mathbb{R}^{B \times D}$ of $B$ predicted embeddings, $\mathcal{R}_\gamma$ keeps every coordinate's batch standard deviation $\sigma_d$ above $\gamma=0.75$ and penalizes off-diagonal sample covariance $\Sigma_{dj}$ between coordinates $d \neq j$:
 \begin{equation}
     \mathcal{R}_\gamma(\mathbf{Z}) = \frac{1}{D}\sum_{d=1}^D \max(0, \gamma - \sigma_d) + \frac{1}{2D}\sum_{d\neq j} \Sigma_{dj}^2 ,
+    \label{eq:vicreg_term}
 \end{equation}
 avoiding collapse even at small batch size ($B=16 < D=32$) and raising effective rank $\operatorname{RankMe}(z_{\text{tgt}})$ \cite{garrido2023rankme} from $11.6$ to $19.8$.
 
 Raw prediction errors $\mathbf{e}_m(t) = z_{\text{tgt}}^{(m)}(t) - \hat{z}_{\text{tgt}}^{(m)}(t)$ form an elongated, tilted ellipsoid across horizons and coordinates. Thresholding each raw coordinate separately ignores these correlations: it misses coordinated off-axis shifts, and one shared noise mode can trip many correlated dials at once (Fig.~\ref{fig:zca_quorum_geometry}(a)). Stage~2 incorporates the healthy covariance matrix first. It reshapes the flattened error vector $\mathbf{e}_{\text{flat}}(t) \in \mathbb{R}^{MD}$ ($96$ entries for \emph{Lite}) into an isotropic sphere via damped symmetric zero-phase component analysis (ZCA) whitening fitted on the healthy training block $\mathbf{X}_{\text{fit}}$ (Fig.~\ref{fig:zca_quorum_geometry}(b)):
 \begin{equation}
     \mathbf{e}^{\text{white}}(t) = \mathbf{\Omega}^{1/2}\bigl(\mathbf{e}_{\text{flat}}(t) - \bar{\bm{\mu}}_{\text{res}}\bigr),
+    \label{eq:zca_whitening}
 \end{equation}
 where $\bar{\bm{\mu}}_{\text{res}} \in \mathbb{R}^{MD}$ is the healthy mean residual on $\mathbf{X}_{\text{fit}}$ and $\mathbf{\Omega}^{1/2}$ is the symmetric square root of the damped precision matrix $\mathbf{\Omega}$. Mapping each covariance eigenvalue $\lambda$ to $\lambda/(\lambda+10^{-3})^2$ sends unobserved zero-variance directions to zero on short histories. A cheaper per-horizon variant ($\mathbf{I}_M\otimes\mathbf{\Omega}_D^{1/2}$, using the $M\times M$ identity $\mathbf{I}_M$ and one shared $32\times 32$ factor $\mathbf{\Omega}_D^{1/2}$) matches joint ZCA across the archive (Section~\ref{subsec:controlled_ablations}). Finally, noisy whitening directions are damped on a separate healthy check block $\mathbf{X}_q$. Whenever whitened RMS $\text{RMS}_{q}^{\text{white}}(m,c)$ exceeds $1.10$, weight $w_{m,c}\in(0,1]$ shrinks $e_{m,c}^{\text{white}}(t)$ toward standardized raw error $\hat{e}_{m,c}^{\text{raw}}(t)$ to form $\tilde{e}_{m,c}(t)$:
 \begin{equation}
@@ -61,6 +63,7 @@ where $\bar{\bm{\mu}}_{\text{res}} \in \mathbb{R}^{MD}$ is the healthy mean resi
 Applying Reynolds averaging \cite{reynolds1895dynamical} as post-hoc residual algebra separates sustained cross-horizon drift from short-lived fluctuations. The intuition is simple: if the short, medium, and long forecasts all miss in the same direction, the error is persistent, and signals sustained drift; if they disagree, the miss is a brief fluctuation. For every latent coordinate $c$, we split the stabilized multi-horizon error $\tilde{e}_{m,c}(t)$ into its cross-horizon mean flow $\bar{e}_c(t)$ and fluctuation $F_{m,c}(t)$:
 \begin{equation}
     \tilde{e}_{m,c}(t) = \bar{e}_c(t) + F_{m,c}(t), \qquad \bar{e}_c(t) = \frac{1}{M}\sum_{m=1}^M \tilde{e}_{m,c}(t).
+    \label{eq:reynolds_split}
 \end{equation}
 Because fluctuations sum to zero across horizons, the cross term cancels and squared error energy partitions orthogonally into mean-drift energy and fluctuation energy: $M^{-1}\sum_{m=1}^M \tilde{e}_{m,c}(t)^2 = \bar{e}_c(t)^2 + M^{-1}\sum_{m=1}^M F_{m,c}(t)^2$.
 
@@ -106,12 +109,12 @@ Both archive tiers share the same four-block TCN backbone, $32$D heads, $K \ge 2
 \State Split $\mathbf{X}_{\text{nom}}$ across $S$-step gaps into $(\mathbf{X}_{\text{fit}}, \mathbf{X}_{\text{sel}}, \mathbf{X}_q, \mathbf{X}_{\text{cal}}, \mathbf{X}_{\text{hold}})$; standardize channels on $\mathbf{X}_{\text{fit}}$.
 \For{stride-$16$ batches in $\mathbf{X}_{\text{fit}}$ ($S_{1:3}{=}\{16,32,64\}$)}
     \State $z_{\text{ctx}} \leftarrow E_\theta(\mathbf{x}_{\text{ctx}})$, \; $z_{\text{tgt}}^{(m)} \leftarrow E_\phi(\mathbf{x}_{\text{tgt}}^{(m)})$.
-    \State Update $\theta$ via (\ref{eq:laminar_loss}) and $\phi \leftarrow \beta_{\text{ema}}\phi + (1{-}\beta_{\text{ema}})\theta$.
+    \State Update $\theta$ via (\ref{eq:laminar_loss})--(\ref{eq:vicreg_term}) and $\phi \leftarrow \beta_{\text{ema}}\phi + (1{-}\beta_{\text{ema}})\theta$.
 \EndFor
-\State Pick checkpoint on $\mathbf{X}_{\text{sel}}$; fit $(\bar{\bm{\mu}}_{\text{res}}, \mathbf{\Omega}^{1/2})$ on $\mathbf{X}_{\text{fit}}$.
+\State Pick checkpoint on $\mathbf{X}_{\text{sel}}$; fit $(\bar{\bm{\mu}}_{\text{res}}, \mathbf{\Omega}^{1/2})$ (\ref{eq:zca_whitening}) on $\mathbf{X}_{\text{fit}}$.
 \State Freeze shrinkage weights $w_{m,c}$ (\ref{eq:stabilized_whitening}) on $\mathbf{X}_q$.
 \Statex \textit{2) Quorum calibration and readiness screening:}
-\State On $\mathbf{X}_{\text{cal}}$, form Reynolds dials, tripwires $\tau_j$ (\ref{eq:dial_tripwire}), and quorum $K_{\text{Lite}}$ (\ref{eq:panel_quorum}).
+\State On $\mathbf{X}_{\text{cal}}$, form Reynolds dials (\ref{eq:reynolds_split}), tripwires $\tau_j$ (\ref{eq:dial_tripwire}), and $K_{\text{Lite}}$ (\ref{eq:panel_quorum}).
 \State Screen $\mathbf{X}_{\text{hold}}$: if $N_{\text{cal}}{<}500$, $\text{FPR}_{\text{hold}}{>}0.05$, or (strict) $D_{\text{KS}}{>}0.50$, route stream to 1D SPOT.
 \Statex \textit{3) Live streaming and drift quarantine:}
 \For{each stride-$1$ window $[t{-}C,\,t{+}S)$ on $\mathbf{X}_{\text{test}}$}
