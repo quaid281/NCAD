@@ -3,45 +3,41 @@
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.98\textwidth]{figures/opentropy_jepa_architecture.pdf}
-\vspace{-6pt}
-\caption{Streaming pipeline of \emph{Laminar-JEPA-Lite} ($M{=}3$, $128$ dials, single quorum). Context $\mathbf{x}_{\text{ctx}}$ and target $\mathbf{x}_{\text{tgt}}$ windows pass through online and target encoders (Stage~1), multi-horizon prediction and whitening (Stage~2), Reynolds dial expansion (Stage~3), and per-dial tripwires with a quorum alarm at $\tau=t+S-1$ (Stage~4).\label{fig:triad_architecture}}
+\includegraphics[width=0.88\textwidth]{figures/opentropy_jepa_architecture.pdf}
+\vspace{-8pt}
+\caption{Streaming pipeline of \emph{Laminar-JEPA-Lite} ($M{=}3$, $128$ dials, single quorum). Context $\mathbf{x}_{\text{ctx}}$ and target $\mathbf{x}_{\text{tgt}}$ windows pass through online and target encoders (Stage~1), multi-horizon prediction and whitening (Stage~2), cross-horizon dial expansion (Stage~3), and per-dial tripwires with a quorum alarm at $\tau=t+S-1$ (Stage~4); Section~\ref{subsec:scalar_score} applies the recommended scalar softmax rule directly to Stage~2 residuals.\label{fig:triad_architecture}}
 \vspace{-6pt}
 \end{figure*}
 
-Fig.~\ref{fig:triad_architecture} maps raw telemetry $\mathbf{X} \in \mathbb{R}^{T \times K}$ ($T$ steps, $K$ channels) to binary alarms across four stages. It encodes context into a compact summary, predicts multi-horizon targets, expands whitened errors into nonnegative \emph{dials}, and fires only when active dials clear a healthy-calibrated \emph{quorum}.
+Fig.~\ref{fig:triad_architecture} maps raw telemetry $\mathbf{X} \in \mathbb{R}^{T \times K}$ ($T$ steps, $K$ channels) to binary alarms. Stages~1--2 encode context into a compact latent summary, predict multi-horizon targets, and whiten prediction residuals. To test whether multivariate voting improves over scalar scoring, Stages~3--4 expand those residuals into $128$ nonnegative \emph{dials} under a healthy-calibrated \emph{quorum}, and Section~\ref{subsec:scalar_score} defines the simpler scalar softmax detector that outperforms voting on identical checkpoints.
 
 \subsection{Stage 1: Multiscale Encoder and Barycenter Centering}
 \label{subsec:architecture}
 \label{subsec:shared_inductive_biases}
-Stage~1 compresses each raw telemetry window into a bounded $32$-number summary that retains both slow baselines and sudden spikes. A sliding $320$-step window splits at index $t$ into a past context $\mathbf{x}_{\text{ctx}}$ of length $C=256$ and a target window $\mathbf{x}_{\text{tgt}}$ of length $S=64$, emitted causally at step $\tau = t + S - 1$. On high-channel streams ($K \ge 25$), an initial real fast Fourier transform (rFFT) front end splits channels into four smooth frequency shells with per-shell causal convolutions before recombining them; lower-channel streams ($K < 25$) skip this spectral split. Features then pass through a four-block causal dilated temporal convolutional network (TCN) \cite{bai2018empirical} whose dilations scale down automatically when evaluating shorter target horizons.
+Stage~1 compresses each raw telemetry window into a bounded $32$-number summary that retains both slow baselines and sudden spikes. A sliding $320$-step window splits at index $t$ into a past context $\mathbf{x}_{\text{ctx}}$ of length $C=256$ and a target window $\mathbf{x}_{\text{tgt}}$ of length $S=64$, emitted causally at step $\tau = t + S - 1$. On high-channel streams ($K \ge 25$), an initial real fast Fourier transform (rFFT) front end splits channels into four smooth frequency shells with per-shell causal convolutions before recombining them; lower-channel streams ($K < 25$) skip this spectral split. Features then pass through a four-block causal dilated temporal convolutional network (TCN) \cite{bai2018empirical} whose dilations scale down automatically on shorter target horizons.
 
-Following the JEPA design \cite{lecun2022path}, an online encoder $E_\theta$ (weights $\theta$) and an exponential moving average (EMA) target encoder $E_\phi$ (weights $\phi$, decay $\beta_{\text{ema}}=0.996$) map each window into $D=32$ latent coordinates without representation collapse \cite{grill2020bootstrap, assran2023self}. Each encoder summarizes temporal features using both level statistics (last step, max, mean) and variability statistics (spread, energy, and first differences), projects them through a compact head (Table~\ref{tab:matched_alert}(b)), and applies a final affine-free LayerNorm onto a fixed-radius sphere. Normalization tames heavy-tailed healthy noise, though dividing by total variance also dilutes a single frozen sensor across all coordinates (Section~\ref{subsec:gating_ablation}). Two lightweight additions keep sharp transients intact and remove static offsets:
-\begin{enumerate}[leftmargin=*,nosep,itemsep=1pt]
-    \item \emph{Multi-depth tapping:} Because deep convolutional layers can smooth out brief spikes, both encoders also tap shallow feature blocks directly and blend their last-step and root-mean-square (RMS) summaries into the output through a learned gate bounded at $0.5$.
-    \item \emph{Barycenter centering:} Subtracting the healthy training mean $\bar{\bm{\mu}}_{\text{ctx}} \in \mathbb{R}^D$ before final LayerNorm prevents an off-center bias from compressing states into one patch of the sphere, spreading nominal trajectories across all directions.
-\end{enumerate}
+Following the JEPA design \cite{lecun2022path}, an online encoder $E_\theta$ (weights $\theta$) and an exponential moving average (EMA) target encoder $E_\phi$ (weights $\phi$, decay $\beta_{\text{ema}}=0.996$) map each window into $D=32$ latent coordinates without collapse \cite{grill2020bootstrap, assran2023self}. Each encoder pools level statistics (last step, max, mean) and variability statistics (spread, energy, first differences), projects through a compact head (Table~\ref{tab:matched_alert}(b)), and applies affine-free LayerNorm onto a fixed-radius sphere. Normalization suppresses heavy-tailed noise, though dividing by total variance also dilutes a single frozen sensor across all coordinates (Section~\ref{subsec:gating_ablation}). Two additions preserve sharp transients and remove static bias: (i)~shallow-block tapping blended through a gate bounded at $0.5$, and (ii)~barycenter centering subtracting the healthy training mean $\bar{\bm{\mu}}_{\text{ctx}} \in \mathbb{R}^D$ before final LayerNorm.
 
 \subsection{Stage 2: Multi-Horizon Prediction and Residual Whitening}
 \label{subsec:triad_formulations}
-Predicting only one $64$-step target summary averages out brief faults, as in the single-horizon \emph{TS-JEPA} baseline trained with mean-squared error (MSE) and a log-determinant regularizer. Instead, \emph{Laminar-JEPA-Lite} predicts $M=3$ nested target prefixes of lengths $S_m \in \{16, 32, 64\}$ in parallel from the context embedding $z_{\text{ctx}} = E_\theta(\mathbf{x}_{\text{ctx}})$ plus a learned horizon embedding $\mathbf{p}_m$, using one shared residual multi-layer perceptron (MLP). This yields predicted summaries $\hat{z}_{\text{tgt}}^{(m)}$ for the EMA target summaries $z_{\text{tgt}}^{(m)} = E_\phi(\mathbf{x}_{\text{tgt}}^{(m)})$, and the $224$-dial reference adds a $48$-step prefix ($M=4$). Weighting the full window at $w_M=1/2$ and each shorter prefix equally at $w_m=1/(2(M-1))$, training minimizes MSE plus a variance-covariance anti-collapse term $\mathcal{R}_\gamma$ \cite{bardes2021vicreg}:
+Predicting only one $64$-step summary averages out brief faults, as in single-horizon \emph{TS-JEPA}. Instead, \emph{Laminar-JEPA-Lite} predicts $M=3$ nested target prefixes of lengths $S_m \in \{16, 32, 64\}$ in parallel from $z_{\text{ctx}} = E_\theta(\mathbf{x}_{\text{ctx}})$ plus a learned horizon embedding $\mathbf{p}_m$ via one shared residual multi-layer perceptron (MLP), yielding $\hat{z}_{\text{tgt}}^{(m)}$ for $z_{\text{tgt}}^{(m)} = E_\phi(\mathbf{x}_{\text{tgt}}^{(m)})$. Weighting the full window at $w_M=1/2$ and shorter prefixes equally at $w_m=1/(2(M-1))$, training minimizes mean-squared error (MSE) plus a variance-covariance anti-collapse term $\mathcal{R}_\gamma$ \cite{bardes2021vicreg}:
 \begin{equation}
     \mathcal{L}_{\text{Lam}} = \sum_{m=1}^M w_m \Bigl(\frac{1}{D}\bigl\|\hat{z}_{\text{tgt}}^{(m)} - \operatorname{sg}\bigl(z_{\text{tgt}}^{(m)}\bigr)\bigr\|_2^2 + \mathcal{R}_\gamma\bigl(\hat{z}_{\text{tgt}}^{(m)}\bigr)\Bigr),
     \label{eq:laminar_loss}
 \end{equation}
-where $\operatorname{sg}(\cdot)$ stops gradients through $E_\phi$. Across each training batch $\mathbf{Z} \in \mathbb{R}^{B \times D}$ of $B$ predicted embeddings, $\mathcal{R}_\gamma$ keeps every coordinate's batch standard deviation $\sigma_d$ above $\gamma=0.75$ and penalizes off-diagonal sample covariance $\Sigma_{dj}$ between coordinates $d \neq j$:
+where $\operatorname{sg}(\cdot)$ stops gradients through $E_\phi$. Across each batch $\mathbf{Z} \in \mathbb{R}^{B \times D}$, $\mathcal{R}_\gamma$ keeps every coordinate's batch standard deviation $\sigma_d$ above $\gamma=0.75$ and penalizes off-diagonal covariance $\Sigma_{dj}$ ($d \neq j$):
 \begin{equation}
     \mathcal{R}_\gamma(\mathbf{Z}) = \frac{1}{D}\sum_{d=1}^D \max(0, \gamma - \sigma_d) + \frac{1}{2D}\sum_{d\neq j} \Sigma_{dj}^2 ,
     \label{eq:vicreg_term}
 \end{equation}
-avoiding collapse even at small batch size ($B=16 < D=32$) and raising effective rank $\operatorname{RankMe}(z_{\text{tgt}})$ \cite{garrido2023rankme} from $11.6$ to $19.8$.
+preventing collapse even at $B=16 < D=32$ and raising effective rank $\operatorname{RankMe}(z_{\text{tgt}})$ \cite{garrido2023rankme} from $11.6$ to $19.8$.
 
-Raw prediction errors $\mathbf{e}_m(t) = z_{\text{tgt}}^{(m)}(t) - \hat{z}_{\text{tgt}}^{(m)}(t)$ form an elongated, tilted ellipsoid across horizons and coordinates. Thresholding each raw coordinate separately ignores these correlations: it misses coordinated off-axis shifts, and one shared noise mode can trip many correlated dials at once (Fig.~\ref{fig:zca_quorum_geometry}(a)). Stage~2 incorporates the healthy covariance matrix first. It reshapes the flattened error vector $\mathbf{e}_{\text{flat}}(t) \in \mathbb{R}^{MD}$ ($96$ entries for \emph{Lite}) into an isotropic sphere via damped symmetric zero-phase component analysis (ZCA) whitening fitted on the healthy training block $\mathbf{X}_{\text{fit}}$ (Fig.~\ref{fig:zca_quorum_geometry}(b)):
+Raw prediction errors $\mathbf{e}_m(t) = z_{\text{tgt}}^{(m)}(t) - \hat{z}_{\text{tgt}}^{(m)}(t)$ are correlated across horizons and coordinates (Fig.~\ref{fig:zca_quorum_geometry}(a)). Stage~2 flattens them into $\mathbf{e}_{\text{flat}}(t) \in \mathbb{R}^{MD}$ ($96$ entries for \emph{Lite}) and applies damped symmetric ZCA whitening fitted on the healthy training block $\mathbf{X}_{\text{fit}}$ (Fig.~\ref{fig:zca_quorum_geometry}(b)):
 \begin{equation}
     \mathbf{e}^{\text{white}}(t) = \mathbf{\Omega}^{1/2}\bigl(\mathbf{e}_{\text{flat}}(t) - \bar{\bm{\mu}}_{\text{res}}\bigr),
     \label{eq:zca_whitening}
 \end{equation}
-where $\bar{\bm{\mu}}_{\text{res}} \in \mathbb{R}^{MD}$ is the healthy mean residual on $\mathbf{X}_{\text{fit}}$ and $\mathbf{\Omega}^{1/2}$ is the symmetric square root of the damped precision matrix $\mathbf{\Omega}$. Mapping each covariance eigenvalue $\lambda$ to $\lambda/(\lambda+10^{-3})^2$ sends unobserved zero-variance directions to zero on short histories. A cheaper per-horizon variant ($\mathbf{I}_M\otimes\mathbf{\Omega}_D^{1/2}$, using the $M\times M$ identity $\mathbf{I}_M$ and one shared $32\times 32$ factor $\mathbf{\Omega}_D^{1/2}$) matches joint ZCA across the archive (Section~\ref{subsec:controlled_ablations}). Finally, noisy whitening directions are damped on a separate healthy check block $\mathbf{X}_q$. Whenever whitened RMS $\text{RMS}_{q}^{\text{white}}(m,c)$ exceeds $1.10$, weight $w_{m,c}\in(0,1]$ shrinks $e_{m,c}^{\text{white}}(t)$ toward standardized raw error $\hat{e}_{m,c}^{\text{raw}}(t)$ to form $\tilde{e}_{m,c}(t)$:
+where $\bar{\bm{\mu}}_{\text{res}} \in \mathbb{R}^{MD}$ is the healthy mean residual on $\mathbf{X}_{\text{fit}}$ and $\mathbf{\Omega}^{1/2}$ maps each covariance eigenvalue $\lambda$ to $\lambda/(\lambda+10^{-3})^2$, damping zero-variance directions on short histories. On a separate healthy check block $\mathbf{X}_q$, whenever whitened root-mean-square (RMS) error $\text{RMS}_{q}^{\text{white}}(m,c)$ exceeds $1.10$, weight $w_{m,c}\in(0,1]$ shrinks $e_{m,c}^{\text{white}}(t)$ toward standardized raw error $\hat{e}_{m,c}^{\text{raw}}(t)$ to form stabilized residuals $\tilde{\mathbf{E}}(t) = \{\tilde{e}_{m,c}(t)\}$:
 \begin{equation}
 \begin{aligned}
     \tilde{e}_{m,c}(t) &= w_{m,c}\,e_{m,c}^{\text{white}}(t) + (1 - w_{m,c})\,\hat{e}_{m,c}^{\text{raw}}(t), \\
@@ -52,36 +48,35 @@ where $\bar{\bm{\mu}}_{\text{res}} \in \mathbb{R}^{MD}$ is the healthy mean resi
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.90\textwidth]{figures/zca_quorum_geometry.pdf}
-\vspace{-6pt}
+\includegraphics[width=0.72\textwidth]{figures/zca_quorum_geometry.pdf}
+\vspace{-8pt}
 \caption{Geometric hypothesis tested in Section~\ref{subsec:calibration_realities}: symmetric ZCA whitening ($\mathbf{\Omega}^{1/2}{=}\mathbf{\Sigma}^{-1/2}$) and $2/2$ quorum voting on two correlated dials ($\sigma_1{=}1.9$, $\sigma_2{=}1.0$, $\rho{=}0.88$). (a)~A coordinated shift hides inside the raw 1D box and scalar circle; a correlated spike triggers false alarms. (b)~ZCA aligns $\sigma$-scaled tripwires $\pm\tau_j$ to catch the shift and suppress the single-dial spike.\label{fig:zca_quorum_geometry}}
 \vspace{-6pt}
 \end{figure*}
 
-\subsection{Stage 3: Reynolds Residual Decomposition and Dial Expansion}
+\subsection{Stage 3: Cross-Horizon Averaging and Dial Expansion}
 \label{subsec:reynolds_expansion}
-Applying Reynolds averaging \cite{reynolds1895dynamical} as post-hoc residual algebra separates sustained cross-horizon drift from short-lived fluctuations. The intuition is simple: if the short, medium, and long forecasts all miss in the same direction, the error is persistent, and signals sustained drift; if they disagree, the miss is a brief fluctuation. For every latent coordinate $c$, we split the stabilized multi-horizon error $\tilde{e}_{m,c}(t)$ into its cross-horizon mean flow $\bar{e}_c(t)$ and fluctuation $F_{m,c}(t)$:
+To test whether sustained cross-horizon shifts separate cleanly from brief fluctuations, Stage~3 applies post-hoc cross-horizon averaging (analogous to Reynolds decomposition \cite{reynolds1895dynamical}) to every coordinate $c$:
 \begin{equation}
     \tilde{e}_{m,c}(t) = \bar{e}_c(t) + F_{m,c}(t), \qquad \bar{e}_c(t) = \frac{1}{M}\sum_{m=1}^M \tilde{e}_{m,c}(t).
     \label{eq:reynolds_split}
 \end{equation}
-Because fluctuations sum to zero across horizons, the cross term cancels and squared error energy partitions orthogonally into mean-drift energy and fluctuation energy: $M^{-1}\sum_{m=1}^M \tilde{e}_{m,c}(t)^2 = \bar{e}_c(t)^2 + M^{-1}\sum_{m=1}^M F_{m,c}(t)^2$.
-
-Operational \emph{Laminar-JEPA-Lite} ($M=3$, $D=32$) forms $128$ nonnegative \emph{dials} $\mathbf{d}(t) \in \mathbb{R}_{\ge 0}^{128}$: $96$ per-horizon position dials $|\tilde{e}_{m,c}(t)|$ plus $32$ Reynolds mean-drift dials $|\bar{e}_c(t)|$. The high-recall $224$-dial reference ($M=4$) also tracks $32$ fluctuation dials $\sqrt{M^{-1}\sum_m F_{m,c}(t)^2}$ and $32$ endpoint-difference dials $|\tilde{e}_{M,c}(t)-\tilde{e}_{1,c}(t)|$. \emph{Lite} omits both because they raise false alarms without helping causal F1 (Section~\ref{subsec:controlled_ablations}).
+\emph{Laminar-JEPA-Lite} ($M{=}3$, $D{=}32$) forms $128$ nonnegative dials $\mathbf{d}(t) \in \mathbb{R}_{\ge 0}^{128}$: $96$ per-horizon magnitudes $|\tilde{e}_{m,c}(t)|$ plus $32$ mean-drift dials $|\bar{e}_c(t)|$. The $224$-dial design reference ($M{=}4$, prefixes $\{16,32,48,64\}$) adds $32$ fluctuation dials $\sqrt{M^{-1}\sum_m F_{m,c}^2}$, $32$ endpoint-difference dials $|\tilde{e}_{M,c}-\tilde{e}_{1,c}|$, and $32$ onset relays under a three-quorum rule. Both tiers were frozen before archive evaluation; ablations confirm fluctuation and endpoint dials hurt causal F1 and mean-drift dials are null on \emph{Lite} ($p=0.42$, Section~\ref{subsec:controlled_ablations}).
 
 \subsection{Stage 4: Circuit-Breaker Panel and Quorum Voting}
 \label{subsec:scoring_function}
 \label{subsubsec:circuit_breaker_panel}
 \label{subsubsec:causal_saliency_gating}
-Multivariate residual scoring tests a three-way hypothesis. Collapsing errors into one scalar could let noisy coordinates inflate a global threshold; we measure that inflation on calibration blocks as $\tau_{\text{SPOT}}(\text{all }32) / \tau_{\text{SPOT}}(\text{drop top-}2)$ after dropping the two highest-variance coordinates. Conversely, alarming on \emph{any} single dial ($\max_j$) compounds false alarms across $128$ tests. Binarizing each whitened dial at its healthy quantile $\tau_j$ caps every coordinate at one vote, and a healthy-calibrated \emph{quorum} absorbs correlated bursts on $\mathbf{X}_{\text{cal}}$ (where trip-count variance is $7.2\times$ higher than under independence). Two caveats apply: binarization discards continuous amplitude above $\tau_j$, so sparse faults can favor peak-emphasizing scalar scoring over voting (Section~\ref{subsec:calibration_realities}); and threshold-free PR-AUC for \emph{Lite} uses the continuous dial count $N_{128}(\tau) \in \{0,\dots,128\}$. Post-calibration shifts also require readiness screening and two-sample Kolmogorov--Smirnov (KS) drift quarantine ($D_{\text{KS}}$ on whitened residual norms $\|\tilde{\mathbf{E}}(t)\|_2$; Section~\ref{subsec:regime_shift_modes}). Stage~4 (Algorithm~\ref{alg:pipeline}) runs in three steps:
+\label{subsec:laminar_lite}
+Stage~4 tests the coordinate-masking hypothesis by capping every dial at one binary vote and requiring a healthy-calibrated quorum (Algorithm~\ref{alg:pipeline}). We also quantify calibration threshold inflation directly as $\tau_{\text{SPOT}}(\text{all }32) / \tau_{\text{SPOT}}(\text{drop top-}2)$ and test coordinate removal and standardization directly in Section~\ref{subsec:calibration_realities}. Stage~4 runs in three steps:
 \begin{enumerate}[leftmargin=*,nosep,itemsep=1pt]
-    \item \emph{Per-dial tripwires:} Using indicator $\mathbb{I}(\cdot)$, each dial $d_j(t)$ ($j \in \{1,\dots,128\}$) flips on ($b_j(t)=1$) above its $98.5$th calibration percentile $q_{0.985}(d_{j,\text{cal}})$ on $\mathbf{X}_{\text{cal}}$ plus a $10^{-4}$ tie-break floor:
+    \item \emph{Per-dial tripwires:} Using indicator $\mathbb{I}(\cdot)$, each dial $d_j(t)$ ($j \in \{1,\dots,128\}$) flips on ($b_j(t)=1$) above its $98.5$th calibration percentile $q_{0.985}(d_{j,\text{cal}})$ on $\mathbf{X}_{\text{cal}}$ plus $10^{-4}$:
     \begin{equation}
         b_j(t) = \mathbb{I}\bigl(d_j(t) > \tau_j\bigr), \quad \tau_j = q_{0.985}(d_{j,\text{cal}}) + 10^{-4}.
         \label{eq:dial_tripwire}
     \end{equation}
-    \item \emph{Live causal vs.\ retrospective buffered timing:} For target window $[t, t+S)$, live \emph{causal attribution} emits its decision strictly at the right edge $\tau = t+S-1$ with zero lookahead. Because a fault starting at $t^*$ enters that right edge immediately, onset latency $\Delta t = \tau_{\text{alm}} - t^* \ge 0$ (where $\tau_{\text{alm}}$ is the first alarm step) can be well below $63$ steps on sharp faults. Retrospective \emph{buffered attribution} instead spreads each horizon's trips across its target span $[t, t+S_m)$.
-    \item \emph{Quorum alarm (\emph{Laminar-JEPA-Lite}):} Counting active dials at step $\tau$ gives $N_{128}(\tau) = \sum_{j=1}^{128} b_j(\tau)$. The binary alarm $\hat{y}(\tau)\in\{0,1\}$ fires only when $N_{128}(\tau)$ clears the quorum $K_{\text{Lite}}$, set to $12\%$ above the $99.5$th percentile of healthy calibration trip counts $N_{128,\text{cal}}$ (with a minimum floor of $3.5$ active dials so at least four dials must agree):
+    \item \emph{Causal vs.\ buffered timing:} Live \emph{causal attribution} emits its decision strictly at the window's right edge $\tau = t+S-1$ with zero lookahead, so onset latency $\Delta t = \tau_{\text{alm}} - t^* \ge 0$ can be well below $63$ steps on sharp faults. Retrospective \emph{buffered attribution} spreads trips across $[t, t+S_m)$.
+    \item \emph{Quorum alarm (\emph{Lite}):} Counting active dials gives $N_{128}(\tau) = \sum_{j=1}^{128} b_j(\tau)$ (also used as the continuous ranking score for PR-AUC and FPR curves). The deployed rule fires above a $12\%$ margin over the $99.5$th calibration percentile with floor $3.5$:
     \begin{equation}
     \begin{aligned}
         \hat{y}(\tau) &= \mathbb{I}\bigl(N_{128}(\tau) > K_{\text{Lite}}\bigr), \\
@@ -90,18 +85,32 @@ Multivariate residual scoring tests a three-way hypothesis. Collapsing errors in
         \label{eq:panel_quorum}
     \end{equation}
 \end{enumerate}
+Matched-$p_{99.5}$ controls drop the $1.12$ margin and $3.5$ floor so every detector shares the exact same calibration quantile rule. Post-calibration shifts also motivate readiness screening and two-sample Kolmogorov--Smirnov (KS) drift quarantine ($D_{\text{KS}}$ on whitened residual norms $\|\tilde{\mathbf{E}}(t)\|_2$; Section~\ref{subsec:regime_shift_modes}).
 
-\subsection{Operational Configuration: \emph{Laminar-JEPA-Lite} vs.\ 224-Dial Reference}
-\label{subsec:laminar_lite}
-Both archive tiers share the same four-block TCN backbone, $32$D heads, $K \ge 25$ depthwise rFFT shells, and parallel residual MLP predictor (Table~\ref{tab:matched_alert}(b)):
-\begin{enumerate}[leftmargin=*,nosep,itemsep=1pt]
-    \item \emph{Operational \emph{Laminar-JEPA-Lite} (128 dials):} Predicts $M=3$ prefixes ($\{16, 32, 64\}$) and monitors $96$ position plus $32$ Reynolds mean-drift dials under (\ref{eq:panel_quorum}). This specification was frozen before unlocking the archive; later ablations show simpler variants match or beat it on development (Section~\ref{subsec:controlled_ablations}), and we keep it frozen to prevent post-hoc archive tuning.
-    \item \emph{High-recall \emph{Laminar-JEPA} reference (224 dials):} Predicts $M=4$ prefixes ($\{16, 32, 48, 64\}$) and monitors $224$ continuous dials plus $32$ auxiliary onset relays that flag sharp faults at the window edge. It alarms when any of three healthy quorums is crossed: total dials ($K_{224}$), position dials ($K_{128}$), or relays ($K_{\text{edge}}$). Development tables also include its $5$-block sequential predecessor (Table~\ref{tab:matched_alert}(b)).
-\end{enumerate}
+\subsection{Recommended Scalar Multi-Horizon Score and Calibration}
+\label{subsec:scalar_score}
+Binary voting discards how far an active coordinate rises above $\tau_j$. When a sparse fault spikes a few latent coordinates, a continuous peak-emphasizing scalar score preserves that spike energy without setting $128$ separate thresholds. On any residual vector $\mathbf{e} \in \mathbb{R}^{L}$ with RMS scale $r(\mathbf{e}) = \|\mathbf{e}\|_2 / \sqrt{L}$ (stabilized by $\epsilon=10^{-6}$), we define the scale-normalized softmax saliency score with temperature $\tau_s=0.5$ and blend $\alpha=0.5$:
+\begin{equation}
+\begin{aligned}
+    w_j(\mathbf{e}) &= \frac{\exp\bigl(|e_j| / (\tau_s\, r(\mathbf{e}))\bigr)}{\sum_{k=1}^{L} \exp\bigl(|e_k| / (\tau_s\, r(\mathbf{e}))\bigr)}, \\
+    S_{\tau_s,\alpha}(\mathbf{e}) &= (1-\alpha)\|\mathbf{e}\|_2 + \alpha\sqrt{L \sum_{j=1}^{L} w_j(\mathbf{e})\,e_j^2} .
+\end{aligned}
+    \label{eq:saliency_rms}
+\end{equation}
+Normalizing $|e_j|$ by $r(\mathbf{e})$ ensures exact degree-$1$ scale invariance, $S_{\tau_s,\alpha}(c\,\mathbf{e}) = c\,S_{\tau_s,\alpha}(\mathbf{e})$ for all $c>0$. For isotropic errors ($|e_1|=\dots=|e_L|$), $S_{\tau_s,\alpha}(\mathbf{e}) = \|\mathbf{e}\|_2$; for a single-coordinate spike of size $A$, the saliency term scales toward $\sqrt{L}\,A$, counteracting noise drowning across $L=MD=96$ coordinates.
+
+Our recommended detector (\texttt{Lite ZCA Softmax}) applies (\ref{eq:saliency_rms}) directly to flattened Stage~2 stabilized whitened residuals $\mathbf{e}(t) = \operatorname{vec}(\tilde{\mathbf{E}}(t)) \in \mathbb{R}^{96}$. We also test a multi-horizon envelope variant combining the joint score with the worst individual horizon:
+\begin{equation}
+    s_{\text{env}}(t) = \sqrt{\frac{1}{2}\Bigl(S_{\tau_s,\alpha}\bigl(\mathbf{e}(t)\bigr)^2 + \max_{m \in \{1,\dots,M\}} S_{\tau_s,\alpha}\bigl(\tilde{\mathbf{e}}_m(t)\bigr)^2\Bigr)} ,
+    \label{eq:mh_envelope}
+\end{equation}
+which matches flat (\ref{eq:saliency_rms}) within $0.001$ partial ER area on \emph{Lite} checkpoints. The separate multi-horizon scalar backbone (\texttt{MH-1D}) applies ZCA whitening and (\ref{eq:mh_envelope}) across its three drafted horizons, plus an optional training-bank multiplier combining $k$-nearest coreset cosine distance and residual null-subspace fraction; Section~\ref{subsec:calibration_realities} ablates that bank directly (\texttt{NoBank} vs.\ \texttt{Bank}) and shows removing it improves low-FPR accuracy.
+
+Given any scalar score stream $s(\tau)$ on calibration block $\mathbf{X}_{\text{cal}}$, empirical $p_{99.5}$ calibration sets the threshold to the upper empirical quantile $\theta_{99.5} = q_{0.995}^+(s_{\text{cal}})$ so that the calibration alarm rate under strict inequality $s(\tau) > \theta_{99.5}$ is at most $0.005$. We contrast this single-line rule directly against Streaming Peaks-Over-Threshold (SPOT, $u=p_{98}$, $q=10^{-3}$) \cite{siffer2017anomaly, balkema1974residual, grimshaw1993computing}.
 
 \begin{algorithm}[t]
-\caption{Laminar-JEPA-Lite, Screening, and Quarantine\label{alg:pipeline}}
-\small
+\caption{Laminar-JEPA-Lite Testbed, Screening, and Quarantine\label{alg:pipeline}}
+\footnotesize
 \begin{algorithmic}[1]
 \Require Healthy history $\mathbf{X}_{\text{nom}}$, test stream $\mathbf{X}_{\text{test}}$, mode $\in\{\text{causal},\,\text{buffered}\}$.
 \Ensure Alarms $\hat{y}(\tau)\in\{0,1\}$ and active count $N_{128}(\tau)$.
@@ -113,18 +122,16 @@ Both archive tiers share the same four-block TCN backbone, $32$D heads, $K \ge 2
 \EndFor
 \State Pick checkpoint on $\mathbf{X}_{\text{sel}}$; fit $(\bar{\bm{\mu}}_{\text{res}}, \mathbf{\Omega}^{1/2})$ (\ref{eq:zca_whitening}) on $\mathbf{X}_{\text{fit}}$.
 \State Freeze shrinkage weights $w_{m,c}$ (\ref{eq:stabilized_whitening}) on $\mathbf{X}_q$.
-\Statex \textit{2) Quorum calibration and readiness screening:}
-\State On $\mathbf{X}_{\text{cal}}$, form Reynolds dials (\ref{eq:reynolds_split}), tripwires $\tau_j$ (\ref{eq:dial_tripwire}), and $K_{\text{Lite}}$ (\ref{eq:panel_quorum}).
-\State Screen $\mathbf{X}_{\text{hold}}$: if $N_{\text{cal}}{<}500$, $\text{FPR}_{\text{hold}}{>}0.05$, or (strict) $D_{\text{KS}}{>}0.50$, route stream to 1D SPOT.
+\Statex \textit{2) Calibration and readiness screening:}
+\State On $\mathbf{X}_{\text{cal}}$, form dials (\ref{eq:reynolds_split}), tripwires $\tau_j$ (\ref{eq:dial_tripwire}), and $K_{\text{Lite}}$ (\ref{eq:panel_quorum}) (or fit $\theta_{99.5}$ on (\ref{eq:saliency_rms}) for standalone scalar deployment).
+\State Screen $\mathbf{X}_{\text{hold}}$: if $N_{\text{cal}}{<}500$, $\text{FPR}_{\text{hold}}{>}0.05$, or $D_{\text{KS}}{>}0.50$, route stream to scalar $p_{99.5}$ (\ref{eq:saliency_rms}).
 \Statex \textit{3) Live streaming and drift quarantine:}
 \For{each stride-$1$ window $[t{-}C,\,t{+}S)$ on $\mathbf{X}_{\text{test}}$}
     \State Map trips $b_j(t)$ to $\tau{=}t{+}S{-}1$ (causal) or $[t,t{+}S_m)$ (buffered); emit $\hat{y}(\tau)$ via (\ref{eq:panel_quorum}).
     \If{sliding drift $D_{\text{KS}} \ge 0.50$}
         \State Keep alarming on frozen thresholds; buffer $400$ windows.
-        \State Refit $(\tau_j, K_{\text{Lite}})$ only if mode switch is confirmed (else discard buffer); reset $D_{\text{KS}}$.
+        \State Refit thresholds only if mode switch is confirmed (else discard buffer); reset $D_{\text{KS}}$.
     \EndIf
 \EndFor
 \end{algorithmic}
 \end{algorithm}
-
-\noindent\emph{1D single-score controls:} Single-horizon TS-JEPA ($\mathbf{e}(t) \in \mathbb{R}^{32}$) and 1D Multi-Horizon JEPA (combining full-tensor and peak-horizon errors) collapse each window into one scalar score. That score averages the Euclidean norm and a temperature-$0.5$ softmax-weighted coordinate RMS with equal weight, then applies SPOT \cite{siffer2017anomaly, balkema1974residual, grimshaw1993computing}.

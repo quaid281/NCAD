@@ -11,7 +11,7 @@
 \cmidrule(r){1-1} \cmidrule(l){2-2}
 \begingroup
 \scriptsize
-\renewcommand{\arraystretch}{0.95}
+\renewcommand{\arraystretch}{0.91}
 \setlength{\tabcolsep}{1.5pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l cc cc cc cc@{}}
 \toprule
@@ -32,7 +32,7 @@
 &
 \begingroup
 \scriptsize
-\renewcommand{\arraystretch}{0.95}
+\renewcommand{\arraystretch}{0.91}
 \setlength{\tabcolsep}{1.5pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l cc cc cc cc@{}}
 \toprule
@@ -57,7 +57,7 @@ Panel: 224D, $M{=}4$ & \textbf{.110} & .226 & \textbf{.694} & \textbf{.650} & .0
 \multicolumn{2}{@{}c@{}}{%
 \begingroup
 \scriptsize
-\renewcommand{\arraystretch}{0.92}
+\renewcommand{\arraystretch}{0.91}
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular*}{0.986\textwidth}{@{\extracolsep{\fill}}l cc cc cc cc cccc@{}}
 \toprule
@@ -89,54 +89,43 @@ TranAD & 5.64 & 0.459 & 0.222 & 0.307 & 0.140 & 0.130 & 0.248 & 0.287 & 0.533 & 
 \end{tabular}\par\vspace{-8pt}
 \end{table*}
 
-
-
-\subsection{Dial Simplification, Quorum Design, and Whitening}
+\subsection{Development Ablations Under the Design-Stage Protocol}
 \label{subsec:controlled_ablations}
 \label{subsec:factorial}
-Before turning to the untouched archive, we audit which components helped during development under the design-stage SPOT protocol (Tables~\ref{tab:ablations}--\ref{tab:core_benchmark}; matched-$p_{99.5}$ dev controls follow in Section~\ref{subsec:core_benchmark}).
+Before turning to the untouched archive, we document the design-stage development ablations that froze \emph{Lite}'s architecture (Tables~\ref{tab:ablations}--\ref{tab:matched_alert}; matched-$p_{99.5}$ dev controls follow in Section~\ref{subsec:core_benchmark}).
 
-\noindent\emph{1) Which parts matter (Table~\ref{tab:ablations}(a,b)):} Monitoring coordinates separately drives most of the causal gain; the Reynolds drift dials help less, and mainly on the larger cache. On the $M{=}4$ sequential cache, splitting the single score into $32$ full-horizon dials raises causal Point-F1 from $0.013$ to $0.050$ and cuts delay by $42.8$ steps, and the full $224$-dial panel reaches $0.071$ ($p=0.0023$). Adding $32$ mean-drift dials to the $128$ sub-horizon position dials is the second-largest step ($0.063$ to $0.098$ F1, $35.8$ steps faster). Fluctuation and endpoint dials lower causal F1. On deployed \emph{Lite} (Table~\ref{tab:ablations}(b)), muting the drift dials shifts causal Point-F1 only from $0.106$ to $0.092$ ($p=0.42$) with no ER loss. Under buffered scoring, drift dials add $0.019$ F1 ($p=0.043$) and cut delay from $123.8$ to $61.6$ steps, at higher held-out FPR. No single change beats the base on causal F1: a fifth block, a $64$D head, and sequential prediction lower it, and a fourth parallel prefix ($0.109$) adds $44$ steps of delay. Relative to the four-prefix ($M{=}4$, $160$-dial) row, adding the $224$-dial panel raises causal ER from $59.8\%$ to $69.4\%$ ($p=0.008$) at higher held-out FPR, so it remains the high-recall reference.
+\noindent\emph{1) Dial and backbone simplification (Table~\ref{tab:ablations}(a,b)):} Design-stage development used SPOT thresholds. Under that baseline, splitting residuals across coordinates appeared to drive most of the causal gain (an effect Section~\ref{subsec:calibration_realities} traces to threshold mismatch rather than voting). On the $M{=}4$ sequential cache, $32$ full-horizon dials raised causal Point-F1 from $0.013$ to $0.050$, and adding $32$ mean-drift dials reached $0.098$ F1 while fluctuation and endpoint dials lowered it. On deployed \emph{Lite} (Table~\ref{tab:ablations}(b)), muting the mean-drift dials shifts causal Point-F1 only from $0.106$ to $0.092$ ($p=0.42$) with no ER loss ($62.0\%$ vs.\ $60.4\%$); drift dials help only under buffered scoring ($+0.019$ F1, $p=0.043$, at higher held-out FPR). Larger architectures do not help causal F1: a fifth block, a $64$D head, and sequential prediction lower it, and adding the $224$-dial panel raises causal ER from $59.8\%$ to $69.4\%$ ($p=0.008$) at higher held-out FPR.
 
-\noindent\emph{2) Why a quorum (Table~\ref{tab:matched_alert}(a)):} Simpler per-coordinate rules either flood operators with alarms or go blind. All rows here reuse the $M{=}4$ sequential cache. Alarming whenever any of its $128$ position coordinates crosses its threshold fires on $40.6\%\text{--}66.5\%$ of healthy steps. Strict multiplicity corrections (\v{S}id\'{a}k, BH FDR) ask for p-values smaller than a short calibration set can produce, $(N_{\text{cal}}+1)^{-1}$, so they detect almost nothing. At a matched nominal rate, classical multivariate charts (Hotelling $T^2$, MEWMA, CUSUM) and a conformal minimum p-value still alarm on $21.1\%\text{--}58.6\%$ of held-out healthy steps. Only the $160$-dial quorum ($0.098$ F1) and $224$-dial Fisher pooling ($0.109$ F1) hold held-out FPR near $1\%$; Fisher pooling already edged out voting on this $M{=}4$ cache.
+\noindent\emph{2) Per-coordinate rules under development calibration (Table~\ref{tab:matched_alert}(a)):} Naive per-coordinate rules fail on short prefixes. Reusing the $M{=}4$ sequential cache, alarming whenever any of $128$ coordinates crosses its threshold fires on $40.6\%\text{--}66.5\%$ of healthy steps, and strict multiplicity corrections (\v{S}id\'{a}k, BH FDR) hit the $(N_{\text{cal}}+1)^{-1}$ floor and detect almost nothing. At matched nominal rate, classical charts (Hotelling $T^2$, MEWMA, CUSUM) and conformal $\min_j p_j$ still trigger on $21.1\%\text{--}58.6\%$ of held-out healthy steps, leaving only quorum voting ($0.098$ F1) and continuous Fisher pooling ($0.109$ F1) near $1\%$ held-out FPR; continuous Fisher pooling already edged out voting on development.
 
-\noindent\emph{3) Whitening choices:} Cheaper whitening costs no measurable causal F1. Sharing one $32\times 32$ factor across horizons matches full ZCA within its $95\%$ CI ($+0.014$ F1, $[-0.006, +0.029]$). PCA whitening also matches ZCA ($0.087$ vs.\ $0.086$, $p=0.60$) when (\ref{eq:stabilized_whitening}) runs in the rotated basis, dropping to $0.071$ if mixed with raw-axis shrinkage; joint ZCA helps only in buffered scoring ($0.166$ vs.\ $0.146$, $p=0.005$).
-
-\noindent\emph{4) Sensitivity and parsimony:} Across latent dimensions $8\text{--}64$, \emph{Lite} beats 1D SPOT in ER. Causal F1 stays in $0.080\text{--}0.093$ across damping ($10^{-3}\text{--}10^{-2}$). Sweeping tripwire quantile ($0.975\text{--}0.990$) or safety ($1.00\text{--}1.20$) stays in the same band. On the $19$ development streams, separable convolutions, $32$-channel widths, two prefixes, or omitting ZCA each hurt causal F1, ER, or FPR. Dropping the fourth TCN block and pre-stem with shared $32\times 32$ ZCA and no $\mathbf{X}_q$ shrinkage ($0.76\,\text{MiB}$, $20\%$ faster on CPU) raises causal F1 from $0.105$ to $0.135$ ($p=0.039$) and PR-AUC from $0.272$ to $0.303$, showing further compression headroom without altering the frozen archive.
+\noindent\emph{3) Whitening and parsimony:} Sharing one $32\times 32$ whitening factor across horizons matches full ZCA within its $95\%$ CI ($+0.014$ F1, $[-0.006, +0.029]$), and PCA whitening matches ZCA ($0.087$ vs.\ $0.086$, $p=0.60$) when (\ref{eq:stabilized_whitening}) runs in the rotated basis. Causal F1 stays in $0.080\text{--}0.093$ across our sensitivity sweeps over whitening damping ($10^{-3}\text{--}10^{-2}$). It holds the same band across tripwire quantiles ($0.975\text{--}0.990$) and safety margins ($1.00\text{--}1.20$). Dropping the fourth TCN block and pre-stem with shared $32\times 32$ ZCA and no $\mathbf{X}_q$ shrinkage ($0.76\,\text{MiB}$, $20\%$ faster on CPU) raises dev causal F1 from $0.105$ to $0.135$ ($p=0.039$) and PR-AUC from $0.272$ to $0.303$, showing further compression headroom without altering the frozen archive.
 
 \begin{table}[t]
 \centering
 \scriptsize
 \caption{Alternative Alarm Rules and Architecture Specification\label{tab:matched_alert}}
+\renewcommand{\arraystretch}{0.91}
 \sisetup{group-digits=false}
 \setlength{\tabcolsep}{1.5pt}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}l S[table-format=1.3] S[table-format=1.3] S[table-format=1.4] S[table-format=1.4]@{}}
 \toprule
 {\textbf{(a) Detector \& Calibration Regime}} & {Pt-F1 $\uparrow$} & {ER $\uparrow$} & {$\mathrm{FPR}_{\rm hold}\downarrow$} & {$\mathrm{FPR}_{\rm test}\downarrow$} \\
 \midrule
-\multicolumn{5}{@{}l}{\textit{Multi-horizon circuit-breaker panels (nominal quorum)}} \\
+\multicolumn{5}{@{}l}{\textit{Multi-horizon panels, marginal unions, and multiplicity control}} \\
 \quad 160-dial pos.+drift ($M{=}4$, one quorum) & .098 & .591 & .0055 & .0087 \\
 \quad 224-dial panel (3-quorum ref.) & .071 & .564 & .0076 & .0150 \\
-\quad 224-dial single quorum (no relay) & .063 & .564 & .0055 & .0088 \\
-\addlinespace[1.5pt]
-\multicolumn{5}{@{}l}{\textit{1. Per-coordinate marginal union (no quorum, 128 coords)}} \\
-\quad Per-coord.\ $q_{.985}$ union & .291 & .913 & .6651 & .7353 \\
-\quad Per-coord.\ $.0034$ marginal union & .303 & .874 & .4057 & .4765 \\
-\addlinespace[1.5pt]
-\multicolumn{5}{@{}l}{\textit{2. Family-wise / FDR multiplicity control ($\alpha,q{=}.005$)}} \\
+\quad Per-coord.\ $q_{.985}$ / $.0034$ union & .291 & .913 & .6651 & .7353 \\
 \quad Per-coord.\ conformal (\v{S}id\'{a}k) & .000 & .000 & .0000 & .0000 \\
 \quad 224-dial conformal BH FDR & .000 & .026 & .0000 & .0000 \\
 \addlinespace[1.5pt]
-\multicolumn{5}{@{}l}{\textit{3. System-level matched nominal rate (mean $.0034$ on $\mathbf{X}_{\text{cal}}$)}} \\
+\multicolumn{5}{@{}l}{\textit{System-level matched nominal rate (mean $.0034$ on $\mathbf{X}_{\text{cal}}$)}} \\
 \quad Raw 128-coord.\ top-$k$ vote & .068 & .564 & .0052 & .0096 \\
-\quad Continuous 128-coord.\ $\max_j z_j$ & .056 & .658 & .0078 & .0147 \\
 \quad Discrete conformal $\min_j p_j$ & .265 & .843 & .2111 & .2831 \\
 \quad Multivar.\ conf.\ ($\|\mathbf{e}_{\text{white}}\|_2^2$) & .072 & .608 & .0062 & .0095 \\
 \quad Fisher $p$-pool (224 dials) & .109 & .643 & .0105 & .0183 \\
 \quad Maximum 224-dial $z$ & .083 & .652 & .0093 & .0157 \\
 \quad Hotelling $T^2$ (recalibrated) & .283 & .816 & .2900 & .4831 \\
-\quad MEWMA & .275 & .880 & .5862 & .8245 \\
-\quad CUSUM & .272 & .861 & .3457 & .8161 \\
+\quad MEWMA / CUSUM & .275 & .880 & .5862 & .8245 \\
 \bottomrule
 \end{tabular*}
 \par\vspace{2pt}
@@ -162,15 +151,13 @@ Before turning to the untouched archive, we audit which components helped during
 
 \subsection{Sensor-Fault Taxonomy and Single-Sensor Limits}
 \label{subsec:gating_ablation}
-The panel detects faults that affect many sensors simultaneously but largely misses faults confined to a single sensor. Cross-channel inconsistencies, abrupt transients, and in-range phase shifts simultaneously move many latent coordinates and trip the quorum. A single frozen, saturated, or biased channel barely moves the $32$D summary, because the $K-1$ healthy channels dilute it by about $1/K$ and LayerNorm spreads what remains across all coordinates. On \texttt{SMAP P-3}, a flatline trips $12.5$ dials, compared with $62.1$ for a harmonic flip.
-
-A separate per-channel guard closes this gap on synthetic faults injected into the $19$ development streams, raising recall on injected freezing, saturation, shock, ramp, and bias faults to $80.7\%\text{--}96.5\%$. It also raises clean test FPR from $1.5\%$ to $6.8\%\text{--}19.4\%$, so we leave it disabled.
+The latent predictor catches faults affecting multiple channels simultaneously, yet misses most single-sensor failures. Cross-channel inconsistencies, abrupt transients, and in-range phase shifts move many latent coordinates at once. A single frozen, saturated, or biased channel shifts the $32$D summary by roughly $1/K$ because $K-1$ healthy channels dilute it and LayerNorm spreads what remains across all coordinates (on \texttt{SMAP P-3}, a flatline trips $12.5$ dials versus $62.1$ for a harmonic flip). A separate per-channel guard raises recall on synthetic single-sensor injections into the $19$ dev streams to $80.7\%\text{--}96.5\%$, yet raises clean test FPR from $1.5\%$ to $6.8\%\text{--}19.4\%$, so we leave it disabled.
 
 \subsection{Multiscale Front-End and Latent vs.\ Observation Tails}
 \label{subsec:dyadic_ablation}
 \label{subsec:controlled_backbone}
-The frequency-shell front end curbs false alarms on high-channel streams ($K \ge 25$) but hurts low-channel ones. Disabling it across the $11$ high-channel development streams raises buffered held-out FPR from $4.4\%$ to $7.4\%$ ($p=0.049$) and drops \texttt{SMAP} and \texttt{SWAN} causal F1; enabling it lowers F1 on nine-channel \texttt{Daphnet} and \texttt{GECCO}. We enable it only for $K \ge 25$, making \texttt{GECCO}'s archive result design-informed rather than held out. Separately, latent scoring tames heavy tails (Table~\ref{tab:ablations}(c)): observation reconstructors show kurtosis near $6.2$ and drift $D_{\text{KS}}\approx 0.45$; LayerNorm alone lowers kurtosis to $0.91$, and latent residuals halve drift ($D_{\text{KS}}=0.182\text{--}0.214$, $p\le 0.001$).
+The frequency-shell front end curbs false alarms on high-channel streams ($K \ge 25$) but hurts low-channel ones. Disabling it across the $11$ high-channel dev streams raises buffered held-out FPR from $4.4\%$ to $7.4\%$ ($p=0.049$) and drops \texttt{SMAP} and \texttt{SWAN} causal F1; enabling it lowers F1 on nine-channel \texttt{Daphnet} and \texttt{GECCO}. We enable it only for $K \ge 25$, making \texttt{GECCO}'s archive result design-informed rather than held out. Latent scoring also suppresses heavy tails (Table~\ref{tab:ablations}(c)): observation reconstructors show kurtosis near $6.2$ and drift $D_{\text{KS}}\approx 0.45$; LayerNorm alone lowers kurtosis to $0.91$, and latent residuals halve drift ($D_{\text{KS}}=0.182\text{--}0.214$, $p\le 0.001$).
 
 \subsection{Computational Footprint and Sensor Dropouts}
 \label{subsec:computational_deployment}
-\emph{Lite} is compact and keeps pace with live sensor rates on commodity hardware. The canonical model occupies under $1\,\text{MiB}$ ($0.90\text{--}0.97\,\text{MiB}$ FP32; Table~\ref{tab:matched_alert}(b)). Even the larger $64$D-head variant needs only $7.1\text{--}10.8\,\text{ms}$ per window on one CPU thread ($93\text{--}141$ windows/s, $1.5\text{--}2.2$ times Daphnet's $64\,\text{Hz}$ rate). On a batched GPU, latency drops to $0.16\text{--}0.25\,\text{ms}$ with $44\text{--}128\,\text{KB}$ of streaming state. On the $19$ development streams, when sensors drop out without warning and are mean-imputed, \emph{Lite-64D} ER falls only slightly ($54.7\%\text{--}55.9\%$ vs.\ $58.9\%$), and test FPR rises from $1.5\%$ to $3.4\%\text{--}7.9\%$.
+\emph{Lite} is compact and keeps pace with live sensor rates on commodity hardware. The canonical backbone occupies under $1\,\text{MiB}$ ($0.90\text{--}0.97\,\text{MiB}$ FP32; Table~\ref{tab:matched_alert}(b)) and runs both the quorum testbed and the recommended scalar softmax scorer (\ref{eq:saliency_rms}). Even the larger $64$D-head variant takes only $7.1\text{--}10.8\,\text{ms}$ per window on one CPU thread ($93\text{--}141$ windows/s, $1.5\text{--}2.2\times$ Daphnet's $64\,\text{Hz}$ rate) and $0.16\text{--}0.25\,\text{ms}$ on a batched GPU with $44\text{--}128\,\text{KB}$ of streaming state. Under unannounced mean-imputed sensor dropouts on the $19$ dev streams, \emph{Lite-64D} ER falls only slightly ($54.7\%\text{--}55.9\%$ vs.\ $58.9\%$) while test FPR rises from $1.5\%$ to $3.4\%\text{--}7.9\%$.
