@@ -183,26 +183,26 @@ def _draw_stage1(ax: plt.Axes) -> tuple[tuple[float, float], tuple[float, float]
     # Bottom input summary label cleanly inside Stage 1
     ax.text(
         1.02,
-        0.24,
+        0.21,
         r"$W\!=\!320 \;\vert\; M\!=\!3\!:\!\{16,32,64\}$",
         ha="center",
         va="center",
-        fontsize=12.0,
+        fontsize=11.8,
         color=C_TGT_EDGE,
         fontweight="bold",
         zorder=5,
     )
 
-    # Top track container (Online)
-    _rbox(ax, 1.90, 2.38, 2.74, 1.72, C_CTX_TRACK, "#B6CADB", lw=1.2, r=0.08, zorder=2)
-    ax.text(3.04, 3.92, "TOP TRACK (Online)", ha="center", va="center", fontsize=13.0, fontweight="bold", color=C_CTX_EDGE, zorder=4)
+    # Top track container (Past Context / Online)
+    _rbox(ax, 2.12, 2.40, 2.54, 1.70, C_CTX_TRACK, "#B6CADB", lw=1.2, r=0.08, zorder=2)
+    ax.text(3.39, 3.92, "PAST CONTEXT (Online)", ha="center", va="center", fontsize=12.4, fontweight="bold", color=C_CTX_EDGE, zorder=4)
 
     # Straight horizontal arrow: Context -> Online Encoder
-    _arrow(ax, (1.32, 3.10), (2.02, 3.10), color=C_CTX_EDGE, lw=2.0, zorder=6)
+    _arrow(ax, (1.32, 3.10), (2.20, 3.10), color=C_CTX_EDGE, lw=2.0, zorder=6)
 
     # Online Encoder trapezoid
     trap = Polygon(
-        [(2.02, 2.56), (3.08, 2.68), (3.08, 3.52), (2.02, 3.64)],
+        [(2.20, 2.58), (3.14, 2.70), (3.14, 3.50), (2.20, 3.62)],
         closed=True,
         facecolor=C_CTX_ENC,
         edgecolor=C_CTX_EDGE,
@@ -210,50 +210,63 @@ def _draw_stage1(ax: plt.Axes) -> tuple[tuple[float, float], tuple[float, float]
         zorder=4,
     )
     ax.add_patch(trap)
-    ax.text(2.54, 3.28, r"Online $E_\theta$", ha="center", va="center", fontsize=13.8, fontweight="bold", color=C_TEXT, zorder=5)
-    ax.text(2.54, 2.92, "rFFT + TCN", ha="center", va="center", fontsize=12.5, color=C_CTX_EDGE, zorder=5)
+    ax.text(2.67, 3.26, r"Online $E_\theta$", ha="center", va="center", fontsize=13.4, fontweight="bold", color=C_TEXT, zorder=5)
+    ax.text(2.67, 2.92, "rFFT + TCN", ha="center", va="center", fontsize=12.0, color=C_CTX_EDGE, zorder=5)
 
-    # Barycenter & LayerNorm box
-    _arrow(ax, (3.08, 3.10), (3.24, 3.10), color=C_CTX_EDGE, lw=1.6, zorder=6)
-    _rbox(ax, 3.24, 2.70, 0.78, 0.80, C_TEAL, "#1F585A", lw=1.4, r=0.06, zorder=4)
-    ax.text(3.63, 3.24, r"$-\bar{\mu}_{\mathrm{ctx}}$", ha="center", va="center", fontsize=14.0, fontweight="bold", color="white", zorder=5)
-    ax.text(3.63, 2.90, "LN", ha="center", va="center", fontsize=13.2, fontweight="bold", color="#D9F2F2", zorder=5)
+    # Shared mean centering & LayerNorm box (Top Track)
+    _arrow(ax, (3.14, 3.10), (3.28, 3.10), color=C_CTX_EDGE, lw=1.6, zorder=6)
+    _rbox(ax, 3.28, 2.70, 0.72, 0.80, C_TEAL, "#1F585A", lw=1.4, r=0.06, zorder=4)
+    ax.text(3.64, 3.24, r"$-\bar{\mu}_{\mathrm{ctx}}$", ha="center", va="center", fontsize=13.6, fontweight="bold", color="white", zorder=5)
+    ax.text(3.64, 2.90, "LN", ha="center", va="center", fontsize=12.8, fontweight="bold", color="#D9F2F2", zorder=5)
 
     # z_ctx node
-    _arrow(ax, (4.02, 3.10), (4.22, 3.10), color=C_TEAL, lw=1.6, zorder=6)
-    z_ctx_pos = (4.37, 3.10)
+    _arrow(ax, (4.00, 3.10), (4.22, 3.10), color=C_TEAL, lw=1.6, zorder=6)
+    z_ctx_pos = (4.38, 3.10)
     ax.add_patch(Circle(z_ctx_pos, 0.135, fc=C_TEAL, ec="#1B4D4F", lw=1.5, zorder=5))
-    ax.text(4.37, 3.42, r"$z_{\mathrm{ctx}}$", ha="center", va="center", fontsize=14.8, fontweight="bold", color=C_TEXT, zorder=5)
-    ax.text(4.37, 2.76, "32D", ha="center", va="center", fontsize=12.8, color=C_SUBTEXT, zorder=5)
+    ax.text(4.38, 3.42, r"$z_{\mathrm{ctx}}$", ha="center", va="center", fontsize=14.6, fontweight="bold", color=C_TEXT, zorder=5)
+    ax.text(4.38, 2.76, "32D", ha="center", va="center", fontsize=12.6, color=C_SUBTEXT, zorder=5)
 
-    # EMA update dashed vertical arrow
-    _arrow(ax, (2.56, 2.56), (2.56, 1.56), color=C_SUBTEXT, lw=1.5, ls="--", zorder=5)
+    # Training sync dashed vertical arrows: encoder weight EMA + mean-vector copy
+    _arrow(ax, (2.67, 2.58), (2.67, 1.70), color=C_SUBTEXT, lw=1.5, ls="--", zorder=5)
     ax.text(
-        2.66,
-        2.12,
-        "EMA update",
-        ha="left",
+        2.56,
+        2.16,
+        "Weight EMA (train)",
+        ha="center",
         va="center",
-        fontsize=12.8,
+        fontsize=11.2,
         fontweight="bold",
         color=C_SUBTEXT,
-        bbox=dict(boxstyle="round,pad=0.10", fc=C_PANEL_BG, ec="none"),
+        bbox=dict(boxstyle="round,pad=0.08", fc=C_PANEL_BG, ec="none"),
+        zorder=6,
+    )
+    _arrow(ax, (3.64, 2.70), (3.64, 1.62), color=C_TEAL, lw=1.4, ls="--", zorder=5)
+    ax.text(
+        3.90,
+        2.16,
+        r"Copy $\bar{\mu}_{\mathrm{ctx}}$",
+        ha="center",
+        va="center",
+        fontsize=11.2,
+        fontweight="bold",
+        color=C_TEAL,
+        bbox=dict(boxstyle="round,pad=0.08", fc=C_PANEL_BG, ec="none"),
         zorder=6,
     )
 
-    # Bottom track container (EMA Target)
-    _rbox(ax, 1.90, 0.42, 2.74, 1.52, C_TGT_TRACK, "#CBB9E2", lw=1.2, r=0.08, zorder=2)
-    ax.text(3.04, 1.76, "BOTTOM TRACK (EMA)", ha="center", va="center", fontsize=13.0, fontweight="bold", color=C_TGT_EDGE, zorder=4)
+    # Bottom track container (Actual Future / Weight EMA) -- footer title avoids crossing sync arrows
+    _rbox(ax, 2.12, 0.36, 2.54, 1.56, C_TGT_TRACK, "#CBB9E2", lw=1.2, r=0.08, zorder=2)
+    ax.text(3.39, 0.52, "ACTUAL FUTURE (Weight EMA)", ha="center", va="center", fontsize=11.8, fontweight="bold", color=C_TGT_EDGE, zorder=4)
 
-    # Straight horizontal arrow: Target Prefixes -> EMA Encoder with stop-grad //
-    _arrow(ax, (1.70, 1.06), (2.34, 1.06), color=C_TGT_EDGE, lw=2.0, zorder=6)
-    ax.plot([1.95, 2.02], [0.95, 1.17], color=C_TGT_EDGE, lw=1.9, zorder=7)
-    ax.plot([2.04, 2.11], [0.95, 1.17], color=C_TGT_EDGE, lw=1.9, zorder=7)
-    ax.text(2.03, 0.73, "stop-\ngrad", ha="center", va="center", fontsize=11.8, linespacing=0.95, color=C_TGT_EDGE, zorder=6)
+    # Straight horizontal arrow: Target Prefixes -> Target Encoder with stop-grad //
+    _arrow(ax, (1.70, 1.24), (2.20, 1.24), color=C_TGT_EDGE, lw=2.0, zorder=6)
+    ax.plot([1.85, 1.91], [1.14, 1.34], color=C_TGT_EDGE, lw=1.8, zorder=7)
+    ax.plot([1.93, 1.99], [1.14, 1.34], color=C_TGT_EDGE, lw=1.8, zorder=7)
+    ax.text(1.91, 0.89, "stop-\ngrad", ha="center", va="center", fontsize=11.0, linespacing=0.95, color=C_TGT_EDGE, zorder=6)
 
-    # EMA Encoder trapezoid (widened for generous E_phi padding)
+    # Target Encoder trapezoid (identical backbone arch, EMA weights)
     trap_ema = Polygon(
-        [(2.34, 0.58), (3.80, 0.68), (3.80, 1.44), (2.34, 1.54)],
+        [(2.20, 0.76), (3.14, 0.86), (3.14, 1.62), (2.20, 1.72)],
         closed=True,
         facecolor=C_TGT_ENC,
         edgecolor=C_TGT_EDGE,
@@ -261,17 +274,23 @@ def _draw_stage1(ax: plt.Axes) -> tuple[tuple[float, float], tuple[float, float]
         zorder=4,
     )
     ax.add_patch(trap_ema)
-    ax.text(3.05, 1.21, r"EMA Encoder $E_\phi$", ha="center", va="center", fontsize=13.4, fontweight="bold", color="white", zorder=5)
-    ax.text(3.05, 0.88, "(Shared Arch.)", ha="center", va="center", fontsize=12.5, color="#E8DCF8", zorder=5)
+    ax.text(2.67, 1.40, r"Target $E_\phi$", ha="center", va="center", fontsize=13.4, fontweight="bold", color="white", zorder=5)
+    ax.text(2.67, 1.07, "rFFT + TCN", ha="center", va="center", fontsize=12.0, color="#E8DCF8", zorder=5)
+
+    # Shared mean centering & LayerNorm box (Bottom Track)
+    _arrow(ax, (3.14, 1.24), (3.28, 1.24), color=C_TGT_EDGE, lw=1.6, zorder=6)
+    _rbox(ax, 3.28, 0.86, 0.72, 0.76, C_TEAL, "#1F585A", lw=1.4, r=0.06, zorder=4)
+    ax.text(3.64, 1.39, r"$-\bar{\mu}_{\mathrm{ctx}}$", ha="center", va="center", fontsize=13.6, fontweight="bold", color="white", zorder=5)
+    ax.text(3.64, 1.06, "LN", ha="center", va="center", fontsize=12.8, fontweight="bold", color="#D9F2F2", zorder=5)
 
     # 3 target embedding nodes z_tgt^(1..3)
-    _arrow(ax, (3.80, 1.06), (4.20, 1.06), color=C_TGT_EDGE, lw=1.7, zorder=6)
-    for dy, col in zip([0.21, 0.0, -0.21], C_PREF):
-        ax.add_patch(Circle((4.37, 1.06 + dy), 0.08, fc=col, ec=C_TGT_EDGE, lw=1.2, zorder=5))
-    ax.text(4.37, 1.52, r"$z_{\mathrm{tgt}}^{(1..3)}$", ha="center", va="center", fontsize=14.2, fontweight="bold", color=C_TGT_EDGE, zorder=5)
-    ax.text(4.37, 0.60, r"$3{\times}32$D", ha="center", va="center", fontsize=12.5, color=C_SUBTEXT, zorder=5)
+    _arrow(ax, (4.00, 1.24), (4.22, 1.24), color=C_TGT_EDGE, lw=1.7, zorder=6)
+    for dy, col in zip([0.19, 0.0, -0.19], C_PREF):
+        ax.add_patch(Circle((4.38, 1.24 + dy), 0.076, fc=col, ec=C_TGT_EDGE, lw=1.2, zorder=5))
+    ax.text(4.38, 1.68, r"$z_{\mathrm{tgt}}^{(1..3)}$", ha="center", va="center", fontsize=13.8, fontweight="bold", color=C_TGT_EDGE, zorder=5)
+    ax.text(4.38, 0.82, r"$3{\times}32$D", ha="center", va="center", fontsize=12.2, color=C_SUBTEXT, zorder=5)
 
-    return z_ctx_pos, (4.46, 1.06)
+    return z_ctx_pos, (4.46, 1.24)
 
 
 def _draw_stage2(
@@ -450,8 +469,8 @@ def build_architecture_figure() -> None:
     _draw_stage4(ax, d_out)
 
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    fig.savefig(SVG_PATH, format="svg", facecolor="white")
-    fig.savefig(PDF_PATH, format="pdf", facecolor="white")
+    fig.savefig(SVG_PATH, format="svg", facecolor="white", bbox_inches="tight", pad_inches=0.02)
+    fig.savefig(PDF_PATH, format="pdf", facecolor="white", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
     print(f"[OK] Saved true-vector SVG: {SVG_PATH}")
     print(f"[OK] Saved true-vector PDF: {PDF_PATH}")
