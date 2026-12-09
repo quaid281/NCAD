@@ -3,20 +3,20 @@
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/opentropy_jepa_architecture.pdf}
+\includegraphics[width=\textwidth]{figures/opentropy_jepa_architecture.pdf}
 \vspace{-8pt}
 \caption{Streaming pipeline of \emph{Laminar-JEPA-Lite} ($M{=}3$, $128$ dials, single quorum). Context $\mathbf{x}_{\text{ctx}}$ and target $\mathbf{x}_{\text{tgt}}$ windows pass through online and target encoders (Stage~1), multi-horizon prediction and whitening (Stage~2), cross-horizon dial expansion (Stage~3), and per-dial tripwires with a quorum alarm at $\tau=t+S-1$ (Stage~4); Section~\ref{subsec:scalar_score} applies the recommended scalar softmax rule directly to Stage~2 residuals.\label{fig:triad_architecture}}
 \vspace{-6pt}
 \end{figure*}
 
-Fig.~\ref{fig:triad_architecture} maps raw telemetry $\mathbf{X} \in \mathbb{R}^{T \times K}$ ($T$ steps, $K$ channels) to binary alarms. Stages~1--2 encode context into a compact latent summary, predict multi-horizon targets, and whiten prediction residuals. To test whether multivariate voting improves over scalar scoring, Stages~3--4 expand those residuals into $128$ nonnegative \emph{dials} under a healthy-calibrated \emph{quorum}, and Section~\ref{subsec:scalar_score} defines the simpler scalar softmax detector that outperforms voting on identical checkpoints.
+Fig.~\ref{fig:triad_architecture} maps raw telemetry $\mathbf{X} \in \mathbb{R}^{T \times K}$ ($T$ steps, $K$ channels) to binary alarms. Stages~1--2 encode context into a compact latent summary, predict multi-horizon targets, and whiten prediction residuals. To test whether multivariate voting improves over scalar scoring, Stages~3--4 expand those residuals into $128$ nonnegative per-coordinate error monitors (\emph{dials}) under a healthy-calibrated \emph{quorum}, and Section~\ref{subsec:scalar_score} defines the simpler scalar softmax detector that outperforms voting on identical checkpoints.
 
-\subsection{Stage 1: Multiscale Encoder and Barycenter Centering}
+\subsection{Stage 1: Multiscale Encoder and Mean Centering}
 \label{subsec:architecture}
 \label{subsec:shared_inductive_biases}
 Stage~1 compresses each raw telemetry window into a bounded $32$-number summary that retains both slow baselines and sudden spikes. A sliding $320$-step window splits at index $t$ into a past context $\mathbf{x}_{\text{ctx}}$ of length $C=256$ and a target window $\mathbf{x}_{\text{tgt}}$ of length $S=64$, emitted causally at step $\tau = t + S - 1$. On high-channel streams ($K \ge 25$), an initial real fast Fourier transform (rFFT) front end splits channels into four smooth frequency shells with per-shell causal convolutions before recombining them; lower-channel streams ($K < 25$) skip this spectral split. Features then pass through a four-block causal dilated temporal convolutional network (TCN) \cite{bai2018empirical} whose dilations scale down automatically on shorter target horizons.
 
-Following the JEPA design \cite{lecun2022path}, an online encoder $E_\theta$ (weights $\theta$) and an exponential moving average (EMA) target encoder $E_\phi$ (weights $\phi$, decay $\beta_{\text{ema}}=0.996$) map each window into $D=32$ latent coordinates without collapse \cite{grill2020bootstrap, assran2023self}. Each encoder pools level statistics (last step, max, mean) and variability statistics (spread, energy, first differences), projects through a compact head (Table~\ref{tab:matched_alert}(b)), and applies affine-free LayerNorm onto a fixed-radius sphere. Normalization suppresses heavy-tailed noise, though dividing by total variance also dilutes a single frozen sensor across all coordinates (Section~\ref{subsec:gating_ablation}). Two additions preserve sharp transients and remove static bias: (i)~shallow-block tapping blended through a gate bounded at $0.5$, and (ii)~barycenter centering subtracting the healthy training mean $\bar{\bm{\mu}}_{\text{ctx}} \in \mathbb{R}^D$ before final LayerNorm.
+Following the JEPA design \cite{lecun2022path}, an online encoder $E_\theta$ (weights $\theta$) and an exponential moving average (EMA) target encoder $E_\phi$ (weights $\phi$, decay $\beta_{\text{ema}}=0.996$) map each window into $D=32$ latent coordinates without collapse \cite{grill2020bootstrap, assran2023self}. Each encoder pools level statistics (last step, max, mean) and variability statistics (spread, energy, first differences), projects through a compact head (Table~\ref{tab:matched_alert}(b)), and applies affine-free LayerNorm onto a fixed-radius sphere. Normalization suppresses heavy-tailed noise, though dividing by total variance also dilutes a single frozen sensor across all coordinates (Section~\ref{subsec:gating_ablation}). Two additions preserve sharp transients and remove static bias: (i)~shallow-block tapping blended through a gate bounded at $0.5$, and (ii)~subtracting the healthy training mean $\bar{\bm{\mu}}_{\text{ctx}} \in \mathbb{R}^D$ before final LayerNorm.
 
 \subsection{Stage 2: Multi-Horizon Prediction and Residual Whitening}
 \label{subsec:triad_formulations}
@@ -48,7 +48,7 @@ where $\bar{\bm{\mu}}_{\text{res}} \in \mathbb{R}^{MD}$ is the healthy mean resi
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.72\textwidth]{figures/zca_quorum_geometry.pdf}
+\includegraphics[width=\textwidth]{figures/zca_quorum_geometry.pdf}
 \vspace{-8pt}
 \caption{Geometric hypothesis tested in Section~\ref{subsec:calibration_realities}: symmetric ZCA whitening ($\mathbf{\Omega}^{1/2}{=}\mathbf{\Sigma}^{-1/2}$) and $2/2$ quorum voting on two correlated dials ($\sigma_1{=}1.9$, $\sigma_2{=}1.0$, $\rho{=}0.88$). (a)~A coordinated shift hides inside the raw 1D box and scalar circle; a correlated spike triggers false alarms. (b)~ZCA aligns $\sigma$-scaled tripwires $\pm\tau_j$ to catch the shift and suppress the single-dial spike.\label{fig:zca_quorum_geometry}}
 \vspace{-6pt}
@@ -56,12 +56,12 @@ where $\bar{\bm{\mu}}_{\text{res}} \in \mathbb{R}^{MD}$ is the healthy mean resi
 
 \subsection{Stage 3: Cross-Horizon Averaging and Dial Expansion}
 \label{subsec:reynolds_expansion}
-To test whether sustained cross-horizon shifts separate cleanly from brief fluctuations, Stage~3 applies post-hoc cross-horizon averaging (analogous to Reynolds decomposition \cite{reynolds1895dynamical}) to every coordinate $c$:
+To test whether sustained cross-horizon shifts separate cleanly from brief fluctuations, Stage~3 applies inference-time cross-horizon averaging (analogous to Reynolds decomposition \cite{reynolds1895dynamical}) to every coordinate $c$:
 \begin{equation}
     \tilde{e}_{m,c}(t) = \bar{e}_c(t) + F_{m,c}(t), \qquad \bar{e}_c(t) = \frac{1}{M}\sum_{m=1}^M \tilde{e}_{m,c}(t).
     \label{eq:reynolds_split}
 \end{equation}
-\emph{Laminar-JEPA-Lite} ($M{=}3$, $D{=}32$) forms $128$ nonnegative dials $\mathbf{d}(t) \in \mathbb{R}_{\ge 0}^{128}$: $96$ per-horizon magnitudes $|\tilde{e}_{m,c}(t)|$ plus $32$ mean-drift dials $|\bar{e}_c(t)|$. The $224$-dial design reference ($M{=}4$, prefixes $\{16,32,48,64\}$) adds $32$ fluctuation dials $\sqrt{M^{-1}\sum_m F_{m,c}^2}$, $32$ endpoint-difference dials $|\tilde{e}_{M,c}-\tilde{e}_{1,c}|$, and $32$ onset relays under a three-quorum rule. Both tiers were frozen before archive evaluation; ablations confirm fluctuation and endpoint dials hurt causal F1 and mean-drift dials are null on \emph{Lite} ($p=0.42$, Section~\ref{subsec:controlled_ablations}).
+\emph{Laminar-JEPA-Lite} ($M{=}3$, $D{=}32$) forms $128$ nonnegative dials $\mathbf{d}(t) \in \mathbb{R}_{\ge 0}^{128}$: $96$ per-horizon magnitudes $|\tilde{e}_{m,c}(t)|$ plus $32$ mean-drift dials $|\bar{e}_c(t)|$. The $224$-dial design reference ($M{=}4$, prefixes $\{16,32,48,64\}$) adds $32$ fluctuation dials $\sqrt{M^{-1}\sum_m F_{m,c}^2}$, $32$ endpoint-difference dials $|\tilde{e}_{M,c}-\tilde{e}_{1,c}|$, and $32$ onset indicators under a three-quorum rule. Both tiers were frozen before archive evaluation; ablations confirm fluctuation and endpoint dials hurt causal F1 and mean-drift dials are null on \emph{Lite} ($p=0.42$, Section~\ref{subsec:controlled_ablations}).
 
 \subsection{Stage 4: Circuit-Breaker Panel and Quorum Voting}
 \label{subsec:scoring_function}
@@ -70,12 +70,12 @@ To test whether sustained cross-horizon shifts separate cleanly from brief fluct
 \label{subsec:laminar_lite}
 Stage~4 tests the coordinate-masking hypothesis by capping every dial at one binary vote and requiring a healthy-calibrated quorum (Algorithm~\ref{alg:pipeline}). We also quantify calibration threshold inflation directly as $\tau_{\text{SPOT}}(\text{all }32) / \tau_{\text{SPOT}}(\text{drop top-}2)$ and test coordinate removal and standardization directly in Section~\ref{subsec:calibration_realities}. Stage~4 runs in three steps:
 \begin{enumerate}[leftmargin=*,nosep,itemsep=1pt]
-    \item \emph{Per-dial tripwires:} Using indicator $\mathbb{I}(\cdot)$, each dial $d_j(t)$ ($j \in \{1,\dots,128\}$) flips on ($b_j(t)=1$) above its $98.5$th calibration percentile $q_{0.985}(d_{j,\text{cal}})$ on $\mathbf{X}_{\text{cal}}$ plus $10^{-4}$:
+    \item \emph{Per-dial thresholds (tripwires):} Using indicator $\mathbb{I}(\cdot)$, each dial $d_j(t)$ ($j \in \{1,\dots,128\}$) flips on ($b_j(t)=1$) above its $98.5$th calibration percentile $q_{0.985}(d_{j,\text{cal}})$ on $\mathbf{X}_{\text{cal}}$ plus $10^{-4}$:
     \begin{equation}
         b_j(t) = \mathbb{I}\bigl(d_j(t) > \tau_j\bigr), \quad \tau_j = q_{0.985}(d_{j,\text{cal}}) + 10^{-4}.
         \label{eq:dial_tripwire}
     \end{equation}
-    \item \emph{Causal vs.\ buffered timing:} Live \emph{causal attribution} emits its decision strictly at the window's right edge $\tau = t+S-1$ with zero lookahead, so onset latency $\Delta t = \tau_{\text{alm}} - t^* \ge 0$ can be well below $63$ steps on sharp faults. Retrospective \emph{buffered attribution} spreads trips across $[t, t+S_m)$.
+    \item \emph{Online vs.\ buffered timing:} Live \emph{online (causal) scoring} emits its decision strictly at the window's right edge $\tau = t+S-1$ with zero lookahead, so onset latency $\Delta t = \tau_{\text{alm}} - t^* \ge 0$ can be well below $63$ steps on sharp faults. Retrospective \emph{window-buffered scoring} spreads trips across $[t, t+S_m)$.
     \item \emph{Quorum alarm (\emph{Lite}):} Counting active dials gives $N_{128}(\tau) = \sum_{j=1}^{128} b_j(\tau)$ (also used as the continuous ranking score for PR-AUC and FPR curves). The deployed rule fires above a $12\%$ margin over the $99.5$th calibration percentile with floor $3.5$:
     \begin{equation}
     \begin{aligned}
@@ -104,7 +104,7 @@ Our recommended detector (\texttt{Lite ZCA Softmax}) applies (\ref{eq:saliency_r
     s_{\text{env}}(t) = \sqrt{\frac{1}{2}\Bigl(S_{\tau_s,\alpha}\bigl(\mathbf{e}(t)\bigr)^2 + \max_{m \in \{1,\dots,M\}} S_{\tau_s,\alpha}\bigl(\tilde{\mathbf{e}}_m(t)\bigr)^2\Bigr)} ,
     \label{eq:mh_envelope}
 \end{equation}
-which matches flat (\ref{eq:saliency_rms}) within $0.001$ partial ER area on \emph{Lite} checkpoints. The separate multi-horizon scalar backbone (\texttt{MH-1D}) applies ZCA whitening and (\ref{eq:mh_envelope}) across its three drafted horizons. An optional training bank scales scores by $k$-nearest coreset distance and null-subspace fraction; removing that bank improves low-FPR accuracy (Section~\ref{subsec:calibration_realities}).
+which matches flat (\ref{eq:saliency_rms}) within $0.001$ partial ER area on \emph{Lite} checkpoints. The separate multi-horizon scalar backbone (\texttt{MH-1D}) applies ZCA whitening and (\ref{eq:mh_envelope}) across its three forecast horizons. An optional healthy memory bank scales scores by $k$-nearest distance and null-subspace fraction; removing that bank improves low-FPR accuracy (Section~\ref{subsec:calibration_realities}).
 
 Given any scalar score stream $s(\tau)$ on calibration block $\mathbf{X}_{\text{cal}}$, empirical $p_{99.5}$ calibration sets the threshold to the upper empirical quantile $\theta_{99.5} = q_{0.995}^+(s_{\text{cal}})$ so that the calibration alarm rate under strict inequality $s(\tau) > \theta_{99.5}$ is at most $0.005$. We contrast this single-line rule directly against Streaming Peaks-Over-Threshold (SPOT, $u=p_{98}$, $q=10^{-3}$) \cite{siffer2017anomaly, balkema1974residual, grimshaw1993computing}.
 

@@ -1,6 +1,6 @@
 \begin{table*}[!t]
 \centering
-\caption{Primary 33-Stream Development Benchmark Across Attribution Regimes\label{tab:core_benchmark}}
+\caption{Primary 33-Stream Development Benchmark Across Scoring Modes\label{tab:core_benchmark}}
 \vspace{-2pt}
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
@@ -23,7 +23,7 @@
     @{}
 }
 \toprule
-& \multicolumn{5}{c}{\textbf{(a) Buffered Attribution ($n{=}19$ Non-GHL)}} & \multicolumn{4}{c}{\textbf{(b) Causal Attribution ($n{=}19$ Non-GHL)}} & \multicolumn{2}{c}{\textbf{GHL ($n{=}14$)}} & {\textbf{Macro}} \\
+& \multicolumn{5}{c}{\textbf{(a) Window-Buffered Scoring ($n{=}19$ Non-GHL)}} & \multicolumn{4}{c}{\textbf{(b) Online Causal Scoring ($n{=}19$ Non-GHL)}} & \multicolumn{2}{c}{\textbf{GHL ($n{=}14$)}} & {\textbf{Macro}} \\
 \cmidrule(lr){2-6} \cmidrule(lr){7-10} \cmidrule(lr){11-12} \cmidrule(l){13-13}
 \textbf{Architecture} & {\textbf{FPR$_{\text{hold}}$} $\downarrow$} & {\textbf{Pt-F1} $\uparrow$} & {\textbf{PR-AUC} $\uparrow$} & {\textbf{ER} $\uparrow$} & {$\boldsymbol{\Delta t}$ $\downarrow$} & {\textbf{FPR$_{\text{hold}}$} $\downarrow$} & {\textbf{Pt-F1} $\uparrow$} & {\textbf{ER} $\uparrow$} & {$\boldsymbol{\Delta t}$ $\downarrow$} & {\textbf{FPR$_{\text{hold}}$} $\downarrow$} & {\textbf{Pt-F1} $\uparrow$} & {\textbf{DS-F1} $\uparrow$} \\
 \midrule
@@ -60,5 +60,5 @@ Metro   & 1  & 5  & 25   & 0.001 & 0.003 & 0.000             & 0.000            
 SWAN    & 1  & 38 & 6615 & 0.279 & 0.437 & 0.069             & \textbf{0.242}    & \underline{0.119} & 0.000             & 0.000             & \textbf{.000/.000}    & \textbf{.000/.000}    & \textbf{.000/.000}    & \textbf{.000/.000} & \textbf{.000/.000} \\
 \bottomrule
 \end{tabular*}\par\vspace{2pt}\noindent
-\parbox{\textwidth}{\tiny\emph{Note:} Five seeds on $19$ non-GHL streams and three seeds on $14$ GHL streams ($^\dagger$three seeds on the $19$ non-GHL streams only; $\text{DS-F1}$ over six non-GHL datasets). Best \textbf{bold}, second \underline{underlined}. $\Delta t$ = mean end-to-end delay over detected events; $\text{DS-F1}$ = $7$-dataset macro buffered Point-F1; $E$ = events; $\pi$ = anomalous-step fraction; $\text{F1}_{\text{all}} = \text{mean}_i[2\pi_i/(1+\pi_i)]$ (per-stream all-positive baseline). On high-$\pi$ sets (Daphnet, MSL, SWAN), alarming on every step exceeds every detector's buffered Point-F1 at $100\%$ FPR \cite{chicco2020advantages}, so Point-F1 must be read alongside FPR and ER \cite{garg2022evaluation}.}\vspace{-7pt}
+\parbox{\textwidth}{\tiny\emph{Note:} Five seeds on $19$ non-GHL streams and three seeds on $14$ GHL streams ($^\dagger$three seeds on the $19$ non-GHL streams only; $\text{DS-F1}$ over six non-GHL datasets). Best \textbf{bold}, second \underline{underlined}. $\Delta t$ = mean end-to-end delay over detected events; $\text{DS-F1}$ = $7$-dataset macro buffered Point-F1; $E$ = events; $\pi$ = anomalous-step fraction; $\text{F1}_{\text{all}} = \text{mean}_i[2\pi_i/(1+\pi_i)]$ (per-stream always-alarm baseline). On high-$\pi$ sets (Daphnet, MSL, SWAN), alarming on every step exceeds every detector's buffered Point-F1 at $100\%$ FPR \cite{chicco2020advantages}, so Point-F1 must be read alongside FPR and ER \cite{garg2022evaluation}.}\vspace{-7pt}
 \end{table*}

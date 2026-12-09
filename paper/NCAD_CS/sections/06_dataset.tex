@@ -1,7 +1,7 @@
 \section{Multi-Sensor Telemetry Benchmark Suite}
 \label{sec:dataset}
 
-Each test case is a \emph{stream}: one multi-sensor recording ($K$ synchronized channels) comprising an unlabeled healthy prefix followed chronologically by a labeled test segment. Our evaluation spans two benchmark collections drawn from NASA spacecraft archives \cite{Hundman2018b}, the University of California, Irvine Machine Learning Repository \cite{bachlin2010wearable, asuncion2007uci}, TimeEval \cite{schmidl2022anomaly}, and mTSBench \cite{zhou2026mtsbench}. A $45$-stream development pool ($11$ datasets) yields a $33$-stream primary development benchmark; a $141$-stream archive ($12$ datasets) yields $118$ untouched evaluation streams across nine datasets once every tuning stream is removed.
+Each test case is one multivariate time series (\emph{stream}) of $K$ synchronized channels, with an unlabeled healthy prefix followed chronologically by a labeled test segment. Our evaluation spans two benchmark collections drawn from NASA spacecraft archives \cite{Hundman2018b}, the University of California, Irvine Machine Learning Repository \cite{bachlin2010wearable, asuncion2007uci}, TimeEval \cite{schmidl2022anomaly}, and mTSBench \cite{zhou2026mtsbench}. A $45$-stream development pool ($11$ datasets) yields a $33$-stream primary development benchmark; a $141$-stream archive ($12$ datasets) yields $118$ untouched evaluation streams across nine datasets once every tuning stream is removed.
 
 \subsection{Dataset Descriptions by Application Domain}
 \label{subsec:dataset_domains}

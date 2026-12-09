@@ -83,8 +83,8 @@ def build_figure(preview_png: Path | None = None) -> None:
     p_hj_raw = W_inv @ p_hj_w
 
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(7.2, 3.55), facecolor="white",
-        gridspec_kw={"wspace": 0.42, "left": 0.08, "right": 0.98, "top": 0.77, "bottom": 0.145},
+        1, 2, figsize=(7.2, 3.35), facecolor="white",
+        gridspec_kw={"wspace": 0.42, "left": 0.075, "right": 0.99, "top": 0.74, "bottom": 0.14},
     )
 
     halo = dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.88)
@@ -256,7 +256,7 @@ def build_figure(preview_png: Path | None = None) -> None:
 
     # Crisp transformation arrow between Panel (a) and Panel (b)
     arrow = FancyArrowPatch(
-        (0.452, 0.455), (0.542, 0.455),
+        (0.460, 0.455), (0.542, 0.455),
         transform=fig.transFigure,
         arrowstyle="Simple,tail_width=2.5,head_width=7.5,head_length=7",
         color=COL_SCALAR,
@@ -264,7 +264,7 @@ def build_figure(preview_png: Path | None = None) -> None:
     )
     fig.patches.append(arrow)
     fig.text(
-        0.497, 0.495, "ZCA\nWhitening\n" + r"($\mathbf{\Omega}^{1/2}{=}\mathbf{\Sigma}^{-1/2}$)",
+        0.501, 0.495, "ZCA\nWhitening\n" + r"($\mathbf{\Omega}^{1/2}{=}\mathbf{\Sigma}^{-1/2}$)",
         ha="center", va="bottom", fontsize=8.1, fontweight="bold", color=COL_SCALAR,
     )
 
@@ -279,7 +279,7 @@ def build_figure(preview_png: Path | None = None) -> None:
     fig.legend(
         handles=handles,
         loc="upper center",
-        bbox_to_anchor=(0.52, 0.985),
+        bbox_to_anchor=(0.52, 1.005),
         ncol=3,
         frameon=False,
         columnspacing=1.15,
@@ -288,8 +288,8 @@ def build_figure(preview_png: Path | None = None) -> None:
     )
 
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT_PDF, format="pdf")
-    fig.savefig(OUT_SVG, format="svg")
+    fig.savefig(OUT_PDF, format="pdf", bbox_inches="tight", pad_inches=0.02)
+    fig.savefig(OUT_SVG, format="svg", bbox_inches="tight", pad_inches=0.02)
     if preview_png is not None:
         preview_png.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(preview_png, format="png", dpi=240)

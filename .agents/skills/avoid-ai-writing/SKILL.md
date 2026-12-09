@@ -1,7 +1,7 @@
 ---
 name: avoid-ai-writing
 description: Audit and rewrite content to remove AI writing patterns ("AI-isms"). Use this skill when asked to "remove AI-isms," "clean up AI writing," "edit writing for AI patterns," "audit writing for AI tells," or "make this sound less like AI." Supports a detect-only mode, an edit-in-place mode for files, an optional voice profile (casual / professional / technical / warm / blunt), and an iterate-to-convergence pass.
-version: 3.33.2
+version: 3.34.0
 license: MIT
 compatibility: Any AI coding assistant that supports agentskills.io SKILL.md format (Claude Code, Cursor, VS Code Copilot, Hermes Agent, OpenHands, etc.) or OpenClaw. No external tools or APIs required.
 metadata:
@@ -109,6 +109,7 @@ Not all AI-isms are equal. When doing a quick pass or triaging a large document,
 - Bullet lists of bare noun phrases (5+ short adj+noun items, no verbs)
 - Tier 3 phrase clustering (≥3 distinct boilerplate phrases in one piece)
 - Em-dashes (zero tolerance: 0 em-dashes allowed; replace with commas, parentheses, or colons)
+- Opaque, non-standard, or code-flavored jargon — replace invented metaphors, internal script/architecture slang (e.g., "cache", "pre-stem", "arm", "drafted", "barycenter centering" for mean centering), and overloaded terms (using one word like "attribution" for two distinct concepts) with standard domain phrasing; gloss niche subfield metrics or protocols (e.g., point adjustment, circular-shift baselines, normalized partial AUC) in 4–8 plain words on first use so a broader reader never has to guess what a term means
 
 ### P2 — Stylistic polish (fix when time allows)
 - Sentence cadence and burstiness (CV < 0.35 — avoid monotonous uniform sentence lengths; mix punchy short statements with compound explanatory clauses)
@@ -147,6 +148,7 @@ Technical accuracy does not require dense, breathless prose. Apply these rules w
 14. **Crisp figure captions (`<= 55` words, zero body duplication):** Figure captions should state what the figure shows and define visual encodings in 2–3 clean sentences. Never dump full architectural hyperparameters or repeat exact numerical results that are immediately stated in the surrounding body text.
 15. **Minimal table footnotes & zero cryptic cell codes:** Table footnotes exist only to define column abbreviations, sample counts, and bold/significance conventions in 1–3 short lines. Never hide side-benchmarks, multi-model metric lists, 10+ confidence intervals, or cryptographic slash codes (`32/4/dw/p`) inside `\tiny` footnotes.
 16. **No "wall-of-numbers" bullets (`<= 120` words per bullet) or forward-referenced notation in Introduction:** Even if individual sentences stay under 45 words, chaining 6+ number-dense sentences into a single 250–350-word bullet creates severe cognitive fatigue; split into focused paragraphs where tables carry the distribution and prose states the story. Never introduce undefined mathematical symbols from later Methodology/Protocol sections inside Introduction contribution bullets.
+17. **Eliminate opaque jargon and anchor niche metrics in plain English:** Audit every technical noun phrase from the perspective of a general reader outside your narrow subfield. Replace internal codebase slang (e.g., *"sequential cache"*, *"pre-stem"*, *"drafted"*, *"arm"* for a model variant), pretentious synonyms for simple math (e.g., *"barycenter centering"* instead of *"mean centering"*), and overloaded terms (e.g., using *"attribution"* for both temporal scoring alignment and feature importance). Whenever a valid subfield term is unfamiliar to general readers (e.g., *point adjustment*, *circular-shift excess recall*, *chronological non-exchangeability*, *normalized partial AUC*), pair its first use with a brief plain-English gloss (4–8 words) so the mechanism and takeaway remain immediately intuitive.
 
 ---
 

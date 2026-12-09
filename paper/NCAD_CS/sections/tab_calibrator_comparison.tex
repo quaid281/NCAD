@@ -3,21 +3,21 @@
 \scriptsize
 \renewcommand{\arraystretch}{0.91}
 \setlength{\tabcolsep}{1.5pt}
-\caption{Unified Five-Block Untouched Archive Benchmark: External Calibrators, Single-Checkpoint \emph{Lite} Factorial, and Screening ($n{=}118$, Causal)\label{tab:calibrator_comparison}}
+\caption{Unified Five-Block Untouched Archive Benchmark: External Calibrators, Same-Checkpoint \emph{Lite} Scoring Rules, and Screening ($n{=}118$, Causal)\label{tab:calibrator_comparison}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l ccc cccc c cc r @{}}
 \toprule
 & & {\textbf{Pt-F1}} & {\textbf{ER}} & {\textbf{Exc.}} & {\textbf{PR-AUC}} & {\textbf{pAUC}} & {\textbf{pAUC}} & {\textbf{ER@}} & {\textbf{hFPR}} & \multicolumn{2}{c}{\textbf{tFPR}} & {\textbf{Ep.}} \\
 \cmidrule(lr){11-12}
-\textbf{(a) Detector Arm ($n{=}118$, $3$ seeds)} & \textbf{Rule} & $\uparrow$ & $\uparrow$ & \textbf{ER} & $\uparrow$ & \textbf{@5\%} & \textbf{@1\%} & \textbf{1\%} & $\downarrow$ & \textbf{Mean} & \textbf{Med.} & \textbf{/1k$^\dagger$} \\
+\textbf{(a) Detector Variant ($n{=}118$, $3$ seeds)} & \textbf{Rule} & $\uparrow$ & $\uparrow$ & \textbf{ER} & $\uparrow$ & \textbf{@5\%} & \textbf{@1\%} & \textbf{1\%} & $\downarrow$ & \textbf{Mean} & \textbf{Med.} & \textbf{/1k$^\dagger$} \\
 \midrule
-\multicolumn{13}{@{}l@{}}{\textit{External baselines under both SPOT ($q{=}10^{-3}$) and $p_{99.5}$ (archive no-skill PR-AUC $=0.096$; all-positive $\text{F1}_{\text{all}}=0.157$, med.\ $0.090$)}} \\
+\multicolumn{13}{@{}l@{}}{\textit{External baselines under both SPOT ($q{=}10^{-3}$) and $p_{99.5}$ (chance-level PR-AUC $=0.096$; always-alarm $\text{F1}_{\text{all}}=0.157$, med.\ $0.090$)}} \\
 PCA Linear (LN)           & SPOT / $p_{99.5}$ & .023 / .028 & .301 / .365 & $-0.3$ / $+0.4$   & .121 & \underline{.422} & \underline{.246} & \underline{.330} & \textbf{.014} / \textbf{.018} & \underline{.044} / \underline{.052} & \underline{.005} / \underline{.009} & 7.0 / 8.7 \\
 NCAD                      & SPOT / $p_{99.5}$ & .029 / .037 & .336 / .436 & $+5.9$ / $+5.6$   & .131 & \textbf{.597} & \textbf{.344} & \textbf{.481} & \underline{.033} / \underline{.038} & \textbf{.030} / \textbf{.036} & \textbf{.004} / \textbf{.008} & 5.9 / 8.9 \\
 Anomaly Transformer       & SPOT / $p_{99.5}$ & .123 / .127 & .548 / .578 & $+12.7$ / $+12.3$ & \underline{.168} & .353 & .182 & .247 & .119 / .134 & .189 / .203 & .057 / .070 & 3.9 / 4.5 \\
 TranAD                    & SPOT / $p_{99.5}$ & \underline{.157} / \underline{.158} & \underline{.629} / \underline{.642} & \underline{+14.7} / \textbf{+15.2} & \textbf{.238} & .322 & .187 & .255 & .246 / .254 & .297 / .299 & .136 / .137 & 1.8 / 1.9 \\
 TimesNet                  & SPOT / $p_{99.5}$ & \textbf{.173} / \textbf{.173} & \textbf{.654} / \textbf{.663} & \textbf{+14.8} / \underline{+15.0} & \textbf{.238} & .327 & .186 & .257 & .256 / .264 & .326 / .331 & .145 / .155 & 1.7 / 1.7 \\
 \addlinespace[1.5pt]
-\multicolumn{13}{@{}l@{}}{\textit{Single-checkpoint Laminar-JEPA-Lite full factorial (identical checkpoints; ZCA Softmax+Env (\ref{eq:mh_envelope}) matches ZCA Softmax within $.001$ pAUC@5\%)}} \\
+\multicolumn{13}{@{}l@{}}{\textit{Same-checkpoint Laminar-JEPA-Lite scoring rules (identical checkpoints; ZCA Softmax+Env (\ref{eq:mh_envelope}) matches ZCA Softmax within $.001$ pAUC@5\%)}} \\
 Lite Raw $\ell_2$         & $p_{99.5}$        & .057 & .576 & \textbf{+8.2} & .140 & .588 & .380 & .498 & .055 & \underline{.077} & .021 & 11.5 \\
 Lite Raw Drop-Top2 $\ell_2$ & $p_{99.5}$      & .061 & .572 & $+6.5$        & .144 & .594 & .384 & .499 & .054 & .083 & .020 & 11.8 \\
 Lite Raw Std.\ $\ell_2$   & $p_{99.5}$        & \textbf{.099} & \underline{.681} & $+3.9$ & .150 & .567 & .361 & .475 & .103 & .196 & .064 & 19.9 \\
@@ -27,7 +27,7 @@ Lite ZCA Mahal.\ $\ell_2$ & $p_{99.5}$        & .084 & .621 & $+6.9$        & \t
 Lite ZCA Quorum           & dep.\ / $p_{99.5}$ & .091 / .094 & .638 / .653 & $+5.6$ / $+5.1$ & .152 & .601 & .360 & .487 & .083 / .086 & .150 / .156 & .029 / .034 & 17.0 / 18.8 \\
 Lite ZCA Fisher           & $p_{99.5}$        & \textbf{.099} & \textbf{.685} & $+5.8$ & \underline{.157} & .623 & .382 & .540 & .092 & .174 & .045 & 18.8 \\
 \addlinespace[1.5pt]
-\multicolumn{13}{@{}l@{}}{\textit{Separate multi-horizon scalar backbone (MH-1D: Raw $\ell_2$ and ZCA Softmax+Env bank ablation)}} \\
+\multicolumn{13}{@{}l@{}}{\textit{Separate multi-horizon scalar backbone (MH-1D: Raw $\ell_2$ and ZCA Softmax+Env memory-bank ablation)}} \\
 MH-1D Raw $\ell_2$        & $p_{99.5}$        & .066 & .537 & $+5.1$        & .155 & .564 & .365 & .498 & .051 & .111 & .016 & 11.3 \\
 \textbf{MH-1D Env (No Bank)} & SPOT / $p_{99.5}$ & .073 / \underline{.095} & .513 / \underline{.612} & \textbf{+9.9} / \underline{+7.4} & \textbf{.165} & \textbf{.644} & \textbf{.433} & \textbf{.561} & \textbf{.048} / .056 & \textbf{.083} / \underline{.107} & \textbf{.008} / \underline{.017} & \textbf{9.0} / \underline{13.6} \\
 MH-1D Env (Full Bank)     & $p_{99.5}$        & \textbf{.096} & \textbf{.621} & $+6.8$ & \underline{.164} & \underline{.636} & \underline{.425} & \underline{.553} & \underline{.054} & .118 & .022 & 14.7 \\
@@ -39,7 +39,7 @@ MH-1D Env (Full Bank)     & $p_{99.5}$        & \textbf{.096} & \textbf{.621} & 
 \setlength{\tabcolsep}{2.0pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r cccccc @{\hspace{10pt}} l r ccccc @{}}
 \toprule
-\textbf{(b) 3-Stage Screening (\emph{Lite})} & {$n$} & {\textbf{ER}} & {\textbf{Exc.}} & {\textbf{F1}} & {\textbf{hFPR}} & {\textbf{tFPR}} & {\textbf{Ep.$^\dagger$}} & \textbf{Complete Archive Arms ($n{=}118$)} & {$n$} & {\textbf{ER}} & {\textbf{Exc.}} & {\textbf{F1}} & {\textbf{tFPR}} & {\textbf{Ep.$^\dagger$}} \\
+\textbf{(b) 3-Stage Screening (\emph{Lite})} & {$n$} & {\textbf{ER}} & {\textbf{Exc.}} & {\textbf{F1}} & {\textbf{hFPR}} & {\textbf{tFPR}} & {\textbf{Ep.$^\dagger$}} & \textbf{Complete Archive Rules ($n{=}118$)} & {$n$} & {\textbf{ER}} & {\textbf{Exc.}} & {\textbf{F1}} & {\textbf{tFPR}} & {\textbf{Ep.$^\dagger$}} \\
 \midrule
 Pass cutoff ($N_{\text{cal}}{\ge}500$)     & 59 & .558 & $+4.0$ & .083 & .043 & .153 & 19.0 & Standalone Lite ZCA Softmax (SPOT)             & 118 & .514 & $+6.9$ & .056 & \textbf{.087} & \textbf{8.3} \\
 \quad $+$ $\text{FPR}_{\text{hold}}{\le}5\%$ & 52 & .526 & $+3.4$ & .075 & .010 & .113 & 18.5 & Hybrid ($48$ Lite $+$ $70$ Lite Softmax SPOT)  & 118 & .573 & $+6.1$ & .071 & .115 & 12.9 \\
@@ -47,5 +47,5 @@ Pass cutoff ($N_{\text{cal}}{\ge}500$)     & 59 & .558 & $+4.0$ & .083 & .043 & 
 \textit{On $48$: Lite Softmax ($p_{99.5}$)} & 48 & .483 & $+4.6$ & .055 & .008 & .040 & 11.3 & Hybrid ($48$ Lite $+$ $70$ Lite Softmax $p_{99.5}$) & 118 & \textbf{.638} & \underline{+6.7} & \underline{.078} & .127 & 16.2 \\
 \textit{On $48$: Lite Quorum ($p_{99.5}$)}  & 48 & .519 & $+2.2$ & .074 & .012 & .099 & 18.9 & Unscreened Lite Quorum ($1.12{\times}q_{99.5}$) & 118 & \textbf{.638} & $+5.6$ & \textbf{.091} & .150 & 17.0 \\
 \bottomrule
-\multicolumn{15}{@{}p{\textwidth}@{}}{\tiny Unified $3$-seed causal means ($n{=}118$; $117$ valid ER streams due to warmup fault in \texttt{Daphnet~S09R01E4}); best \textbf{bold}, second \underline{underlined} per block in~(a) and complete arms in~(b). Exc.\ ER = $\text{ER}{-}\text{ER}_{\text{perm}}$ (percentage points); pAUC@5\% / @1\% = normalized partial ER-AUC over post-hoc test-FPR budgets $[0,5\%]$ and $[0,1\%]$ (threshold-free); ER@1\% = post-hoc $1\%$ test-FPR recall; hFPR = $\text{FPR}_{\text{hold}}$; tFPR = $\text{FPR}_{\text{test}}$; dep.\ = deployed $1.12{\times}q_{99.5}$; $^\dagger$Ep./1k = test false-alarm episodes per $1{,}000$ healthy steps. Dual entries show SPOT (or dep.) / $p_{99.5}$. Buffered external SPOT Point-F1/ER: TimesNet $.179/.662$, TranAD $.166/.614$, Anomaly Transf.\ $.141/.556$, PCA $.085/.384$, NCAD $.068/.376$.} \\
+\multicolumn{15}{@{}p{\textwidth}@{}}{\tiny Unified $3$-seed causal means ($n{=}118$; $117$ valid ER streams due to warmup fault in \texttt{Daphnet~S09R01E4}); best \textbf{bold}, second \underline{underlined} per block in~(a) and complete rules in~(b). Exc.\ ER = $\text{ER}{-}\text{ER}_{\text{perm}}$ (percentage points); pAUC@5\% / @1\% = mean ER (normalized partial AUC) over threshold-free test-FPR budgets $[0,5\%]$ and $[0,1\%]$ (label-swept); ER@1\% = recall at fixed $1\%$ test FPR; hFPR = $\text{FPR}_{\text{hold}}$; tFPR = $\text{FPR}_{\text{test}}$; dep.\ = deployed $1.12{\times}q_{99.5}$; $^\dagger$Ep./1k = test false-alarm episodes per $1{,}000$ healthy steps. Dual entries show SPOT (or dep.) / $p_{99.5}$. Buffered external SPOT Point-F1/ER: TimesNet $.179/.662$, TranAD $.166/.614$, Anomaly Transf.\ $.141/.556$, PCA $.085/.384$, NCAD $.068/.376$.} \\
 \end{tabular*}\par\vspace{-6pt}\end{table*}

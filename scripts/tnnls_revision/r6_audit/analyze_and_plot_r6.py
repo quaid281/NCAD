@@ -21,7 +21,11 @@ for p in (ROOT, SKILL_SCRIPTS):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from ieee_vector_style import save_true_vector_figure, style_subtle_grid  # noqa: E402
+from ieee_vector_style import (  # noqa: E402
+    enforce_outside_legends,
+    style_subtle_grid,
+    vectorize_figure_collections,
+)
 from scripts.tnnls_revision.common_eval import atomic_write_json  # noqa: E402
 from scripts.tnnls_revision.r6_audit.common_r6 import FPR_GRID  # noqa: E402
 from scripts.tnnls_revision.run_path_a_dev19_and_unified_audit import (  # noqa: E402
@@ -157,8 +161,8 @@ def _plot_fig3_archive_curves(summary: dict[str, Any], out_stem: Path) -> None:
     fwd = lambda x: np.sqrt(np.maximum(x, 0.0))
     inv = lambda x: np.maximum(x, 0.0) ** 2
 
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.16, 3.75), sharey=True)
-    fig.subplots_adjust(left=0.072, right=0.988, bottom=0.195, top=0.665, wspace=0.085)
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.16, 3.15), sharey=True)
+    fig.subplots_adjust(left=0.062, right=0.995, bottom=0.185, top=0.675, wspace=0.065)
 
     def _draw_panel(ax: plt.Axes, specs: list[tuple[str, str, str, str, str]], xmax: float, xticks: list[float], title: str) -> None:
         style_subtle_grid(ax, major_lw=0.65, major_alpha=0.25, minor_lw=0.3, minor_alpha=0.14, lock_square_aspect=False)
@@ -166,9 +170,10 @@ def _plot_fig3_archive_curves(summary: dict[str, Any], out_stem: Path) -> None:
         ax.spines["right"].set_visible(False)
         ax.set_xscale(FuncScale(ax, (fwd, inv)))
         ax.set_xlim(0.0, xmax)
-        ax.set_ylim(0.0, 0.86)
+        ax.set_ylim(0.0, 0.90)
         ax.set_xticks(xticks)
         ax.set_xticklabels([f"{int(t)}" if t >= 1 else "0" for t in xticks])
+        ax.axvspan(0.0, 5.0, color="#eef5f5", alpha=0.70, zorder=0)
         ax.axvline(1.0, color="#999999", lw=0.7, ls=":", zorder=1)
         ax.axvline(5.0, color="#bbbbbb", lw=0.6, ls=":", zorder=1)
 
@@ -177,8 +182,9 @@ def _plot_fig3_archive_curves(summary: dict[str, Any], out_stem: Path) -> None:
             d_p995 = summary["models"][mod]["cal0.005"]
             d_spot = summary["models"][mod].get(r_auto)
             ys = np.array([0.0, *(d_p995[c] for c in CURVE_COLS)], dtype=np.float64)
-            ax.plot(xs, ys, color=col, lw=1.6, ls=ls, zorder=3)
-            handles.append(Line2D([0], [0], color=col, lw=1.6, ls=ls, label=f"{lbl} ({d_p995['pauc_er_05']:.2f})"))
+            lw = 1.9 if mod == "Lite_ZCA_Softmax" else 1.55
+            ax.plot(xs, ys, color=col, lw=lw, ls=ls, zorder=3)
+            handles.append(Line2D([0], [0], color=col, lw=lw, ls=ls, label=f"{lbl} ({d_p995['pauc_er_05']:.2f})"))
 
             x_p, y_p = 100.0 * d_p995["test_fpr"], d_p995["event_recall"]
             if d_spot is not None:
@@ -187,21 +193,19 @@ def _plot_fig3_archive_curves(summary: dict[str, Any], out_stem: Path) -> None:
                 ax.scatter([x_s], [y_s], s=28, facecolors="white", edgecolors=col, linewidths=1.15, marker="o", zorder=5)
             ax.scatter([x_p], [y_p], s=30, facecolors=col, edgecolors="#222222", linewidths=0.5, marker="D", zorder=6)
 
-        ax.set_title(title, y=1.39, fontweight="bold")
-        ax.set_xlabel("Test False-Positive Rate (%)  [sqrt scale]", labelpad=3)
+        ax.set_title(title, y=1.44, fontweight="bold")
+        ax.set_xlabel("Test False-Positive Rate (%)  [sqrt scale]", labelpad=2.5)
         ax.legend(
-            handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1.02),
+            handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1.015),
             ncol=2, frameon=False, handlelength=1.55, columnspacing=0.85,
-            handletextpad=0.4, labelspacing=0.25,
+            handletextpad=0.4, labelspacing=0.20,
         )
 
     specs_a = [
         ("Lite_ZCA_Softmax", "ZCA Softmax", "#0d7377", "-", "SPOT"),
-        ("Lite_Raw_Softmax", "Raw Softmax", "#6a408d", "--", "SPOT"),
-        ("Lite_ZCA_Mahal_L2", "ZCA Mahal. L2", "#1d4e89", "-", "SPOT"),
+        ("Lite_ZCA_Mahal_L2", "ZCA Mahal. L2", "#1d4e89", "--", "SPOT"),
         ("Lite_ZCA_Quorum", "ZCA Quorum", "#a31d3d", "-.", "deployed"),
         ("Lite_Raw_L2", "Raw L2", "#4e4e4e", ":", "SPOT"),
-        ("Lite_Raw_Std_L2", "Raw Std. L2", "#8c6d31", ":", "SPOT"),
     ]
     specs_b = [
         ("Lite_ZCA_Softmax", "Lite ZCA Softmax", "#0d7377", "-", "SPOT"),
@@ -214,18 +218,60 @@ def _plot_fig3_archive_curves(summary: dict[str, Any], out_stem: Path) -> None:
         ("PCA-LinPred-LN", "PCA Linear (LN)", "#8a8a8a", ":", "SPOT"),
     ]
 
-    _draw_panel(ax_a, specs_a, xmax=22.0, xticks=[0, 1, 2, 5, 10, 15, 20], title="(a) Single-Checkpoint Lite Factorial (pAUC@5%)")
+    _draw_panel(ax_a, specs_a, xmax=22.0, xticks=[0, 1, 2, 5, 10, 15, 20], title="(a) Core Lite Scoring Rules (pAUC@5%)")
     _draw_panel(ax_b, specs_b, xmax=38.0, xticks=[0, 1, 2, 5, 10, 20, 35], title="(b) JEPA vs. External Baselines (pAUC@5%)")
     ax_a.set_ylabel("Causal Event Recall (ER)")
 
+    # Crisp on-plot callouts tied to "Signal, Threshold, or Drift?"
+    halo = dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.88)
+    ax_a.text(1.55, 0.035, "0\u20135% FPR\n(pAUC@5%)", ha="center", va="bottom", fontsize=7.5, color="#3b6e70", zorder=7)
+    ax_a.annotate(
+        "Signal:\nhigher curve", xy=(1.8, 0.675), xytext=(0.08, 0.78),
+        fontsize=7.5, fontweight="bold", color="#0d7377", bbox=halo, zorder=8,
+        arrowprops=dict(arrowstyle="->", color="#0d7377", lw=0.95, shrinkA=0, shrinkB=2),
+    )
+    d_soft = summary["models"]["Lite_ZCA_Softmax"]["cal0.005"]
+    ys_soft = np.array([0.0, *(d_soft[c] for c in CURVE_COLS)], dtype=np.float64)
+    x_p_soft, y_p_soft = 100.0 * d_soft["test_fpr"], d_soft["event_recall"]
+    x_curve_soft = float(np.interp(y_p_soft, ys_soft, xs))
+    ax_a.annotate(
+        "", xy=(x_p_soft - 0.35, y_p_soft), xytext=(x_curve_soft + 0.08, y_p_soft),
+        arrowprops=dict(arrowstyle="<->", color="#444444", lw=0.95, ls="--"), zorder=7,
+    )
+    ax_a.text(
+        5.3, y_p_soft, "Drift gap", ha="center", va="center", fontsize=7.5, fontweight="bold",
+        color="#333333", bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.92), zorder=8,
+    )
+    ax_a.annotate(
+        "Threshold:\nSPOT \u2192 p99.5", xy=(6.6, 0.51), xytext=(8.6, 0.23),
+        fontsize=7.5, fontweight="bold", color="#333333", bbox=halo, zorder=8,
+        arrowprops=dict(arrowstyle="->", color="#444444", lw=0.95, shrinkA=0, shrinkB=2),
+    )
+
+    ax_b.text(1.55, 0.035, "0\u20135% FPR", ha="center", va="bottom", fontsize=7.5, color="#3b6e70", zorder=7)
+    ax_b.annotate(
+        "JEPA: 2\u00d7 low-FPR area", xy=(10.3, 0.854), xytext=(15.5, 0.825),
+        fontsize=7.5, fontweight="bold", color="#0d7377", va="center", bbox=halo, zorder=8,
+        arrowprops=dict(arrowstyle="->", color="#0d7377", lw=0.95, shrinkA=0, shrinkB=2),
+    )
+    ax_b.annotate(
+        "Reconstructors:\n19\u201333% test FPR", xy=(23.5, 0.58), xytext=(18.5, 0.22),
+        fontsize=7.5, fontweight="bold", color="#666666", bbox=halo, zorder=8,
+        arrowprops=dict(arrowstyle="->", color="#666666", lw=0.95, shrinkA=0, shrinkB=2),
+    )
+
     # Shared marker key below x-axis (strictly external to both panels)
     m_handles = [
-        Line2D([0], [0], color="#444444", lw=1.5, label="Post-hoc FPR curve (0.1%–10%)"),
+        Line2D([0], [0], color="#444444", lw=1.5, label="Threshold-free FPR curve (0.1%\u201310%)"),
         Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor="#333333", markersize=5.4, label="Autonomous SPOT / Deployed"),
         Line2D([0], [0], marker="D", color="none", markerfacecolor="#333333", markeredgecolor="#222222", markersize=5.0, label="Autonomous p99.5"),
     ]
-    fig.legend(handles=m_handles, loc="lower center", bbox_to_anchor=(0.53, 0.008), ncol=3, frameon=False, fontsize=7.6, handletextpad=0.45, columnspacing=1.2)
-    save_true_vector_figure(fig, out_stem, formats=("svg", "pdf"))
+    fig.legend(handles=m_handles, loc="lower center", bbox_to_anchor=(0.53, 0.0), ncol=3, frameon=False, fontsize=7.6, handletextpad=0.45, columnspacing=1.2)
+    out_stem.parent.mkdir(parents=True, exist_ok=True)
+    vectorize_figure_collections(fig)
+    enforce_outside_legends(fig)
+    for ext in ("svg", "pdf"):
+        fig.savefig(out_stem.with_suffix(f".{ext}"), format=ext, facecolor="white", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
 
 
