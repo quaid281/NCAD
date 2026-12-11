@@ -123,7 +123,7 @@ def _draw_stage_frames(ax: plt.Axes) -> None:
     stages = [
         (0.06, 4.22, "STAGE 1 \u00b7 SYMMETRIC JEPA ENCODERS", C_NAVY),
         (4.42, 2.86, "STAGE 2 \u00b7 PREDICT & WHITEN", C_NAVY),
-        (7.46, 6.48, "STAGES 3\u20134 \u00b7 128-DIAL RELATIONAL-TRANSITION HEAD", C_TEAL),
+        (7.46, 6.48, "STAGES 3\u20134 \u00b7 128-MONITOR RELATIONAL-TRANSITION HEAD", C_TEAL),
     ]
     for x, w, title, accent in stages:
         _rbox(ax, x, 0.08, w, 4.56, C_PANEL_BG, C_PANEL_EDGE, lw=1.0, r=0.08, zorder=1)
@@ -368,7 +368,7 @@ def _draw_decision_head(ax: plt.Axes, e_out: tuple[float, float]) -> None:
     # Block 1: Dial Split (Eq. 5) -> d(t) in R^{128}_{>=0}
     # ------------------------------------------------------------------
     _rbox(ax, 7.58, 0.24, 1.08, 3.84, "#F5F2FA", "#704E96", lw=1.35, r=0.07, zorder=3)
-    ax.text(8.12, 3.84, "Dial Split", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_TGT_EDGE, zorder=5)
+    ax.text(8.12, 3.84, "Monitor Split", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_TGT_EDGE, zorder=5)
     ax.text(8.12, 3.58, "(Eq. 5)", ha="center", va="center", fontsize=10.6, color=C_SUBTEXT, zorder=5)
 
     # Internal branching wires from left rail (7.58, 2.40) into 96 pos & 32 drift operators
@@ -392,7 +392,7 @@ def _draw_decision_head(ax: plt.Axes, e_out: tuple[float, float]) -> None:
 
     _rbox(ax, 7.66, 0.40, 0.92, 0.60, "white", "#B8A5D4", lw=0.95, r=0.05, zorder=4)
     ax.text(8.12, 0.79, r"$\mathbf{d}(t)\!\in\!\mathbb{R}_{\geq 0}^{128}$", ha="center", va="center", fontsize=10.4, fontweight="bold", color=C_TGT_EDGE, zorder=5)
-    ax.text(8.12, 0.54, "Nonneg. dials", ha="center", va="center", fontsize=9.2, color=C_SUBTEXT, zorder=5)
+    ax.text(8.12, 0.54, "Nonneg. monitors", ha="center", va="center", fontsize=9.0, color=C_SUBTEXT, zorder=5)
 
     # Wire 1->2
     _arrow(ax, (8.66, 2.86), (8.88, 2.86), color=C_TEAL, lw=1.65, zorder=6)
@@ -432,7 +432,7 @@ def _draw_decision_head(ax: plt.Axes, e_out: tuple[float, float]) -> None:
 
     _rbox(ax, 8.98, 0.40, 1.48, 0.60, "white", "#7CB3B5", lw=0.95, r=0.05, zorder=4)
     ax.text(9.72, 0.79, r"$\hat{d}_j = [d_j - \Delta\bar{d}_j]_+$", ha="center", va="center", fontsize=10.8, fontweight="bold", color=C_TEXT, zorder=5)
-    ax.text(9.72, 0.54, "Drift-adjusted dials", ha="center", va="center", fontsize=9.4, color=C_SUBTEXT, zorder=5)
+    ax.text(9.72, 0.54, "Drift-adjusted monitors", ha="center", va="center", fontsize=9.0, color=C_SUBTEXT, zorder=5)
 
     # Wire 2->3
     _arrow(ax, (10.56, 2.86), (10.78, 2.86), color=C_TEAL, lw=1.65, zorder=6)
