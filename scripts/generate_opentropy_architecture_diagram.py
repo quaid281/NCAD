@@ -360,42 +360,44 @@ def _draw_sum_junction(ax: plt.Axes, center: tuple[float, float], r: float = 0.1
 
 
 def _draw_decision_head(ax: plt.Axes, e_out: tuple[float, float]) -> None:
-    # Single solid teal mainline from Stage 2 E_tilde -> Dial Split (Stage 3)
-    fork_x = 7.37
-    _polyline_arrow(ax, [e_out, (fork_x, e_out[1]), (fork_x, 2.40), (7.58, 2.40)], color=C_TEAL, lw=1.9)
+    # Single solid teal mainline from Stage 2 E_tilde -> Monitor Split (Stage 3)
+    _arrow(ax, e_out, (7.56, e_out[1]), color=C_TEAL, lw=1.9, zorder=6)
 
     # ------------------------------------------------------------------
-    # Block 1: Dial Split (Eq. 5) -> d(t) in R^{128}_{>=0}
+    # Block 1: Monitor Split (Eq. 5) -> d(t) in R^{128}_{>=0}
     # ------------------------------------------------------------------
-    _rbox(ax, 7.58, 0.24, 1.08, 3.84, "#F5F2FA", "#704E96", lw=1.35, r=0.07, zorder=3)
-    ax.text(8.12, 3.84, "Monitor Split", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_TGT_EDGE, zorder=5)
-    ax.text(8.12, 3.58, "(Eq. 5)", ha="center", va="center", fontsize=10.6, color=C_SUBTEXT, zorder=5)
+    _rbox(ax, 7.56, 0.24, 1.04, 3.84, "#F5F2FA", "#704E96", lw=1.35, r=0.07, zorder=3)
+    ax.text(8.08, 3.84, "Monitor Split", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_TGT_EDGE, zorder=5)
+    ax.text(8.08, 3.58, "(Eq. 5)", ha="center", va="center", fontsize=10.6, color=C_SUBTEXT, zorder=5)
 
-    # Internal branching wires from left rail (7.58, 2.40) into 96 pos & 32 drift operators
-    ax.plot([7.58, 7.66], [2.40, 2.40], color=C_TGT_EDGE, lw=1.15, zorder=5)
-    _polyline_arrow(ax, [(7.66, 2.40), (7.66, 2.86), (7.75, 2.86)], color=C_TGT_EDGE, lw=1.1, zorder=5)
-    _polyline_arrow(ax, [(7.66, 2.40), (7.66, 1.94), (7.75, 1.94)], color=C_TGT_EDGE, lw=1.1, zorder=5)
+    # Symmetric left fork bracket into 96 pos. (y=2.72) & 32 drift (y=1.60)
+    ax.plot([7.56, 7.66], [2.16, 2.16], color=C_TGT_EDGE, lw=1.25, zorder=5)
+    ax.add_patch(Circle((7.66, 2.16), 0.036, fc=C_TGT_EDGE, ec="none", zorder=6))
+    ax.plot([7.66, 7.66], [1.60, 2.72], color=C_TGT_EDGE, lw=1.25, zorder=5)
+    ax.plot([7.66, 7.76], [2.72, 2.72], color=C_TGT_EDGE, lw=1.25, zorder=5)
+    ax.plot([7.66, 7.76], [1.60, 1.60], color=C_TGT_EDGE, lw=1.25, zorder=5)
 
-    _rbox(ax, 7.75, 2.54, 0.78, 0.64, "white", "#9E87BF", lw=1.0, r=0.05, zorder=4)
-    ax.text(8.14, 2.98, r"$|\tilde{e}_{m,c}|$", ha="center", va="center", fontsize=11.4, color=C_TEXT, zorder=5)
-    ax.text(8.14, 2.69, "96 pos.", ha="center", va="center", fontsize=10.2, color=C_SUBTEXT, zorder=5)
+    _rbox(ax, 7.76, 2.40, 0.64, 0.64, "white", "#9E87BF", lw=1.0, r=0.05, zorder=4)
+    ax.text(8.08, 2.84, r"$|\tilde{e}_{m,c}|$", ha="center", va="center", fontsize=11.0, color=C_TEXT, zorder=5)
+    ax.text(8.08, 2.55, "96 pos.", ha="center", va="center", fontsize=10.0, color=C_SUBTEXT, zorder=5)
 
-    _rbox(ax, 7.75, 1.62, 0.78, 0.64, "white", "#9E87BF", lw=1.0, r=0.05, zorder=4)
-    ax.text(8.14, 2.06, r"$|\bar{e}_c|$", ha="center", va="center", fontsize=11.4, color=C_TEXT, zorder=5)
-    ax.text(8.14, 1.77, "32 drift", ha="center", va="center", fontsize=10.2, color=C_SUBTEXT, zorder=5)
+    _rbox(ax, 7.76, 1.28, 0.64, 0.64, "white", "#9E87BF", lw=1.0, r=0.05, zorder=4)
+    ax.text(8.08, 1.72, r"$|\bar{e}_c|$", ha="center", va="center", fontsize=11.0, color=C_TEXT, zorder=5)
+    ax.text(8.08, 1.43, "32 drift", ha="center", va="center", fontsize=10.0, color=C_SUBTEXT, zorder=5)
 
-    # Merge outputs cleanly to Block 1->2 wire at y=2.86
-    ax.plot([8.53, 8.60], [1.94, 1.94], color=C_TGT_EDGE, lw=1.1, zorder=5)
-    ax.plot([8.60, 8.60], [1.94, 2.86], color=C_TGT_EDGE, lw=1.1, zorder=5)
-    ax.plot([8.53, 8.66], [2.86, 2.86], color=C_TGT_EDGE, lw=1.1, zorder=5)
-    ax.add_patch(Circle((8.60, 2.86), 0.04, fc=C_TGT_EDGE, ec="none", zorder=6))
+    # Symmetric right concat bracket merging at y=2.16 -> (8.60, 2.16)
+    ax.plot([8.40, 8.50], [2.72, 2.72], color=C_TGT_EDGE, lw=1.25, zorder=5)
+    ax.plot([8.40, 8.50], [1.60, 1.60], color=C_TGT_EDGE, lw=1.25, zorder=5)
+    ax.plot([8.50, 8.50], [1.60, 2.72], color=C_TGT_EDGE, lw=1.25, zorder=5)
+    ax.add_patch(Circle((8.50, 2.16), 0.036, fc=C_TGT_EDGE, ec="none", zorder=6))
+    ax.plot([8.50, 8.60], [2.16, 2.16], color=C_TGT_EDGE, lw=1.25, zorder=5)
 
-    _rbox(ax, 7.66, 0.40, 0.92, 0.60, "white", "#B8A5D4", lw=0.95, r=0.05, zorder=4)
-    ax.text(8.12, 0.79, r"$\mathbf{d}(t)\!\in\!\mathbb{R}_{\geq 0}^{128}$", ha="center", va="center", fontsize=10.4, fontweight="bold", color=C_TGT_EDGE, zorder=5)
-    ax.text(8.12, 0.54, "Nonneg. monitors", ha="center", va="center", fontsize=9.0, color=C_SUBTEXT, zorder=5)
+    _rbox(ax, 7.64, 0.40, 0.88, 0.60, "white", "#B8A5D4", lw=0.95, r=0.05, zorder=4)
+    ax.text(8.08, 0.79, r"$\mathbf{d}(t)\!\in\!\mathbb{R}_{\geq 0}^{128}$", ha="center", va="center", fontsize=10.2, fontweight="bold", color=C_TGT_EDGE, zorder=5)
+    ax.text(8.08, 0.54, "Nonneg. monitors", ha="center", va="center", fontsize=8.8, color=C_SUBTEXT, zorder=5)
 
-    # Wire 1->2
-    _arrow(ax, (8.66, 2.86), (8.88, 2.86), color=C_TEAL, lw=1.65, zorder=6)
+    # Wire 1->2: clean single elbow in open gap
+    _polyline_arrow(ax, [(8.60, 2.16), (8.69, 2.16), (8.69, 2.86), (8.88, 2.86)], color=C_TEAL, lw=1.65, zorder=6)
     ax.text(8.77, 3.06, r"$\mathbf{d}$", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_TEAL, zorder=6)
 
     # ------------------------------------------------------------------
