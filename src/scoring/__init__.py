@@ -38,6 +38,15 @@ from src.scoring.event_fusion import (
     successor_manifold_uncertainty_scores,
 )
 from src.scoring.evt_calibrator import EVTCalibrator, EVTThresholdResult
+from src.scoring.relational_dial_panel import (
+    RelationalTransitionDialPanel,
+    SelectiveSSMRelDialPanel,
+    causal_clamped_baseline_shift,
+    fit_cross_dial_attention,
+    group_floored_quantile,
+    scale_normalized_saliency_rms,
+    selective_ssm_baseline_shift,
+)
 from src.scoring.novel_calibrators import (
     HalpernPrimalDualCalibrator,
     PMIConformalCalibrator,
@@ -53,6 +62,13 @@ from src.scoring.streaming_calibrator import (
 __all__ = [
     "CircuitBreakerStreamDecision",
     "MultiPerspectiveCircuitBreakerPanel",
+    "RelationalTransitionDialPanel",
+    "SelectiveSSMRelDialPanel",
+    "causal_clamped_baseline_shift",
+    "fit_cross_dial_attention",
+    "group_floored_quantile",
+    "scale_normalized_saliency_rms",
+    "selective_ssm_baseline_shift",
     "aggregate_prefix_224_stream",
     "aggregate_vector_stream",
     "build_224_perspective_dials",

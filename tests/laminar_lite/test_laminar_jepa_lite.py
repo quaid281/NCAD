@@ -256,3 +256,56 @@ def test_cached_precision_sqrt_invariance_invalidation_and_ema_decay_kwarg() -> 
     sqrt_after = model.get_precision_sqrt(torch.float32)
     assert sqrt_after is not sqrt1
     assert torch.allclose(sqrt_after, 2.0 * torch.eye(24), atol=1e-6)
+
+
+def test_depthwise_lp_block_prenorm_identity_and_perturbation_preservation() -> None:
+    """Verify Pre-Norm DepthwiseLittlewoodPaleyBlock preserves skip identity, perturbation energy, and gradients."""
+    from src.models.geometric_layers import LittlewoodPaleyDyadicBlock
+
+    torch.manual_seed(42)
+    pre_blk = DepthwiseLittlewoodPaleyBlock(channels=16, num_shells=4).eval()
+    x = 3.5 * torch.randn(2, 16, 32) + 2.0
+    delta = torch.zeros_like(x)
+    delta[:, 0, -4:] = 6.0
+
+    # 1. Exact Pre-Norm skip-path identity when gamma == 0 on non-unit-variance inputs
+    orig_gamma = float(pre_blk.gamma.item())
+    with torch.no_grad():
+        pre_blk.gamma.zero_()
+        assert torch.allclose(pre_blk(x), x, atol=1e-6)
+        pre_blk.gamma.fill_(orig_gamma)
+
+    # 2. Strictly higher perturbation ratio than weight-matched Post-Norm forward
+    post_ref = LittlewoodPaleyDyadicBlock(channels=16, num_shells=4, dropout=0.0).eval()
+    post_ref.shell_convs = pre_blk.shell_convs
+    post_ref.scale_router = pre_blk.scale_router
+    post_ref.out_proj = pre_blk.out_proj
+    post_ref.norm = pre_blk.norm
+    post_ref.gamma = pre_blk.gamma
+    with torch.no_grad():
+        d_norm = float(torch.linalg.norm(delta).item())
+        ratio_pre = float(torch.linalg.norm(pre_blk(x + delta) - pre_blk(x)).item()) / d_norm
+        ratio_post = float(torch.linalg.norm(post_ref(x + delta) - post_ref(x)).item()) / d_norm
+    assert ratio_pre > ratio_post, f"Expected Pre-Norm ratio {ratio_pre:.4f} > Post-Norm ratio {ratio_post:.4f}"
+
+    # 3. time_last=False equivalence and T < 4 passthrough
+    with torch.no_grad():
+        out_tl = pre_blk(x, time_last=True)
+        out_tf = pre_blk(x.transpose(1, 2), time_last=False).transpose(1, 2)
+        assert torch.allclose(out_tl, out_tf, atol=1e-6)
+        x_short = torch.randn(2, 16, 3)
+        assert torch.equal(pre_blk(x_short, time_last=True), x_short)
+        assert torch.equal(pre_blk(x_short.transpose(1, 2), time_last=False), x_short.transpose(1, 2))
+
+    # 4. Finite gradients through input, norm, shell_convs, scale_router, out_proj, and gamma
+    pre_blk.train()
+    x_req = x.clone().requires_grad_(True)
+    loss = pre_blk(x_req).pow(2).mean()
+    loss.backward()
+    assert x_req.grad is not None and torch.all(torch.isfinite(x_req.grad))
+    for name in ("norm", "shell_convs", "scale_router", "out_proj", "gamma"):
+        sub = getattr(pre_blk, name)
+        params = [sub] if isinstance(sub, torch.nn.Parameter) else list(sub.parameters())
+        assert any(p.grad is not None and torch.all(torch.isfinite(p.grad)) and p.grad.abs().sum() > 0 for p in params), (
+            f"Missing non-zero finite gradient on {name}"
+        )

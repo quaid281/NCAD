@@ -54,7 +54,7 @@ def _benchmark_pipeline_device(k_ch: int, dev_label: str, device: torch.device, 
         torch.set_num_threads(n_threads)
     try:
         torch.manual_seed(42)
-        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
+        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=None)
         model = LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
         model.eval()
         n_params = sum(p.numel() for p in model.parameters())
@@ -164,7 +164,7 @@ def _run_missing_channel_study(device: torch.device) -> list[dict[str, Any]]:
         torch.manual_seed(42)
         np.random.seed(42)
         cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
-        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
+        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=None)
         model = LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
         _train_fixed_epochs(model, tr_w, cfg, epochs=15, device=device)
         model.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
@@ -222,7 +222,7 @@ def main() -> None:
                 # Measure strict batch=1 step-by-step GPU latency
                 row = _benchmark_pipeline_device(k_ch, label, dev, nth)
                 # Override bsz=1 measurement explicitly
-                enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
+                enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=None)
                 m1 = LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(dev).eval()
                 m1.precision_fitted.fill_(True)
                 m1.precision_matrix.copy_(torch.eye(96, device=dev))

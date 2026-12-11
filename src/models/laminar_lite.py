@@ -3,7 +3,7 @@
 Consolidates the load-bearing Stage 1--3 components identified by activation tracing
 and paired multi-seed ablations while eliminating hook overhead and parameter bloat:
   1. Adaptive 4-block causal TCN encoder (`dilations = {1, 2, 4, 8}`) with `K > 1`
-     depthwise temporal stem, `K >= 25` depthwise 4-shell rFFT dyadic front-end
+     depthwise temporal stem, Pre-Norm `K >= 25` depthwise 4-shell rFFT dyadic front-end
      (`-91%` spectral-stem parameters), zero QR overhead, and zero `Dropout` leaves.
   2. Native hook-free multi-depth functional hierarchy readout (`tap_net`) + slim
      `D`-dimensional scale-balanced pooling + synchronized EMA barycenter subtraction.
@@ -29,7 +29,7 @@ from src.models.jepa.alien_jepas import _init_jepa_encoders, _whitening_defect_l
 
 
 class DepthwiseLittlewoodPaleyBlock(LittlewoodPaleyDyadicBlock):
-    """Littlewood-Paley rFFT dyadic block with depthwise (`groups=channels`) per-shell causal convs."""
+    """Pre-Norm Littlewood-Paley rFFT dyadic block with depthwise per-shell causal convs."""
 
     def __init__(self, channels: int, num_shells: int = 4):
         super().__init__(channels=channels, num_shells=num_shells, dropout=0.0)
@@ -42,6 +42,49 @@ class DepthwiseLittlewoodPaleyBlock(LittlewoodPaleyDyadicBlock):
                 for k in self.kernel_sizes
             ]
         )
+
+    def forward(self, x: torch.Tensor, time_last: bool = True) -> torch.Tensor:
+        """Apply Pre-Norm LayerNorm before spectral shell filtering, keeping the skip path unnormalized."""
+        if not time_last:
+            x = x.transpose(1, 2)
+
+        t_len = x.shape[-1]
+        if t_len < 4:
+            return x if time_last else x.transpose(1, 2)
+
+        x_norm = self.norm(x.transpose(1, 2)).transpose(1, 2)
+        x_fft = torch.fft.rfft(x_norm, dim=-1)
+        f_bins = x_fft.shape[-1]
+
+        cache_key = (int(t_len), x_norm.device, x_norm.dtype)
+        filters = self._filter_cache.get(cache_key)
+        if filters is None:
+            filters = self.compute_dyadic_filters(f_bins, device=x_norm.device, dtype=x_norm.dtype)
+            self._filter_cache[cache_key] = filters
+
+        x_shells = torch.fft.irfft(x_fft.unsqueeze(0) * filters.unsqueeze(1), n=t_len, dim=-1)
+        processed = []
+        for j in range(self.num_shells):
+            h_j = self.shell_convs[j](x_shells[j])
+            pad = self.kernel_sizes[j] - 1
+            if pad > 0:
+                h_j = h_j[..., :t_len]
+            processed.append(h_j)
+        h_stack = torch.stack(processed, dim=1)
+
+        x_rms = torch.sqrt(torch.mean(x_norm ** 2, dim=-1) + 1e-6)
+        x_causal = x_norm[:, :, -1] + x_rms
+        shell_energy = torch.mean(x_shells ** 2, dim=(-1, -2)).transpose(0, 1)
+        self.last_shell_energy = shell_energy.detach()
+        log_e = torch.log(shell_energy + 1e-6)
+        shell_rel = (log_e - log_e.mean(dim=-1, keepdim=True)) / (
+            log_e.std(dim=-1, keepdim=True, unbiased=False) + 1e-5
+        )
+        scale_w = F.softmax(self.scale_router(torch.cat([x_causal, shell_rel], dim=-1)), dim=-1)
+        out = self.out_proj(torch.sum(scale_w.unsqueeze(-1).unsqueeze(-1) * h_stack, dim=1))
+
+        res = x + self.gamma * out
+        return res if time_last else res.transpose(1, 2)
 
 
 class LaminarLiteTCNBlock(nn.Module):

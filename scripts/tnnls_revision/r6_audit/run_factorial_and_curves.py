@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""R6 Single-Checkpoint Full Factorial + ER-vs-FPR Curves + Block-Permutation Audit.
+"""R7 Single-Checkpoint Full Factorial + Disjoint RelTrans + Sensitivity Sweep + Block-Permutation Audit.
 
-Evaluates 9 clean aggregation cells on ONE identical Laminar-JEPA-Lite checkpoint
-per (stream, seed) plus SpeculativeJEPA bank-ablation (NoBank vs. Bank) across all
-118 untouched archive streams x 3 seeds {42, 123, 456}.
+Evaluates aggregation rules on ONE identical Laminar-JEPA-Lite checkpoint per (stream, seed)
+plus SpeculativeJEPA (MH-1D) across all 118 untouched archive streams x 3 seeds {42, 123, 456}.
+All 128-dial Relational-Transition and SSM panels fit strictly on disjoint pre-calibration
+blocks `(X_sel, X_q)` so `X_cal` remains 100% untouched for quantile calibration.
 """
 
 from __future__ import annotations
@@ -41,18 +42,59 @@ from src.engine.trainer import build_encoder, build_ts_jepa_model
 from src.models.jepa.alien_jepas import SpeculativeJEPAModel
 from src.models.laminar_lite import LaminarJEPALiteModel
 from src.scoring.circuit_breaker_panel import aggregate_vector_stream, stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import build_position_drift_dials
+from src.scoring.relational_dial_panel import (
+    RelationalTransitionDialPanel,
+    SelectiveSSMRelDialPanel,
+    build_position_drift_dials,
+)
+
+
+def _eval_panel_sensitivity(
+    meta: dict[str, Any],
+    sel_ew: np.ndarray,
+    q_ew: np.ndarray,
+    va_ew: np.ndarray,
+    te_ew: np.ndarray,
+    n_cal_w: int,
+    len_va: int,
+    len_test: int,
+    y_tl: np.ndarray,
+    segs: list[tuple[int, int]],
+    seed: int,
+    sens_rows: list[dict[str, Any]],
+) -> None:
+    """Evaluate component ablations and hyperparameter sensitivity on identical frozen Lite residuals."""
+    specs: list[tuple[str, RelationalTransitionDialPanel, tuple[np.ndarray, np.ndarray]]] = [
+        ("RelTrans_Disjoint_Default", RelationalTransitionDialPanel(), (sel_ew, q_ew)),
+        ("RelTrans_CalCoupled_Diag", RelationalTransitionDialPanel(), (q_ew, va_ew[:n_cal_w])),
+        ("RelTrans_TransitionOnly", RelationalTransitionDialPanel(use_peer=False), (sel_ew, q_ew)),
+        ("RelTrans_PeerOnly", RelationalTransitionDialPanel(use_transition=False), (sel_ew, q_ew)),
+        ("RelTrans_NoDriftDamp", RelationalTransitionDialPanel(use_drift_damp=False), (sel_ew, q_ew)),
+        ("RelTrans_Beta095", RelationalTransitionDialPanel(beta=0.95), (sel_ew, q_ew)),
+        ("RelTrans_Beta0995", RelationalTransitionDialPanel(beta=0.995), (sel_ew, q_ew)),
+        ("RelTrans_Tol105", RelationalTransitionDialPanel(drift_ratio_tol=1.05), (sel_ew, q_ew)),
+        ("RelTrans_Tol130", RelationalTransitionDialPanel(drift_ratio_tol=1.30), (sel_ew, q_ew)),
+        ("RelTrans_Pct90", RelationalTransitionDialPanel(drift_pct=90.0, peer_pct=90.0), (sel_ew, q_ew)),
+        ("RelTrans_Pct98", RelationalTransitionDialPanel(drift_pct=98.0, peer_pct=98.0), (sel_ew, q_ew)),
+    ]
+    for name, panel, (ref_a, ref_b) in specs:
+        panel.fit(ref_a, ref_b)
+        p_va = np.concatenate([panel.score_windows(va_ew[:n_cal_w]), panel.score_windows(va_ew[n_cal_w:])])
+        p_te = panel.score_windows(te_ew)
+        v_s, t_s, _ = _series((p_va, p_te), len_va, len_test, "trailing")
+        h_s = len(v_s) // 2
+        eval_curve_and_rules(meta, name, v_s[:h_s], v_s[h_s + S :], t_s, y_tl, segs, seed, sens_rows, include_spot=False)
 
 
 def _run_one(
     ds: str, ch: str, seed: int, sp: dict[str, Any], y: np.ndarray, k_ch: int, t_nom: int,
-    device: torch.device, rows: list[dict[str, Any]], perm_rows: list[dict[str, Any]],
+    device: torch.device, rows: list[dict[str, Any]], perm_rows: list[dict[str, Any]], sens_rows: list[dict[str, Any]],
 ) -> None:
     tr_w, val_mon_w, va_w, te_w = sp["tr_w"], sp["val_mon_w"], sp["va_w"], sp["te_w"]
     len_va, len_test = sp["len_va"], sp["len_test"]
     n_cal_w = len(va_w) // 2
 
-    # 1. Laminar-JEPA-Lite single checkpoint -> 9 factorial aggregation cells
+    # 1. Laminar-JEPA-Lite single checkpoint -> clean factorial aggregation cells
     torch.manual_seed(seed); np.random.seed(seed)
     cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
     m_l = build_ts_jepa_model(cfg_l, input_dim=k_ch, device=device)
@@ -63,9 +105,14 @@ def _run_one(
     te_raw, te_white = m_l.extract_raw_and_whitened_residuals(te_w, context_len=C, batch_size=1024)
     del m_l
 
+    sel_end = int(sp["n_sel_w"])
+    sel_start = max(0, sel_end - 2048)
+    sel_raw, sel_white = post_raw[sel_start:sel_end], post_white[sel_start:sel_end]
     q_raw, q_white = post_raw[sp["q_start"] : sp["q_end"]], post_white[sp["q_start"] : sp["q_end"]]
     va_raw, va_white = post_raw[sp["offset_va"] :], post_white[sp["offset_va"] :]
     va_ew, te_ew = stabilize_whitened_subblocks(va_white, te_white, va_raw, te_raw, n_cal_w, q_white, q_raw)
+    q_ew, _ = stabilize_whitened_subblocks(q_white, te_white[:2], q_raw, te_raw[:2], n_cal_w, q_white, q_raw)
+    sel_ew, _ = stabilize_whitened_subblocks(sel_white, te_white[:2], sel_raw, te_raw[:2], n_cal_w, q_white, q_raw)
 
     res_lite = _eval_dials(va_ew, te_ew, n_cal_w, len_va, len_test, y, True, False, S)["trailing"]
     y_tl = res_lite["y_tl"]
@@ -87,11 +134,21 @@ def _run_one(
         ("Lite_ZCA_Softmax", (saliency_rms_np(va_ew.reshape(len(va_ew), -1)), saliency_rms_np(te_ew.reshape(len(te_ew), -1)))),
         ("Lite_ZCA_SoftmaxEnv", (mh_envelope_np(va_ew), mh_envelope_np(te_ew))),
     ]
+    for pname, panel in (
+        ("Lite_128Dial_RelTrans", RelationalTransitionDialPanel()),
+        ("Lite_128Dial_SSM", SelectiveSSMRelDialPanel(peer_weight=0.0)),
+        ("Lite_128Dial_SSM_Peer", SelectiveSSMRelDialPanel(peer_weight=0.5)),
+    ):
+        panel.fit(sel_ew, q_ew)
+        p_va = np.concatenate([panel.score_windows(va_ew[:n_cal_w]), panel.score_windows(va_ew[n_cal_w:])])
+        p_te = panel.score_windows(te_ew)
+        lite_pairs.append((pname, (p_va, p_te)))
     for bname, b_va, b_te in lite_bank_scores(va_ew, te_ew):
         if bname == "Fisher":
             lite_pairs.append(("Lite_ZCA_Fisher", (b_va, b_te)))
 
-    # Evaluate Lite Quorum (deployed 1.12x + cal0.005 + curves) + real-gap block-perm
+    _eval_panel_sensitivity(meta, sel_ew, q_ew, va_ew, te_ew, n_cal_w, len_va, len_test, y_tl, segs, seed, sens_rows)
+
     eval_curve_and_rules(
         meta, "Lite_ZCA_Quorum", res_lite["cal"], res_lite["hold"], res_lite["test"],
         y_tl, segs, seed, rows, deployed_th=float(res_lite["th"]),
@@ -109,11 +166,11 @@ def _run_one(
         v_s, t_s, _ = _series(ws_pair, len_va, len_test, "trailing")
         h_s = len(v_s) // 2
         eval_curve_and_rules(meta, mname, v_s[:h_s], v_s[h_s + S :], t_s, y_tl, segs, seed, rows, include_spot=True)
-        if mname in ("Lite_ZCA_SoftmaxEnv", "Lite_ZCA_Softmax", "Lite_ZCA_Mahal_L2", "Lite_Raw_L2"):
+        if mname in ("Lite_128Dial_RelTrans", "Lite_ZCA_SoftmaxEnv", "Lite_ZCA_Softmax", "Lite_ZCA_Mahal_L2", "Lite_Raw_L2"):
             cf, pf, ti = block_perm_hold_fpr(v_s, h_s, 0.995, 1.0, -1e9, seed)
             perm_rows.append({**meta, "model": f"{mname}_p995", "chron_hfpr": cf, "perm_hfpr": pf, "tau_int": ti})
 
-    # 2. SpeculativeJEPAModel (MH-1D): isolate NoBank (ZCA+SoftmaxEnv) vs. Bank (+coreset/null gain)
+    # 2. SpeculativeJEPAModel (MH-1D)
     torch.manual_seed(seed); np.random.seed(seed)
     cfg_sp = CSMConfig(model_type="ts_jepa", context_size=C, suspect_size=S, latent_dim=32)
     m_sp = SpeculativeJEPAModel(
@@ -145,15 +202,19 @@ def main() -> None:
     ap.add_argument("--shard-id", type=int, default=0)
     ap.add_argument("--num-shards", type=int, default=1)
     ap.add_argument("--max-streams", type=int, default=0)
+    ap.add_argument("--prefix", type=str, default="r7")
     args = ap.parse_args()
 
     rep = ROOT / "reports"
-    out_csv = rep / (f"r6_factorial_shard{args.shard_id}.csv" if args.num_shards > 1 else "r6_factorial_smoke.csv")
-    perm_csv = rep / (f"r6_blockperm_shard{args.shard_id}.csv" if args.num_shards > 1 else "r6_blockperm_smoke.csv")
+    suf = f"shard{args.shard_id}.csv" if args.num_shards > 1 else "smoke.csv"
+    out_csv = rep / f"{args.prefix}_factorial_{suf}"
+    perm_csv = rep / f"{args.prefix}_blockperm_{suf}"
+    sens_csv = rep / f"{args.prefix}_panel_sens_{suf}"
 
     rows: list[dict[str, Any]] = pd.read_csv(out_csv).to_dict("records") if out_csv.exists() else []
     perm_rows: list[dict[str, Any]] = pd.read_csv(perm_csv).to_dict("records") if perm_csv.exists() else []
-    done = {(str(r["dataset"]), str(r["channel"]), int(r["seed"])) for r in rows if r["model"] == "MH1D_Raw_L2" and r["rule"] == "cal0.005"}
+    sens_rows: list[dict[str, Any]] = pd.read_csv(sens_csv).to_dict("records") if sens_csv.exists() else []
+    done = {(str(r["dataset"]), str(r["channel"]), int(r["seed"])) for r in rows if r["model"] == "Lite_128Dial_SSM_Peer" and r["rule"] == "cal0.005"}
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     sched = [it for it in _build_schedule("tier2_141_5block") if (it[0].lower(), str(it[1])) not in DEVELOPMENT_STREAMS]
@@ -170,11 +231,12 @@ def main() -> None:
         train, test, y = load_stream(ds, ch)
         sp = _split_nominal_5block_post(train, test)
         for sd in need:
-            _run_one(ds, str(ch), sd, sp, y, int(train.shape[1]), int(len(train)), device, rows, perm_rows)
+            _run_one(ds, str(ch), sd, sp, y, int(train.shape[1]), int(len(train)), device, rows, perm_rows, sens_rows)
             done.add((ds, str(ch), sd))
         atomic_write_csv(pd.DataFrame(rows), out_csv)
         atomic_write_csv(pd.DataFrame(perm_rows), perm_csv)
-        print(f"[R6-FAC S{args.shard_id} {idx:3d}/{len(sched)}] {ds}:{ch} ({time.perf_counter() - t0:.1f}s)", flush=True)
+        atomic_write_csv(pd.DataFrame(sens_rows), sens_csv)
+        print(f"[{args.prefix.upper()}-FAC S{args.shard_id} {idx:3d}/{len(sched)}] {ds}:{ch} ({time.perf_counter() - t0:.1f}s)", flush=True)
 
 
 if __name__ == "__main__":

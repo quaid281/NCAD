@@ -38,12 +38,13 @@ CURVE_COLS = [f"er_f{int(round(f * 10000)):04d}" for f in FPR_GRID]
 ZERO_TUNE_DS = {"SMD", "Exathlon", "PSM", "creditcard"}
 TUNED_UNSEEN_DS = {"SMAP", "MSL", "Daphnet", "OPPORTUNITY"}
 
-# Four primary clean contrasts (single-checkpoint Lite + calibration move)
+# Five primary clean contrasts (single-checkpoint Lite + calibration move + 128-dial RelTrans)
 PRIMARY_CONTRASTS = [
     ("C1_cal_p995_vs_SPOT_LiteSoftmax", "Lite_ZCA_Softmax", "cal0.005", "Lite_ZCA_Softmax", "SPOT"),
     ("C2_quorum_vs_softmax_same_ckpt", "Lite_ZCA_Quorum", "cal0.005", "Lite_ZCA_Softmax", "cal0.005"),
     ("C3_softmax_vs_mahal_same_ckpt", "Lite_ZCA_Softmax", "cal0.005", "Lite_ZCA_Mahal_L2", "cal0.005"),
     ("C4_zca_vs_raw_same_ckpt", "Lite_ZCA_Mahal_L2", "cal0.005", "Lite_Raw_L2", "cal0.005"),
+    ("C5_reltrans_vs_softmax_same_ckpt", "Lite_128Dial_RelTrans", "cal0.005", "Lite_ZCA_Softmax", "cal0.005"),
 ]
 
 SECONDARY_CONTRASTS = [
@@ -58,6 +59,10 @@ SECONDARY_CONTRASTS = [
     ("S9_quorum_dep_vs_softmax_p995", "Lite_ZCA_Quorum", "deployed", "Lite_ZCA_Softmax", "cal0.005"),
     ("S10_quorum_p995_vs_mh1d_nobank_p995", "Lite_ZCA_Quorum", "cal0.005", "MH1D_Env_NoBank", "cal0.005"),
     ("S11_quorum_p995_vs_fisher_p995", "Lite_ZCA_Quorum", "cal0.005", "Lite_ZCA_Fisher", "cal0.005"),
+    ("S12_reltrans_vs_quorum_same_ckpt", "Lite_128Dial_RelTrans", "cal0.005", "Lite_ZCA_Quorum", "cal0.005"),
+    ("S13_ssm_vs_softmax_same_ckpt", "Lite_128Dial_SSM", "cal0.005", "Lite_ZCA_Softmax", "cal0.005"),
+    ("S14_ssm_peer_vs_softmax_same_ckpt", "Lite_128Dial_SSM_Peer", "cal0.005", "Lite_ZCA_Softmax", "cal0.005"),
+    ("S15_cal_p995_vs_SPOT_RelTrans", "Lite_128Dial_RelTrans", "cal0.005", "Lite_128Dial_RelTrans", "SPOT"),
 ]
 
 
@@ -170,7 +175,7 @@ def _plot_fig3_archive_curves(summary: dict[str, Any], out_stem: Path) -> None:
         ax.spines["right"].set_visible(False)
         ax.set_xscale(FuncScale(ax, (fwd, inv)))
         ax.set_xlim(0.0, xmax)
-        ax.set_ylim(0.0, 0.90)
+        ax.set_ylim(0.0, 0.94)
         ax.set_xticks(xticks)
         ax.set_xticklabels([f"{int(t)}" if t >= 1 else "0" for t in xticks])
         ax.axvspan(0.0, 5.0, color="#eef5f5", alpha=0.70, zorder=0)
@@ -182,7 +187,7 @@ def _plot_fig3_archive_curves(summary: dict[str, Any], out_stem: Path) -> None:
             d_p995 = summary["models"][mod]["cal0.005"]
             d_spot = summary["models"][mod].get(r_auto)
             ys = np.array([0.0, *(d_p995[c] for c in CURVE_COLS)], dtype=np.float64)
-            lw = 1.9 if mod == "Lite_ZCA_Softmax" else 1.55
+            lw = 2.0 if mod == "Lite_128Dial_RelTrans" else 1.55
             ax.plot(xs, ys, color=col, lw=lw, ls=ls, zorder=3)
             handles.append(Line2D([0], [0], color=col, lw=lw, ls=ls, label=f"{lbl} ({d_p995['pauc_er_05']:.2f})"))
 
@@ -202,15 +207,15 @@ def _plot_fig3_archive_curves(summary: dict[str, Any], out_stem: Path) -> None:
         )
 
     specs_a = [
-        ("Lite_ZCA_Softmax", "ZCA Softmax", "#0d7377", "-", "SPOT"),
-        ("Lite_ZCA_Mahal_L2", "ZCA Mahal. L2", "#1d4e89", "--", "SPOT"),
-        ("Lite_ZCA_Quorum", "ZCA Quorum", "#a31d3d", "-.", "deployed"),
+        ("Lite_128Dial_RelTrans", "128-Dial Rel.-Trans.", "#0d7377", "-", "SPOT"),
+        ("Lite_ZCA_Softmax", "ZCA Softmax", "#1d4e89", "--", "SPOT"),
+        ("Lite_ZCA_Quorum", "Binary Quorum", "#a31d3d", "-.", "deployed"),
         ("Lite_Raw_L2", "Raw L2", "#4e4e4e", ":", "SPOT"),
     ]
     specs_b = [
-        ("Lite_ZCA_Softmax", "Lite ZCA Softmax", "#0d7377", "-", "SPOT"),
-        ("MH1D_Env_NoBank", "MH-1D (No Bank)", "#1d4e89", "--", "SPOT"),
-        ("Lite_ZCA_Quorum", "Lite Quorum", "#a31d3d", "-.", "deployed"),
+        ("Lite_128Dial_RelTrans", "128-Dial Rel.-Trans.", "#0d7377", "-", "SPOT"),
+        ("Lite_ZCA_Softmax", "ZCA Softmax", "#1d4e89", "--", "SPOT"),
+        ("Lite_ZCA_Quorum", "Binary Quorum", "#a31d3d", "-.", "deployed"),
         ("NCAD", "NCAD", "#6a408d", "-", "SPOT"),
         ("AnomalyTransformer", "Anomaly Transf.", "#8c6d31", "--", "SPOT"),
         ("TimesNet", "TimesNet", "#e13661", ":", "SPOT"),
@@ -226,20 +231,20 @@ def _plot_fig3_archive_curves(summary: dict[str, Any], out_stem: Path) -> None:
     halo = dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.88)
     ax_a.text(1.55, 0.035, "0\u20135% FPR\n(pAUC@5%)", ha="center", va="bottom", fontsize=7.5, color="#3b6e70", zorder=7)
     ax_a.annotate(
-        "Signal:\nhigher curve", xy=(1.8, 0.675), xytext=(0.08, 0.78),
+        "Signal:\nhigher curve", xy=(1.8, 0.705), xytext=(0.08, 0.80),
         fontsize=7.5, fontweight="bold", color="#0d7377", bbox=halo, zorder=8,
         arrowprops=dict(arrowstyle="->", color="#0d7377", lw=0.95, shrinkA=0, shrinkB=2),
     )
-    d_soft = summary["models"]["Lite_ZCA_Softmax"]["cal0.005"]
-    ys_soft = np.array([0.0, *(d_soft[c] for c in CURVE_COLS)], dtype=np.float64)
-    x_p_soft, y_p_soft = 100.0 * d_soft["test_fpr"], d_soft["event_recall"]
-    x_curve_soft = float(np.interp(y_p_soft, ys_soft, xs))
+    d_rel = summary["models"]["Lite_128Dial_RelTrans"]["cal0.005"]
+    ys_rel = np.array([0.0, *(d_rel[c] for c in CURVE_COLS)], dtype=np.float64)
+    x_p_rel, y_p_rel = 100.0 * d_rel["test_fpr"], d_rel["event_recall"]
+    x_curve_rel = float(np.interp(y_p_rel, ys_rel, xs))
     ax_a.annotate(
-        "", xy=(x_p_soft - 0.35, y_p_soft), xytext=(x_curve_soft + 0.08, y_p_soft),
+        "", xy=(x_p_rel - 0.35, y_p_rel), xytext=(x_curve_rel + 0.08, y_p_rel),
         arrowprops=dict(arrowstyle="<->", color="#444444", lw=0.95, ls="--"), zorder=7,
     )
     ax_a.text(
-        5.3, y_p_soft, "Drift gap", ha="center", va="center", fontsize=7.5, fontweight="bold",
+        5.5, y_p_rel, "Drift gap", ha="center", va="center", fontsize=7.5, fontweight="bold",
         color="#333333", bbox=dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.92), zorder=8,
     )
     ax_a.annotate(
@@ -250,7 +255,7 @@ def _plot_fig3_archive_curves(summary: dict[str, Any], out_stem: Path) -> None:
 
     ax_b.text(1.55, 0.035, "0\u20135% FPR", ha="center", va="bottom", fontsize=7.5, color="#3b6e70", zorder=7)
     ax_b.annotate(
-        "JEPA: 2\u00d7 low-FPR area", xy=(10.3, 0.854), xytext=(15.5, 0.825),
+        "JEPA: 2\u00d7 low-FPR area", xy=(10.1, 0.90), xytext=(15.5, 0.865),
         fontsize=7.5, fontweight="bold", color="#0d7377", va="center", bbox=halo, zorder=8,
         arrowprops=dict(arrowstyle="->", color="#0d7377", lw=0.95, shrinkA=0, shrinkB=2),
     )
@@ -297,17 +302,16 @@ def main() -> None:
     for lbl, ma, ra, mb, rb in PRIMARY_CONTRASTS:
         primary[lbl] = _paired_summary(_stream_frame(all_df, ma, ra), _stream_frame(all_df, mb, rb), p_metrics)
 
-    # 4-test per-metric BH
+    # 5-test per-metric BH and 20-test joint family-wide BH across primary contrasts
     for col in ("event_recall", "er_excess_perm", "f1", "test_fpr", "pauc_er_05", "pauc_er_01"):
-        adj4 = _bh_adjust([primary[lbl][col]["p_wilcoxon"] for lbl, *_ in PRIMARY_CONTRASTS])
-        for (lbl, *_), p_adj in zip(PRIMARY_CONTRASTS, adj4):
-            primary[lbl][col]["p_wilcoxon_bh4"] = p_adj
+        adj5 = _bh_adjust([primary[lbl][col]["p_wilcoxon"] for lbl, *_ in PRIMARY_CONTRASTS])
+        for (lbl, *_), p_adj in zip(PRIMARY_CONTRASTS, adj5):
+            primary[lbl][col]["p_wilcoxon_bh5"] = p_adj
 
-    # 16-test joint family-wide BH (4 contrasts x 4 primary operating metrics)
     joint_keys = [(lbl, col) for lbl, *_ in PRIMARY_CONTRASTS for col in ("event_recall", "er_excess_perm", "f1", "test_fpr")]
-    adj16 = _bh_adjust([primary[lbl][col]["p_wilcoxon"] for lbl, col in joint_keys])
-    for (lbl, col), p_adj in zip(joint_keys, adj16):
-        primary[lbl][col]["p_wilcoxon_bh16"] = p_adj
+    adj20 = _bh_adjust([primary[lbl][col]["p_wilcoxon"] for lbl, col in joint_keys])
+    for (lbl, col), p_adj in zip(joint_keys, adj20):
+        primary[lbl][col]["p_wilcoxon_bh20"] = p_adj
 
     secondary: dict[str, Any] = {}
     for lbl, ma, ra, mb, rb in SECONDARY_CONTRASTS:
@@ -331,6 +335,8 @@ def main() -> None:
     lite_p995 = _stream_frame(fac, "Lite_ZCA_Quorum", "cal0.005").set_index(["dataset", "channel"])
     sc_l_spot = _stream_frame(fac, "Lite_ZCA_Softmax", "SPOT").set_index(["dataset", "channel"]).loc[lite_dep.index]
     sc_l_p995 = _stream_frame(fac, "Lite_ZCA_Softmax", "cal0.005").set_index(["dataset", "channel"]).loc[lite_dep.index]
+    rel_spot = _stream_frame(fac, "Lite_128Dial_RelTrans", "SPOT").set_index(["dataset", "channel"]).loc[lite_dep.index]
+    rel_p995 = _stream_frame(fac, "Lite_128Dial_RelTrans", "cal0.005").set_index(["dataset", "channel"]).loc[lite_dep.index]
     mh_nb_spot = _stream_frame(fac, "MH1D_Env_NoBank", "SPOT").set_index(["dataset", "channel"]).loc[lite_dep.index]
     mh_nb_p995 = _stream_frame(fac, "MH1D_Env_NoBank", "cal0.005").set_index(["dataset", "channel"]).loc[lite_dep.index]
 
@@ -365,10 +371,15 @@ def main() -> None:
         "fb_LiteSoftmax_p995": _nested_lodo_3seed(lite_dep, sc_l_p995, weights),
         "fb_MH1DNoBank_SPOT": _nested_lodo_3seed(lite_dep, mh_nb_spot, weights),
         "fb_MH1DNoBank_p995": _nested_lodo_3seed(lite_dep, mh_nb_p995, weights),
+        "fb_RelTrans_SPOT": _nested_lodo_3seed(lite_dep, rel_spot, weights),
+        "fb_RelTrans_p995": _nested_lodo_3seed(lite_dep, rel_p995, weights),
     }
 
     per_ds_same, excl_same = _per_dataset_and_exclusions(
         lite_p995.reset_index(), sc_l_p995.reset_index(), lite_dep.reset_index(), lodo["fb_LiteSoftmax_p995"]["per_ds_w3"],
+    )
+    per_ds_rel_soft, excl_rel_soft = _per_dataset_and_exclusions(
+        rel_p995.reset_index(), sc_l_p995.reset_index(), lite_dep.reset_index(), lodo["fb_RelTrans_p995"]["per_ds_w3"],
     )
     per_ds_mh, excl_mh = _per_dataset_and_exclusions(
         lite_p995.reset_index(), mh_nb_p995.reset_index(), lite_dep.reset_index(), lodo["fb_MH1DNoBank_p995"]["per_ds_w3"],
@@ -385,6 +396,8 @@ def main() -> None:
         "lodo": lodo,
         "per_dataset_same_ckpt": per_ds_same,
         "exclusions_same_ckpt": excl_same,
+        "per_dataset_reltrans_vs_softmax": per_ds_rel_soft,
+        "exclusions_reltrans_vs_softmax": excl_rel_soft,
         "per_dataset_vs_mh1d": per_ds_mh,
         "exclusions_vs_mh1d": excl_mh,
     }

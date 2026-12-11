@@ -1,9 +1,11 @@
 """Generate the true-vector IEEE TNNLS Figure 1 architecture diagram (Laminar-JEPA-Lite).
 
-Draws a clean, single-model four-stage pipeline for Laminar-JEPA-Lite (M=3 horizons,
-128 dials, single healthy quorum) with vertically rotated Context / Target (Suspect)
-inputs on the far left feeding horizontally into the Online and EMA Target encoders.
-Exports 100% pure-vector SVG and TrueType PDF artifacts.
+Draws an IEEE Transactions signal-flow schematic for Laminar-JEPA-Lite (M=3 horizons):
+Stage 1 symmetric online & EMA encoders with shared healthy mean centering,
+Stage 2 multi-horizon residual MLP + ZCA whitening, and Stages 3-4 as a 4-block
+relational-transition head (128-dial split, causal clamped transition filter,
+cross-dial peer attention, and softmax saliency threshold gate). Exports 100%
+pure-vector SVG and TrueType PDF.
 """
 from __future__ import annotations
 
@@ -19,32 +21,36 @@ FIG_DIR = ROOT / "paper" / "NCAD_CS" / "figures"
 SVG_PATH = FIG_DIR / "opentropy_jepa_architecture.svg"
 PDF_PATH = FIG_DIR / "opentropy_jepa_architecture.pdf"
 
-# Harmonious grayscale-safe palette (Slate Blue / Plum Purple / Deep Teal / Coral)
+# Harmonious grayscale-safe editorial palette (Ink Navy / Deep Teal / Twilight Plum / Coral)
 C_NAVY = "#1E2D3D"
-C_PANEL_BG = "#FAFBFD"
-C_PANEL_EDGE = "#CFD9E3"
-C_TEXT = "#1B2836"
-C_SUBTEXT = "#4A5E72"
+C_PANEL_BG = "#FFFFFF"
+C_PANEL_EDGE = "#D4DEE7"
+C_DIVIDER = "#E3EAF1"
+C_TEXT = "#18232F"
+C_SUBTEXT = "#4B5F73"
 
-C_CTX_FILL = "#6B8BA4"
+C_CTX_FILL = "#5E7F99"
 C_CTX_EDGE = "#2B465E"
-C_CTX_TRACK = "#EDF3F8"
-C_CTX_ENC = "#C9DAE8"
+C_CTX_TRACK = "#F2F6FA"
+C_CTX_TRACK_EDGE = "#C3D3E2"
+C_CTX_ENC = "#CDE0EE"
 
-C_TGT_FILL = "#74539B"
+C_TGT_FILL = "#704E96"
 C_TGT_EDGE = "#432766"
-C_TGT_TRACK = "#F4EFFA"
+C_TGT_TRACK = "#F7F3FB"
+C_TGT_TRACK_EDGE = "#D2C3E4"
 C_TGT_ENC = "#583D7C"
 C_PREF = ["#B89ED6", "#9371BC", "#6A4796"]
 
-C_TEAL = "#2F7D80"
-C_TEAL_LIGHT = "#EBF6F6"
-C_TEAL_EDGE = "#5B9E9F"
-C_TEAL_CELLS = ["#D4ECEC", "#9BD0D0", "#5FA8AA", "#2F7D80"]
+C_TEAL = "#0D7377"
+C_TEAL_MID = "#2F7D80"
+C_TEAL_LIGHT = "#F2FAFA"
+C_TEAL_BADGE = "#E2F3F3"
+C_TEAL_CELLS = ["#D4ECEC", "#9BD0D0", "#5FA8AA", "#0D7377"]
 
 C_ALARM = "#C0394B"
-C_ALARM_BG = "#FDF2F3"
-C_OBJ_BG = "#EEF3F7"
+C_ALARM_BG = "#FDF4F5"
+C_OBJ_BG = "#F3F6FA"
 
 
 def _rbox(
@@ -55,7 +61,7 @@ def _rbox(
     h: float,
     fc: str,
     ec: str,
-    lw: float = 1.4,
+    lw: float = 1.2,
     r: float = 0.08,
     ls: str = "-",
     zorder: int = 3,
@@ -80,14 +86,14 @@ def _arrow(
     p0: tuple[float, float],
     p1: tuple[float, float],
     color: str = C_NAVY,
-    lw: float = 1.7,
+    lw: float = 1.6,
     ls: str = "-",
     zorder: int = 6,
 ) -> None:
     arr = FancyArrowPatch(
         p0,
         p1,
-        arrowstyle="-|>,head_length=6.0,head_width=3.6",
+        arrowstyle="-|>,head_length=5.6,head_width=3.3",
         color=color,
         linewidth=lw,
         linestyle=ls,
@@ -102,7 +108,7 @@ def _polyline_arrow(
     ax: plt.Axes,
     pts: list[tuple[float, float]],
     color: str = C_NAVY,
-    lw: float = 1.7,
+    lw: float = 1.6,
     ls: str = "-",
     zorder: int = 6,
 ) -> None:
@@ -115,182 +121,172 @@ def _polyline_arrow(
 
 def _draw_stage_frames(ax: plt.Axes) -> None:
     stages = [
-        (0.08, 4.66, "STAGE 1: INPUT & JEPA ENCODERS"),
-        (4.90, 3.12, "STAGE 2: PREDICT & WHITEN"),
-        (8.18, 2.84, "STAGE 3: 128-DIAL EXPANSION"),
-        (11.18, 2.74, "STAGE 4: QUORUM & ALARM"),
+        (0.06, 4.22, "STAGE 1 \u00b7 SYMMETRIC JEPA ENCODERS", C_NAVY),
+        (4.42, 2.86, "STAGE 2 \u00b7 PREDICT & WHITEN", C_NAVY),
+        (7.46, 6.48, "STAGES 3\u20134 \u00b7 128-DIAL RELATIONAL-TRANSITION HEAD", C_TEAL),
     ]
-    for x, w, title in stages:
-        _rbox(ax, x, 0.08, w, 4.18, C_PANEL_BG, C_PANEL_EDGE, lw=1.1, r=0.09, zorder=1)
-        _rbox(ax, x, 4.34, w, 0.48, C_NAVY, C_NAVY, lw=1.0, r=0.08, zorder=2)
+    for x, w, title, accent in stages:
+        _rbox(ax, x, 0.08, w, 4.56, C_PANEL_BG, C_PANEL_EDGE, lw=1.0, r=0.08, zorder=1)
+        ax.add_patch(Rectangle((x + 0.04, 4.58), w - 0.08, 0.06, facecolor=accent, edgecolor="none", zorder=4))
+        ax.plot([x + 0.08, x + w - 0.08], [4.24, 4.24], color=C_DIVIDER, lw=0.9, zorder=2)
         ax.text(
             x + w / 2.0,
-            4.58,
+            4.41,
             title,
             ha="center",
             va="center",
-            fontsize=12.8,
+            fontsize=11.6,
             fontweight="bold",
-            color="white",
+            color=accent,
             zorder=4,
         )
 
 
 def _draw_stage1(ax: plt.Axes) -> tuple[tuple[float, float], tuple[float, float]]:
-    # Left vertical time rail cleanly inside Stage 1
-    _arrow(ax, (0.31, 4.00), (0.31, 0.48), color=C_SUBTEXT, lw=1.3, zorder=5)
-    ax.text(0.20, 2.24, "Time", ha="center", va="center", rotation=90, fontsize=13.5, color=C_SUBTEXT, fontweight="bold", zorder=5)
+    # Left vertical time rail
+    _arrow(ax, (0.26, 3.92), (0.26, 0.48), color=C_SUBTEXT, lw=1.2, zorder=5)
+    ax.text(0.16, 2.20, "Time", ha="center", va="center", rotation=90, fontsize=12.2, color=C_SUBTEXT, fontweight="bold", zorder=5)
 
     # Context window (top vertical block, Slate Blue)
-    _rbox(ax, 0.42, 2.12, 0.90, 1.90, C_CTX_FILL, C_CTX_EDGE, lw=1.7, r=0.06, zorder=4)
-    ax.text(0.87, 3.54, "Context", ha="center", va="center", fontsize=14.0, fontweight="bold", color="white", zorder=5)
-    ax.text(0.87, 3.22, "Window", ha="center", va="center", fontsize=14.0, fontweight="bold", color="white", zorder=5)
-    ax.text(0.87, 2.78, r"$\mathbf{x}_{\mathrm{ctx}}$", ha="center", va="center", fontsize=15.5, color="white", zorder=5)
-    ax.text(0.87, 2.42, r"($C\!=\!256$)", ha="center", va="center", fontsize=13.0, color="#ECF3FA", zorder=5)
+    _rbox(ax, 0.37, 2.12, 0.82, 1.84, C_CTX_FILL, C_CTX_EDGE, lw=1.5, r=0.06, zorder=4)
+    ax.text(0.78, 3.50, "Context", ha="center", va="center", fontsize=12.6, fontweight="bold", color="white", zorder=5)
+    ax.text(0.78, 3.19, "Window", ha="center", va="center", fontsize=12.6, fontweight="bold", color="white", zorder=5)
+    ax.text(0.78, 2.77, r"$\mathbf{x}_{\mathrm{ctx}}$", ha="center", va="center", fontsize=14.0, color="white", zorder=5)
+    ax.text(0.78, 2.41, r"($C\!=\!256$)", ha="center", va="center", fontsize=11.8, color="#ECF3FA", zorder=5)
 
     # Split boundary at index t
-    ax.plot([0.36, 1.72], [2.04, 2.04], color=C_NAVY, lw=1.4, ls="--", zorder=5)
+    ax.plot([0.31, 1.58], [2.03, 2.03], color=C_NAVY, lw=1.3, ls="--", zorder=5)
     ax.text(
-        0.34,
-        2.04,
+        0.30,
+        2.03,
         r"$t$",
         ha="right",
         va="center",
-        fontsize=14.5,
+        fontsize=13.4,
         fontweight="bold",
         color=C_NAVY,
-        bbox=dict(boxstyle="round,pad=0.06", fc=C_PANEL_BG, ec="none"),
+        bbox=dict(boxstyle="round,pad=0.05", fc=C_PANEL_BG, ec="none"),
         zorder=6,
     )
 
     # Target (Suspect) window (bottom vertical block, Plum Purple)
-    _rbox(ax, 0.42, 0.50, 0.90, 1.46, C_TGT_FILL, C_TGT_EDGE, lw=1.7, r=0.06, zorder=4)
-    ax.text(0.87, 1.64, "Target", ha="center", va="center", fontsize=14.0, fontweight="bold", color="white", zorder=5)
-    ax.text(0.87, 1.34, "(Suspect)", ha="center", va="center", fontsize=13.0, color="#F0E8FA", zorder=5)
-    ax.text(0.87, 0.98, r"$\mathbf{x}_{\mathrm{tgt}}$", ha="center", va="center", fontsize=15.5, color="white", zorder=5)
-    ax.text(0.87, 0.69, r"($S\!=\!64$)", ha="center", va="center", fontsize=13.0, color="#F0E8FA", zorder=5)
+    _rbox(ax, 0.37, 0.48, 0.82, 1.46, C_TGT_FILL, C_TGT_EDGE, lw=1.5, r=0.06, zorder=4)
+    ax.text(0.78, 1.62, "Target", ha="center", va="center", fontsize=12.6, fontweight="bold", color="white", zorder=5)
+    ax.text(0.78, 1.32, "(Suspect)", ha="center", va="center", fontsize=11.6, color="#F0E8FA", zorder=5)
+    ax.text(0.78, 0.96, r"$\mathbf{x}_{\mathrm{tgt}}$", ha="center", va="center", fontsize=14.0, color="white", zorder=5)
+    ax.text(0.78, 0.67, r"($S\!=\!64$)", ha="center", va="center", fontsize=11.6, color="#F0E8FA", zorder=5)
 
-    # Nested M=3 vertical prefix bars starting at y=1.96 downward (flush with Target bottom y=0.50)
+    # Nested M=3 vertical prefix bars starting at y=1.94 downward
     bar_specs = [
-        (1.38, 0.365, C_PREF[0]),
-        (1.49, 0.730, C_PREF[1]),
-        (1.60, 1.460, C_PREF[2]),
+        (1.24, 0.365, C_PREF[0]),
+        (1.34, 0.730, C_PREF[1]),
+        (1.44, 1.460, C_PREF[2]),
     ]
     for bx, bh, col in bar_specs:
-        rect = Rectangle((bx, 1.96 - bh), 0.085, bh, facecolor=col, edgecolor=C_TGT_EDGE, linewidth=0.95, zorder=4)
-        ax.add_patch(rect)
+        ax.add_patch(Rectangle((bx, 1.94 - bh), 0.08, bh, facecolor=col, edgecolor=C_TGT_EDGE, linewidth=0.9, zorder=4))
 
-    # Bottom input summary label cleanly inside Stage 1
     ax.text(
-        1.02,
-        0.21,
+        0.94,
+        0.22,
         r"$W\!=\!320 \;\vert\; M\!=\!3\!:\!\{16,32,64\}$",
         ha="center",
         va="center",
-        fontsize=11.8,
+        fontsize=10.6,
         color=C_TGT_EDGE,
         fontweight="bold",
         zorder=5,
     )
 
     # Top track container (Past Context / Online)
-    _rbox(ax, 2.12, 2.40, 2.54, 1.70, C_CTX_TRACK, "#B6CADB", lw=1.2, r=0.08, zorder=2)
-    ax.text(3.39, 3.92, "PAST CONTEXT (Online)", ha="center", va="center", fontsize=12.4, fontweight="bold", color=C_CTX_EDGE, zorder=4)
+    _rbox(ax, 1.88, 2.36, 2.30, 1.68, C_CTX_TRACK, C_CTX_TRACK_EDGE, lw=1.0, r=0.08, zorder=2)
+    ax.text(3.03, 3.86, "PAST CONTEXT (Online)", ha="center", va="center", fontsize=11.2, fontweight="bold", color=C_CTX_EDGE, zorder=4)
 
-    # Straight horizontal arrow: Context -> Online Encoder
-    _arrow(ax, (1.32, 3.10), (2.20, 3.10), color=C_CTX_EDGE, lw=2.0, zorder=6)
+    _arrow(ax, (1.19, 3.06), (1.94, 3.06), color=C_CTX_EDGE, lw=1.7, zorder=6)
 
-    # Online Encoder trapezoid
     trap = Polygon(
-        [(2.20, 2.58), (3.14, 2.70), (3.14, 3.50), (2.20, 3.62)],
+        [(1.94, 2.56), (2.78, 2.68), (2.78, 3.44), (1.94, 3.56)],
         closed=True,
         facecolor=C_CTX_ENC,
         edgecolor=C_CTX_EDGE,
-        linewidth=1.5,
+        linewidth=1.4,
         zorder=4,
     )
     ax.add_patch(trap)
-    ax.text(2.67, 3.26, r"Online $E_\theta$", ha="center", va="center", fontsize=13.4, fontweight="bold", color=C_TEXT, zorder=5)
-    ax.text(2.67, 2.92, "rFFT + TCN", ha="center", va="center", fontsize=12.0, color=C_CTX_EDGE, zorder=5)
+    ax.text(2.36, 3.21, r"Online $E_\theta$", ha="center", va="center", fontsize=11.8, fontweight="bold", color=C_TEXT, zorder=5)
+    ax.text(2.36, 2.88, "rFFT + TCN", ha="center", va="center", fontsize=10.8, color=C_CTX_EDGE, zorder=5)
 
-    # Shared mean centering & LayerNorm box (Top Track)
-    _arrow(ax, (3.14, 3.10), (3.28, 3.10), color=C_CTX_EDGE, lw=1.6, zorder=6)
-    _rbox(ax, 3.28, 2.70, 0.72, 0.80, C_TEAL, "#1F585A", lw=1.4, r=0.06, zorder=4)
-    ax.text(3.64, 3.24, r"$-\bar{\mu}_{\mathrm{ctx}}$", ha="center", va="center", fontsize=13.6, fontweight="bold", color="white", zorder=5)
-    ax.text(3.64, 2.90, "LN", ha="center", va="center", fontsize=12.8, fontweight="bold", color="#D9F2F2", zorder=5)
+    _arrow(ax, (2.78, 3.06), (2.91, 3.06), color=C_CTX_EDGE, lw=1.45, zorder=6)
+    _rbox(ax, 2.91, 2.67, 0.66, 0.78, C_TEAL_MID, "#1F585A", lw=1.3, r=0.06, zorder=4)
+    ax.text(3.24, 3.20, r"$-\bar{\mu}_{\mathrm{ctx}}$", ha="center", va="center", fontsize=12.0, fontweight="bold", color="white", zorder=5)
+    ax.text(3.24, 2.86, "LN", ha="center", va="center", fontsize=11.4, fontweight="bold", color="#D9F2F2", zorder=5)
 
-    # z_ctx node
-    _arrow(ax, (4.00, 3.10), (4.22, 3.10), color=C_TEAL, lw=1.6, zorder=6)
-    z_ctx_pos = (4.38, 3.10)
-    ax.add_patch(Circle(z_ctx_pos, 0.135, fc=C_TEAL, ec="#1B4D4F", lw=1.5, zorder=5))
-    ax.text(4.38, 3.42, r"$z_{\mathrm{ctx}}$", ha="center", va="center", fontsize=14.6, fontweight="bold", color=C_TEXT, zorder=5)
-    ax.text(4.38, 2.76, "32D", ha="center", va="center", fontsize=12.6, color=C_SUBTEXT, zorder=5)
+    _arrow(ax, (3.57, 3.06), (3.78, 3.06), color=C_TEAL_MID, lw=1.45, zorder=6)
+    z_ctx_pos = (3.92, 3.06)
+    ax.add_patch(Circle(z_ctx_pos, 0.12, fc=C_TEAL_MID, ec="#1B4D4F", lw=1.4, zorder=5))
+    ax.text(3.92, 3.38, r"$z_{\mathrm{ctx}}$", ha="center", va="center", fontsize=13.0, fontweight="bold", color=C_TEXT, zorder=5)
+    ax.text(3.92, 2.72, "32D", ha="center", va="center", fontsize=11.2, color=C_SUBTEXT, zorder=5)
 
-    # Training sync dashed vertical arrows: encoder weight EMA + mean-vector copy
-    _arrow(ax, (2.67, 2.58), (2.67, 1.70), color=C_SUBTEXT, lw=1.5, ls="--", zorder=5)
+    # Training sync dashed arrows: weight EMA + mean-vector copy
+    _arrow(ax, (2.36, 2.56), (2.36, 1.69), color=C_SUBTEXT, lw=1.35, ls="--", zorder=5)
     ax.text(
-        2.56,
-        2.16,
+        2.25,
+        2.14,
         "Weight EMA (train)",
         ha="center",
         va="center",
-        fontsize=11.2,
+        fontsize=10.0,
         fontweight="bold",
         color=C_SUBTEXT,
-        bbox=dict(boxstyle="round,pad=0.08", fc=C_PANEL_BG, ec="none"),
+        bbox=dict(boxstyle="round,pad=0.06", fc=C_PANEL_BG, ec="none"),
         zorder=6,
     )
-    _arrow(ax, (3.64, 2.70), (3.64, 1.62), color=C_TEAL, lw=1.4, ls="--", zorder=5)
+    _arrow(ax, (3.24, 2.67), (3.24, 1.61), color=C_TEAL_MID, lw=1.3, ls="--", zorder=5)
     ax.text(
-        3.90,
-        2.16,
+        3.56,
+        2.14,
         r"Copy $\bar{\mu}_{\mathrm{ctx}}$",
         ha="center",
         va="center",
-        fontsize=11.2,
+        fontsize=10.2,
         fontweight="bold",
-        color=C_TEAL,
-        bbox=dict(boxstyle="round,pad=0.08", fc=C_PANEL_BG, ec="none"),
+        color=C_TEAL_MID,
+        bbox=dict(boxstyle="round,pad=0.06", fc=C_PANEL_BG, ec="none"),
         zorder=6,
     )
 
-    # Bottom track container (Actual Future / Weight EMA) -- footer title avoids crossing sync arrows
-    _rbox(ax, 2.12, 0.36, 2.54, 1.56, C_TGT_TRACK, "#CBB9E2", lw=1.2, r=0.08, zorder=2)
-    ax.text(3.39, 0.52, "ACTUAL FUTURE (Weight EMA)", ha="center", va="center", fontsize=11.8, fontweight="bold", color=C_TGT_EDGE, zorder=4)
+    # Bottom track container (Actual Future / Weight EMA)
+    _rbox(ax, 1.88, 0.34, 2.30, 1.54, C_TGT_TRACK, C_TGT_TRACK_EDGE, lw=1.0, r=0.08, zorder=2)
+    ax.text(3.03, 0.50, "ACTUAL FUTURE (Weight EMA)", ha="center", va="center", fontsize=10.8, fontweight="bold", color=C_TGT_EDGE, zorder=4)
 
-    # Straight horizontal arrow: Target Prefixes -> Target Encoder with stop-grad //
-    _arrow(ax, (1.70, 1.24), (2.20, 1.24), color=C_TGT_EDGE, lw=2.0, zorder=6)
-    ax.plot([1.85, 1.91], [1.14, 1.34], color=C_TGT_EDGE, lw=1.8, zorder=7)
-    ax.plot([1.93, 1.99], [1.14, 1.34], color=C_TGT_EDGE, lw=1.8, zorder=7)
-    ax.text(1.91, 0.89, "stop-\ngrad", ha="center", va="center", fontsize=11.0, linespacing=0.95, color=C_TGT_EDGE, zorder=6)
+    _arrow(ax, (1.52, 1.22), (1.94, 1.22), color=C_TGT_EDGE, lw=1.7, zorder=6)
+    ax.plot([1.63, 1.69], [1.12, 1.32], color=C_TGT_EDGE, lw=1.6, zorder=7)
+    ax.plot([1.71, 1.77], [1.12, 1.32], color=C_TGT_EDGE, lw=1.6, zorder=7)
+    ax.text(1.70, 0.88, "stop-\ngrad", ha="center", va="center", fontsize=9.8, linespacing=0.92, color=C_TGT_EDGE, zorder=6)
 
-    # Target Encoder trapezoid (identical backbone arch, EMA weights)
     trap_ema = Polygon(
-        [(2.20, 0.76), (3.14, 0.86), (3.14, 1.62), (2.20, 1.72)],
+        [(1.94, 0.75), (2.78, 0.85), (2.78, 1.59), (1.94, 1.69)],
         closed=True,
         facecolor=C_TGT_ENC,
         edgecolor=C_TGT_EDGE,
-        linewidth=1.5,
+        linewidth=1.4,
         zorder=4,
     )
     ax.add_patch(trap_ema)
-    ax.text(2.67, 1.40, r"Target $E_\phi$", ha="center", va="center", fontsize=13.4, fontweight="bold", color="white", zorder=5)
-    ax.text(2.67, 1.07, "rFFT + TCN", ha="center", va="center", fontsize=12.0, color="#E8DCF8", zorder=5)
+    ax.text(2.36, 1.37, r"Target $E_\phi$", ha="center", va="center", fontsize=11.8, fontweight="bold", color="white", zorder=5)
+    ax.text(2.36, 1.05, "rFFT + TCN", ha="center", va="center", fontsize=10.8, color="#E8DCF8", zorder=5)
 
-    # Shared mean centering & LayerNorm box (Bottom Track)
-    _arrow(ax, (3.14, 1.24), (3.28, 1.24), color=C_TGT_EDGE, lw=1.6, zorder=6)
-    _rbox(ax, 3.28, 0.86, 0.72, 0.76, C_TEAL, "#1F585A", lw=1.4, r=0.06, zorder=4)
-    ax.text(3.64, 1.39, r"$-\bar{\mu}_{\mathrm{ctx}}$", ha="center", va="center", fontsize=13.6, fontweight="bold", color="white", zorder=5)
-    ax.text(3.64, 1.06, "LN", ha="center", va="center", fontsize=12.8, fontweight="bold", color="#D9F2F2", zorder=5)
+    _arrow(ax, (2.78, 1.22), (2.91, 1.22), color=C_TGT_EDGE, lw=1.45, zorder=6)
+    _rbox(ax, 2.91, 0.84, 0.66, 0.76, C_TEAL_MID, "#1F585A", lw=1.3, r=0.06, zorder=4)
+    ax.text(3.24, 1.36, r"$-\bar{\mu}_{\mathrm{ctx}}$", ha="center", va="center", fontsize=12.0, fontweight="bold", color="white", zorder=5)
+    ax.text(3.24, 1.03, "LN", ha="center", va="center", fontsize=11.4, fontweight="bold", color="#D9F2F2", zorder=5)
 
-    # 3 target embedding nodes z_tgt^(1..3)
-    _arrow(ax, (4.00, 1.24), (4.22, 1.24), color=C_TGT_EDGE, lw=1.7, zorder=6)
-    for dy, col in zip([0.19, 0.0, -0.19], C_PREF):
-        ax.add_patch(Circle((4.38, 1.24 + dy), 0.076, fc=col, ec=C_TGT_EDGE, lw=1.2, zorder=5))
-    ax.text(4.38, 1.68, r"$z_{\mathrm{tgt}}^{(1..3)}$", ha="center", va="center", fontsize=13.8, fontweight="bold", color=C_TGT_EDGE, zorder=5)
-    ax.text(4.38, 0.82, r"$3{\times}32$D", ha="center", va="center", fontsize=12.2, color=C_SUBTEXT, zorder=5)
+    _arrow(ax, (3.57, 1.22), (3.78, 1.22), color=C_TGT_EDGE, lw=1.55, zorder=6)
+    for dy, col in zip([0.18, 0.0, -0.18], C_PREF):
+        ax.add_patch(Circle((3.92, 1.22 + dy), 0.072, fc=col, ec=C_TGT_EDGE, lw=1.1, zorder=5))
+    ax.text(3.92, 1.66, r"$z_{\mathrm{tgt}}^{(1..3)}$", ha="center", va="center", fontsize=12.4, fontweight="bold", color=C_TGT_EDGE, zorder=5)
+    ax.text(3.92, 0.80, r"$3{\times}32$D", ha="center", va="center", fontsize=11.0, color=C_SUBTEXT, zorder=5)
 
-    return z_ctx_pos, (4.46, 1.24)
+    return z_ctx_pos, (4.00, 1.22)
 
 
 def _draw_stage2(
@@ -298,34 +294,31 @@ def _draw_stage2(
     z_ctx_pos: tuple[float, float],
     z_tgt_pos: tuple[float, float],
 ) -> tuple[float, float]:
-    # Parallel Multi-Horizon Predictor
-    _rbox(ax, 5.06, 3.16, 2.80, 0.90, "#2B3E50", C_NAVY, lw=1.6, r=0.08, zorder=4)
-    ax.text(6.46, 3.74, "Parallel Predictor", ha="center", va="center", fontsize=14.5, fontweight="bold", color="white", zorder=5)
-    ax.text(6.46, 3.38, r"1-LN MLP ($z_{\mathrm{ctx}}\!+\!\mathbf{p}_m,\,M\!=\!3$)", ha="center", va="center", fontsize=13.0, color="#DCE8F2", zorder=5)
+    # Parallel Multi-Horizon Predictor (sleek Residual MLP pill)
+    _rbox(ax, 4.56, 3.14, 2.58, 0.88, "#1F3244", C_NAVY, lw=1.4, r=0.08, zorder=4)
+    ax.text(5.85, 3.72, "Parallel Predictor", ha="center", va="center", fontsize=13.0, fontweight="bold", color="white", zorder=5)
+    ax.text(5.85, 3.37, r"Residual MLP ($z_{\mathrm{ctx}}\!+\!\mathbf{p}_m,\,M\!=\!3$)", ha="center", va="center", fontsize=11.2, color="#DCE8F2", zorder=5)
 
-    # Route z_ctx cleanly through gutter (x=4.82) into predictor
-    _polyline_arrow(ax, [(z_ctx_pos[0] + 0.135, z_ctx_pos[1]), (4.82, 3.10), (4.82, 3.60), (5.06, 3.60)], color=C_CTX_EDGE, lw=1.8)
+    _polyline_arrow(ax, [(z_ctx_pos[0] + 0.12, z_ctx_pos[1]), (4.35, 3.06), (4.35, 3.58), (4.56, 3.58)], color=C_CTX_EDGE, lw=1.65)
 
     # Subtraction node (-)
-    sub_pos = (5.44, 2.18)
-    ax.add_patch(Circle(sub_pos, 0.20, fc="white", ec=C_NAVY, lw=1.8, zorder=5))
-    ax.text(sub_pos[0], sub_pos[1], r"$-$", ha="center", va="center", fontsize=18.0, fontweight="bold", color=C_NAVY, zorder=6)
+    sub_pos = (4.92, 2.16)
+    ax.add_patch(Circle(sub_pos, 0.18, fc="white", ec=C_NAVY, lw=1.55, zorder=5))
+    ax.text(sub_pos[0], sub_pos[1], r"$-$", ha="center", va="center", fontsize=16.0, fontweight="bold", color=C_NAVY, zorder=6)
 
-    # Down arrow from predictor to (-)
-    _arrow(ax, (5.44, 3.16), (5.44, 2.38), color=C_NAVY, lw=1.8, zorder=6)
-    ax.text(5.86, 2.78, r"$\hat{z}_{\mathrm{tgt}}^{(1..3)}$", ha="center", va="center", fontsize=14.2, fontweight="bold", color=C_TEXT, zorder=6)
+    _arrow(ax, (4.92, 3.14), (4.92, 2.34), color=C_NAVY, lw=1.65, zorder=6)
+    ax.text(5.30, 2.75, r"$\hat{z}_{\mathrm{tgt}}^{(1..3)}$", ha="center", va="center", fontsize=12.6, fontweight="bold", color=C_TEXT, zorder=6)
 
-    # Route z_tgt^(1..3) into (-)
-    _polyline_arrow(ax, [z_tgt_pos, (5.44, z_tgt_pos[1]), (5.44, 1.98)], color=C_TGT_EDGE, lw=1.8)
+    _polyline_arrow(ax, [z_tgt_pos, (4.92, z_tgt_pos[1]), (4.92, 1.98)], color=C_TGT_EDGE, lw=1.65)
 
     # Whitening arrow (-) -> E_tilde
-    _arrow(ax, (5.64, 2.18), (6.40, 2.18), color=C_TEAL, lw=2.0, zorder=6)
-    ax.text(6.02, 2.44, r"$\mathbf{\Omega}^{1/2}$", ha="center", va="center", fontsize=14.8, fontweight="bold", color=C_TEAL, zorder=6)
-    ax.text(6.02, 1.92, "Eq. (4)", ha="center", va="center", fontsize=12.8, color=C_SUBTEXT, zorder=6)
+    _arrow(ax, (5.10, 2.16), (5.80, 2.16), color=C_TEAL, lw=1.8, zorder=6)
+    ax.text(5.45, 2.42, r"$\mathbf{\Omega}^{1/2}$", ha="center", va="center", fontsize=13.4, fontweight="bold", color=C_TEAL, zorder=6)
+    ax.text(5.45, 1.90, "Eqs. (3\u20134)", ha="center", va="center", fontsize=11.0, color=C_SUBTEXT, zorder=6)
 
-    # Whitened residual tensor grid (3 rows x 8 cols representing 3 x 32)
-    gx, gy, gw, gh = 6.44, 1.66, 1.42, 1.05
-    _rbox(ax, gx - 0.04, gy - 0.04, gw + 0.08, gh + 0.08, "white", C_TEAL, lw=1.6, r=0.05, zorder=3)
+    # Whitened residual tensor grid (3x8 tiles representing 3x32)
+    gx, gy, gw, gh = 5.84, 1.64, 1.32, 1.04
+    _rbox(ax, gx - 0.04, gy - 0.04, gw + 0.08, gh + 0.08, "white", C_TEAL, lw=1.4, r=0.05, zorder=3)
     pattern = [
         [0, 1, 2, 1, 0, 2, 1, 0],
         [1, 2, 3, 2, 1, 1, 2, 1],
@@ -334,116 +327,192 @@ def _draw_stage2(
     cw, ch = gw / 8.0, gh / 3.0
     for r_idx in range(3):
         for c_idx in range(8):
-            rect = Rectangle(
-                (gx + c_idx * cw, gy + (2 - r_idx) * ch),
-                cw,
-                ch,
-                facecolor=C_TEAL_CELLS[pattern[r_idx][c_idx]],
-                edgecolor="white",
-                linewidth=0.9,
-                zorder=4,
+            ax.add_patch(
+                Rectangle(
+                    (gx + c_idx * cw, gy + (2 - r_idx) * ch),
+                    cw,
+                    ch,
+                    facecolor=C_TEAL_CELLS[pattern[r_idx][c_idx]],
+                    edgecolor="white",
+                    linewidth=0.85,
+                    zorder=4,
+                )
             )
-            ax.add_patch(rect)
-    ax.text(gx + gw / 2.0, 2.90, r"Whitened $\tilde{\mathbf{E}}$", ha="center", va="center", fontsize=14.4, fontweight="bold", color=C_TEAL, zorder=5)
-    ax.text(gx + gw / 2.0, 1.40, r"$3{\times}32$ residual tensor", ha="center", va="center", fontsize=13.0, color=C_SUBTEXT, zorder=5)
+    ax.text(gx + gw / 2.0, 2.86, r"Whitened $\tilde{\mathbf{E}}$", ha="center", va="center", fontsize=12.8, fontweight="bold", color=C_TEAL, zorder=5)
+    ax.text(gx + gw / 2.0, 1.38, r"$3{\times}32$ residual tensor", ha="center", va="center", fontsize=11.2, color=C_SUBTEXT, zorder=5)
 
-    # Training Objective box at bottom of Stage 2
-    _rbox(ax, 5.14, 0.24, 2.70, 0.78, C_OBJ_BG, "#5D7690", lw=1.4, r=0.07, zorder=4)
-    ax.text(6.49, 0.78, "Training Objective (Eq. 1)", ha="center", va="center", fontsize=13.5, fontweight="bold", color=C_NAVY, zorder=5)
-    ax.text(6.49, 0.45, r"MSE + Anti-Collapse ($\mathcal{R}_\gamma$)", ha="center", va="center", fontsize=13.0, color=C_TEXT, zorder=5)
-    # Clean dotted connector from subtraction node to objective box
-    ax.plot([5.58, 5.78, 5.78], [2.04, 1.80, 1.02], color="#7A8FA3", lw=1.3, ls=":", zorder=3)
+    # Training Objective pill
+    _rbox(ax, 4.58, 0.24, 2.54, 0.76, C_OBJ_BG, "#8BA0B5", lw=1.2, r=0.07, zorder=4)
+    ax.text(5.85, 0.76, "Training Objective (Eqs. 1\u20132)", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_NAVY, zorder=5)
+    ax.text(5.85, 0.44, r"MSE + Anti-Collapse ($\mathcal{R}_\gamma$)", ha="center", va="center", fontsize=11.6, color=C_TEXT, zorder=5)
+    ax.plot([5.04, 5.25, 5.25], [2.02, 1.78, 1.00], color="#8498AC", lw=1.2, ls=":", zorder=3)
 
-    return (gx + gw + 0.04, 2.18)
+    return (gx + gw + 0.04, 2.16)
 
 
-def _draw_stage3(ax: plt.Axes, e_out: tuple[float, float]) -> tuple[float, float]:
-    # Fork from E_tilde cleanly in gutter (x=8.10) into two branches
-    fork_x = 8.10
-    ax.plot([e_out[0], fork_x], [e_out[1], e_out[1]], color=C_NAVY, lw=1.8, zorder=6)
-    _polyline_arrow(ax, [(fork_x, e_out[1]), (fork_x, 3.16), (8.36, 3.16)], color=C_TEAL, lw=1.8)
-    _polyline_arrow(ax, [(fork_x, e_out[1]), (fork_x, 1.24), (8.36, 1.24)], color=C_TGT_EDGE, lw=1.8)
-
-    # Top card: 96 Position Dials
-    _rbox(ax, 8.38, 2.34, 2.18, 1.72, C_TEAL_LIGHT, C_TEAL_EDGE, lw=1.5, r=0.08, zorder=3)
-    for idx, (dx, dy, col) in enumerate([(0.0, 0.16, "#B9DFDF"), (0.10, 0.08, "#6BB3B5"), (0.20, 0.0, C_TEAL)]):
-        _rbox(ax, 8.85 + dx, 3.40 + dy, 1.04, 0.30, col, "#1F585A", lw=1.0, r=0.03, zorder=4 + idx)
-    ax.text(9.47, 3.16, "Position Dials (96)", ha="center", va="center", fontsize=14.0, fontweight="bold", color="#1C4E50", zorder=6)
-    ax.text(9.47, 2.82, r"$|\tilde{e}_{m,c}(t)|$", ha="center", va="center", fontsize=14.8, fontweight="bold", color=C_TEXT, zorder=6)
-    ax.text(9.47, 2.52, r"Per-horizon ($3{\times}32$)", ha="center", va="center", fontsize=12.8, color=C_SUBTEXT, zorder=6)
-
-    # Bottom card: 32 Reynolds Mean-Drift Dials
-    _rbox(ax, 8.38, 0.34, 2.18, 1.72, C_TGT_TRACK, "#9F84C4", lw=1.5, r=0.08, zorder=3)
-    for yy in [1.76, 1.62, 1.48]:
-        _arrow(ax, (8.70, yy), (9.32, yy), color="#8C74AE", lw=1.3, zorder=5)
-    _arrow(ax, (9.44, 1.62), (10.22, 1.62), color=C_TGT_EDGE, lw=2.8, zorder=6)
-    ax.text(9.47, 1.18, "Mean-Drift Dials (32)", ha="center", va="center", fontsize=13.8, fontweight="bold", color=C_TGT_EDGE, zorder=6)
-    ax.text(9.47, 0.84, r"$|\bar{e}_c(t)| = |\frac{1}{3}\sum_m \tilde{e}_{m,c}|$", ha="center", va="center", fontsize=13.8, fontweight="bold", color=C_TEXT, zorder=6)
-    ax.text(9.47, 0.52, "Cross-horizon flow", ha="center", va="center", fontsize=12.8, color=C_SUBTEXT, zorder=6)
-
-    # Right merge bracket combining 96 + 32 = 128 dials
-    bx = 10.76
-    ax.plot([10.56, bx, bx, 10.56], [3.16, 3.16, 1.24, 1.24], color=C_NAVY, lw=1.7, zorder=5)
-    ax.text(
-        bx,
-        2.18,
-        "128\nDials",
-        ha="center",
-        va="center",
-        fontsize=13.2,
-        fontweight="bold",
-        color=C_NAVY,
-        bbox=dict(boxstyle="round,pad=0.14", fc="white", ec=C_NAVY, lw=1.3),
-        zorder=7,
-    )
-    return (bx + 0.16, 2.18)
+def _draw_sum_junction(ax: plt.Axes, center: tuple[float, float], r: float = 0.16, color: str = C_TEAL) -> None:
+    """Draw a standard signal-flow summing junction with '+' left and '-' bottom."""
+    cx, cy = center
+    ax.add_patch(Circle((cx, cy), r, fc="white", ec=color, lw=1.45, zorder=6))
+    ax.text(cx, cy + 0.005, r"$\Sigma$", ha="center", va="center", fontsize=12.4, fontweight="bold", color=color, zorder=7)
+    ax.text(cx - r - 0.08, cy + 0.14, r"$+$", ha="center", va="center", fontsize=10.2, fontweight="bold", color=color, zorder=7)
+    ax.text(cx - 0.13, cy - r - 0.08, r"$-$", ha="center", va="center", fontsize=11.4, fontweight="bold", color=color, zorder=7)
 
 
-def _draw_stage4(ax: plt.Axes, d_out: tuple[float, float]) -> None:
-    # Arrow from 128 Dials cleanly through gutter (x=11.10) into Tripwires card
-    _polyline_arrow(ax, [d_out, (11.10, 2.18), (11.10, 3.34), (11.30, 3.34)], color=C_NAVY, lw=1.8)
+def _draw_decision_head(ax: plt.Axes, e_out: tuple[float, float]) -> None:
+    # Single solid teal mainline from Stage 2 E_tilde -> Dial Split (Stage 3)
+    fork_x = 7.37
+    _polyline_arrow(ax, [e_out, (fork_x, e_out[1]), (fork_x, 2.40), (7.58, 2.40)], color=C_TEAL, lw=1.9)
 
-    # Card 1: Per-Dial Quantile Tripwires
-    _rbox(ax, 11.32, 2.58, 2.46, 1.52, "white", "#4E6882", lw=1.5, r=0.08, zorder=3)
-    ax.text(12.55, 3.88, "Per-Dial Tripwires (Eq. 6)", ha="center", va="center", fontsize=13.8, fontweight="bold", color=C_NAVY, zorder=5)
+    # ------------------------------------------------------------------
+    # Block 1: Dial Split (Eq. 5) -> d(t) in R^{128}_{>=0}
+    # ------------------------------------------------------------------
+    _rbox(ax, 7.58, 0.24, 1.08, 3.84, "#F5F2FA", "#704E96", lw=1.35, r=0.07, zorder=3)
+    ax.text(8.12, 3.84, "Dial Split", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_TGT_EDGE, zorder=5)
+    ax.text(8.12, 3.58, "(Eq. 5)", ha="center", va="center", fontsize=10.6, color=C_SUBTEXT, zorder=5)
 
-    # 8 schematic circuit-breaker switches (3 tripped in coral, 5 quiet in slate)
-    tripped = {1, 3, 5}
-    for i in range(8):
-        sx = 11.50 + i * 0.275
-        sy = 3.24
-        is_on = i in tripped
-        fc = C_ALARM if is_on else "#DDE4EC"
-        ec = "#8A1F2E" if is_on else "#7B8E9F"
-        _rbox(ax, sx, sy, 0.18, 0.34, fc, ec, lw=1.2, r=0.03, zorder=4)
-        ky = sy + 0.22 if is_on else sy + 0.05
-        _rbox(ax, sx + 0.025, ky, 0.13, 0.08, "white", ec, lw=0.9, r=0.015, zorder=5)
+    # Internal branching wires from left rail (7.58, 2.40) into 96 pos & 32 drift operators
+    ax.plot([7.58, 7.66], [2.40, 2.40], color=C_TGT_EDGE, lw=1.15, zorder=5)
+    _polyline_arrow(ax, [(7.66, 2.40), (7.66, 2.86), (7.75, 2.86)], color=C_TGT_EDGE, lw=1.1, zorder=5)
+    _polyline_arrow(ax, [(7.66, 2.40), (7.66, 1.94), (7.75, 1.94)], color=C_TGT_EDGE, lw=1.1, zorder=5)
 
-    ax.text(12.55, 2.98, r"$b_j(t)=\mathbf{1}(d_j>\tau_j)\in\{0,1\}$", ha="center", va="center", fontsize=13.4, color=C_TEXT, zorder=5)
-    ax.text(12.55, 2.72, r"$\tau_j=q_{0.985}+10^{-4}$ (per dial)", ha="center", va="center", fontsize=12.6, color=C_SUBTEXT, zorder=5)
+    _rbox(ax, 7.75, 2.54, 0.78, 0.64, "white", "#9E87BF", lw=1.0, r=0.05, zorder=4)
+    ax.text(8.14, 2.98, r"$|\tilde{e}_{m,c}|$", ha="center", va="center", fontsize=11.4, color=C_TEXT, zorder=5)
+    ax.text(8.14, 2.69, "96 pos.", ha="center", va="center", fontsize=10.2, color=C_SUBTEXT, zorder=5)
 
-    # Arrow down -> Single Healthy Quorum
-    _arrow(ax, (12.55, 2.58), (12.55, 2.26), color=C_TEAL, lw=1.8, zorder=6)
+    _rbox(ax, 7.75, 1.62, 0.78, 0.64, "white", "#9E87BF", lw=1.0, r=0.05, zorder=4)
+    ax.text(8.14, 2.06, r"$|\bar{e}_c|$", ha="center", va="center", fontsize=11.4, color=C_TEXT, zorder=5)
+    ax.text(8.14, 1.77, "32 drift", ha="center", va="center", fontsize=10.2, color=C_SUBTEXT, zorder=5)
 
-    # Card 2: Single Healthy Quorum
-    _rbox(ax, 11.32, 1.36, 2.46, 0.90, C_TEAL_LIGHT, C_TEAL, lw=1.5, r=0.08, zorder=3)
-    ax.text(12.55, 2.04, "Healthy Quorum (Eq. 7)", ha="center", va="center", fontsize=14.0, fontweight="bold", color="#1C4E50", zorder=5)
-    ax.text(12.55, 1.74, r"$N_{128}(\tau)=\sum b_j > K_{\mathrm{Lite}}$", ha="center", va="center", fontsize=13.6, fontweight="bold", color=C_TEXT, zorder=5)
-    ax.text(12.55, 1.49, r"$K_{\mathrm{Lite}}=\max(1.12\,q_{0.995},\,3.5)$", ha="center", va="center", fontsize=12.6, color=C_SUBTEXT, zorder=5)
+    # Merge outputs cleanly to Block 1->2 wire at y=2.86
+    ax.plot([8.53, 8.60], [1.94, 1.94], color=C_TGT_EDGE, lw=1.1, zorder=5)
+    ax.plot([8.60, 8.60], [1.94, 2.86], color=C_TGT_EDGE, lw=1.1, zorder=5)
+    ax.plot([8.53, 8.66], [2.86, 2.86], color=C_TGT_EDGE, lw=1.1, zorder=5)
+    ax.add_patch(Circle((8.60, 2.86), 0.04, fc=C_TGT_EDGE, ec="none", zorder=6))
 
-    # Arrow down -> Real-Time Causal Alarm
-    _arrow(ax, (12.55, 1.36), (12.55, 1.06), color=C_ALARM, lw=1.9, zorder=6)
+    _rbox(ax, 7.66, 0.40, 0.92, 0.60, "white", "#B8A5D4", lw=0.95, r=0.05, zorder=4)
+    ax.text(8.12, 0.79, r"$\mathbf{d}(t)\!\in\!\mathbb{R}_{\geq 0}^{128}$", ha="center", va="center", fontsize=10.4, fontweight="bold", color=C_TGT_EDGE, zorder=5)
+    ax.text(8.12, 0.54, "Nonneg. dials", ha="center", va="center", fontsize=9.2, color=C_SUBTEXT, zorder=5)
 
-    # Card 3: Causal Alarm output with mini spike trace
-    _rbox(ax, 11.32, 0.22, 2.46, 0.84, C_ALARM_BG, C_ALARM, lw=1.7, r=0.08, zorder=3)
-    wx = [11.44, 11.54, 11.64, 11.73, 11.81, 11.88, 11.96, 12.04]
-    wy = [0.46, 0.52, 0.44, 0.50, 0.48, 0.88, 0.56, 0.48]
-    ax.plot([11.42, 12.06], [0.68, 0.68], color=C_ALARM, lw=1.1, ls="--", zorder=4)
-    ax.plot(wx, wy, color=C_NAVY, lw=1.5, zorder=5)
-    ax.plot([11.88], [0.88], marker="o", ms=5.0, color=C_ALARM, zorder=6)
+    # Wire 1->2
+    _arrow(ax, (8.66, 2.86), (8.88, 2.86), color=C_TEAL, lw=1.65, zorder=6)
+    ax.text(8.77, 3.06, r"$\mathbf{d}$", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_TEAL, zorder=6)
 
-    ax.text(12.92, 0.78, r"Causal Alarm $\hat{y}(\tau)$", ha="center", va="center", fontsize=14.0, fontweight="bold", color="#8F1D2C", zorder=5)
-    ax.text(12.92, 0.46, r"at $\tau = t + S - 1$", ha="center", va="center", fontsize=13.4, color="#5C2029", zorder=5)
+    # ------------------------------------------------------------------
+    # Block 2: Causal Clamped Transition Filter (Eq. 6) -> d_hat(t)
+    # ------------------------------------------------------------------
+    _rbox(ax, 8.88, 0.24, 1.68, 3.84, C_TEAL_LIGHT, C_TEAL, lw=1.45, r=0.07, zorder=3)
+    ax.text(9.72, 3.84, "Transition Filter", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_TEAL, zorder=5)
+    ax.text(9.72, 3.58, "(Eq. 6)", ha="center", va="center", fontsize=10.6, color=C_SUBTEXT, zorder=5)
+
+    # Top main rail y=2.86 -> summing junction at (10.15, 2.86)
+    ax.plot([8.88, 9.29], [2.86, 2.86], color=C_NAVY, lw=1.45, zorder=5)
+    ax.add_patch(Circle((9.29, 2.86), 0.044, fc=C_TEAL, ec="none", zorder=6))
+    _arrow(ax, (9.29, 2.86), (9.99, 2.86), color=C_NAVY, lw=1.45, zorder=5)
+    _draw_sum_junction(ax, (10.15, 2.86), r=0.16, color=C_TEAL)
+    ax.plot([10.31, 10.56], [2.86, 2.86], color=C_NAVY, lw=1.45, zorder=5)
+
+    # Tap down into Saturation/Clamp block (x=8.98..9.60, y=1.48..2.24)
+    _arrow(ax, (9.29, 2.86), (9.29, 2.24), color=C_TEAL, lw=1.35, zorder=5)
+    _rbox(ax, 8.98, 1.48, 0.62, 0.76, "white", C_TEAL_MID, lw=1.05, r=0.05, zorder=4)
+    # True-vector saturation glyph inside Clamp box
+    ax.plot([9.05, 9.53], [1.60, 1.60], color="#9EB2C2", lw=0.85, zorder=5)
+    ax.plot([9.08, 9.08], [1.56, 2.14], color="#9EB2C2", lw=0.85, zorder=5)
+    ax.plot([9.05, 9.53], [2.00, 2.00], color=C_ALARM, lw=1.0, ls="--", zorder=5)
+    ax.plot([9.08, 9.31, 9.51], [1.60, 2.00, 2.00], color=C_NAVY, lw=1.7, zorder=6)
+    ax.text(9.29, 1.24, r"$\min(\cdot,\tau^{\mathrm{drift}})$", ha="center", va="center", fontsize=10.2, color=C_TEXT, zorder=5)
+
+    # Arrow right into EMA Delay block (x=9.84..10.46, y=1.48..2.24) -> up to summing junction (10.15, 2.70)
+    _arrow(ax, (9.60, 1.86), (9.84, 1.86), color=C_TEAL, lw=1.35, zorder=5)
+    _rbox(ax, 9.84, 1.48, 0.62, 0.76, "white", C_TEAL_MID, lw=1.05, r=0.05, zorder=4)
+    ax.text(10.15, 1.99, "EMA", ha="center", va="center", fontsize=11.0, fontweight="bold", color=C_TEAL, zorder=5)
+    ax.text(10.15, 1.70, r"$\beta,\,z^{-1}$", ha="center", va="center", fontsize=10.6, color=C_TEXT, zorder=5)
+    ax.text(10.15, 1.24, r"$\Delta\bar{d}_j(t)$", ha="center", va="center", fontsize=10.2, color=C_SUBTEXT, zorder=5)
+    _arrow(ax, (10.15, 2.24), (10.15, 2.70), color=C_TEAL, lw=1.35, zorder=5)
+
+    _rbox(ax, 8.98, 0.40, 1.48, 0.60, "white", "#7CB3B5", lw=0.95, r=0.05, zorder=4)
+    ax.text(9.72, 0.79, r"$\hat{d}_j = [d_j - \Delta\bar{d}_j]_+$", ha="center", va="center", fontsize=10.8, fontweight="bold", color=C_TEXT, zorder=5)
+    ax.text(9.72, 0.54, "Drift-adjusted dials", ha="center", va="center", fontsize=9.4, color=C_SUBTEXT, zorder=5)
+
+    # Wire 2->3
+    _arrow(ax, (10.56, 2.86), (10.78, 2.86), color=C_TEAL, lw=1.65, zorder=6)
+    ax.text(10.67, 3.06, r"$\hat{\mathbf{d}}$", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_TEAL, zorder=6)
+
+    # ------------------------------------------------------------------
+    # Block 3: Cross-Dial Peer Attention (Eq. 7) -> u(t)
+    # ------------------------------------------------------------------
+    _rbox(ax, 10.78, 0.24, 1.68, 3.84, C_TEAL_LIGHT, C_TEAL, lw=1.45, r=0.07, zorder=3)
+    ax.text(11.62, 3.84, "Peer Attention", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_TEAL, zorder=5)
+    ax.text(11.62, 3.58, "(Eq. 7)", ha="center", va="center", fontsize=10.6, color=C_SUBTEXT, zorder=5)
+
+    # Top main rail y=2.86 -> summing junction at (12.14, 2.86)
+    ax.plot([10.78, 10.98], [2.86, 2.86], color=C_NAVY, lw=1.45, zorder=5)
+    ax.add_patch(Circle((10.98, 2.86), 0.044, fc=C_TEAL, ec="none", zorder=6))
+    _arrow(ax, (10.98, 2.86), (11.98, 2.86), color=C_NAVY, lw=1.45, zorder=5)
+    _draw_sum_junction(ax, (12.14, 2.86), r=0.16, color=C_TEAL)
+    ax.plot([12.30, 12.46], [2.86, 2.86], color=C_ALARM, lw=1.55, zorder=5)
+
+    # Tap down to y=1.86 and into Zero-Diagonal Peer Matrix W (x=11.14..11.86, y=1.50..2.22)
+    _polyline_arrow(ax, [(10.98, 2.86), (10.98, 1.86), (11.14, 1.86)], color=C_TEAL, lw=1.35, zorder=5)
+    _rbox(ax, 11.14, 1.50, 0.72, 0.72, "white", C_TEAL_MID, lw=1.05, r=0.05, zorder=4)
+    # 4x4 zero-diagonal attention matrix glyph
+    m_x0, m_y0, m_s = 11.185, 1.545, 0.63
+    cell = m_s / 4.0
+    off_diag = [
+        [0, 2, 1, 0],
+        [2, 0, 3, 1],
+        [1, 3, 0, 2],
+        [0, 1, 2, 0],
+    ]
+    for r_i in range(4):
+        for c_i in range(4):
+            cx_i = m_x0 + c_i * cell
+            cy_i = m_y0 + (3 - r_i) * cell
+            if r_i == c_i:
+                ax.add_patch(Rectangle((cx_i, cy_i), cell, cell, fc="white", ec="#D5E0E8", lw=0.65, zorder=5))
+                ax.plot([cx_i + 0.025, cx_i + cell - 0.025], [cy_i + cell - 0.025, cy_i + 0.025], color="#A6B7C6", lw=0.85, zorder=6)
+            else:
+                ax.add_patch(Rectangle((cx_i, cy_i), cell, cell, fc=C_TEAL_CELLS[off_diag[r_i][c_i]], ec="white", lw=0.65, zorder=5))
+    ax.text(11.50, 1.24, r"$\mathbf{W}\,(W_{jj}\!=\!0)$", ha="center", va="center", fontsize=10.4, color=C_TEXT, zorder=5)
+
+    # Matrix output W*d_hat -> UP into summing junction (12.14, 2.70)
+    _polyline_arrow(ax, [(11.86, 1.86), (12.14, 1.86), (12.14, 2.70)], color=C_TEAL, lw=1.35, zorder=5)
+
+    _rbox(ax, 10.88, 0.40, 1.48, 0.60, "white", "#7CB3B5", lw=0.95, r=0.05, zorder=4)
+    ax.text(11.62, 0.79, r"$u_j = r_j[\hat{d}_j - \hat{d}_j^{\mathrm{peer}} - \tau_j^{\mathrm{peer}}]_+$", ha="center", va="center", fontsize=9.8, fontweight="bold", color=C_TEXT, zorder=5)
+    ax.text(11.62, 0.54, "Peer-breaking surprise", ha="center", va="center", fontsize=9.4, color=C_SUBTEXT, zorder=5)
+
+    # Wire 3->4
+    _arrow(ax, (12.46, 2.86), (12.74, 2.86), color=C_ALARM, lw=1.75, zorder=6)
+    ax.text(12.56, 3.06, r"$\mathbf{u}$", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_ALARM, zorder=6)
+
+    # ------------------------------------------------------------------
+    # Block 4: Softmax Saliency & Threshold Gate (Eq. 8) -> y_hat(tau)
+    # ------------------------------------------------------------------
+    _rbox(ax, 12.66, 0.24, 1.18, 3.84, C_ALARM_BG, C_ALARM, lw=1.45, r=0.07, zorder=3)
+    ax.text(13.25, 3.84, "Saliency & Gate", ha="center", va="center", fontsize=11.4, fontweight="bold", color="#8F1D2C", zorder=5)
+    ax.text(13.25, 3.58, "(Eq. 8)", ha="center", va="center", fontsize=10.6, color=C_SUBTEXT, zorder=5)
+
+    _rbox(ax, 12.74, 2.50, 1.02, 0.72, "white", "#C97C86", lw=1.05, r=0.05, zorder=4)
+    ax.text(13.25, 2.99, "Softmax RMS", ha="center", va="center", fontsize=10.6, fontweight="bold", color=C_NAVY, zorder=5)
+    ax.text(13.25, 2.68, r"$S_{\tau_s,\alpha}(\mathbf{u})$", ha="center", va="center", fontsize=11.4, fontweight="bold", color=C_TEXT, zorder=5)
+
+    _arrow(ax, (13.25, 2.50), (13.25, 2.24), color=C_ALARM, lw=1.4, zorder=5)
+
+    _rbox(ax, 12.74, 1.38, 1.02, 0.86, "white", C_ALARM, lw=1.1, r=0.05, zorder=4)
+    # Crisp vector step-comparator transfer glyph
+    ax.plot([12.84, 13.66], [1.74, 1.74], color="#A8BAC9", lw=0.85, zorder=5)
+    ax.plot([13.25, 13.25], [1.70, 2.14], color=C_ALARM, lw=0.95, ls="--", zorder=5)
+    ax.plot([12.88, 13.25, 13.25, 13.62], [1.74, 1.74, 2.08, 2.08], color=C_NAVY, lw=1.65, zorder=6)
+    ax.text(12.91, 1.88, "0", ha="center", va="center", fontsize=9.2, color=C_SUBTEXT, zorder=6)
+    ax.text(13.59, 1.93, "1", ha="center", va="center", fontsize=9.2, fontweight="bold", color=C_ALARM, zorder=6)
+    ax.text(13.25, 1.52, r"$> q_{0.995}^+$", ha="center", va="center", fontsize=10.8, fontweight="bold", color="#8F1D2C", zorder=5)
+
+    _arrow(ax, (13.25, 1.38), (13.25, 1.00), color=C_ALARM, lw=1.4, zorder=5)
+
+    _rbox(ax, 12.74, 0.40, 1.02, 0.60, "white", "#D18690", lw=0.95, r=0.05, zorder=4)
+    ax.text(13.25, 0.79, r"$\hat{y}(\tau)\!\in\!\{0,1\}$", ha="center", va="center", fontsize=10.8, fontweight="bold", color="#5C2029", zorder=5)
+    ax.text(13.25, 0.54, r"$\tau\!=\!t{+}S{-}1$", ha="center", va="center", fontsize=9.8, color=C_SUBTEXT, zorder=5)
 
 
 def build_architecture_figure() -> None:
@@ -456,17 +525,16 @@ def build_architecture_figure() -> None:
         "svg.fonttype": "none",
     })
 
-    fig = plt.figure(figsize=(14.0, 4.9), facecolor="white")
+    fig = plt.figure(figsize=(14.0, 4.72), facecolor="white")
     ax = fig.add_axes([0.0, 0.0, 1.0, 1.0])
     ax.set_xlim(0.0, 14.0)
-    ax.set_ylim(0.0, 4.9)
+    ax.set_ylim(0.0, 4.72)
     ax.axis("off")
 
     _draw_stage_frames(ax)
     z_ctx_pos, z_tgt_pos = _draw_stage1(ax)
     e_out = _draw_stage2(ax, z_ctx_pos, z_tgt_pos)
-    d_out = _draw_stage3(ax, e_out)
-    _draw_stage4(ax, d_out)
+    _draw_decision_head(ax, e_out)
 
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     fig.savefig(SVG_PATH, format="svg", facecolor="white", bbox_inches="tight", pad_inches=0.02)
