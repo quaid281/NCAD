@@ -1,42 +1,43 @@
 \section{Multi-Sensor Telemetry Benchmark Suite}
 \label{sec:dataset}
 
-Each test case is one multivariate time series (\emph{stream}) of $K$ synchronized channels, with an unlabeled healthy prefix followed chronologically by a labeled test segment. Our evaluation spans two benchmark collections drawn from NASA spacecraft archives \cite{Hundman2018b}, the University of California, Irvine Machine Learning Repository \cite{bachlin2010wearable, asuncion2007uci}, TimeEval \cite{schmidl2022anomaly}, and mTSBench \cite{zhou2026mtsbench}, summarized numerically in Tables~\ref{tab:core_benchmark}(c) and~\ref{tab:dataset_lodo_audit}(a).
+Each test case is one multivariate time series (\emph{stream}) of $K$ synchronized channels, with an unlabeled healthy prefix followed chronologically by a labeled test segment. Our evaluation spans spacecraft archives \cite{Hundman2018b}, the University of California, Irvine Machine Learning Repository \cite{bachlin2010wearable, asuncion2007uci}, TimeEval \cite{schmidl2022anomaly}, PhysioNet biomedical recordings \cite{goldberger2000physiobank, moody2001impact, greenwald1990improved}, and mTSBench \cite{zhou2026mtsbench}, summarized numerically in Tables~\ref{tab:core_benchmark}(c), \ref{tab:dataset_lodo_audit}(a), and \ref{tab:prospective_sensitivity}(a).
 
 \subsection{Dataset Descriptions by Application Domain}
 \label{subsec:dataset_domains}
 
 \noindent\emph{1) Spacecraft and space-weather telemetry:}
 \begin{itemize}[leftmargin=*, nosep, itemsep=1pt]
-    \item \emph{SMAP and MSL \cite{Hundman2018b}:} NASA Soil Moisture Active Passive and Mars Science Laboratory telemetry pairing one physical channel with binary command encodings across \emph{point} and \emph{contextual} faults. Short archive prefixes ($2{,}032\text{--}4{,}308$ healthy steps; $N_{\text{cal}}\in[298,376]$ SMAP, $227\text{--}625$ MSL) put all $40$ SMAP and $12/13$ MSL untouched streams below $N_{\text{cal}}{\ge}500$ under sharp command switches.
-    \item \emph{SWAN-SF \cite{angryk2020multivariate}:} Solar magnetogram telemetry ($19{,}672$ healthy and $72{,}000$ test steps; development cohort) with dense solar-flare intervals.
+    \item \emph{SMAP and MSL \cite{Hundman2018b}:} NASA Soil Moisture Active Passive and Mars Science Laboratory telemetry pairing one physical channel with binary command encodings across \emph{point} and \emph{contextual} faults. Short archive prefixes ($2{,}032\text{--}4{,}308$ healthy steps; $N_{\text{cal}}\in[298,376]$ SMAP, $227\text{--}625$ MSL) put all $40$ SMAP and $12/13$ MSL archive streams below $N_{\text{cal}}{\ge}500$ under sharp command switches.
+    \item \emph{SWAN-SF \cite{angryk2020multivariate}:} Solar magnetogram telemetry ($19{,}672$ healthy, $72{,}000$ test steps; development cohort) with dense solar-flare intervals.
 \end{itemize}
 
-\noindent\emph{2) Wearable biomechanics and human activity:}
+\noindent\emph{2) Wearable biomechanics and electrocardiograms:}
 \begin{itemize}[leftmargin=*, nosep, itemsep=1pt]
-    \item \emph{Daphnet Freezing-of-Gait \cite{bachlin2010wearable}:} Triaxial accelerometers on Parkinson's patients ($64\,\text{Hz}$, so $S{=}64$ equals $1\,\text{s}$; $N_{\text{cal}}\in[208,2{,}361]$ in the archive) with gait-transition covariance shifts.
+    \item \emph{Daphnet Freezing-of-Gait \cite{bachlin2010wearable}:} Triaxial accelerometers ($64\,\text{Hz}$, $S{=}64$ equals $1\,\text{s}$; $N_{\text{cal}}\in[208,2{,}361]$) with gait covariance shifts.
     \item \emph{OPPORTUNITY \cite{roggen2010collecting}:} Body-worn inertial sensors ($N_{\text{cal}}\in[541,1{,}213]$, $17{,}784\text{--}34{,}238$ test steps, $12$ late events, $\pi{=}2.0\%$).
+    \item \emph{Electrocardiogram recordings (MITDB and SVDB) \cite{moody2001impact, greenwald1990improved, goldberger2000physiobank}:} Two-lead electrocardiogram (ECG) streams from the MIT-BIH Arrhythmia Database (MITDB; $47$ streams, $29{,}153\text{--}130{,}000$ healthy, $520{,}000$ test steps) and MIT-BIH Supraventricular Arrhythmia Database (SVDB; $78$ streams, $21{,}182\text{--}46{,}080$ healthy, $138{,}240\text{--}184{,}320$ test steps) reserved strictly for prospective validation.
 \end{itemize}
 
 \noindent\emph{3) Cloud computing, servers, and transaction/network streams:}
 \begin{itemize}[leftmargin=*, nosep, itemsep=1pt]
     \item \emph{Server Machine Dataset (SMD) \cite{su2019robust, zhou2026mtsbench}:} Server-cluster telemetry ($N_{\text{cal}}\in[4{,}017,4{,}899]$, $196$ service-degradation events).
-    \item \emph{Exathlon \cite{jacob2021exathlon}:} Apache Spark cluster traces ($63$ injected disturbances across $8{,}200\text{--}77{,}519$ test steps, $N_{\text{cal}}\in[230,4{,}091]$) with strong workload-phase regime drift.
-    \item \emph{Pooled Server Metrics (PSM) \cite{abdulaal2021practical, zhou2026mtsbench}:} eBay application-server stream ($N_{\text{cal}}{=}23{,}056$, $70{,}273$ test steps, $39$ prolonged faults, $\pi{=}32.1\%$).
-    \item \emph{CreditCard \cite{dalpozzolo2015calibrating, zhou2026mtsbench}:} Payment transactions ($29$ anonymized PCA features plus amount; $56{,}804$ healthy and $170{,}885$ test steps, $229$ isolated point spikes, $\pi{=}0.15\%$).
-    \item \emph{CICIDS (via TimeEval \cite{schmidl2022anomaly}):} Network-intrusion flows ($K{=}72$; $6$ development-pool streams) excluded from the $33$-stream development suite because $K{=}72$ exceeds the $K{\le}55$ cap.
+    \item \emph{Exathlon \cite{jacob2021exathlon}:} Apache Spark cluster traces ($63$ disturbances, $8{,}200\text{--}77{,}519$ test steps, $N_{\text{cal}}\in[230,4{,}091]$) with workload drift.
+    \item \emph{Pooled Server Metrics (PSM) \cite{abdulaal2021practical, zhou2026mtsbench}:} eBay application-server stream ($N_{\text{cal}}{=}23{,}056$, $70{,}273$ test steps, $39$ faults, $\pi{=}32.1\%$).
+    \item \emph{CreditCard \cite{dalpozzolo2015calibrating, zhou2026mtsbench}:} Payment transactions ($28$ anonymized PCA features plus transaction amount, $K{=}29$; $56{,}804$ healthy, $170{,}885$ test steps, $229$ point spikes, $\pi{=}0.15\%$).
+    \item \emph{CICIDS (via TimeEval \cite{schmidl2022anomaly}):} Network-intrusion flows ($K{=}72$; $6$ streams, $25{,}784\text{--}66{,}766$ healthy, $136{,}185\text{--}414{,}844$ test steps) reserved for the prospective holdout cohort.
 \end{itemize}
 
 \noindent\emph{4) Industrial process control and environmental infrastructure:}
 \begin{itemize}[leftmargin=*, nosep, itemsep=1pt]
-    \item \emph{Gasoil Heating Loop (GHL; via TimeEval \cite{schmidl2022anomaly}):} Industrial oil-heating control loops ($85{,}137\text{--}120{,}000$ healthy steps, slow tampering ramps) with post-fault baseline offsets.
-    \item \emph{GECCO and Genesis (via TimeEval \cite{schmidl2022anomaly}):} Water-quality monitoring (GECCO: $27{,}560$ healthy / $83{,}113$ test steps, $37$ faults; archive stream) and industrial pick-and-place (Genesis: development stream).
-    \item \emph{Metro I-94, Room-Occupancy, and CalIt2 \cite{candanedo2016accurate, asuncion2007uci, schmidl2022anomaly}:} Low-dimensional streams testing operation without the $K{\ge}25$ front end; Metro enters the development suite, while Room-Occupancy ($2$ streams) and CalIt2 ($1$ stream) are short case studies excluded from benchmarks.
+    \item \emph{Gasoil Heating Loop (GHL; via TimeEval \cite{schmidl2022anomaly}):} Industrial heating loops ($85{,}137\text{--}120{,}000$ healthy steps, slow tampering ramps).
+    \item \emph{GECCO and Genesis \cite{schmidl2022anomaly}:} Water-quality (GECCO: $27{,}560$ healthy / $83{,}113$ test steps, $37$ faults) and pick-and-place telemetry (Genesis).
+    \item \emph{Metro I-94, Room-Occupancy, and CalIt2 \cite{candanedo2016accurate, asuncion2007uci, schmidl2022anomaly}:} Low-dimensional streams without the $K{\ge}25$ front end (Metro enters development; Room-Occupancy and CalIt2 are excluded case studies).
 \end{itemize}
 
 \subsection{Cohort Splits, Qualification Criteria, and Benchmark Caveats}
 \label{subsec:cohort_caveats}
 
-\noindent\emph{Development cohort vs.\ untouched archive:} From the $45$-stream development pool, $33$ streams qualify for the primary development benchmark ($19$ non-GHL and $14$ GHL across $7$ datasets; Table~\ref{tab:core_benchmark}(c)) by satisfying $N_{\text{cal}}{\ge}500$, $K{\le}55$, and ${\le}1.2{\times}10^5$ test steps. The remaining $12$ are case studies (six CICIDS, two Room-Occupancy, one CalIt2, one GECCO, and short-history \texttt{MSL~C-2/D-16}). The broader $141$-stream archive retains every stream across $12$ datasets with $\ge 100$ calibration windows and one labeled fault ($47$ SMAP, $22$ Daphnet, $18$ MSL, $18$ SMD, $17$ Exathlon, $13$ OPPORTUNITY, plus one each from GECCO, Genesis, PSM, CreditCard, Metro, and SWAN-SF). Removing all $23$ tuning streams ($19$ non-GHL development plus \texttt{Daphnet~S09R01E2}, \texttt{MSL~P-10}, \texttt{OPPORTUNITY~S1-ADL3}, \texttt{SMAP~T-2}) leaves $118$ untouched streams across nine datasets. That archive comprises $37$ streams from four zero-tuning external sets (SMD, Exathlon, PSM, CreditCard), $1$ GECCO stream informing only the $K{\ge}25$ rule (Section~\ref{subsec:dyadic_ablation}), and $80$ unseen streams from SMAP, MSL, Daphnet, and OPPORTUNITY (Table~\ref{tab:dataset_lodo_audit}).
+\noindent\emph{Development, archive, and prospective cohorts:} From the $45$-stream development pool, $33$ qualify for the primary development benchmark ($19$ non-GHL, $14$ GHL across $7$ datasets; Table~\ref{tab:core_benchmark}(c)) via $N_{\text{cal}}{\ge}500$, $K{\le}55$, and ${\le}1.2{\times}10^5$ test steps (leaving $12$ case studies). The $141$-stream archive keeps all streams across $12$ sets with $\ge 100$ calibration windows and labeled faults; removing $23$ tuning streams ($19$ non-GHL dev plus \texttt{Daphnet~S09R01E2}, \texttt{MSL~P-10}, \texttt{OPPORTUNITY~S1-ADL3}, \texttt{SMAP~T-2}) leaves $118$ archive streams across nine sets ($37$ zero-tuning external from SMD, Exathlon, PSM, CreditCard; $1$ GECCO; $80$ non-dev from SMAP, MSL, Daphnet, OPPORTUNITY; Table~\ref{tab:dataset_lodo_audit}). Because the relational-transition panel was designed post hoc, we also reserve an untouched \emph{prospective holdout cohort} of $131$ streams never seen during panel or backbone design: $6$ CICIDS ($K{=}72$), $47$ MITDB ($K{=}2$), and $78$ SVDB ($K{=}2$), all with $\ge 1{,}200$ healthy steps and labeled faults (Table~\ref{tab:prospective_sensitivity}(a)).
 
 \noindent\emph{Per-stream fitting and caveats:} Each stream fits strictly on its own healthy prefix without cross-asset weight sharing (Section~\ref{subsec:exp_setup}). Because SMAP and MSL contain known label flaws \cite{wu2023flawed}, we pair dataset-clustered inference with $3$-seed nested LODO routing and dataset-exclusion sensitivity across all nine archive sets (Table~\ref{tab:dataset_lodo_audit}).

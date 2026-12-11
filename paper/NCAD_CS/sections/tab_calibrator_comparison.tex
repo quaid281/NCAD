@@ -2,8 +2,8 @@
 \centering
 \scriptsize
 \renewcommand{\arraystretch}{0.91}
-\setlength{\tabcolsep}{1.5pt}
-\caption{Unified Five-Block Untouched Archive Benchmark: External Calibrators, Same-Checkpoint \emph{Lite} Scoring Rules, and Screening ($n{=}118$, Causal)\label{tab:calibrator_comparison}}
+\setlength{\tabcolsep}{1.4pt}
+\caption{Unified Five-Block Archive Benchmark: Seven External Baselines, Same-Checkpoint \emph{Lite} Rules (Disjoint Panel Fit), and Screening ($n{=}118$, Causal)\label{tab:calibrator_comparison}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l ccc cccc c cc r @{}}
 \toprule
 & & {\textbf{Pt-F1}} & {\textbf{ER}} & {\textbf{Exc.}} & {\textbf{PR-AUC}} & {\textbf{pAUC}} & {\textbf{pAUC}} & {\textbf{ER@}} & {\textbf{hFPR}} & \multicolumn{2}{c}{\textbf{tFPR}} & {\textbf{Ep.}} \\
@@ -11,29 +11,31 @@
 \textbf{(a) Detector Variant ($n{=}118$, $3$ seeds)} & \textbf{Rule} & $\uparrow$ & $\uparrow$ & \textbf{ER} & $\uparrow$ & \textbf{@5\%} & \textbf{@1\%} & \textbf{1\%} & $\downarrow$ & \textbf{Mean} & \textbf{Med.} & \textbf{/1k$^\dagger$} \\
 \midrule
 \multicolumn{13}{@{}l@{}}{\textit{External baselines under both SPOT ($q{=}10^{-3}$) and $p_{99.5}$ (chance-level PR-AUC $=0.096$; always-alarm $\text{F1}_{\text{all}}=0.157$, med.\ $0.090$)}} \\
-PCA Linear (LN)           & SPOT / $p_{99.5}$ & .023 / .028 & .301 / .365 & $-0.3$ / $+0.4$   & .121 & \underline{.422} & \underline{.246} & \underline{.330} & \textbf{.014} / \textbf{.018} & \underline{.044} / \underline{.052} & \underline{.005} / \underline{.009} & 7.0 / 8.7 \\
+PCA Linear (LN)           & SPOT / $p_{99.5}$ & .023 / .028 & .301 / .365 & $-0.3$ / $+0.4$   & .121 & .422 & .246 & .330 & \textbf{.014} / \textbf{.018} & \underline{.044} / \underline{.052} & \underline{.005} / .009 & 7.0 / 8.7 \\
 NCAD                      & SPOT / $p_{99.5}$ & .029 / .037 & .336 / .436 & $+5.9$ / $+5.6$   & .131 & \textbf{.597} & \textbf{.344} & \textbf{.481} & \underline{.033} / \underline{.038} & \textbf{.030} / \textbf{.036} & \textbf{.004} / \textbf{.008} & 5.9 / 8.9 \\
-Anomaly Transformer       & SPOT / $p_{99.5}$ & .123 / .127 & .548 / .578 & $+12.7$ / $+12.3$ & \underline{.168} & .353 & .182 & .247 & .119 / .134 & .189 / .203 & .057 / .070 & 3.9 / 4.5 \\
-TranAD                    & SPOT / $p_{99.5}$ & \underline{.157} / \underline{.158} & \underline{.629} / \underline{.642} & \underline{+14.7} / \textbf{+15.2} & \textbf{.238} & .322 & .187 & .255 & .246 / .254 & .297 / .299 & .136 / .137 & 1.8 / 1.9 \\
-TimesNet                  & SPOT / $p_{99.5}$ & \textbf{.173} / \textbf{.173} & \textbf{.654} / \textbf{.663} & \textbf{+14.8} / \underline{+15.0} & \textbf{.238} & .327 & .186 & .257 & .256 / .264 & .326 / .331 & .145 / .155 & 1.7 / 1.7 \\
+DCdetector                & SPOT / $p_{99.5}$ & .073 / .081 & .405 / .449 & $+7.1$ / $+6.6$   & .158 & \underline{.437} & \underline{.260} & \underline{.359} & .070 / .086 & .091 / .102 & .021 / .029 & 13.3 / 16.5 \\
+Anomaly Transformer       & SPOT / $p_{99.5}$ & .123 / .127 & .548 / .578 & $+12.7$ / $+12.3$ & .168 & .353 & .182 & .247 & .119 / .134 & .189 / .203 & .057 / .070 & 3.9 / 4.5 \\
+TranAD                    & SPOT / $p_{99.5}$ & .157 / .158 & \underline{.629} / \underline{.642} & $+14.7$ / \underline{+15.2} & \underline{.238} & .322 & .187 & .255 & .246 / .254 & .297 / .299 & .136 / .137 & 1.8 / 1.9 \\
+CATCH                     & SPOT / $p_{99.5}$ & \underline{.168} / \underline{.167} & .580 / .595 & \textbf{+14.9} / \textbf{+15.5} & \textbf{.250} & .324 & .211 & .263 & .237 / .246 & .267 / .274 & .169 / .172 & 3.3 / 3.5 \\
+TimesNet                  & SPOT / $p_{99.5}$ & \textbf{.173} / \textbf{.173} & \textbf{.654} / \textbf{.663} & \underline{+14.8} / $+15.0$ & \underline{.238} & .327 & .186 & .257 & .256 / .264 & .326 / .331 & .145 / .155 & 1.7 / 1.7 \\
 \addlinespace[1.5pt]
 \multicolumn{13}{@{}l@{}}{\textit{Same-checkpoint Laminar-JEPA-Lite scoring rules (identical checkpoints; ZCA Softmax+Env (\ref{eq:mh_envelope}) matches ZCA Softmax within $.001$ pAUC@5\%)}} \\
-Lite Raw $\ell_2$         & $p_{99.5}$        & .063 & .573 & \underline{+10.0} & .142 & .600 & .383 & .522 & .055 & \underline{.079} & .015 & 11.7 \\
-Lite Raw Drop-Top2 $\ell_2$ & $p_{99.5}$      & .064 & .597 & \textbf{+10.2}    & .143 & .602 & .386 & .526 & .058 & .081 & .020 & 12.4 \\
-Lite Raw Std.\ $\ell_2$   & $p_{99.5}$        & \textbf{.096} & .693 & $+7.3$   & .144 & .584 & .383 & .501 & .104 & .188 & .058 & 20.8 \\
-Lite Raw Softmax (\ref{eq:saliency_rms}) & $p_{99.5}$ & .041 & .510 & $+4.9$ & .128 & .638 & .408 & .562 & \textbf{.032} & \textbf{.049} & \underline{.009} & \underline{9.3} \\
-Lite ZCA Mahal.\ $\ell_2$ & $p_{99.5}$        & .084 & .636 & $+9.2$            & \underline{.157} & .639 & .413 & .536 & .063 & .135 & .027 & 13.6 \\
-Lite ZCA Softmax (\ref{eq:saliency_rms}) & SPOT / $p_{99.5}$ & .052 / .066 & .503 / .640 & $+6.7$ / $+8.5$ & .145 & .692 & .443 & .605 & \underline{.053} / .063 & .084 / .104 & \textbf{.007} / .014 & \textbf{8.2} / 13.4 \\
-Lite Binary Quorum        & dep.\ / $p_{99.5}$ & .085 / .088 & .668 / .688 & $+8.7$ / $+8.6$ & .151 & .624 & .396 & .547 & .082 / .086 & .156 / .162 & .028 / .031 & 16.7 / 18.4 \\
-Lite ZCA Fisher           & $p_{99.5}$        & \underline{.094} & \underline{.699} & $+7.9$ & \textbf{.159} & .639 & .415 & .562 & .093 & .177 & .043 & 17.6 \\
-Lite 128-Dial SSM         & $p_{99.5}$        & .062 & .626 & $+8.1$            & .146 & .703 & .446 & .606 & .060 & .092 & .014 & 12.3 \\
-Lite 128-Dial SSM+Peer    & $p_{99.5}$        & .066 & .652 & $+8.0$            & .145 & \underline{.705} & \underline{.450} & \underline{.615} & .060 & .095 & .016 & 14.5 \\
-\textbf{Lite 128-Dial Rel.-Trans.} & SPOT / $p_{99.5}$ & .052 / .070 & .557 / \textbf{.700} & $+6.8$ / \underline{+10.0} & .141 & \textbf{.720} & \textbf{.475} & \textbf{.633} & .062 / .073 & .090 / .111 & \textbf{.007} / .016 & 9.9 / 14.9 \\
+Lite Raw $\ell_2$         & $p_{99.5}$        & .063 & .575 & \underline{+9.3}  & .143 & .602 & .388 & .526 & .061 & \underline{.081} & .016 & 11.8 \\
+Lite Raw Drop-Top2 $\ell_2$ & $p_{99.5}$      & .065 & .596 & \textbf{+9.5}     & .144 & .604 & .393 & .527 & .062 & .083 & .021 & 12.3 \\
+Lite Raw Std.\ $\ell_2$   & $p_{99.5}$        & \textbf{.096} & \textbf{.694} & $+7.2$ & .145 & .584 & .385 & .506 & .105 & .188 & .048 & 21.0 \\
+Lite Raw Softmax (\ref{eq:saliency_rms}) & $p_{99.5}$ & .041 & .503 & $+4.0$ & .128 & .631 & .407 & .559 & \textbf{.035} & \textbf{.048} & \textbf{.009} & \underline{9.6} \\
+Lite ZCA Mahal.\ $\ell_2$ & $p_{99.5}$        & .083 & .632 & \underline{+9.4}  & \underline{.157} & .640 & .408 & .536 & .060 & .130 & .027 & 13.5 \\
+Lite ZCA Softmax (\ref{eq:saliency_rms}) & SPOT / $p_{99.5}$ & .052 / .068 & .517 / .637 & $+7.8$ / $+8.4$ & .146 & .693 & .449 & .605 & \underline{.051} / .059 & .086 / .103 & \textbf{.007} / .013 & \textbf{7.9} / 12.9 \\
+Lite Binary Quorum        & dep.\ / $p_{99.5}$ & .085 / .087 & .670 / .691 & $+9.2$ / $+8.9$ & .152 & .624 & .391 & .537 & .082 / .085 & .152 / .157 & .027 / .030 & 16.8 / 18.7 \\
+Lite ZCA Fisher           & $p_{99.5}$        & \underline{.092} & \textbf{.694} & $+7.2$ & \textbf{.159} & .637 & .408 & .548 & .092 & .175 & .042 & 17.9 \\
+Lite 128-Mon.\ SSM        & $p_{99.5}$        & .064 & .641 & $+9.3$            & .147 & .704 & .453 & .610 & .056 & .095 & .013 & 12.4 \\
+Lite 128-Mon.\ SSM+Peer   & $p_{99.5}$        & .065 & .641 & $+8.5$            & .145 & \underline{.712} & \underline{.460} & \underline{.621} & .055 & .096 & .013 & 13.5 \\
+\textbf{Lite 128-Mon.\ Rel.-Trans.} & SPOT / $p_{99.5}$ & .046 / .062 & .503 / .642 & $+8.3$ / \textbf{+10.1} & .142 & \textbf{.725} & \textbf{.487} & \textbf{.645} & .061 / .069 & .082 / .097 & \textbf{.004} / .012 & \textbf{7.4} / 11.5 \\
 \addlinespace[1.5pt]
 \multicolumn{13}{@{}l@{}}{\textit{Separate multi-horizon scalar backbone (MH-1D: Raw $\ell_2$ and ZCA Softmax+Env memory-bank ablation)}} \\
-MH-1D Raw $\ell_2$        & $p_{99.5}$        & .064 & .533 & $+4.6$            & .155 & .563 & .368 & .497 & .049 & .116 & .017 & 11.6 \\
-\textbf{MH-1D Env (No Bank)} & SPOT / $p_{99.5}$ & .072 / \underline{.097} & .512 / \underline{.623} & \textbf{+9.4} / \underline{+8.1} & \textbf{.164} & \textbf{.639} & \textbf{.428} & \textbf{.561} & \textbf{.045} / .055 & \textbf{.086} / \underline{.111} & \textbf{.008} / \underline{.017} & \textbf{8.6} / \underline{14.2} \\
-MH-1D Env (Full Bank)     & $p_{99.5}$        & \textbf{.099} & .620 & $+6.4$   & \textbf{.164} & \underline{.628} & \underline{.421} & \underline{.555} & .057 & .119 & .020 & 15.0 \\
+MH-1D Raw $\ell_2$        & $p_{99.5}$        & .063 & .527 & $+4.7$            & .155 & .562 & .368 & .500 & .047 & .109 & .017 & 11.3 \\
+\textbf{MH-1D Env (No Bank)} & SPOT / $p_{99.5}$ & .075 / \underline{.097} & .526 / \underline{.625} & \textbf{+10.5} / \textbf{+8.0} & \textbf{.161} & \textbf{.638} & \textbf{.431} & \textbf{.561} & \textbf{.047} / .058 & \textbf{.086} / \underline{.113} & \textbf{.008} / \underline{.018} & \textbf{8.4} / \underline{13.9} \\
+MH-1D Env (Full Bank)     & $p_{99.5}$        & \textbf{.098} & \textbf{.631} & $+7.3$ & \textbf{.161} & \underline{.632} & \underline{.424} & \underline{.549} & .058 & .123 & .022 & 15.0 \\
 \bottomrule
 \end{tabular*}
 
@@ -44,11 +46,11 @@ MH-1D Env (Full Bank)     & $p_{99.5}$        & \textbf{.099} & .620 & $+6.4$   
 \toprule
 \textbf{(b) 3-Stage Screening (Bin.)} & {$n$} & {\textbf{ER}} & {\textbf{Exc.}} & {\textbf{F1}} & {\textbf{hFPR}} & {\textbf{tFPR}} & {\textbf{Ep.$^\dagger$}} & \textbf{Complete Archive Rules ($n{=}118$)} & {$n$} & {\textbf{ER}} & {\textbf{Exc.}} & {\textbf{F1}} & {\textbf{tFPR}} & {\textbf{Ep.$^\dagger$}} \\
 \midrule
-Pass cutoff ($N_{\text{cal}}{\ge}500$)     & 59 & .621 & $+9.0$  & .099 & .046 & .175 & 20.0 & Standalone Lite ZCA Softmax (SPOT)             & 118 & .503 & $+6.7$  & .052 & \textbf{.084} & \textbf{8.2} \\
-\quad $+$ $\text{FPR}_{\text{hold}}{\le}5\%$ & 50 & .585 & $+8.0$  & .091 & .007 & .134 & 19.0 & Standalone Lite ZCA Softmax ($p_{99.5}$)       & 118 & .640 & $+8.5$  & .066 & \underline{.104} & \underline{13.4} \\
-\quad $+$ $D_{\text{KS}}{\le}0.50$         & 44 & .563 & $+8.9$  & .087 & .007 & .108 & 17.9 & Hybrid ($44$ Binary $+$ $74$ Softmax $p_{99.5}$) & 118 & .650 & $+8.0$  & \underline{.072} & .127 & 15.7 \\
-\textit{On $44$: Lite Softmax ($p_{99.5}$)} & 44 & .537 & $+10.2$ & .071 & .006 & .046 & 11.7 & Unscreened Binary Quorum ($1.12{\times}q_{99.5}$) & 118 & \underline{.668} & \underline{+8.7}  & \textbf{.085} & .156 & 16.7 \\
-\textit{On $44$: Binary Quorum ($p_{99.5}$)} & 44 & .600 & $+9.6$  & .092 & .009 & .118 & 20.0 & \textbf{Standalone Lite Rel.-Trans. ($p_{99.5}$)} & 118 & \textbf{.700} & \textbf{+10.0} & .070 & .111 & 14.9 \\
+Pass cutoff ($N_{\text{cal}}{\ge}500$)     & 59 & .619 & $+8.7$  & .097 & .044 & .165 & 20.2 & Standalone Lite ZCA Softmax (SPOT)             & 118 & .517 & $+7.8$  & .052 & \textbf{.086} & \textbf{7.9} \\
+\quad $+$ $\text{FPR}_{\text{hold}}{\le}5\%$ & 51 & .593 & $+8.2$  & .089 & .008 & .126 & 19.2 & Standalone Lite ZCA Softmax ($p_{99.5}$)       & 118 & .637 & $+8.4$  & .068 & \underline{.103} & \underline{12.9} \\
+\quad $+$ $D_{\text{KS}}{\le}0.50$         & 46 & .572 & $+8.9$  & .085 & .007 & .102 & 17.8 & Hybrid ($46$ Binary $+$ $72$ Softmax $p_{99.5}$) & 118 & \underline{.650} & $+8.0$  & \underline{.073} & .127 & 15.4 \\
+\multicolumn{8}{@{}l@{}}{\textit{Note: Disjoint panel fit on $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ leaves $\mathbf{X}_{\text{cal}}$ untouched for $p_{99.5}$.}} & Unscreened Binary Quorum ($1.12{\times}q_{99.5}$) & 118 & \textbf{.670} & \underline{+9.2}  & \textbf{.085} & .152 & 16.8 \\
+ & & & & & & & & \textbf{Standalone Lite Rel.-Trans. ($p_{99.5}$)} & 118 & .642 & \textbf{+10.1} & .062 & \underline{.097} & \underline{11.5} \\
 \bottomrule
 \multicolumn{15}{@{}p{\textwidth}@{}}{\tiny Unified $3$-seed causal means ($n{=}118$; $117$ valid ER streams due to warmup fault in \texttt{Daphnet~S09R01E4}); best \textbf{bold}, second \underline{underlined} per block in~(a) and complete rules in~(b). Exc.\ ER = $\text{ER}{-}\text{ER}_{\text{perm}}$ (percentage points); pAUC@5\% / @1\% = mean ER over threshold-free test-FPR budgets $[0,5\%]$ and $[0,1\%]$ (label-swept); ER@1\% = recall at fixed $1\%$ test FPR; hFPR = $\text{FPR}_{\text{hold}}$; tFPR = $\text{FPR}_{\text{test}}$; dep.\ = $1.12{\times}q_{99.5}$; $^\dagger$Ep./1k = test false-alarm episodes per $1{,}000$ healthy steps. Dual entries show SPOT (or dep.) / $p_{99.5}$.} \\
 \end{tabular*}\par\vspace{-6pt}\end{table*}

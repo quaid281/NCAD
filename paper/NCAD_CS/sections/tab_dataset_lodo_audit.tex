@@ -3,22 +3,22 @@
 \scriptsize
 \setlength{\tabcolsep}{1.0pt}
 \renewcommand{\arraystretch}{0.94}
-\caption{Same-Checkpoint Per-Dataset Archive Breakdown (\emph{Lite} $128$-Dial Rel.-Trans.\ vs.\ \emph{Lite} ZCA Softmax at $p_{99.5}$), Exclusions, and $3$-Seed Nested LODO ($n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
+\caption{Same-Checkpoint Per-Dataset Archive Breakdown (\emph{Lite} $128$-Monitor Rel.-Trans.\ vs.\ \emph{Lite} ZCA Softmax at $p_{99.5}$), Exclusions, and $3$-Seed Nested LODO ($n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l rr cc cc cc cc cc rrrr @{}}
 \toprule
 & & & \multicolumn{2}{c}{\textbf{ER (\%)}} & \multicolumn{2}{c}{\textbf{Exc.\ ER}} & \multicolumn{2}{c}{\textbf{Pt-F1}} & \multicolumn{2}{c}{\textbf{tFPR $\downarrow$}} & \multicolumn{2}{c}{\textbf{pAUC@5\% $\uparrow$}} & \multicolumn{4}{c}{\textbf{Deployed Bin.\ hFPR \& Drift}} \\
 \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13} \cmidrule(lr){14-17}
 \textbf{(a) Dataset} & {$n$} & {$K$} & {\textbf{Rel.}} & {\textbf{Soft.}} & {\textbf{Rel.}} & {\textbf{Soft.}} & {\textbf{Rel.}} & {\textbf{Soft.}} & {\textbf{Rel.}} & {\textbf{Soft.}} & {\textbf{Rel.}} & {\textbf{Soft.}} & {\textbf{Mean}} & {\textbf{p95}} & {\textbf{${\le}5\%$}} & {$\boldsymbol{D_{\text{KS}}}$} \\
 \midrule
-SMAP             & 40 & 25 & \textbf{78.2} & 77.9 & $+6.2$  & $\mathbf{+11.1}$ & .047 & \textbf{.051} & .163 & \textbf{.126} & .73 & \textbf{.74} & .126 & .76 & 82.5 & .32 \\
-SMD$^*$          & 18 & 38 & \textbf{55.0} & 46.1 & $\mathbf{+38.7}$ & $+26.6$ & \textbf{.106} & .094 & \textbf{.009} & .018 & \textbf{.70} & .59 & .018 & .09 & 88.9 & .15 \\
-Exathlon$^*$     & 17 & 20 & \textbf{85.8} & 85.3 & $+3.5$  & $\mathbf{+4.6}$  & \textbf{.158} & .149 & \textbf{.280} & .303 & \textbf{.71} & .70 & .167 & .74 & 64.7 & .52 \\
-Daphnet          & 15 & 9  & \textbf{82.6} & 72.9 & $\mathbf{+21.0}$ & $+18.3$ & \textbf{.070} & .055 & .096 & \textbf{.085} & \textbf{.86} & .82 & .082 & .36 & 73.3 & .17 \\
-MSL              & 13 & 55 & \textbf{63.2} & 44.4 & $\mathbf{+1.7}$  & $-9.3$  & .029 & .029 & \textbf{.013} & .024 & \textbf{.68} & .67 & .011 & .02 & 100  & .18 \\
-OPPORT.          & 12 & 32 & \textbf{47.2} & 36.1 & $-17.7$ & $\mathbf{-14.9}$ & .003 & \textbf{.004} & .010 & \textbf{.008} & \textbf{.66} & .63 & .007 & .02 & 100  & .26 \\
-GECCO$^\dagger$  & 1  & 9  & \textbf{18.0} & 17.1 & $\mathbf{+15.6}$ & $+11.0$ & \textbf{.298} & .255 & \textbf{.003} & .012 & \textbf{.62} & .26 & .001 & .00 & 100  & .11 \\
-PSM$^*$          & 1  & 26 & \textbf{48.7} & 34.2 & $\mathbf{+34.8}$ & $+22.3$ & \textbf{.018} & .014 & .004 & .004 & \textbf{.68} & .60 & .002 & .00 & 100  & .30 \\
-CreditCard$^*$   & 1  & 29 & \textbf{7.0}  & 6.3  & $\mathbf{+6.5}$  & $+5.8$  & \textbf{.037} & .033 & .004 & .004 & \textbf{.14} & .13 & .003 & .00 & 100  & .03 \\
+SMAP             & 40 & 25 & 75.1 & \textbf{75.7} & $+6.9$  & $\mathbf{+8.3}$  & .043 & \textbf{.052} & .152 & \textbf{.133} & .74 & .74 & .126 & .76 & 82.5 & .32 \\
+SMD$^*$          & 18 & 38 & \textbf{53.0} & 46.0 & $\mathbf{+38.0}$ & $+27.4$ & \textbf{.098} & .096 & \textbf{.008} & .017 & \textbf{.70} & .60 & .018 & .09 & 88.9 & .15 \\
+Exathlon$^*$     & 17 & 20 & 75.5 & \textbf{84.3} & $+2.3$  & $\mathbf{+6.0}$  & .142 & \textbf{.152} & \textbf{.222} & .292 & \textbf{.70} & .69 & .167 & .74 & 64.7 & .52 \\
+Daphnet          & 15 & 9  & 74.8 & \textbf{78.0} & $\mathbf{+23.0}$ & $+22.4$ & .046 & \textbf{.059} & .081 & \textbf{.073} & \textbf{.87} & .83 & .082 & .36 & 73.3 & .17 \\
+MSL              & 13 & 55 & \textbf{56.0} & 44.4 & $\mathbf{+2.1}$  & $-9.7$  & .025 & \textbf{.029} & \textbf{.008} & .023 & \textbf{.71} & .68 & .011 & .02 & 100  & .18 \\
+OPPORT.          & 12 & 32 & 36.1 & 36.1 & $-17.7$ & $\mathbf{-14.6}$ & .002 & \textbf{.004} & \textbf{.005} & .008 & \textbf{.67} & .63 & .007 & .02 & 100  & .26 \\
+GECCO$^\dagger$  & 1  & 9  & 14.4 & \textbf{18.0} & $\mathbf{+12.7}$ & $+12.3$ & \textbf{.295} & .254 & \textbf{.002} & .011 & \textbf{.59} & .25 & .001 & .00 & 100  & .11 \\
+PSM$^*$          & 1  & 26 & \textbf{41.0} & 31.6 & $\mathbf{+28.2}$ & $+20.7$ & \textbf{.013} & .011 & .003 & .003 & \textbf{.68} & .59 & .002 & .00 & 100  & .30 \\
+CreditCard$^*$   & 1  & 29 & \textbf{6.1}  & 4.9  & $\mathbf{+5.7}$  & $+4.5$  & \textbf{.034} & .028 & .004 & .004 & \textbf{.13} & .12 & .003 & .00 & 100  & .03 \\
 \bottomrule
 \end{tabular*}
 
@@ -30,16 +30,16 @@ CreditCard$^*$   & 1  & 29 & \textbf{7.0}  & 6.3  & $\mathbf{+6.5}$  & $+5.8$  &
 \toprule
 \textbf{(b) Matched $p_{99.5}$ ($\text{Rel.}{-}\text{Soft.}$)} & {$n$} & {$\boldsymbol{\Delta}\textbf{ER}$} & {$\boldsymbol{p}^{\text{str}}_{\textbf{ER}}$} & {$\boldsymbol{\Delta}\textbf{Exc.}$} & {$\boldsymbol{\Delta}\textbf{tFPR}$} & {$\boldsymbol{\Delta}\textbf{pAUC5}$} & {$\boldsymbol{p}^{\text{str}}_{\textbf{pA5}}$} \\
 \midrule
-Zero-tune external ($4$ sets)    & 37  & $+5.0$ & $.0764$ & $+5.7$ & $-.015$ & $+5.8$  & $.0003$ \\
-Design-informed GECCO            & 1   & $+0.9$ & {--}    & $+4.6$ & $-.008$ & $+35.9$ & {--}    \\
-Tuned-set unseen ($4$ sets)      & 80  & $+6.6$ & $.0234$ & $-0.6$ & $+.019$ & $+1.0$  & $.0582$ \\
+Zero-tune external ($4$ sets)    & 37  & $-0.4$ & $.7610$ & $+3.7$ & $-.036$ & $+5.7$  & $.0004$ \\
+Design-informed GECCO            & 1   & $-3.6$ & {--}    & $+0.4$ & $-.008$ & $+34.0$ & {--}    \\
+Tuned-set unseen ($4$ sets)      & 80  & $+1.0$ & $.6948$ & $+0.8$ & $+.008$ & $+1.5$  & $.0546$ \\
 \addlinespace[1.5pt]
-Excl.\ SMAP ($40$ removed)       & 78  & $+9.1$ & $.0021$ & $+4.8$ & $-.007$ & $+4.7$  & $<.0001$ \\
-Excl.\ SMD ($18$ removed)        & 100 & $+5.5$ & $.0394$ & $-0.5$ & $+.011$ & $+1.4$  & $.0285$ \\
-Excl.\ MSL ($13$ removed)        & 105 & $+4.5$ & $.0396$ & $+0.2$ & $+.010$ & $+3.1$  & $.0002$ \\
-Excl.\ OPPORT.\ ($12$ removed)   & 106 & $+5.5$ & $.0128$ & $+1.9$ & $+.009$ & $+2.8$  & $.0003$ \\
-Excl.\ Daphnet ($15$ removed)    & 103 & $+5.6$ & $.0158$ & $+1.3$ & $+.007$ & $+2.7$  & $.0009$ \\
-Excl.\ Exathlon ($17$ removed)   & 101 & $+7.0$ & $.0029$ & $+1.9$ & $+.013$ & $+3.2$  & $.0001$ \\
+Excl.\ SMAP ($40$ removed)       & 78  & $+1.1$ & $.5253$ & $+3.4$ & $-.019$ & $+4.9$  & $.0001$ \\
+Excl.\ SMD ($18$ removed)        & 100 & $-0.6$ & $.6496$ & $+0.1$ & $-.006$ & $+1.9$  & $.0172$ \\
+Excl.\ MSL ($13$ removed)        & 105 & $-0.8$ & $.6352$ & $+0.5$ & $-.005$ & $+3.2$  & $.0002$ \\
+Excl.\ OPPORT.\ ($12$ removed)   & 106 & $+0.6$ & $.7475$ & $+2.3$ & $-.006$ & $+3.1$  & $.0003$ \\
+Excl.\ Daphnet ($15$ removed)    & 103 & $+1.1$ & $.5563$ & $+1.9$ & $-.008$ & $+3.1$  & $.0014$ \\
+Excl.\ Exathlon ($17$ removed)   & 101 & $+2.1$ & $.2410$ & $+2.7$ & $+.005$ & $+3.4$  & $.0004$ \\
 \bottomrule
 \end{tabular*}
 \end{minipage}\hfill
@@ -50,23 +50,23 @@ Excl.\ Exathlon ($17$ removed)   & 101 & $+7.0$ & $.0029$ & $+1.9$ & $+.013$ & $
 \toprule
 \textbf{(c) $3$-Seed LODO ($J(w)$)} & {\textbf{Acc.}} & {\textbf{ER}} & {\textbf{tFPR}} & {$\boldsymbol{J}_{\text{rt}}$} & {$\boldsymbol{J}_{\text{fb}}$} \\
 \midrule
-\multicolumn{6}{@{}l@{}}{\textit{Fallback: Lite ZCA Softmax SPOT ($\text{ER}{=}.503$, $\text{tFPR}{=}.084$)}} \\
-$w{=}1.0$ (recall bias)   & 53/118 & .571 & .132 & \textbf{.561} & .581 \\
-$w{=}3.0$ (balanced)      & 9/118  & .510 & .108 & .814 & \textbf{.750} \\
+\multicolumn{6}{@{}l@{}}{\textit{Fallback: Lite ZCA Softmax SPOT ($\text{ER}{=}.517$, $\text{tFPR}{=}.086$)}} \\
+$w{=}1.0$ (recall bias)   & 49/118 & .575 & .120 & \textbf{.546} & .569 \\
+$w{=}3.0$ (balanced)      & 0/118  & .517 & .086 & .742 & .742 \\
 \addlinespace[1.5pt]
-\multicolumn{6}{@{}l@{}}{\textit{Fallback: Lite ZCA Softmax $p_{99.5}$ ($\text{ER}{=}.640$, $\text{tFPR}{=}.104$)}} \\
-$w{=}0.5$ (recall bias)   & 37/118 & .629 & .123 & .432 & \textbf{.412} \\
-$w{=}3.0$ (balanced)      & 0/118  & .640 & .104 & .671 & \textbf{.671} \\
+\multicolumn{6}{@{}l@{}}{\textit{Fallback: Lite ZCA Softmax $p_{99.5}$ ($\text{ER}{=}.637$, $\text{tFPR}{=}.103$)}} \\
+$w{=}0.5$ (recall bias)   & 36/118 & .626 & .121 & .434 & \textbf{.415} \\
+$w{=}3.0$ (balanced)      & 0/118  & .637 & .103 & .671 & .671 \\
 \addlinespace[1.5pt]
-\multicolumn{6}{@{}l@{}}{\textit{Fallback: Lite 128-Dial Rel.-Trans.\ $p_{99.5}$ ($\text{ER}{=}.700$, $\text{tFPR}{=}.111$)}} \\
-$w{=}0.5$ (recall bias)   & 0/118  & .700 & .111 & \textbf{.355} & \textbf{.355} \\
-$w{=}3.0$ (balanced)      & 0/118  & .700 & .111 & \textbf{.634} & \textbf{.634} \\
+\multicolumn{6}{@{}l@{}}{\textit{Fallback: Lite 128-Mon.\ Rel.-Trans.\ $p_{99.5}$ ($\text{ER}{=}.642$, $\text{tFPR}{=}.097$)}} \\
+$w{=}0.5$ (recall bias)   & 18/118 & .622 & .102 & .429 & \textbf{.406} \\
+$w{=}3.0$ (balanced)      & 0/118  & .642 & .097 & .648 & .648 \\
 \addlinespace[1.5pt]
-\multicolumn{6}{@{}p{\linewidth}@{}}{\tiny $J(w){=}(1{-}\text{ER}){+}w\,\text{tFPR}$; $J_{\text{rt}}$ vs.\ fallback $J_{\text{fb}}$ (lower better). Accepted streams route to deployed binary quorum ($1.12{\times}q_{99.5}$), which LODO rejects on $0/118$ streams across all $w\in[0.5,20]$ against standalone \texttt{Lite 128-Dial Rel.-Trans.} $p_{99.5}$.} \\
+\multicolumn{6}{@{}p{\linewidth}@{}}{\tiny $J(w){=}(1{-}\text{ER}){+}w\,\text{tFPR}$; $J_{\text{rt}}$ vs.\ fallback $J_{\text{fb}}$ (lower better). Accepted streams route to deployed binary quorum ($1.12{\times}q_{99.5}$), rejected on $0/118$ streams for $w{\in}[1,20]$ against standalone \texttt{Rel.-Trans.} $p_{99.5}$.} \\
 \bottomrule
 \end{tabular*}
 \end{minipage}
 
 \par\vspace{1.5pt}
-\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($n{=}118$; $117$ valid ER streams) on identical \emph{Lite} checkpoints. In~(a), Rel.\ = \texttt{Lite 128-Dial Rel.-Trans.} ($p_{99.5}$) and Soft.\ = \texttt{Lite ZCA Softmax} ($p_{99.5}$); bold marks better per dataset; rightmost columns summarize deployed binary quorum ($1.12{\times}q_{99.5}$). In~(b), $\Delta\text{ER}$, $\Delta\text{Exc.}$, and $\Delta\text{pAUC5}$ are in percentage points; positive $\Delta\text{pAUC5}$ means \texttt{Rel.-Trans.} leads across every subset ($p_{\text{str}}{\le}0.0285$ on all LODO exclusions). $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
+\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($n{=}118$; $117$ valid ER streams) on identical \emph{Lite} checkpoints with disjoint $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ panel fitting. In~(a), Rel.\ = \texttt{Lite 128-Mon. Rel.-Trans.} ($p_{99.5}$) and Soft.\ = \texttt{Lite ZCA Softmax} ($p_{99.5}$); bold marks better per dataset; rightmost columns summarize deployed binary quorum ($1.12{\times}q_{99.5}$). In~(b), $\Delta\text{ER}$, $\Delta\text{Exc.}$, and $\Delta\text{pAUC5}$ are in percentage points; positive $\Delta\text{pAUC5}$ means \texttt{Rel.-Trans.} leads across every subset ($p_{\text{str}}{\le}0.0172$ on all LODO exclusions). $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
 \end{table*}

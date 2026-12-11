@@ -1,0 +1,64 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.91}
+\setlength{\tabcolsep}{1.6pt}
+\caption{Frozen Prospective Validation ($n{=}131$ Unseen Streams) and Panel Component / Hyperparameter Sensitivity ($n{=}118$ Archive)\label{tab:prospective_sensitivity}}
+\begin{tabular}{@{}p{0.570\textwidth}@{\hspace{0.010\textwidth}}p{0.410\textwidth}@{}}
+\toprule
+\multicolumn{1}{@{}c}{\footnotesize\textbf{(a) Frozen Prospective Holdout ($n{=}131$, $p_{99.5}$, $3$ Seeds)}} & \multicolumn{1}{c@{}}{\footnotesize\textbf{(b) Panel Ablation \& Sensitivity ($n{=}118$, $p_{99.5}$, $3$ Seeds)}} \\
+\cmidrule(r){1-1} \cmidrule(l){2-2}
+\begingroup
+\scriptsize
+\renewcommand{\arraystretch}{0.91}
+\setlength{\tabcolsep}{0.6pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l ccccccc@{}}
+\toprule
+\textbf{Cohort / Rule} & \textbf{F1} & \textbf{ER} & \textbf{Exc.} & \textbf{pA5} & \textbf{pA1} & \textbf{tFPR} & \textbf{hFPR} \\
+\midrule
+\multicolumn{8}{@{}l@{}}{\textit{Overall Prospective ($n{=}131$: $47$ MITDB, $78$ SVDB, $6$ CICIDS)}} \\
+Lite Raw $\ell_2$            & .121 & .727 & $+26.5$ & .728 & .467 & .033 & .010 \\
+Lite ZCA Mahal.              & \textbf{.219} & .768 & \textbf{+34.1} & .720 & .490 & .061 & .017 \\
+Lite Binary Quorum           & \underline{.200} & .770 & \underline{+32.6} & .709 & .471 & .061 & .016 \\
+Lite ZCA Softmax             & .179 & \underline{.794} & $+27.7$ & .806 & .574 & .034 & .010 \\
+Lite SSM                     & .174 & \underline{.794} & $+27.7$ & \underline{.815} & \underline{.585} & \underline{.030} & \underline{.010} \\
+\textbf{Lite Rel.-Trans.}    & .170 & \textbf{.810} & $+28.5$ & \textbf{.844} & \textbf{.639} & \textbf{.025} & \textbf{.009} \\
+\addlinespace[1.5pt]
+\multicolumn{8}{@{}l@{}}{\textit{Per-Dataset: Rel.-Trans.\ vs.\ ZCA Softmax ($p_{\text{pro}}^{\text{BH}}$ on pA@5 / ER)}} \\
+MITDB ($n{=}47, K{=}2$)      & .162/.179 & \textbf{.833}/.811 & $+30.0$/\textbf{+31.1} & \textbf{.913}/.870 & \textbf{.747}/.666 & \textbf{.020}/.031 & \textbf{.010}/.013 \\
+SVDB ($n{=}78, K{=}2$)       & .188/.192 & \textbf{.845}/.831 & \textbf{+29.7}/+27.9 & \textbf{.847}/.808 & \textbf{.612}/.551 & \textbf{.030}/.038 & .009/.009 \\
+CICIDS ($n{=}6, K{=}72$)     & .011/.015 & .187/\textbf{.189} & \textbf{+1.2}/$-0.6$ & .265/\textbf{.277} & \textbf{.150}/.148 & \textbf{.006}/.007 & .006/.006 \\
+\bottomrule
+\multicolumn{8}{@{}p{\linewidth}@{}}{\tiny Prospective $p_{\text{pro}}^{\text{BH}}$ vs.\ ZCA Softmax: overall pA@5 $1.98{\times}10^{-19}$, pA@1 $7.46{\times}10^{-20}$, ER $7.72{\times}10^{-5}$, tFPR $3.75{\times}10^{-14}$; MITDB pA@5 $2.95{\times}10^{-8}$, ER $.0059$; SVDB pA@5 $9.39{\times}10^{-13}$, ER $.0059$; CICIDS pA@5 $1.0$.} \\
+\end{tabular*}%
+\endgroup%
+&
+\begingroup
+\scriptsize
+\renewcommand{\arraystretch}{0.91}
+\setlength{\tabcolsep}{1.3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l cccc cc@{}}
+\toprule
+\textbf{Panel Variant} & \textbf{ER} & \textbf{Exc.} & \textbf{pA@5} & \textbf{pA@1} & \textbf{tFPR} & \textbf{hFPR} \\
+\midrule
+\textbf{Disjoint Default ($\beta{=}.985$)} & .642 & $+10.1$ & .725 & .487 & .097 & .069 \\
+Cal-Coupled ($\mathbf{X}_q,\mathbf{X}_{\text{cal}}$) & .701 & $+10.0$ & .726 & .484 & .108 & .074 \\
+\addlinespace[1.5pt]
+Transition Only (no peer)     & .607 & $+7.7$  & .711 & .467 & .093 & .068 \\
+Peer Only (no clamp)          & .664 & $+9.4$  & .703 & .472 & .115 & .073 \\
+No Drift Damping ($r_j{=}1$)  & .642 & $+10.2$ & .722 & .483 & .094 & .071 \\
+\addlinespace[1.5pt]
+Clamp $\beta{=}0.95$          & .626 & $+8.7$  & .730 & .494 & .095 & .069 \\
+Clamp $\beta{=}0.995$         & .639 & $+9.6$  & .719 & .482 & .099 & .070 \\
+Ratio tol.\ $1.05$            & .641 & $+10.1$ & .725 & .489 & .097 & .069 \\
+Ratio tol.\ $1.30$            & .644 & $+10.3$ & .723 & .486 & .096 & .070 \\
+Guard $q_{0.90}$              & .638 & $+9.7$  & .721 & .483 & .099 & .069 \\
+Guard $q_{0.98}$              & .657 & $+11.3$ & .727 & .490 & .094 & .070 \\
+\bottomrule
+\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Identical \emph{Lite} residuals on $118$ archive streams. Cal-Coupled inflates tFPR ($+.012$, $p_{\text{BH}}{=}3.8{\times}10^{-14}$) and ER ($+.059$, $p_{\text{BH}}{=}8.8{\times}10^{-6}$) at flat pA@5 ($p_{\text{BH}}{=}.57$). Across $\beta$, tolerance, and guard sweeps, pA@5 holds in $0.719\text{--}0.730$; dropping transition loses $2.2$ pts ($p_{\text{BH}}{=}.038$).} \\
+\end{tabular*}%
+\endgroup%
+\\
+\bottomrule
+\end{tabular}\par\vspace{-6pt}
+\end{table*}

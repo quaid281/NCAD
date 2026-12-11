@@ -243,9 +243,9 @@ def main() -> None:
     fig.subplots_adjust(top=0.790, bottom=0.122, left=0.074, right=0.984)
 
     configs = [
-        (f"(a) Abrupt Spike (GECCO, $K_{{\\mathrm{{Lite}}}}={case_a['k_quorum']:.1f}$)", case_a, False, False),
-        (f"(b) Contextual Fault (SMAP A-7, $K_{{\\mathrm{{Lite}}}}={case_b['k_quorum']:.1f}$)", case_b, True, False),
-        (f"(c) Slow Ramp (GHL-44, $K_{{\\mathrm{{Lite}}}}={case_c['k_quorum']:.1f}$)", case_c, False, True),
+        (f"(a) Abrupt Spike (GECCO, $Q_{{\\mathrm{{Lite}}}}={case_a['k_quorum']:.1f}$)", case_a, False, False),
+        (f"(b) Contextual Fault (SMAP A-7, $Q_{{\\mathrm{{Lite}}}}={case_b['k_quorum']:.1f}$)", case_b, True, False),
+        (f"(c) Slow Ramp (GHL-44, $Q_{{\\mathrm{{Lite}}}}={case_c['k_quorum']:.1f}$)", case_c, False, True),
     ]
 
     halo_1d = [pe.Stroke(linewidth=2.5, foreground="white", alpha=0.92), pe.Normal()]
@@ -333,7 +333,7 @@ def main() -> None:
 
         if col == 0:
             ax_s.set_ylabel("Sensors\n($z$-score)", labelpad=3)
-            ax_b.set_ylabel("Active Dials\n$N_{128}(\\tau)$", labelpad=3)
+            ax_b.set_ylabel("Active Monitors\n$N_{128}(\\tau)$", labelpad=3)
             ax_r.set_ylabel("Alarm Ratio\n($>1{\\times}$ Fires)", labelpad=3)
 
     row2_handles = [
@@ -348,7 +348,7 @@ def main() -> None:
         Line2D([0], [0], color=C_LITE, lw=1.45, label="Lite quorum ($N_{128}$)"),
         Line2D([0], [0], color=C_1D, lw=1.55, ls=(0, (4.2, 2.0)), label="1D Scalar SPOT"),
         Line2D([0], [0], color=C_LONG, lw=1.40, ls="-.", label="Frozen-ref. drift"),
-        Line2D([0], [0], color=C_THRESH, lw=1.05, ls=(0, (3.0, 2.0)), label="Alarm threshold ($K_{\\mathrm{Lite}}$ / $1{\\times}$)"),
+        Line2D([0], [0], color=C_THRESH, lw=1.05, ls=(0, (3.0, 2.0)), label="Alarm threshold ($Q_{\\mathrm{Lite}}$ / $1{\\times}$)"),
     ]
 
     leg1 = fig.legend(
@@ -364,7 +364,7 @@ def main() -> None:
     saved = save_true_vector_figure(
         fig,
         OUT_STEM,
-        formats=("svg", "pdf", "png"),
+        formats=("svg", "pdf"),
         png_dpi=300,
         inkscape_postprocess_pdf=True,
         ensure_pure_vector=True,
