@@ -14,13 +14,13 @@
 \setlength{\tabcolsep}{0.6pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l ccccccc@{}}
 \toprule
-\textbf{Cohort / Rule} & \textbf{F1} & \textbf{ER} & \textbf{Exc.} & \textbf{pA5} & \textbf{pA1} & \textbf{tFPR} & \textbf{hFPR} \\
+\textbf{Cohort / Rule} & \textbf{F1} & \textbf{ER} & \textbf{Exc.} & \textbf{pA@5} & \textbf{pA@1} & \textbf{tFPR} & \textbf{hFPR} \\
 \midrule
 \multicolumn{8}{@{}l@{}}{\textit{Overall Holdout ($n{=}131$: $47$ MITDB, $78$ SVDB, $6$ CICIDS)}} \\
 PCA Linear (LN)           & .057 & .447 & $+13.4$ & .513 & .259 & .026 & .008 \\
 CATCH (red.-cap.)         & \textbf{.205} & .668 & $+27.7$ & .554 & .352 & .107 & .023 \\
 NCAD$^\star$ ($1$ seed)   & .041 & .516 & $+13.4$ & .694 & .412 & \textbf{.010} & \textbf{.007} \\
-Lite Binary Quorum        & \underline{.200} & .770 & \textbf{+32.6} & .709 & .471 & .061 & .016 \\
+Lite Binary Voting        & \underline{.200} & .770 & \textbf{+32.6} & .709 & .471 & .061 & .016 \\
 Lite ZCA Softmax          & .179 & \underline{.794} & $+27.7$ & .806 & .574 & .034 & .010 \\
 Lite SSM                  & .174 & \underline{.794} & $+27.7$ & \underline{.815} & \underline{.585} & .029 & \underline{.009} \\
 \textbf{Lite Rel.-Trans.} & .170 & \textbf{.810} & \underline{+28.5} & \textbf{.844} & \textbf{.639} & \underline{.025} & \underline{.009} \\
@@ -40,7 +40,7 @@ CICIDS ($n{=}6, K{=}72$)  & .011/.015 & .187/\textbf{.189} & \textbf{+1.2}/$-0.6
 \setlength{\tabcolsep}{0.8pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l cccc cc@{}}
 \toprule
-\textbf{Panel / Quantile} & \textbf{ER} & \textbf{Exc.} & \textbf{pA5} & \textbf{pA1} & \textbf{tFPR} & \textbf{hFPR} \\
+\textbf{Panel / Quantile} & \textbf{ER} & \textbf{Exc.} & \textbf{pA@5} & \textbf{pA@1} & \textbf{tFPR} & \textbf{hFPR} \\
 \midrule
 \textbf{Disjoint ($\beta{=}.985$)} & .642 & $+10.1$ & .725 & .487 & .097 & .069 \\
 Cal-Coupled                      & .701 & $+10.0$ & .726 & .484 & .108 & .074 \\
@@ -49,14 +49,14 @@ Peer Only                        & .664 & $+9.4$  & .703 & .472 & .115 & .073 \\
 No Damping ($r_j{=}1$)           & .642 & $+10.2$ & .722 & .483 & .094 & .071 \\
 Sweep ($\beta$, tol., grd.)      & .63/.66 & $+9$/$+11$ & .72/.73 & .48/.49 & .09/.10 & .07/.07 \\
 \addlinespace[1.5pt]
-\multicolumn{7}{@{}l@{}}{\textit{Calibration Quantiles (R8 Rel.-Trans., $n{=}118$, $3$ seeds)}} \\
+\multicolumn{7}{@{}l@{}}{\textit{Calibration Quantiles (Paired Rel.-Trans., $n{=}118$, $3$ seeds)}} \\
 $p_{99.0}$                       & .711 & $+10.4$ & {--} & {--} & .109 & .078 \\
 $p_{99.5}$ (anchor)              & .633 & $+10.1$ & {--} & {--} & .096 & .068 \\
 MBB-$90\%$ ($p_{99.5}$)          & .554 & $+9.8$  & {--} & {--} & .087 & .062 \\
 $p_{99.9}$                       & .500 & $+9.2$  & {--} & {--} & .080 & .059 \\
 Abstain ($N_{\text{eff}}{\ge}100$) & .567 & {--}  & {--} & {--} & .088 & .062 \\
 \bottomrule
-\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Upper: identical \emph{Lite} checkpoints ($p_{99.5}$); Cal-Coupled inflates tFPR ($p_{\text{BH}}{=}3.8{\times}10^{-14}$), $r_j$ is null ($p_{\text{BH}}{=}.090$), and sweeps span $[.719,.730]$ pA@5. Lower: R8 Rel.-Trans.\ cutoff sensitivity (fixed pA@5 $.723$); \texttt{Abstain} uses $p_{99.5}$ on $32/118$ eligible streams and MBB-$90\%$ on $86/118$.} \\
+\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Upper: identical \emph{Lite} checkpoints ($p_{99.5}$); Cal-Coupled inflates tFPR ($p_{\text{BH}}{=}3.8{\times}10^{-14}$), $r_j$ is null ($p_{\text{BH}}{=}.090$), and sweeps span $[.719,.730]$ pA@5. Lower: paired-sensitivity Rel.-Trans.\ cutoff sweep (fixed pA@5 $.723$); \texttt{Abstain} uses $p_{99.5}$ on $32/118$ eligible streams and MBB-$90\%$ on $86/118$.} \\
 \end{tabular*}%
 \endgroup%
 \\
