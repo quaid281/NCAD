@@ -3,8 +3,8 @@
 \scriptsize
 \renewcommand{\arraystretch}{0.91}
 \setlength{\tabcolsep}{1.6pt}
-\caption{Frozen Prospective Validation ($n{=}131$ Unseen Streams) and Panel Component / Hyperparameter Sensitivity ($n{=}118$ Archive)\label{tab:prospective_sensitivity}}
-\begin{tabular}{@{}p{0.570\textwidth}@{\hspace{0.010\textwidth}}p{0.410\textwidth}@{}}
+\caption{Frozen Prospective Validation ($n{=}131$ Non-Tuning Holdout Streams) and Panel Component / Hyperparameter Sensitivity ($n{=}118$ Archive)\label{tab:prospective_sensitivity}}
+\begin{tabular}{@{}p{0.592\textwidth}@{\hspace{0.012\textwidth}}p{0.396\textwidth}@{}}
 \toprule
 \multicolumn{1}{@{}c}{\footnotesize\textbf{(a) Frozen Prospective Holdout ($n{=}131$, $p_{99.5}$, $3$ Seeds)}} & \multicolumn{1}{c@{}}{\footnotesize\textbf{(b) Panel Ablation \& Sensitivity ($n{=}118$, $p_{99.5}$, $3$ Seeds)}} \\
 \cmidrule(r){1-1} \cmidrule(l){2-2}
@@ -29,7 +29,7 @@ MITDB ($n{=}47, K{=}2$)      & .162/.179 & \textbf{.833}/.811 & $+30.0$/\textbf{
 SVDB ($n{=}78, K{=}2$)       & .188/.192 & \textbf{.845}/.831 & \textbf{+29.7}/+27.9 & \textbf{.847}/.808 & \textbf{.612}/.551 & \textbf{.030}/.038 & .009/.009 \\
 CICIDS ($n{=}6, K{=}72$)     & .011/.015 & .187/\textbf{.189} & \textbf{+1.2}/$-0.6$ & .265/\textbf{.277} & \textbf{.150}/.148 & \textbf{.006}/.007 & .006/.006 \\
 \bottomrule
-\multicolumn{8}{@{}p{\linewidth}@{}}{\tiny Prospective $p_{\text{pro}}^{\text{BH}}$ vs.\ ZCA Softmax: overall pA@5 $1.98{\times}10^{-19}$, pA@1 $7.46{\times}10^{-20}$, ER $7.72{\times}10^{-5}$, tFPR $3.75{\times}10^{-14}$; MITDB pA@5 $2.95{\times}10^{-8}$, ER $.0059$; SVDB pA@5 $9.39{\times}10^{-13}$, ER $.0059$; CICIDS pA@5 $1.0$.} \\
+\multicolumn{8}{@{}p{\linewidth}@{}}{\tiny Overall \texttt{Rel.-Trans.} vs.\ \texttt{ZCA Softmax} ($p_{\text{pro}}^{\text{BH}}$ / $3$-set cluster CI): pA@5 $1.98{\times}10^{-19}$ / $[-1.1,+4.3]$ pts, pA@1 $7.46{\times}10^{-20}$ / $[+0.3,+8.1]$, ER $7.72{\times}10^{-5}$ / $[-0.2,+2.2]$, tFPR $3.75{\times}10^{-14}$ / $[-1.1,-0.1]$, Pt-F1 $.027$ / $[-.017,-.004]$ (lower on $3/3$ sets). Per-set pA@5 $p_{\text{pro}}^{\text{BH}}$: MITDB $3.0{\times}10^{-8}$, SVDB $9.4{\times}10^{-13}$, CICIDS $1.0$. External baselines omitted here.} \\
 \end{tabular*}%
 \endgroup%
 &
@@ -55,7 +55,7 @@ Ratio tol.\ $1.30$            & .644 & $+10.3$ & .723 & .486 & .096 & .070 \\
 Guard $q_{0.90}$              & .638 & $+9.7$  & .721 & .483 & .099 & .069 \\
 Guard $q_{0.98}$              & .657 & $+11.3$ & .727 & .490 & .094 & .070 \\
 \bottomrule
-\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Identical \emph{Lite} residuals on $118$ archive streams. Cal-Coupled inflates tFPR ($+.012$, $p_{\text{BH}}{=}3.8{\times}10^{-14}$) and ER ($+.059$, $p_{\text{BH}}{=}8.8{\times}10^{-6}$) at flat pA@5 ($p_{\text{BH}}{=}.57$). Across $\beta$, tolerance, and guard sweeps, pA@5 holds in $0.719\text{--}0.730$; dropping transition loses $2.2$ pts ($p_{\text{BH}}{=}.038$).} \\
+\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Identical \emph{Lite} residuals on $118$ archive streams. Cal-Coupled inflates tFPR ($+.012$, $p_{\text{BH}}{=}3.8{\times}10^{-14}$) and ER ($+.059$, $p_{\text{BH}}{=}8.8{\times}10^{-6}$) at flat pA@5 ($p_{\text{BH}}{=}.57$). Disabling $r_j$ is null ($-0.2$ pts pA@5, $p_{\text{BH}}{=}.090$; $-0.3$ pts tFPR, $p_{\text{BH}}{=}.092$). Across $\beta$, tol., and guard sweeps, pA@5 holds in $0.719\text{--}0.730$; dropping transition loses $2.2$ pts ($p_{\text{BH}}{=}.038$).} \\
 \end{tabular*}%
 \endgroup%
 \\

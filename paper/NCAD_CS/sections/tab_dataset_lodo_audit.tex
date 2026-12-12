@@ -28,18 +28,18 @@ CreditCard$^*$   & 1  & 29 & \textbf{6.1}  & 4.9  & $\mathbf{+5.7}$  & $+4.5$  &
 \setlength{\tabcolsep}{0.5pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l r cc c c cc @{}}
 \toprule
-\textbf{(b) Matched $p_{99.5}$ ($\text{Rel.}{-}\text{Soft.}$)} & {$n$} & {$\boldsymbol{\Delta}\textbf{ER}$} & {$\boldsymbol{p}^{\text{str}}_{\textbf{ER}}$} & {$\boldsymbol{\Delta}\textbf{Exc.}$} & {$\boldsymbol{\Delta}\textbf{tFPR}$} & {$\boldsymbol{\Delta}\textbf{pAUC5}$} & {$\boldsymbol{p}^{\text{str}}_{\textbf{pA5}}$} \\
+\textbf{(b) Matched $p_{99.5}$ ($\text{Rel.}{-}\text{Soft.}$)} & {$n$} & {$\boldsymbol{\Delta}\textbf{ER}$} & {$\boldsymbol{p}^{\text{BH16}}_{\textbf{ER}}$} & {$\boldsymbol{\Delta}\textbf{Exc.}$} & {$\boldsymbol{\Delta}\textbf{tFPR}$} & {$\boldsymbol{\Delta}\textbf{pAUC5}$} & {$\boldsymbol{p}^{\text{BH16}}_{\textbf{pA5}}$} \\
 \midrule
-Zero-tune external ($4$ sets)    & 37  & $-0.4$ & $.7610$ & $+3.7$ & $-.036$ & $+5.7$  & $.0004$ \\
+Zero-tune external ($4$ sets)    & 37  & $-0.4$ & $.7610$ & $+3.7$ & $-.036$ & $+5.7$  & $.0012$ \\
 Design-informed GECCO            & 1   & $-3.6$ & {--}    & $+0.4$ & $-.008$ & $+34.0$ & {--}    \\
-Tuned-set unseen ($4$ sets)      & 80  & $+1.0$ & $.6948$ & $+0.8$ & $+.008$ & $+1.5$  & $.0546$ \\
+Tuned-set archive ($4$ sets)     & 80  & $+1.0$ & $.7610$ & $+0.8$ & $+.008$ & $+1.5$  & $.1093$ \\
 \addlinespace[1.5pt]
-Excl.\ SMAP ($40$ removed)       & 78  & $+1.1$ & $.5253$ & $+3.4$ & $-.019$ & $+4.9$  & $.0001$ \\
-Excl.\ SMD ($18$ removed)        & 100 & $-0.6$ & $.6496$ & $+0.1$ & $-.006$ & $+1.9$  & $.0172$ \\
-Excl.\ MSL ($13$ removed)        & 105 & $-0.8$ & $.6352$ & $+0.5$ & $-.005$ & $+3.2$  & $.0002$ \\
-Excl.\ OPPORT.\ ($12$ removed)   & 106 & $+0.6$ & $.7475$ & $+2.3$ & $-.006$ & $+3.1$  & $.0003$ \\
-Excl.\ Daphnet ($15$ removed)    & 103 & $+1.1$ & $.5563$ & $+1.9$ & $-.008$ & $+3.1$  & $.0014$ \\
-Excl.\ Exathlon ($17$ removed)   & 101 & $+2.1$ & $.2410$ & $+2.7$ & $+.005$ & $+3.4$  & $.0004$ \\
+Excl.\ SMAP ($40$ removed)       & 78  & $+1.1$ & $.7610$ & $+3.4$ & $-.019$ & $+4.9$  & $.0012$ \\
+Excl.\ SMD ($18$ removed)        & 100 & $-0.6$ & $.7610$ & $+0.1$ & $-.006$ & $+1.9$  & $.0394$ \\
+Excl.\ MSL ($13$ removed)        & 105 & $-0.8$ & $.7610$ & $+0.5$ & $-.005$ & $+3.2$  & $.0012$ \\
+Excl.\ OPPORT.\ ($12$ removed)   & 106 & $+0.6$ & $.7610$ & $+2.3$ & $-.006$ & $+3.1$  & $.0012$ \\
+Excl.\ Daphnet ($15$ removed)    & 103 & $+1.1$ & $.7610$ & $+1.9$ & $-.008$ & $+3.1$  & $.0037$ \\
+Excl.\ Exathlon ($17$ removed)   & 101 & $+2.1$ & $.4284$ & $+2.7$ & $+.005$ & $+3.4$  & $.0012$ \\
 \bottomrule
 \end{tabular*}
 \end{minipage}\hfill
@@ -62,11 +62,11 @@ $w{=}3.0$ (balanced)      & 0/118  & .637 & .103 & .671 & .671 \\
 $w{=}0.5$ (recall bias)   & 18/118 & .622 & .102 & .429 & \textbf{.406} \\
 $w{=}3.0$ (balanced)      & 0/118  & .642 & .097 & .648 & .648 \\
 \addlinespace[1.5pt]
-\multicolumn{6}{@{}p{\linewidth}@{}}{\tiny $J(w){=}(1{-}\text{ER}){+}w\,\text{tFPR}$; $J_{\text{rt}}$ vs.\ fallback $J_{\text{fb}}$ (lower better). Accepted streams route to deployed binary quorum ($1.12{\times}q_{99.5}$), rejected on $0/118$ streams for $w{\in}[1,20]$ against standalone \texttt{Rel.-Trans.} $p_{99.5}$.} \\
+\multicolumn{6}{@{}p{\linewidth}@{}}{\tiny $J(w){=}(1{-}\text{ER}){+}w\,\text{tFPR}$; $J_{\text{rt}}$ vs.\ fallback $J_{\text{fb}}$ (lower better). Accepted streams route to deployed binary quorum ($1.12{\times}q_{99.5}$), selected on $0/118$ streams for $w{\in}[1,20]$ against standalone \texttt{Rel.-Trans.} $p_{99.5}$.} \\
 \bottomrule
 \end{tabular*}
 \end{minipage}
 
 \par\vspace{1.5pt}
-\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($n{=}118$; $117$ valid ER streams) on identical \emph{Lite} checkpoints with disjoint $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ panel fitting. In~(a), Rel.\ = \texttt{Lite 128-Mon. Rel.-Trans.} ($p_{99.5}$) and Soft.\ = \texttt{Lite ZCA Softmax} ($p_{99.5}$); bold marks better per dataset; rightmost columns summarize deployed binary quorum ($1.12{\times}q_{99.5}$). In~(b), $\Delta\text{ER}$, $\Delta\text{Exc.}$, and $\Delta\text{pAUC5}$ are in percentage points; positive $\Delta\text{pAUC5}$ means \texttt{Rel.-Trans.} leads across every subset ($p_{\text{str}}{\le}0.0172$ on all LODO exclusions). $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
+\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($n{=}118$; $117$ valid ER streams) on identical \emph{Lite} checkpoints with disjoint $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ panel fitting. In~(a), Rel.\ = \texttt{Lite 128-Mon. Rel.-Trans.} ($p_{99.5}$) and Soft.\ = \texttt{Lite ZCA Softmax} ($p_{99.5}$); bold marks better per dataset; rightmost columns summarize deployed binary quorum ($1.12{\times}q_{99.5}$). In~(b), $\Delta\text{ER}$, $\Delta\text{Exc.}$, and $\Delta\text{pAUC5}$ are in percentage points; positive $\Delta\text{pAUC5}$ means \texttt{Rel.-Trans.} leads across every subset ($p^{\text{BH16}}{\le}0.0394$ on all LODO exclusions). $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
 \end{table*}
