@@ -11,6 +11,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -34,12 +35,12 @@ def build_diagnostics_figure(summary_path: Path, out_stem: Path) -> None:
         "font.family": "Times New Roman", "mathtext.fontset": "stix",
         "axes.edgecolor": "#333333", "axes.linewidth": 0.75,
         "xtick.labelsize": 8.0, "ytick.labelsize": 8.0,
-        "axes.labelsize": 8.2, "axes.titlesize": 8.4, "legend.fontsize": 7.6,
+        "axes.labelsize": 8.2, "axes.titlesize": 8.4, "legend.fontsize": 7.2,
         "figure.dpi": 300,
     })
 
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.16, 2.30))
-    fig.subplots_adjust(left=0.068, right=0.992, bottom=0.19, top=0.72, wspace=0.25)
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.16, 2.95))
+    fig.subplots_adjust(left=0.068, right=0.992, bottom=0.145, top=0.67, wspace=0.28)
 
     # ------------------------------------------------------------------
     # Panel (a): Calibration Length Sweep (HW_95 and Underestimation Prob.)
@@ -54,21 +55,41 @@ def build_diagnostics_figure(summary_path: Path, out_stem: Path) -> None:
     hw_rel = 100.0 * np.array([r["stat_hw95_med"] for r in sw_rel], dtype=np.float64)
     hw_sft = 100.0 * np.array([r["stat_hw95_med"] for r in sw_sft], dtype=np.float64)
     und_rel = 100.0 * np.array([r["stat_underest_prob_mean"] for r in sw_rel], dtype=np.float64)
+    sev_rel = 100.0 * np.array([r["stat_severe_underest_prob_mean"] for r in sw_rel], dtype=np.float64)
 
     ax_a.plot(xs_n, hw_rel, color="#0d7377", lw=1.8, marker="o", ms=4.2, label=r"Rel.-Trans. $\mathrm{HW}_{95}$ (%)", zorder=3)
     ax_a.plot(xs_n, hw_sft, color="#1d4e89", lw=1.4, ls="--", marker="s", ms=3.8, label=r"ZCA Softmax $\mathrm{HW}_{95}$ (%)", zorder=3)
-    ax_a.plot(xs_n, und_rel, color="#a31d3d", lw=1.6, ls="-.", marker="^", ms=4.2, label=r"Underest. $\mathbb{P}(\hat{\theta}{<}\theta^*)$ (%)", zorder=3)
+    ax_a.plot(xs_n, und_rel, color="#a31d3d", lw=1.6, ls="-.", marker="^", ms=4.2, label=r"Any underest. $\mathbb{P}(\hat{\theta}{<}\theta^*)$", zorder=3)
+    ax_a.plot(xs_n, sev_rel, color="#d95f02", lw=1.6, ls=":", marker="v", ms=4.0, label=r"Severe $\mathbb{P}(\hat{\theta}{<}0.9\theta^*)$", zorder=3)
     ax_a.axhline(15.0, color="#666666", lw=0.85, ls=":", zorder=2)
-    ax_a.text(xs_n[-1], 15.8, r"15% $\mathrm{HW}_{95}$ gate", ha="right", va="bottom", fontsize=7.2, color="#444444")
+    ax_a.annotate(
+        r"15% $\mathrm{HW}_{95}$ gate",
+        xy=(3500.0, 15.0),
+        xytext=(xs_n[-1], 24.5),
+        ha="right",
+        va="bottom",
+        fontsize=7.0,
+        color="#444444",
+        arrowprops=dict(arrowstyle="-", color="#666666", lw=0.7, shrinkA=0, shrinkB=1),
+    )
 
     ax_a.set_xscale("log")
     ax_a.set_xticks(xs_n)
     ax_a.set_xticklabels([f"{int(v)}" for v in xs_n])
     ax_a.set_xlabel(r"Calibration Length $N_{\mathrm{cal}}$ (windows, log scale)", labelpad=2.0)
     ax_a.set_ylabel("Threshold Variability / Risk (%)", labelpad=2.0)
-    ax_a.set_ylim(0.0, max(62.0, float(max(hw_rel.max(), und_rel.max())) * 1.12))
-    ax_a.set_title(r"(a) $p_{99.5}$ Reliability vs. Calibration Length", y=1.18, fontweight="bold")
-    ax_a.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, frameon=False, handlelength=1.4, columnspacing=0.7, handletextpad=0.35)
+    ax_a.set_ylim(0.0, 82.0)
+    ax_a.set_title(r"(a) $p_{99.5}$ Reliability vs. Calibration Length", y=1.30, fontweight="bold")
+    ax_a.legend(
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.03),
+        ncol=2,
+        frameon=False,
+        handlelength=1.4,
+        columnspacing=1.1,
+        handletextpad=0.45,
+        labelspacing=0.35,
+    )
 
     # ------------------------------------------------------------------
     # Panel (b): Controlled Drift Modes (Post-Drift FPR vs. Fault ER)
@@ -83,7 +104,7 @@ def build_diagnostics_figure(summary_path: Path, out_stem: Path) -> None:
     mode_lbls = ["Mean\nDrift", "Cov.\nRot.", "Var.\nDrift", "Abrupt\nStep"]
     dets = [
         ("Lite_128Dial_RelTrans", "Rel.-Trans.", "#0d7377"),
-        ("Lite_ZCA_Softmax", "ZCA Soft.", "#1d4e89"),
+        ("Lite_ZCA_Softmax", "ZCA Softmax", "#1d4e89"),
         ("MSPC_MEWMA_lam0015", "MEWMA", "#6a408d"),
         ("MSPC_CUSUM_k05_Max", "CUSUM", "#e13661"),
     ]
@@ -97,15 +118,25 @@ def build_diagnostics_figure(summary_path: Path, out_stem: Path) -> None:
         ers = [100.0 * lookup[(m, det_k)]["fault_er"] for m in modes]
         ax_b.bar(x_pos + off, fprs, width=width * 0.92, color=col, alpha=0.82, edgecolor="#222222", linewidth=0.4, zorder=3)
         ax_b.plot(x_pos + off, ers, linestyle="none", marker="D", markersize=3.8, markerfacecolor="white", markeredgecolor=col, markeredgewidth=1.1, zorder=5)
-        handles_b.append(Line2D([0], [0], color=col, lw=4.5, label=det_l))
+        handles_b.append(Patch(facecolor=col, edgecolor="#222222", linewidth=0.4, alpha=0.82, label=det_l))
     handles_b.append(Line2D([0], [0], marker="D", color="none", markerfacecolor="white", markeredgecolor="#333333", markersize=4.0, label="Fault ER"))
 
     ax_b.set_xticks(x_pos)
     ax_b.set_xticklabels(mode_lbls)
-    ax_b.set_ylabel("Post-Drift FPR (bars) & ER (diamonds) %", labelpad=2.0)
+    ax_b.set_ylabel("Post-Drift FPR / Fault ER (%)", labelpad=2.0)
     ax_b.set_ylim(0.0, 105.0)
-    ax_b.set_title("(b) Controlled Chronological Drift & Fault Detection", y=1.18, fontweight="bold")
-    ax_b.legend(handles=handles_b, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, frameon=False, handlelength=1.2, columnspacing=0.65, handletextpad=0.35)
+    ax_b.set_title("(b) Controlled Chronological Drift & Fault Detection", y=1.30, fontweight="bold")
+    ax_b.legend(
+        handles=handles_b,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.03),
+        ncol=3,
+        frameon=False,
+        handlelength=1.1,
+        columnspacing=1.0,
+        handletextpad=0.4,
+        labelspacing=0.35,
+    )
 
     out_stem.parent.mkdir(parents=True, exist_ok=True)
     vectorize_figure_collections(fig)

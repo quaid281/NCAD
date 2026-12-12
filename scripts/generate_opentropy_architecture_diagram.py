@@ -493,7 +493,7 @@ def _draw_decision_head(ax: plt.Axes, e_out: tuple[float, float]) -> None:
     # ------------------------------------------------------------------
     _rbox(ax, 12.66, 0.24, 1.18, 3.84, C_ALARM_BG, C_ALARM, lw=1.45, r=0.07, zorder=3)
     ax.text(13.25, 3.84, "Saliency & Gate", ha="center", va="center", fontsize=11.4, fontweight="bold", color="#8F1D2C", zorder=5)
-    ax.text(13.25, 3.58, "(Eq. 8)", ha="center", va="center", fontsize=10.6, color=C_SUBTEXT, zorder=5)
+    ax.text(13.25, 3.58, "(Eq. 9)", ha="center", va="center", fontsize=10.6, color=C_SUBTEXT, zorder=5)
 
     _rbox(ax, 12.74, 2.50, 1.02, 0.72, "white", "#C97C86", lw=1.05, r=0.05, zorder=4)
     ax.text(13.25, 2.99, "Softmax RMS", ha="center", va="center", fontsize=10.6, fontweight="bold", color=C_NAVY, zorder=5)

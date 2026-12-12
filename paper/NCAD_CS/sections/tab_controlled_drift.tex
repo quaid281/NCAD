@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{0.90}
+\setlength{\tabcolsep}{3.0pt}
+\caption{Controlled Chronological Drift Benchmarks and Post-Drift Fault Detection at Matched $p_{99.5}$ ($19$ Dev Streams, $3$ Seeds)\label{tab:controlled_drift}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l S[table-format=2.1] S[table-format=2.1] S[table-format=2.1] S[table-format=2.1] S[table-format=2.1] S[table-format=4.0] S[table-format=2.1] S[table-format=2.1] S[table-format=2.1] S[table-format=2.1]@{}}
+\toprule
+& \multicolumn{5}{c}{\textbf{Post-Drift Healthy FPR (\%) $\downarrow$}} & {\textbf{Rec. (steps) $\downarrow$}} & \multicolumn{4}{c}{\textbf{Post-Drift Fault ER (\%) $\uparrow$}} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-7} \cmidrule(lr){8-11}
+\textbf{Same-Checkpoint Rule ($p_{99.5}$)} & {\textbf{Clean}} & {\textbf{Mean}} & {\textbf{Cov.}} & {\textbf{Var.}} & {\textbf{Step}} & {\textbf{Abrupt Step}} & {\textbf{Mean}} & {\textbf{Cov.}} & {\textbf{Var.}} & {\textbf{Step}} \\
+\midrule
+\textbf{Lite Rel.-Trans.}        & \bfseries 1.8 & \underline{3.7} & \underline{3.3} & \underline{2.1} & \underline{5.0} & \underline{205} & 63.2 & 63.2 & \underline{66.7} & 68.4 \\
+Lite ZCA Softmax                 & \bfseries 1.8 & 8.3             & 4.9             & 3.3             & 11.8            & 500             & 66.7 & 68.4 & 59.6             & 75.4 \\
+Lite Binary Voting               & 4.0           & 13.7            & 6.6             & 5.3             & 17.4            & 697             & 70.2 & \underline{77.2} & \textbf{73.7} & 78.9 \\
+\addlinespace[1.5pt]
+Lite Unclamped EWMA ($\beta{=}.985$) & \bfseries 1.8 & \bfseries 1.9 & \bfseries 2.9 & \bfseries 2.0 & \bfseries 2.1 & \bfseries 90  & 59.6 & 57.9 & 64.9             & 64.9 \\
+Lite MEWMA ($\lambda{=}0.015$)   & 43.1          & 79.9            & 66.7            & 58.6            & 82.4            & 2083            & \bfseries 87.7 & \bfseries 86.0 & \bfseries 80.7 & \bfseries 91.2 \\
+Lite CUSUM ($k{=}0.5$)           & 54.0          & 81.2            & 74.6            & 65.6            & 85.7            & 1855            & \underline{78.9} & 71.9 & 68.4        & \underline{80.7} \\
+\bottomrule
+\multicolumn{11}{@{}p{\textwidth}@{}}{\tiny Three-seed means ($n{=}19$ dev streams, seeds $\{42,123,456\}$) at matched $p_{99.5}$; \textbf{bold} lowest FPR / fastest recovery / highest ER, \underline{underlined} second. Perturbations start at $t_{\text{shift}}{=}448$ on $25\%$ active channels: Mean ($+1.5\sigma$ ramp, $1{,}500$ steps), Cov.\ ($45^\circ$ Givens rotation + sign-flip on correlated pairs), Var.\ ($1.0{\to}2.0\times$ scaling, $1{,}500$ steps), and Abrupt Step ($+1.5\sigma$). Recovery = steps until rolling $64$-step alarm rate ${\le}2\%$; Fault = alternating-sign $+2.5\sigma$ burst ($L{=}128$) at $t_{\text{shift}}{+}800$.} \\
+\end{tabular*}\par\vspace{-6pt}
+\end{table*}

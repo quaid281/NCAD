@@ -19,18 +19,28 @@
 \multicolumn{8}{@{}l@{}}{\textit{Overall Holdout ($n{=}131$: $47$ MITDB, $78$ SVDB, $6$ CICIDS)}} \\
 PCA Linear (LN)           & .057 & .447 & $+13.4$ & .513 & .259 & .026 & .008 \\
 CATCH (red.-cap.)         & \textbf{.205} & .668 & $+27.7$ & .554 & .352 & .107 & .023 \\
-NCAD$^\star$ ($1$ seed)   & .041 & .516 & $+13.4$ & .694 & .412 & \textbf{.010} & \textbf{.007} \\
+NCAD                      & .036 & .474 & $+11.4$ & .665 & .382 & \textbf{.010} & \textbf{.007} \\
 Lite Binary Voting        & \underline{.200} & .770 & \textbf{+32.6} & .709 & .471 & .061 & .016 \\
 Lite ZCA Softmax          & .179 & \underline{.794} & $+27.7$ & .806 & .574 & .034 & .010 \\
 Lite SSM                  & .174 & \underline{.794} & $+27.7$ & \underline{.815} & \underline{.585} & .029 & \underline{.009} \\
 \textbf{Lite Rel.-Trans.} & .170 & \textbf{.810} & \underline{+28.5} & \textbf{.844} & \textbf{.639} & \underline{.025} & \underline{.009} \\
-\addlinespace[1.5pt]
-\multicolumn{8}{@{}l@{}}{\textit{Per-Dataset: Rel.-Trans.\ vs.\ ZCA Softmax ($p_{\text{pro}}^{\text{BH}}$ on pA@5)}} \\
-MITDB ($n{=}47, K{=}2$)   & .162/.179 & \textbf{.833}/.811 & $+30.0$/\textbf{+31.1} & \textbf{.913}/.870 & \textbf{.747}/.666 & \textbf{.020}/.031 & \textbf{.010}/.013 \\
-SVDB ($n{=}78, K{=}2$)    & .188/.192 & \textbf{.845}/.831 & \textbf{+29.7}/+27.9 & \textbf{.847}/.808 & \textbf{.612}/.551 & \textbf{.030}/.038 & .009/.009 \\
-CICIDS ($n{=}6, K{=}72$)  & .011/.015 & .187/\textbf{.189} & \textbf{+1.2}/$-0.6$ & .265/\textbf{.277} & \textbf{.150}/.148 & \textbf{.006}/.007 & .006/.006 \\
 \bottomrule
-\multicolumn{8}{@{}p{\linewidth}@{}}{\tiny $3$-seed means ($^\star$NCAD $s{=}42$). \texttt{Rel.-Trans.} vs.\ Softmax pA@5 $p_{\text{BH}}{=}1.8{\times}10^{-19}$ ($3$-set CI $[-1.1,+4.3]$), pA@1 $6.6{\times}10^{-20}$ ($[+0.3,+8.1]$), tFPR $7.5{\times}10^{-14}$ ($[-1.0,-0.1]$); per-set pA@5: MITDB $3.0{\times}10^{-8}$, SVDB $9.4{\times}10^{-13}$, CICIDS $1.0$. vs.\ NCAD/CATCH/PCA pA@5 $p_{\text{BH}}{\le}1.9{\times}10^{-15}$ ($3$-set CIs $[+8.3,+15.5]$, $[+18.9,+35.8]$, $[+11.6,+38.7]$; $3/3$ sets).} \\
+\end{tabular*}
+
+\vspace{1.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l l ccccc@{}}
+\toprule
+\textbf{Per-Dataset ($p_{99.5}$)} & \textbf{Met.} & \textbf{PCA} & \textbf{CATCH} & \textbf{NCAD} & \textbf{Soft.} & \textbf{Rel.} \\
+\midrule
+MITDB ($47, K{=}2$)   & pA@5 & .647 & .724 & .719 & \underline{.870} & \textbf{.913} \\
+SVDB ($78, K{=}2$)    & pA@5 & .461 & .490 & .670 & \underline{.808} & \textbf{.847} \\
+CICIDS ($6, K{=}72$)  & pA@5 & .149 & .065 & .176 & \textbf{.277} & \underline{.265} \\
+\addlinespace[1.5pt]
+MITDB ($47, K{=}2$)   & tFPR & \underline{.015} & .043 & \textbf{.008} & .031 & .020 \\
+SVDB ($78, K{=}2$)    & tFPR & .033 & .151 & \textbf{.011} & .038 & \underline{.030} \\
+CICIDS ($6, K{=}72$)  & tFPR & \underline{.007} & .028 & .008 & \underline{.007} & \textbf{.006} \\
+\bottomrule
+\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Uniform $3$-seed means; CATCH is an untuned reduced-capacity reimplementation. \texttt{Rel.-Trans.}\ vs.\ Softmax ($p_{\text{BH}}$, $3$-set CI in pts): pA@5 $1.3{\times}10^{-19}$ ($[-1.1,+4.3]$), pA@1 $5.0{\times}10^{-20}$ ($[+0.2,+8.1]$), tFPR $7.5{\times}10^{-14}$. vs.\ NCAD, CATCH, PCA on pA@5: $p_{\text{BH}}{\le}5.8{\times}10^{-20}$, all $3$-set CIs above zero.} \\
 \end{tabular*}%
 \endgroup%
 &
@@ -47,19 +57,18 @@ Cal-Coupled                      & .701 & $+10.0$ & .726 & .484 & .108 & .074 \\
 Transition Only                  & .607 & $+7.7$  & .711 & .467 & .093 & .068 \\
 Peer Only                        & .664 & $+9.4$  & .703 & .472 & .115 & .073 \\
 No Damping ($r_j{=}1$)           & .642 & $+10.2$ & .722 & .483 & .094 & .071 \\
-Sweep ($\beta$, tol., grd.)      & .63/.66 & $+9$/$+11$ & .72/.73 & .48/.49 & .09/.10 & .07/.07 \\
 \addlinespace[1.5pt]
 \multicolumn{7}{@{}l@{}}{\textit{Calibration Quantiles (Paired Rel.-Trans., $n{=}118$, $3$ seeds)}} \\
 $p_{99.0}$                       & .711 & $+10.4$ & {--} & {--} & .109 & .078 \\
 $p_{99.5}$ (anchor)              & .633 & $+10.1$ & {--} & {--} & .096 & .068 \\
 MBB-$90\%$ ($p_{99.5}$)          & .554 & $+9.8$  & {--} & {--} & .087 & .062 \\
 $p_{99.9}$                       & .500 & $+9.2$  & {--} & {--} & .080 & .059 \\
-Abstain ($N_{\text{eff}}{\ge}100$) & .567 & {--}  & {--} & {--} & .088 & .062 \\
+Gated $p_{99.5}$/MBB                  & .567 & {--}  & {--} & {--} & .088 & .062 \\
 \bottomrule
-\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Upper: identical \emph{Lite} checkpoints ($p_{99.5}$); Cal-Coupled inflates tFPR ($p_{\text{BH}}{=}3.8{\times}10^{-14}$), $r_j$ is null ($p_{\text{BH}}{=}.090$), and sweeps span $[.719,.730]$ pA@5. Lower: paired-sensitivity Rel.-Trans.\ cutoff sweep (fixed pA@5 $.723$); \texttt{Abstain} uses $p_{99.5}$ on $32/118$ eligible streams and MBB-$90\%$ on $86/118$.} \\
+\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Upper: identical \emph{Lite} checkpoints; Cal-Coupled inflates tFPR ($p_{\text{BH}}{=}3.8{\times}10^{-14}$), $r_j$ is null ($p_{\text{BH}}{=}.090$), and $\beta$/tolerance/guard sweeps span $[.719,.730]$ pA@5. Lower: paired sensitivity retrain (anchor $.633$ ER vs.\ $.642$ primary). The gated rule uses $p_{99.5}$ on $32/118$ streams with $N_{\text{eff}}{\ge}100$ and $\mathrm{HW}_{95}{\le}15\%$, MBB-$90\%$ elsewhere.} \\
 \end{tabular*}%
 \endgroup%
 \\
 \bottomrule
-\end{tabular}\par\vspace{-6pt}
+\end{tabular}
 \end{table*}
