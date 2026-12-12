@@ -345,7 +345,7 @@ def main() -> None:
     ]
     row3_handles = [
         Line2D([0], [0], color=C_SENS1, lw=1.25, label="Sensor trace"),
-        Line2D([0], [0], color=C_LITE, lw=1.45, label="Lite quorum ($N_{128}$)"),
+        Line2D([0], [0], color=C_LITE, lw=1.45, label="Monitor vote count ($N_{128}$)"),
         Line2D([0], [0], color=C_1D, lw=1.55, ls=(0, (4.2, 2.0)), label="1D Scalar SPOT"),
         Line2D([0], [0], color=C_LONG, lw=1.40, ls="-.", label="Frozen-ref. drift"),
         Line2D([0], [0], color=C_THRESH, lw=1.05, ls=(0, (3.0, 2.0)), label="Alarm threshold ($Q_{\\mathrm{Lite}}$ / $1{\\times}$)"),

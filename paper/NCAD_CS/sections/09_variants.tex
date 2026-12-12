@@ -4,8 +4,8 @@
 \begin{table*}[t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.91}
-\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{0.85}
+\setlength{\tabcolsep}{1.8pt}
 \caption{Design-Stage Development Controls: Scoring Modes (Buffered vs.\ Causal and GHL, 5-Seed SPOT) and Matched-Backbone Tail/Drift Comparison\label{tab:ablations}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3]@{}}
 \toprule
@@ -28,7 +28,7 @@ TranAD                                 & 0.307             & 0.130             &
 \bottomrule
 \end{tabular*}
 
-\vspace{2pt}
+\vspace{1pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l cc cc ccc@{}}
 \toprule
 \multicolumn{8}{@{}l@{}}{\textbf{(b) Matched-Backbone Tail, Drift, and Budgeted Causal ER Comparison ($n{=}19$ Non-GHL, 5-Seed 5-Block Causal)}} \\
@@ -52,30 +52,30 @@ TCN Obs.\ Autoencoder                     & 6.24             & 0.445            
 TimesNet                                  & 5.54             & 0.438             & 0.243             & \textbf{0.281}    & 0.618             & 0.217             & 0.407             \\
 TranAD                                    & 5.64             & 0.459             & 0.222             & 0.248             & 0.602             & 0.149             & 0.343             \\
 \bottomrule
-\multicolumn{8}{@{}p{\textwidth}@{}}{\tiny Five seeds ($5$-block, SPOT) on $19$ non-GHL and $3$ seeds on $14$ GHL streams ($^\dagger$$3$ seeds non-GHL; causal SPOT for \texttt{1H-JEPA}, TimesNet, and TranAD covers $n{=}18$ as \texttt{MSL D-15} has zero trailing windows). Best \textbf{bold}, second \underline{underlined}. LN = LayerNorm; hFPR = $\text{FPR}_{\text{hold}}$; $\gamma_2$ = kurtosis; $D_{\text{KS}}$ = KS shift ($\mathbf{X}_{\text{cal}}$ vs.\ $\mathbf{X}_{\text{hold}}$); $q^*{=}0.05$ = $\mathbf{X}_{\text{cal}}$ $95$th-percentile cutoff; $f^*$ = label-swept $\text{FPR}_{\text{test}}$ budget. CATCH, DCdetector, and \texttt{Rel.-Trans.} appear in Table~\ref{tab:calibrator_comparison}.} \\
+\multicolumn{8}{@{}p{\textwidth}@{}}{\tiny Five seeds ($5$-block, SPOT) on $19$ non-GHL and $3$ on $14$ GHL streams ($^\dagger$$3$ seeds; causal \texttt{1H-JEPA}/TimesNet/TranAD omit \texttt{MSL D-15} with zero trailing windows). Best \textbf{bold}, second \underline{underlined}; hFPR = $\text{FPR}_{\text{hold}}$; $\gamma_2$ = kurtosis; $D_{\text{KS}}$ = KS shift ($\mathbf{X}_{\text{cal}}$ vs.\ $\mathbf{X}_{\text{hold}}$); $q^*{=}0.05$ = $\mathbf{X}_{\text{cal}}$ $95$th-percentile; $f^*$ = label-swept $\text{FPR}_{\text{test}}$ budget.} \\
 \end{tabular*}\par\vspace{-6pt}
 \end{table*}
 
 \subsection{Development Ablations Under the Design-Stage Protocol}
 \label{subsec:controlled_ablations}
 \label{subsec:factorial}
-We next summarize the design-stage ablations on $n{=}19$ non-GHL streams that froze \emph{Lite}'s backbone (Table~\ref{tab:ablations}; matched-$p_{99.5}$ controls follow in Section~\ref{subsec:core_benchmark}).
+Design-stage ablations on $19$ non-GHL streams froze \emph{Lite}'s backbone (Table~\ref{tab:ablations}; matched-$p_{99.5}$ controls appear in Section~\ref{subsec:core_benchmark}):
 
-\noindent\emph{1) Backbone and monitor simplification:} On the $4$-block fixed-$15$-epoch split ($3$ seeds), muting the $32$ mean-drift monitors shifts causal Point-F1 from $0.101$ to $0.084$ ($p_{\text{dev}}^{\text{BH}}{=}0.63$) and ER from $62.2\%$ to $64.3\%$ ($p_{\text{dev}}^{\text{BH}}{=}0.88$). Drift monitors raise buffered hFPR ($6.3\%$ vs.\ $3.9\%$, $p_{\text{dev}}^{\text{BH}}{=}0.044$) and unpaired delay ($393.9$ vs.\ $79.6$ steps due to one late outlier missed without them; paired shared delay drops $-11.2$ steps). A fifth block ($0.068$ F1), $64$D head ($0.108$), and sequential prediction ($0.091$) give no F1 gain ($p_{\text{dev}}^{\text{BH}}{\ge}0.63$), while $224$-monitor rules lift ER from $64.6\%$ to $74.6\%$ ($p_{\text{dev}}^{\text{BH}}{=}0.030$) at higher buffered hFPR ($11.7\%$ vs.\ $7.0\%$, $p_{\text{dev}}^{\text{BH}}{=}0.058$).
+\noindent\emph{1) Backbone simplification:} On the $4$-block $15$-epoch split ($3$ seeds), muting the $32$ mean-drift monitors shifts causal Point-F1 ($0.101$ to $0.084$, $p_{\text{dev}}^{\text{BH}}{=}0.63$) and ER ($62.2\%$ to $64.3\%$, $p_{\text{dev}}^{\text{BH}}{=}0.88$) while lowering buffered held-out FPR ($3.9\%$ vs.\ $6.3\%$). A fifth block, $64$D head, or sequential prediction adds no causal F1 gain ($p_{\text{dev}}^{\text{BH}}{\ge}0.63$), whereas $224$-monitor rules lift ER ($64.6\%$ to $74.6\%$, $p_{\text{dev}}^{\text{BH}}{=}0.030$) at higher buffered held-out FPR ($11.7\%$ vs.\ $7.0\%$).
 
-\noindent\emph{2) Naive per-coordinate multiplicity rules:} On a $5$-block $M{=}4$ sequential control ($n{=}19$, $3$ seeds), alarming whenever any of $128$ coordinates exceeds $q_{0.985}$ triggers $66.5\%$ hFPR, while \v{S}id\'{a}k ($0.0\%$ ER) and conformal BH FDR ($2.6\%$ ER) collapse at the $(N_{\text{cal}}{+}1)^{-1}$ floor. At matched calibration rate ($0.0034$), Hotelling $T^2$ \cite{hotelling1947multivariate}, MEWMA \cite{lowry1992multivariate}, CUSUM \cite{page1954continuous}, and conformal $\min_j p_j$ reach $21.1\%\text{--}58.6\%$ hFPR. Only quorum voting ($0.098$ F1, $0.55\%$ hFPR) and Fisher pooling ($0.109$ F1, $1.05\%$ hFPR) stay near $1\%$ hFPR.
+\noindent\emph{2) Per-coordinate multiplicity:} On a $5$-block $M{=}4$ check ($3$ seeds), alarming when any monitor crosses $q_{0.985}$ gives $66.5\%$ held-out FPR, while \v{S}id\'{a}k ($0.0\%$ ER) and conformal FDR ($2.6\%$ ER) collapse at $(N_{\text{cal}}{+}1)^{-1}$. At matched rate ($0.0034$), $T^2$, MEWMA, CUSUM, and $\min_j p_j$ hit $21.1\%\text{--}58.6\%$ held-out FPR; only binary voting ($0.55\%$) and Fisher pooling ($1.05\%$) hold near $1\%$.
 
-\noindent\emph{3) Whitening and compression headroom:} Sharing one $32{\times}32$ whitening factor matches full ZCA ($+0.014$ F1, $95\%$ CI $[-0.006, +0.029]$), and PCA whitening matches ZCA \cite{kessy2018optimal} ($0.087$ vs.\ $0.086$) under (\ref{eq:stabilized_whitening}). Causal F1 stays in $0.080\text{--}0.093$ across whitening damping ($10^{-3}\text{--}10^{-2}$), tripwire quantiles ($0.975\text{--}0.990$), and margins ($1.00\text{--}1.20$). In a post-freeze check ($19$ dev streams), pruning to $3$ blocks with shared $32{\times}32$ ZCA and no $\mathbf{X}_q$ shrinkage ($0.76\,\text{MiB}$, $20\%$ faster on CPU) reached $0.135$ vs.\ $0.105$ causal F1 on its matched $4$-block control, a separate protocol from the $0.101$ \emph{Lite Base} run above. We still retain the frozen $0.90\text{--}0.98\,\text{MiB}$-weight backbone across all archive and prospective runs.
+\noindent\emph{3) Whitening headroom:} Shared $32{\times}32$ whitening matches full ZCA ($+0.014$ F1, CI $[-0.006, +0.029]$), PCA whitening matches ZCA \cite{kessy2018optimal} ($0.087$ vs.\ $0.086$), and F1 stays in $0.080\text{--}0.093$ across damping and margins. Three-block shared ZCA ($0.76\,\text{MiB}$, $20\%$ faster) hits $0.135$ vs.\ $0.105$ F1, yet we retain the frozen $0.90\text{--}0.98\,\text{MiB}$ backbone across archive and holdout evaluations.
 
 \subsection{Sensor-Fault Taxonomy and Single-Sensor Limits}
 \label{subsec:gating_ablation}
-The latent predictor catches faults affecting multiple channels at once, yet misses most single-sensor failures. Cross-channel inconsistencies, abrupt transients, and in-range phase shifts move many latent coordinates together, whereas one frozen or biased channel shifts the $32$D summary by roughly $1/K$ as $K-1$ healthy channels dilute it (on \texttt{SMAP P-3}, a flatline trips $12.5$ monitors vs.\ $62.1$ for a harmonic flip). A per-channel guard lifts synthetic single-sensor recall ($n{=}19$) to $80.7\%\text{--}96.5\%$, yet raises clean test FPR from $1.5\%$ ($5$-block, $5$-seed baseline) to $6.8\%\text{--}19.4\%$, so we leave it off.
+Latent prediction catches cross-channel shifts, abrupt transients, and phase flips. However, $32$D normalization dilutes single-sensor flatlines or biases by roughly $1/K$ (\texttt{SMAP P-3}: $12.5$ monitors vs.\ $62.1$ for harmonic flips). Heterogeneous safety-critical sensors therefore need paired univariate checks on critical channels. A global per-channel guard lifts synthetic single-sensor recall ($n{=}19$) to $80.7\%\text{--}96.5\%$, yet raises clean test FPR from $1.5\%$ to $6.8\%\text{--}19.4\%$. We leave it off.
 
 \subsection{Multiscale Front-End and Latent vs.\ Observation Tails}
 \label{subsec:dyadic_ablation}
 \label{subsec:controlled_backbone}
-The rFFT shell front end reduces false alarms on high-channel streams ($K \ge 25$) using Pre-Norm LayerNorm so the unnormalized residual path preserves spectral rank, whereas it hurts low-channel streams. Disabling it on the $11$ high-channel development streams raises buffered hFPR from $4.4\%$ to $7.4\%$ ($95\%$ CI $[+0.2, +5.8]$ pts); enabling it lowers F1 on nine-channel \texttt{Daphnet} and \texttt{GECCO}, so we enable it only for $K \ge 25$. Latent scoring also suppresses heavy tails (Table~\ref{tab:ablations}(b)): observation reconstructors show kurtosis $5.54\text{--}6.24$ and drift $D_{\text{KS}}{=}0.438\text{--}0.463$, LayerNorm lowers kurtosis to $0.91$, and latent residuals halve drift ($D_{\text{KS}}{=}0.183\text{--}0.214$).
+On high-channel streams ($K{\ge}25$), the Pre-Norm rFFT shell split cuts buffered dev held-out FPR from $7.4\%$ to $4.4\%$ (CI $[+0.2, +5.8]$ pts), whereas it degrades $9$-channel \texttt{Daphnet}/\texttt{GECCO}, so we enable it only for $K{\ge}25$. Latent scoring also curbs heavy tails (Table~\ref{tab:ablations}(b)): observation reconstructors show kurtosis $5.54\text{--}6.24$ and drift $D_{\text{KS}}{=}0.438\text{--}0.463$, whereas latent residuals halve drift ($0.183\text{--}0.214$).
 
 \subsection{Computational Footprint and Sensor Dropouts}
 \label{subsec:computational_deployment}
-\emph{Laminar-JEPA-Lite} (four-block parallel backbone, $d_{\text{model}}{=}48$, $D{=}32$; $120\text{k}\text{--}129\text{k}$ online plus $115\text{k}\text{--}125\text{k}$ EMA weights, matching the $224$-monitor reference) runs in real time on commodity hardware using $<1\,\text{MiB}$ of $32$-bit floating-point (FP32) neural weights ($0.90\text{--}0.97\,\text{MiB}$ for $K{\le}55$; $0.90\text{--}0.98\,\text{MiB}$ across $K{\in}[2,72]$; $1.03\text{--}1.11\,\text{MiB}$ total deployed artifact including $36.6\,\text{KB}$ model buffers, $37.1\,\text{KB}$ ZCA whitening, and $66.5\,\text{KB}$ for the $128{\times}128$ panel). Across $K\in[5,72]$ channels, streaming inference takes $19.3\text{--}26.0\,\text{ms}$ per window on one CPU thread ($38.5\text{--}51.8$ windows/s) and $0.28\text{--}0.51\,\text{ms}$ on a batched GPU, with $44\text{--}128\,\text{KB}$ state. Under unannounced mean-imputed dropouts of one or two sensors ($19$ dev streams, $5$-block, $1$-seed check), \emph{Lite} ER falls from $69.4\%$ to $56.4\%\text{--}60.8\%$ and test FPR spans $2.7\%\text{--}7.3\%$ ($4.6\%$ clean).
+\emph{Lite} uses $120\text{k}\text{--}129\text{k}$ online plus $115\text{k}\text{--}125\text{k}$ EMA weights ($0.90\text{--}0.98\,\text{MiB}$ FP32; $1.03\text{--}1.11\,\text{MiB}$ with $36.6\,\text{KB}$ buffers, $37.1\,\text{KB}$ ZCA, and $66.5\,\text{KB}$ panel). Across $K\in[5,72]$, full \texttt{Rel.-Trans.} runs in $8.26\text{--}13.52\,\text{ms}$ per window on one CPU thread ($74.0\text{--}121.1$ windows/s; $7.83\text{--}12.56\,\text{ms}$ network-only) and $0.23\text{--}0.38\,\text{ms}$ on GPU, with $109.9\text{--}194.2\,\text{KB}$ runtime state. Under $1\text{--}2$ sensor mean-imputed dropouts ($n{=}19$, $1$ seed), ER falls from $69.4\%$ to $56.4\%\text{--}60.8\%$ at $2.7\%\text{--}7.3\%$ test FPR ($4.6\%$ clean).

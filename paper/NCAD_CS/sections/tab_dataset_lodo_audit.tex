@@ -19,6 +19,8 @@ OPPORT.          & 12 & 32 & 36.1 & 36.1 & $-17.7$ & $\mathbf{-14.6}$ & .002 & \
 GECCO$^\dagger$  & 1  & 9  & 14.4 & \textbf{18.0} & $\mathbf{+12.7}$ & $+12.3$ & \textbf{.295} & .254 & \textbf{.002} & .011 & \textbf{.59} & .25 & .003 & .00 & 100  & .11 \\
 PSM$^*$          & 1  & 26 & \textbf{41.0} & 31.6 & $\mathbf{+28.2}$ & $+20.7$ & \textbf{.013} & .011 & .003 & .003 & \textbf{.68} & .59 & .002 & .00 & 100  & .33 \\
 CreditCard$^*$   & 1  & 29 & \textbf{6.1}  & 4.9  & $\mathbf{+5.7}$  & $+4.5$  & \textbf{.034} & .028 & .004 & .004 & \textbf{.13} & .12 & .003 & .00 & 100  & .03 \\
+\midrule
+\textbf{Macro ($G{=}9$)} & {--} & {--} & \textbf{48.0} & 46.6 & $\mathbf{+11.3}$ & $+8.6$ & \textbf{.077} & .076 & \textbf{.054} & .063 & \textbf{.64} & .57 & {--} & {--} & {--} & {--} \\
 \bottomrule
 \end{tabular*}
 
@@ -62,11 +64,11 @@ $w{=}3.0$ (balanced)      & 0/118  & .637 & .103 & .671 & .671 \\
 $w{=}0.5$ (recall bias)   & 18/118 & .622 & .102 & .429 & \textbf{.406} \\
 $w{=}3.0$ (balanced)      & 0/118  & .642 & .097 & .648 & .648 \\
 \addlinespace[1.5pt]
-\multicolumn{6}{@{}p{\linewidth}@{}}{\tiny $J(w){=}(1{-}\text{ER}){+}w\,\text{tFPR}$; $J_{\text{rt}}$ vs.\ fallback $J_{\text{fb}}$ (lower better). Accepted streams route to deployed binary quorum ($1.12{\times}q_{99.5}$), selected on $0/118$ streams for $w{\in}[1,20]$ against standalone \texttt{Rel.-Trans.} $p_{99.5}$.} \\
+\multicolumn{6}{@{}p{\linewidth}@{}}{\tiny $J(w){=}(1{-}\text{ER}){+}w\,\text{tFPR}$; $J_{\text{rt}}$ vs.\ fallback $J_{\text{fb}}$ (lower better). Accepted streams route to deployed binary voting ($1.12{\times}q_{99.5}$), selected on $0/118$ streams for $w{\in}[1,20]$ against standalone \texttt{Rel.-Trans.} $p_{99.5}$.} \\
 \bottomrule
 \end{tabular*}
 \end{minipage}
 
 \par\vspace{1.5pt}
-\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($n{=}118$; $117$ valid ER streams) on identical \emph{Lite} checkpoints with disjoint $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ panel fitting. In~(a), Rel.\ = \texttt{Lite 128-Mon. Rel.-Trans.} ($p_{99.5}$) and Soft.\ = \texttt{Lite ZCA Softmax} ($p_{99.5}$); bold marks better per dataset; rightmost columns summarize deployed binary quorum ($1.12{\times}q_{99.5}$). In~(b), $\Delta\text{ER}$, $\Delta\text{Exc.}$, and $\Delta\text{pAUC5}$ are in percentage points; positive $\Delta\text{pAUC5}$ means \texttt{Rel.-Trans.} leads across every subset ($p^{\text{BH16}}{\le}0.0394$ on all LODO exclusions). $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
+\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($n{=}118$; $117$ valid ER streams) on identical \emph{Lite} checkpoints with disjoint $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ panel fitting. In~(a), Rel.\ = \texttt{Lite 128-Mon. Rel.-Trans.} ($p_{99.5}$) and Soft.\ = \texttt{Lite ZCA Softmax} ($p_{99.5}$); bold marks better per dataset; rightmost columns summarize deployed binary voting ($1.12{\times}q_{99.5}$). In~(b), $\Delta\text{ER}$, $\Delta\text{Exc.}$, and $\Delta\text{pAUC5}$ are in percentage points; positive $\Delta\text{pAUC5}$ means \texttt{Rel.-Trans.} leads across every subset ($p^{\text{BH16}}{\le}0.0394$ on all LODO exclusions). $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
 \end{table*}
