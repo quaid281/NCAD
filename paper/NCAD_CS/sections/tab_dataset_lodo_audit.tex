@@ -25,27 +25,27 @@ CreditCard$^*$   & 1  & 29 & \textbf{6.1}  & 4.9  & $\mathbf{+5.7}$  & $+4.5$  &
 \end{tabular*}
 
 \vspace{2.5pt}
-\begin{minipage}[t]{0.535\textwidth}
+\begin{minipage}[t]{0.550\textwidth}
 \scriptsize
 \setlength{\tabcolsep}{1.0pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l r ccccc @{}}
 \toprule
 \textbf{(b) Matched $p_{99.5}$ ($\text{Rel.}{-}\text{Soft.}$)} & {$n$} & {$\boldsymbol{\Delta}\textbf{ER}$} & {$\boldsymbol{\Delta}\textbf{Exc.}$} & {$\boldsymbol{\Delta}\textbf{tFPR}$} & {$\boldsymbol{\Delta}\textbf{pA@5}$} & {$\boldsymbol{p}^{\text{BH16}}_{\textbf{pA@5}}$} \\
 \midrule
-Zero-tune external ($4$ sets)    & 37  & $-0.4$ & $+3.7$ & $-.036$ & $+5.7$  & $.0012$ \\
-Design-informed GECCO            & 1   & $-3.6$ & $+0.4$ & $-.008$ & $+34.0$ & {--}    \\
-Tuned-set archive ($4$ sets)     & 80  & $+1.0$ & $+0.8$ & $+.008$ & $+1.5$  & $.1093$ \\
+Zero-tune external ($4$ sets)    & 37  & $-0.4$ & $+3.7$ & $-3.6$ & $+5.7$  & $.0012$ \\
+Design-informed GECCO            & 1   & $-3.6$ & $+0.4$ & $-0.8$ & $+34.0$ & {--}    \\
+Tuned-set archive ($4$ sets)     & 80  & $+1.0$ & $+0.8$ & $+0.8$ & $+1.5$  & $.1093$ \\
 \addlinespace[1.5pt]
-Excl.\ SMAP ($40$ removed)       & 78  & $+1.1$ & $+3.4$ & $-.019$ & $+4.9$  & $.0012$ \\
-Excl.\ SMD ($18$ removed)        & 100 & $-0.6$ & $+0.1$ & $-.006$ & $+1.9$  & $.0394$ \\
-Excl.\ MSL ($13$ removed)        & 105 & $-0.8$ & $+0.5$ & $-.005$ & $+3.2$  & $.0012$ \\
-Excl.\ OPPORT.\ ($12$ removed)   & 106 & $+0.6$ & $+2.3$ & $-.006$ & $+3.1$  & $.0012$ \\
-Excl.\ Daphnet ($15$ removed)    & 103 & $+1.1$ & $+1.9$ & $-.008$ & $+3.1$  & $.0037$ \\
-Excl.\ Exathlon ($17$ removed)   & 101 & $+2.1$ & $+2.7$ & $+.005$ & $+3.4$  & $.0012$ \\
+Excl.\ SMAP ($40$ removed)       & 78  & $+1.1$ & $+3.4$ & $-1.9$ & $+4.9$  & $.0012$ \\
+Excl.\ SMD ($18$ removed)        & 100 & $-0.6$ & $+0.1$ & $-0.6$ & $+1.9$  & $.0394$ \\
+Excl.\ MSL ($13$ removed)        & 105 & $-0.8$ & $+0.5$ & $-0.5$ & $+3.2$  & $.0012$ \\
+Excl.\ OPPORT.\ ($12$ removed)   & 106 & $+0.6$ & $+2.3$ & $-0.6$ & $+3.1$  & $.0012$ \\
+Excl.\ Daphnet ($15$ removed)    & 103 & $+1.1$ & $+1.9$ & $-0.8$ & $+3.1$  & $.0037$ \\
+Excl.\ Exathlon ($17$ removed)   & 101 & $+2.1$ & $+2.7$ & $+0.5$ & $+3.4$  & $.0012$ \\
 \bottomrule
 \end{tabular*}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.445\textwidth}
+\begin{minipage}[t]{0.435\textwidth}
 \scriptsize
 \setlength{\tabcolsep}{1.0pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c r cccc @{}}
@@ -61,5 +61,5 @@ Rel.\ $p_{99.5}$   & $0.5$ & 18/118 & .622 & .102 & .429 & \textbf{.406} \\
 \end{minipage}
 
 \par\vspace{1.5pt}
-\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($117$ valid ER streams) with disjoint $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ panel fitting. Rel.\ = \texttt{Lite Rel.-Trans.}, Soft.\ = \texttt{Lite ZCA Softmax}; bold marks the better rule. In~(b), deltas are in percentage points; ER differences are not significant ($p^{\text{BH16}}{\ge}0.43$). $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
+\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($117$ valid ER streams; omitting \texttt{Daphnet~S09R01E4}, whose single fault ends inside the $W{=}320$ warmup) with disjoint $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ panel fitting. Rel.\ = \texttt{Lite Rel.-Trans.}, Soft.\ = \texttt{Lite ZCA Softmax}; bold marks the better rule. In~(b), all deltas are in percentage points; ER differences are not significant ($p^{\text{BH16}}{\ge}0.43$). $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
 \end{table*}

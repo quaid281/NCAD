@@ -39,8 +39,8 @@ def build_diagnostics_figure(summary_path: Path, out_stem: Path) -> None:
         "figure.dpi": 300,
     })
 
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.16, 2.95))
-    fig.subplots_adjust(left=0.068, right=0.992, bottom=0.145, top=0.67, wspace=0.28)
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.16, 2.75))
+    fig.subplots_adjust(left=0.068, right=0.992, bottom=0.15, top=0.66, wspace=0.28)
 
     # ------------------------------------------------------------------
     # Panel (a): Calibration Length Sweep (HW_95 and Underestimation Prob.)
@@ -119,7 +119,8 @@ def build_diagnostics_figure(summary_path: Path, out_stem: Path) -> None:
         ax_b.bar(x_pos + off, fprs, width=width * 0.92, color=col, alpha=0.82, edgecolor="#222222", linewidth=0.4, zorder=3)
         ax_b.plot(x_pos + off, ers, linestyle="none", marker="D", markersize=3.8, markerfacecolor="white", markeredgecolor=col, markeredgewidth=1.1, zorder=5)
         handles_b.append(Patch(facecolor=col, edgecolor="#222222", linewidth=0.4, alpha=0.82, label=det_l))
-    handles_b.append(Line2D([0], [0], marker="D", color="none", markerfacecolor="white", markeredgecolor="#333333", markersize=4.0, label="Fault ER"))
+    handles_b.append(Patch(facecolor="#D0D5DD", edgecolor="#222222", linewidth=0.4, label=r"Bars: False alarms ($\downarrow$)"))
+    handles_b.append(Line2D([0], [0], marker="D", color="none", markerfacecolor="white", markeredgecolor="#333333", markersize=4.0, label=r"Fault recall ($\uparrow$)"))
 
     ax_b.set_xticks(x_pos)
     ax_b.set_xticklabels(mode_lbls)

@@ -6,10 +6,10 @@
 \scriptsize
 \renewcommand{\arraystretch}{0.90}
 \setlength{\tabcolsep}{1.8pt}
-\caption{Design-Stage Development Controls: Scoring Modes (Buffered vs.\ Causal and GHL, 5-Seed SPOT) and Matched-Backbone Tail/Drift Comparison\label{tab:ablations}}
+\caption{Design-Stage Development Controls: Scoring Modes (Buffered vs.\ Causal and GHL, 5-Seed Non-GHL / 3-Seed GHL SPOT) and Matched-Backbone Tail/Drift Comparison\label{tab:ablations}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3]@{}}
 \toprule
-\multicolumn{9}{@{}l@{}}{\textbf{(a) Scoring Modes: Window-Buffered vs.\ Online Causal ($n{=}19$ Non-GHL) and Causal GHL ($n{=}14$, 5-Seed SPOT)}} \\
+\multicolumn{9}{@{}l@{}}{\textbf{(a) Scoring Modes: Window-Buffered vs.\ Online Causal ($n{=}19$ Non-GHL, 5 Seeds) and Causal GHL ($n{=}14$, 3 Seeds, SPOT)}} \\
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-9}
 \textbf{Architecture} & \multicolumn{3}{c}{\textbf{Window-Buffered ($n{=}19$)}} & \multicolumn{3}{c}{\textbf{Online Causal ($n{=}19$)}} & \multicolumn{2}{c}{\textbf{GHL ($n{=}14$, Causal)}} \\
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-9}
@@ -48,7 +48,7 @@ TCN Obs.\ Autoencoder                     & 6.24             & 0.445            
 TimesNet                                  & 5.54             & 0.438             & 0.243             & \textbf{0.281}    \\
 TranAD                                    & 5.64             & 0.459             & 0.222             & 0.248             \\
 \bottomrule
-\multicolumn{5}{@{}p{\textwidth}@{}}{\tiny Five seeds ($5$-block, SPOT) on $19$ non-GHL and $3$ on $14$ GHL streams ($^\dagger$$3$ seeds; causal \texttt{1H-JEPA}/TimesNet/TranAD omit \texttt{MSL D-15} with zero trailing windows). Best \textbf{bold}, second \underline{underlined}; hFPR = $\text{FPR}_{\text{hold}}$; $\gamma_2$ = excess kurtosis; $D_{\text{KS}}$ = KS shift ($\mathbf{X}_{\text{cal}}$ vs.\ $\mathbf{X}_{\text{hold}}$).} \\
+\multicolumn{5}{@{}p{\textwidth}@{}}{\tiny Five seeds ($5$-block, SPOT) on $19$ non-GHL and $3$ on $14$ GHL streams ($^\dagger$$3$ seeds; causal \texttt{1H-JEPA}/TimesNet/TranAD omit \texttt{MSL D-15}). Best \textbf{bold}, second \underline{underlined}; hFPR = $\text{FPR}_{\text{hold}}$, $\gamma_2$ = kurtosis.} \\
 \end{tabular*}
 \end{table*}
 
@@ -74,4 +74,4 @@ On high-channel streams ($K{\ge}25$), the pre-normalized rFFT shell split cuts b
 
 \subsection{Computational Footprint and Sensor Dropouts}
 \label{subsec:computational_deployment}
-\emph{Lite} uses $120\text{k}\text{--}129\text{k}$ online plus $115\text{k}\text{--}125\text{k}$ EMA weights ($0.90\text{--}0.98\,\text{MiB}$ FP32; $1.03\text{--}1.11\,\text{MiB}$ total with buffers, ZCA, and $66.5\,\text{KB}$ panel). Across $K\in[5,72]$, \texttt{Rel.-Trans.} runs in $8.26\text{--}13.52\,\text{ms}$ per window on one CPU thread ($74.0\text{--}121.1$ windows/s vs.\ $7.83\text{--}12.56\,\text{ms}$ network-only) and $0.23\text{--}0.38\,\text{ms}$ on GPU ($109.9\text{--}194.2\,\text{KB}$ runtime state). Under $1\text{--}2$ mean-imputed sensor dropouts ($n{=}19$, $1$ seed), ER shifts from $69.4\%$ to $56.4\%\text{--}60.8\%$ at $2.7\%\text{--}7.3\%$ test FPR ($4.6\%$ clean).
+\emph{Lite} uses $120\text{k}\text{--}129\text{k}$ online plus $115\text{k}\text{--}125\text{k}$ EMA weights ($0.90\text{--}0.98\,\text{MiB}$ FP32; $1.03\text{--}1.11\,\text{MiB}$ total with buffers, ZCA, and $66.5\,\text{KB}$ panel). Across $K\in[5,72]$ ($15$ warmup passes, then $120$ batch-$1$ single-thread CPU iterations or $100$ batch-$64$ synchronized GPU passes), \texttt{Rel.-Trans.} runs in $8.26\text{--}13.52\,\text{ms}$ per window on an Intel Core i9-14900KF CPU ($74.0\text{--}121.1$ windows/s vs.\ $7.83\text{--}12.56\,\text{ms}$ network-only) and $0.23\text{--}0.38\,\text{ms}$ on an NVIDIA RTX 5090 GPU ($109.9\text{--}194.2\,\text{KB}$ runtime state). Under $1\text{--}2$ mean-imputed sensor dropouts ($n{=}19$, $1$ seed), ER shifts from $69.4\%$ to $56.4\%\text{--}60.8\%$ at $2.7\%\text{--}7.3\%$ test FPR ($4.6\%$ clean).
