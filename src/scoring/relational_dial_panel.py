@@ -174,6 +174,7 @@ class RelationalTransitionDialPanel:
         use_transition: bool = True,
         use_peer: bool = True,
         use_drift_damp: bool = True,
+        include_mean_drift: bool | None = None,
     ):
         self.beta = float(beta)
         self.drift_pct = float(drift_pct)
@@ -186,11 +187,22 @@ class RelationalTransitionDialPanel:
         self.use_transition = bool(use_transition)
         self.use_peer = bool(use_peer)
         self.use_drift_damp = bool(use_drift_damp)
+        self.include_mean_drift = include_mean_drift
         self.init_mu_: np.ndarray | None = None
         self.tau_drift_: np.ndarray | None = None
         self.r_drift_: np.ndarray | None = None
         self.w_peer_: np.ndarray | None = None
         self.tau_peer_: np.ndarray | None = None
+
+    def _expand_dials(self, ew: np.ndarray) -> tuple[np.ndarray, int]:
+        """Expand `(N_win, M, D)` residuals into nonnegative monitors and group count."""
+        if ew.ndim != 3:
+            raise ValueError(f"Expected 3D residual array (N_win, M, D), got shape {ew.shape}.")
+        n_win, m_cnt, dim = ew.shape
+        add_drift = (m_cnt >= 2) if self.include_mean_drift is None else bool(self.include_mean_drift)
+        if add_drift and m_cnt >= 2:
+            return build_position_drift_dials(ew).astype(np.float64), m_cnt + 1
+        return np.abs(ew).reshape(n_win, m_cnt * dim).astype(np.float64), m_cnt
 
     def fit(self, ref_a_ew: np.ndarray, ref_b_ew: np.ndarray) -> "RelationalTransitionDialPanel":
         """Fit per-dial clamped drift guards and peer attention on two pre-calibration blocks `(X_sel, X_q)`.
@@ -198,11 +210,11 @@ class RelationalTransitionDialPanel:
         Keeping both reference blocks strictly disjoint from `X_cal` guarantees zero in-sample
         coupling when the operating quantile threshold is subsequently calibrated on `X_cal`.
         """
-        a_d = build_position_drift_dials(ref_a_ew).astype(np.float64)
-        b_d = build_position_drift_dials(ref_b_ew).astype(np.float64)
+        a_d, n_groups = self._expand_dials(ref_a_ew)
+        b_d, _ = self._expand_dials(ref_b_ew)
 
-        a_floor = group_floored_quantile(a_d, self.drift_pct)
-        b_floor = group_floored_quantile(b_d, self.drift_pct)
+        a_floor = group_floored_quantile(a_d, self.drift_pct, num_groups=n_groups)
+        b_floor = group_floored_quantile(b_d, self.drift_pct, num_groups=n_groups)
         tau_drift = np.maximum(a_floor, b_floor) + 1e-4
 
         if self.use_drift_damp:
@@ -227,12 +239,14 @@ class RelationalTransitionDialPanel:
         ref_adj = np.concatenate([d_a_adj, d_b_adj], axis=0)
 
         if self.use_peer:
-            w_peer = fit_cross_dial_attention(ref_adj, mask_same_coord=self.mask_same_coord)
+            w_peer = fit_cross_dial_attention(
+                ref_adj, mask_same_coord=self.mask_same_coord, num_groups=n_groups
+            )
             peer_res = np.maximum(0.0, ref_adj - (ref_adj @ w_peer.T))
         else:
             w_peer = np.zeros((ref_adj.shape[1], ref_adj.shape[1]), dtype=np.float64)
             peer_res = ref_adj
-        tau_peer = group_floored_quantile(peer_res, self.peer_pct) + 1e-4
+        tau_peer = group_floored_quantile(peer_res, self.peer_pct, num_groups=n_groups) + 1e-4
 
         self.init_mu_ = init_mu
         self.tau_drift_ = tau_drift
@@ -245,7 +259,7 @@ class RelationalTransitionDialPanel:
         """Score a contiguous window stream `(N_win, M, D)` strictly causally."""
         if self.init_mu_ is None or self.tau_drift_ is None or self.r_drift_ is None or self.w_peer_ is None or self.tau_peer_ is None:
             raise RuntimeError("RelationalTransitionDialPanel must be fitted before scoring.")
-        d = build_position_drift_dials(ew).astype(np.float64)
+        d, _ = self._expand_dials(ew)
         if self.use_transition:
             d_adj = causal_clamped_baseline_shift(d, self.init_mu_, self.tau_drift_, beta=self.beta).astype(np.float64)
         else:
