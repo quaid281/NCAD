@@ -3,60 +3,36 @@
 
 \begin{table*}[t]
 \centering
-\caption{Single-Factor Lite Ablation, Model Specification, and Matched-Backbone Comparison ($n{=}19$ Development Streams)\label{tab:ablations}}
-\vspace{1pt}
-\begin{tabular}{@{}p{0.525\textwidth}@{\hspace{0.012\textwidth}}p{0.453\textwidth}@{}}
-\toprule
-\multicolumn{1}{@{}c}{\footnotesize\textbf{(a) Single-Factor \emph{Lite} Ablation ($n{=}19$, Disjoint 4-Block)}} & \multicolumn{1}{c@{}}{\footnotesize\textbf{(b) Flagship Architecture Specification}} \\
-\cmidrule(r){1-1} \cmidrule(l){2-2}
-\begingroup
 \scriptsize
 \renewcommand{\arraystretch}{0.91}
-\setlength{\tabcolsep}{1.5pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l cc cc cc cc@{}}
+\setlength{\tabcolsep}{2.4pt}
+\caption{Design-Stage Development Controls: Scoring Modes (Buffered vs.\ Causal and GHL, 5-Seed SPOT) and Matched-Backbone Tail/Drift Comparison\label{tab:ablations}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3]@{}}
 \toprule
-& \multicolumn{2}{c}{\textbf{Pt-F1 $\uparrow$}} & \multicolumn{2}{c}{\textbf{ER $\uparrow$}} & \multicolumn{2}{c}{\textbf{hFPR $\downarrow$}} & \multicolumn{2}{c}{$\boldsymbol{\Delta t \downarrow}$} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
-\textbf{Single-Factor Variant} & \textbf{C.} & \textbf{B.} & \textbf{C.} & \textbf{B.} & \textbf{C.} & \textbf{B.} & \textbf{C.} & \textbf{B.} \\
+\multicolumn{9}{@{}l@{}}{\textbf{(a) Scoring Modes: Window-Buffered vs.\ Online Causal ($n{=}19$ Non-GHL) and Causal GHL ($n{=}14$, 5-Seed SPOT)}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-9}
+\textbf{Architecture} & \multicolumn{3}{c}{\textbf{Window-Buffered ($n{=}19$)}} & \multicolumn{3}{c}{\textbf{Online Causal ($n{=}19$)}} & \multicolumn{2}{c}{\textbf{GHL ($n{=}14$, Causal)}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-9}
+& {\textbf{hFPR} $\downarrow$} & {\textbf{Pt-F1} $\uparrow$} & {\textbf{ER} $\uparrow$} & {\textbf{hFPR} $\downarrow$} & {\textbf{Pt-F1} $\uparrow$} & {\textbf{ER} $\uparrow$} & {\textbf{hFPR} $\downarrow$} & {\textbf{Pt-F1} $\uparrow$} \\
 \midrule
-\textbf{Lite Base (32D, 4-Blk)} & .101 & .199 & .622 & .618 & \textbf{.008} & .063 & 139.5 & 393.9 \\
-Drift Muted (96 Pos.) & .084 & .184 & .643 & .572 & \textbf{.008} & \textbf{.039} & 324.6 & 79.6 \\
-Encoder: 5 Blocks & .068 & .190 & .631 & .535 & .009 & \underline{.050} & \textbf{84.3} & 113.7 \\
-Head: 64D & \textbf{.108} & \textbf{.221} & .600 & .586 & .010 & .065 & 299.8 & 334.3 \\
-Horizons: $M{=}4$ (160M) & .099 & \underline{.201} & \underline{.646} & \underline{.645} & \underline{.008} & .070 & 139.9 & 123.5 \\
-Seq.\ Pred.\ ($M{=}4$, 160M) & .091 & .174 & .636 & .625 & .010 & .057 & 410.0 & \underline{76.9} \\
-Panel: 224M, $M{=}4$ & \underline{.105} & .192 & \textbf{.746} & \textbf{.686} & .011 & .117 & \underline{131.7} & \textbf{61.6} \\
+\textbf{Laminar-JEPA (224-Mon.)}       & 0.145             & \textbf{0.220}    & \textbf{0.655}   & 0.020             & 0.129             & \textbf{0.708}   & 0.005             & 0.000             \\
+\textbf{Laminar-JEPA-Lite (128-Mon.)}  & \underline{0.079} & \underline{0.217} & \underline{0.650}& 0.012             & 0.138             & \underline{0.651}& 0.009             & 0.001             \\
+\addlinespace[1.5pt]
+1H-JEPA (1D)                           & 0.093             & 0.206             & 0.477             & 0.024             & \underline{0.161} & 0.487             & \underline{0.004} & 0.000             \\
+Multi-Horizon JEPA (MH-1D)             & 0.083             & 0.149             & 0.462             & \underline{0.006} & 0.055             & 0.439             & \bfseries 0.002   & 0.000             \\
+\addlinespace[1.5pt]
+NCAD$^\dagger$                         & \bfseries 0.034   & 0.024             & 0.156             & \bfseries 0.005   & 0.008             & 0.278             & {--}              & {--}              \\
+Anomaly Transformer$^\dagger$          & 0.143             & 0.111             & 0.395             & 0.075             & 0.089             & 0.418             & {--}              & {--}              \\
+TimesNet                               & 0.300             & 0.197             & 0.583             & 0.243             & \bfseries 0.209   & 0.588             & 0.056             & \bfseries 0.022   \\
+TranAD                                 & 0.307             & 0.130             & 0.490             & 0.222             & 0.140             & 0.533             & 0.040             & \underline{0.018} \\
 \bottomrule
-\multicolumn{9}{@{}p{\linewidth}@{}}{\tiny C./B.\ = causal/buffered; hFPR = $\text{FPR}_{\text{hold}}$; $\Delta t$ = unpaired mean delay over detected streams. Disjoint $4$-block runs ($\mathbf{X}_{\text{fit}}, \mathbf{X}_q, \mathbf{X}_{\text{cal}}, \mathbf{X}_{\text{hold}}$; $15$ epochs, no $\mathbf{X}_{\text{sel}}$, $3$ seeds) flipping one factor from parallel $M{=}3$ \textbf{Lite Base}.} \\
-\end{tabular*}%
-\endgroup%
-&
-\begingroup
-\scriptsize
-\renewcommand{\arraystretch}{0.91}
-\setlength{\tabcolsep}{1.2pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l l rrr@{}}
+\end{tabular*}
+
+\vspace{2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l cc cc ccc@{}}
 \toprule
-& & \multicolumn{3}{c}{\textbf{Params ($\times 10^3$) \& FP32}} \\
-\cmidrule(lr){3-5}
-\textbf{Model} & \textbf{Backbone ($d_{\text{model}}{=}48$)} & \textbf{Train.} & \textbf{EMA} & \textbf{Wts.\ MiB} \\
-\midrule
-\textbf{Laminar-JEPA-Lite} & $32$D head, $4$-blk, par., $128$M & 120--129 & 115--125 & .90--.98 \\
-\textbf{Laminar-JEPA} & $32$D head, $4$-blk, par., $224$M & 120--129 & 115--125 & .90--.98 \\
-\bottomrule
-\multicolumn{5}{@{}p{\linewidth}@{}}{\tiny $D{=}32$, $32$-bit floating-point (FP32) neural weights ($.90\text{--}.97\,\text{MiB}$ for $K{\le}55$; $.90\text{--}.98$ for $K{\le}72$), Pre-Norm $K{\ge}25$ rFFT shells, $36.6\,\text{KB}$ buffers, $37.1\,\text{KB}$ ZCA, $66.5\,\text{KB}$ $128{\times}128$ panel ($1.03\text{--}1.11\,\text{MiB}$ deployed artifact); $128$M/$224$M = continuous monitors ($M{=}3$/$4$, $+32$ onset bits for $224$M); Train.${+}$EMA $=235\text{k}\text{--}256\text{k}$.} \\
-\end{tabular*}%
-\endgroup%
-\\
-\midrule
-\multicolumn{2}{@{}c@{}}{\footnotesize\textbf{(c) Matched-Backbone Architectural Comparison ($n{=}19$ Development Streams, $5$-Seed $5$-Block Causal)}} \\
-\multicolumn{2}{@{}c@{}}{%
-\begingroup
-\scriptsize
-\renewcommand{\arraystretch}{0.91}
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular*}{0.986\textwidth}{@{\extracolsep{\fill}}l cc cc ccc@{}}
-\toprule
+\multicolumn{8}{@{}l@{}}{\textbf{(b) Matched-Backbone Tail, Drift, and Budgeted Causal ER Comparison ($n{=}19$ Non-GHL, 5-Seed 5-Block Causal)}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-8}
 & \multicolumn{2}{c}{\textbf{Tail / Drift}} & \multicolumn{2}{c}{\textbf{Causal}} & \multicolumn{3}{c}{\textbf{Causal ER (Budgeted)}} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-8}
 \textbf{Architecture} & $\gamma_2$ & $D_{\text{KS}}$ & \textbf{hFPR} & \textbf{PR-AUC} & $q^*{=}0.05$ & $f^*{=}0.01$ & $f^*{=}0.05$ \\
@@ -67,34 +43,29 @@ Panel: 224M, $M{=}4$ & \underline{.105} & .192 & \textbf{.746} & \textbf{.686} &
 Multi-Horizon JEPA (MH-1D)                & 2.19             & \textbf{0.183}    & \textbf{0.006}    & 0.261             & 0.755             & \underline{0.578} & 0.711             \\
 1H-JEPA ($\ell_2$ Scoring)                & \underline{0.91} & 0.214             & 0.018             & 0.272             & 0.728             & 0.418             & 0.599             \\
 \addlinespace[1.5pt]
-PCA Linear Forecaster (LN)             & 0.95             & 0.233             & 0.021             & 0.210             & 0.665             & 0.377             & 0.624             \\
-TCN Obs.\ Forecaster (LN)              & \underline{0.91} & 0.376             & 0.117             & 0.235             & 0.665             & 0.329             & 0.541             \\
-Isolation Forest                       & \textbf{0.70}    & 0.373             & 0.039             & 0.209             & 0.631             & 0.317             & 0.443             \\
+PCA Linear Forecaster (LN)                & 0.95             & 0.233             & 0.021             & 0.210             & 0.665             & 0.377             & 0.624             \\
+TCN Obs.\ Forecaster (LN)                 & \underline{0.91} & 0.376             & 0.117             & 0.235             & 0.665             & 0.329             & 0.541             \\
+Isolation Forest                          & \textbf{0.70}    & 0.373             & 0.039             & 0.209             & 0.631             & 0.317             & 0.443             \\
 \addlinespace[1.5pt]
-TCN Obs.\ Forecaster                   & 6.10             & 0.463             & 0.247             & 0.272             & 0.629             & 0.171             & 0.383             \\
-TCN Obs.\ Autoencoder                  & 6.24             & 0.445             & 0.245             & 0.261             & 0.619             & 0.163             & 0.379             \\
-TimesNet                               & 5.54             & 0.438             & 0.243             & \textbf{0.281}    & 0.618             & 0.217             & 0.407             \\
-TranAD                                 & 5.64             & 0.459             & 0.222 & 0.248             & 0.602             & 0.149             & 0.343 \\
+TCN Obs.\ Forecaster                      & 6.10             & 0.463             & 0.247             & 0.272             & 0.629             & 0.171             & 0.383             \\
+TCN Obs.\ Autoencoder                     & 6.24             & 0.445             & 0.245             & 0.261             & 0.619             & 0.163             & 0.379             \\
+TimesNet                                  & 5.54             & 0.438             & 0.243             & \textbf{0.281}    & 0.618             & 0.217             & 0.407             \\
+TranAD                                    & 5.64             & 0.459             & 0.222             & 0.248             & 0.602             & 0.149             & 0.343             \\
 \bottomrule
-\multicolumn{8}{@{}p{0.986\textwidth}@{}}{\tiny Five seeds ($5$-block split); LN = LayerNorm; hFPR = $\text{FPR}_{\text{hold}}$; $\gamma_2$ = calibration excess kurtosis; $D_{\text{KS}}$ = KS shift ($\mathbf{X}_{\text{cal}}$ vs.\ $\mathbf{X}_{\text{hold}}$); $q^*{=}0.05$ = $95$th-percentile $\mathbf{X}_{\text{cal}}$ cutoff; $f^*$ = fixed $\text{FPR}_{\text{test}}$ budget (label-swept). Full causal/buffered Point-F1, buffered FPR, and ER for primary models appear in Table~\ref{tab:core_benchmark}.} \\
-\end{tabular*}%
-\endgroup%
-}%
-\\
-\bottomrule
-\end{tabular}\par\vspace{-8pt}
+\multicolumn{8}{@{}p{\textwidth}@{}}{\tiny Five seeds ($5$-block, SPOT) on $19$ non-GHL and $3$ seeds on $14$ GHL streams ($^\dagger$$3$ seeds non-GHL; causal SPOT for \texttt{1H-JEPA}, TimesNet, and TranAD covers $n{=}18$ as \texttt{MSL D-15} has zero trailing windows). Best \textbf{bold}, second \underline{underlined}. LN = LayerNorm; hFPR = $\text{FPR}_{\text{hold}}$; $\gamma_2$ = kurtosis; $D_{\text{KS}}$ = KS shift ($\mathbf{X}_{\text{cal}}$ vs.\ $\mathbf{X}_{\text{hold}}$); $q^*{=}0.05$ = $\mathbf{X}_{\text{cal}}$ $95$th-percentile cutoff; $f^*$ = label-swept $\text{FPR}_{\text{test}}$ budget. CATCH, DCdetector, and \texttt{Rel.-Trans.} appear in Table~\ref{tab:calibrator_comparison}.} \\
+\end{tabular*}\par\vspace{-6pt}
 \end{table*}
 
 \subsection{Development Ablations Under the Design-Stage Protocol}
 \label{subsec:controlled_ablations}
 \label{subsec:factorial}
-Before turning to the $118$-stream archive and $131$-stream prospective holdout, we document the design-stage development ablations on $n{=}19$ non-GHL streams that froze \emph{Lite}'s backbone (Table~\ref{tab:ablations}; matched-$p_{99.5}$ development controls follow in Section~\ref{subsec:core_benchmark}).
+We next summarize the design-stage ablations on $n{=}19$ non-GHL streams that froze \emph{Lite}'s backbone (Table~\ref{tab:ablations}; matched-$p_{99.5}$ controls follow in Section~\ref{subsec:core_benchmark}).
 
-\noindent\emph{1) Backbone and monitor simplification (Table~\ref{tab:ablations}(a)):} On the $4$-block fixed-$15$-epoch split ($3$ seeds), muting the $32$ mean-drift monitors shifts causal Point-F1 from $0.101$ to $0.084$ ($p_{\text{dev}}^{\text{BH}}{=}0.63$) and ER from $62.2\%$ to $64.3\%$ ($p_{\text{dev}}^{\text{BH}}{=}0.88$). Drift monitors raise buffered hFPR ($6.3\%$ vs.\ $3.9\%$, $p_{\text{dev}}^{\text{BH}}{=}0.044$) and give an unpaired buffered delay mean of $393.9$ versus $79.6$ steps because \emph{Lite Base} catches an extra late-hit outlier missed without drift monitors, whereas paired delay on shared detections drops by $-11.2$ steps. A fifth block ($0.068$ F1), $64$D head ($0.108$), and sequential prediction ($0.091$) add no causal F1 gain ($p_{\text{dev}}^{\text{BH}}{\ge}0.63$), while $224$-monitor rules raise ER from $64.6\%$ to $74.6\%$ ($p_{\text{dev}}^{\text{BH}}{=}0.030$) at higher hFPR ($p_{\text{dev}}^{\text{BH}}{=}0.058$).
+\noindent\emph{1) Backbone and monitor simplification:} On the $4$-block fixed-$15$-epoch split ($3$ seeds), muting the $32$ mean-drift monitors shifts causal Point-F1 from $0.101$ to $0.084$ ($p_{\text{dev}}^{\text{BH}}{=}0.63$) and ER from $62.2\%$ to $64.3\%$ ($p_{\text{dev}}^{\text{BH}}{=}0.88$). Drift monitors raise buffered hFPR ($6.3\%$ vs.\ $3.9\%$, $p_{\text{dev}}^{\text{BH}}{=}0.044$) and unpaired delay ($393.9$ vs.\ $79.6$ steps due to one late outlier missed without them; paired shared delay drops $-11.2$ steps). A fifth block ($0.068$ F1), $64$D head ($0.108$), and sequential prediction ($0.091$) give no F1 gain ($p_{\text{dev}}^{\text{BH}}{\ge}0.63$), while $224$-monitor rules lift ER from $64.6\%$ to $74.6\%$ ($p_{\text{dev}}^{\text{BH}}{=}0.030$) at higher buffered hFPR ($11.7\%$ vs.\ $7.0\%$, $p_{\text{dev}}^{\text{BH}}{=}0.058$).
 
 \noindent\emph{2) Naive per-coordinate multiplicity rules:} On a $5$-block $M{=}4$ sequential control ($n{=}19$, $3$ seeds), alarming whenever any of $128$ coordinates exceeds $q_{0.985}$ triggers $66.5\%$ hFPR, while \v{S}id\'{a}k ($0.0\%$ ER) and conformal BH FDR ($2.6\%$ ER) collapse at the $(N_{\text{cal}}{+}1)^{-1}$ floor. At matched calibration rate ($0.0034$), Hotelling $T^2$ \cite{hotelling1947multivariate}, MEWMA \cite{lowry1992multivariate}, CUSUM \cite{page1954continuous}, and conformal $\min_j p_j$ reach $21.1\%\text{--}58.6\%$ hFPR. Only quorum voting ($0.098$ F1, $0.55\%$ hFPR) and Fisher pooling ($0.109$ F1, $1.05\%$ hFPR) stay near $1\%$ hFPR.
 
-\noindent\emph{3) Whitening and compression headroom:} Sharing one $32{\times}32$ whitening factor matches full ZCA ($+0.014$ F1, $95\%$ CI $[-0.006, +0.029]$), and PCA whitening matches ZCA \cite{kessy2018optimal} ($0.087$ vs.\ $0.086$) under (\ref{eq:stabilized_whitening}). Causal F1 stays in $0.080\text{--}0.093$ across whitening damping ($10^{-3}\text{--}10^{-2}$), tripwire quantiles ($0.975\text{--}0.990$), and margins ($1.00\text{--}1.20$). In a post-freeze check ($19$ dev streams), pruning to $3$ blocks with shared $32{\times}32$ ZCA and no $\mathbf{X}_q$ shrinkage ($0.76\,\text{MiB}$, $20\%$ faster on CPU) reached $0.135$ vs.\ $0.105$ causal F1 on its matched $4$-block control, a separate protocol from the $0.101$ \emph{Lite Base} run in Table~\ref{tab:ablations}(a). We still retain the frozen $0.90\text{--}0.98\,\text{MiB}$-weight backbone across all archive and prospective runs.
+\noindent\emph{3) Whitening and compression headroom:} Sharing one $32{\times}32$ whitening factor matches full ZCA ($+0.014$ F1, $95\%$ CI $[-0.006, +0.029]$), and PCA whitening matches ZCA \cite{kessy2018optimal} ($0.087$ vs.\ $0.086$) under (\ref{eq:stabilized_whitening}). Causal F1 stays in $0.080\text{--}0.093$ across whitening damping ($10^{-3}\text{--}10^{-2}$), tripwire quantiles ($0.975\text{--}0.990$), and margins ($1.00\text{--}1.20$). In a post-freeze check ($19$ dev streams), pruning to $3$ blocks with shared $32{\times}32$ ZCA and no $\mathbf{X}_q$ shrinkage ($0.76\,\text{MiB}$, $20\%$ faster on CPU) reached $0.135$ vs.\ $0.105$ causal F1 on its matched $4$-block control, a separate protocol from the $0.101$ \emph{Lite Base} run above. We still retain the frozen $0.90\text{--}0.98\,\text{MiB}$-weight backbone across all archive and prospective runs.
 
 \subsection{Sensor-Fault Taxonomy and Single-Sensor Limits}
 \label{subsec:gating_ablation}
@@ -103,8 +74,8 @@ The latent predictor catches faults affecting multiple channels at once, yet mis
 \subsection{Multiscale Front-End and Latent vs.\ Observation Tails}
 \label{subsec:dyadic_ablation}
 \label{subsec:controlled_backbone}
-The rFFT shell front end reduces false alarms on high-channel streams ($K \ge 25$) using Pre-Norm LayerNorm so the unnormalized residual path preserves spectral rank, whereas it hurts low-channel streams. Disabling it on the $11$ high-channel development streams raises buffered hFPR from $4.4\%$ to $7.4\%$ ($95\%$ CI $[+0.2, +5.8]$ pts); enabling it lowers F1 on nine-channel \texttt{Daphnet} and \texttt{GECCO}, so we enable it only for $K \ge 25$. Latent scoring also suppresses heavy tails (Table~\ref{tab:ablations}(c)): observation reconstructors show kurtosis $5.54\text{--}6.24$ and drift $D_{\text{KS}}{=}0.438\text{--}0.463$, LayerNorm lowers kurtosis to $0.91$, and latent residuals halve drift ($D_{\text{KS}}{=}0.183\text{--}0.214$).
+The rFFT shell front end reduces false alarms on high-channel streams ($K \ge 25$) using Pre-Norm LayerNorm so the unnormalized residual path preserves spectral rank, whereas it hurts low-channel streams. Disabling it on the $11$ high-channel development streams raises buffered hFPR from $4.4\%$ to $7.4\%$ ($95\%$ CI $[+0.2, +5.8]$ pts); enabling it lowers F1 on nine-channel \texttt{Daphnet} and \texttt{GECCO}, so we enable it only for $K \ge 25$. Latent scoring also suppresses heavy tails (Table~\ref{tab:ablations}(b)): observation reconstructors show kurtosis $5.54\text{--}6.24$ and drift $D_{\text{KS}}{=}0.438\text{--}0.463$, LayerNorm lowers kurtosis to $0.91$, and latent residuals halve drift ($D_{\text{KS}}{=}0.183\text{--}0.214$).
 
 \subsection{Computational Footprint and Sensor Dropouts}
 \label{subsec:computational_deployment}
-\emph{Laminar-JEPA-Lite} runs in real time on commodity hardware using $<1\,\text{MiB}$ of FP32 neural weights ($0.90\text{--}0.98\,\text{MiB}$; $1.03\text{--}1.11\,\text{MiB}$ total with ZCA and $128{\times}128$ panel buffers; Table~\ref{tab:ablations}(b)). Across $K\in[5,72]$ channels (covering the $33$-stream development benchmark plus $6$-stream CICIDS), streaming inference takes $19.3\text{--}26.0\,\text{ms}$ per window on one CPU thread ($38.5\text{--}51.8$ windows/s) and $0.28\text{--}0.51\,\text{ms}$ on a batched GPU, using $44\text{--}128\,\text{KB}$ of state. Under unannounced mean-imputed dropouts of one or two sensors ($19$ dev streams, $5$-block, $1$-seed check), \emph{Lite} ER falls from $69.4\%$ to $56.4\%\text{--}60.8\%$ and test FPR spans $2.7\%\text{--}7.3\%$ ($4.6\%$ clean).
+\emph{Laminar-JEPA-Lite} (four-block parallel backbone, $d_{\text{model}}{=}48$, $D{=}32$; $120\text{k}\text{--}129\text{k}$ online plus $115\text{k}\text{--}125\text{k}$ EMA weights, matching the $224$-monitor reference) runs in real time on commodity hardware using $<1\,\text{MiB}$ of $32$-bit floating-point (FP32) neural weights ($0.90\text{--}0.97\,\text{MiB}$ for $K{\le}55$; $0.90\text{--}0.98\,\text{MiB}$ across $K{\in}[2,72]$; $1.03\text{--}1.11\,\text{MiB}$ total deployed artifact including $36.6\,\text{KB}$ model buffers, $37.1\,\text{KB}$ ZCA whitening, and $66.5\,\text{KB}$ for the $128{\times}128$ panel). Across $K\in[5,72]$ channels, streaming inference takes $19.3\text{--}26.0\,\text{ms}$ per window on one CPU thread ($38.5\text{--}51.8$ windows/s) and $0.28\text{--}0.51\,\text{ms}$ on a batched GPU, with $44\text{--}128\,\text{KB}$ state. Under unannounced mean-imputed dropouts of one or two sensors ($19$ dev streams, $5$-block, $1$-seed check), \emph{Lite} ER falls from $69.4\%$ to $56.4\%\text{--}60.8\%$ and test FPR spans $2.7\%\text{--}7.3\%$ ($4.6\%$ clean).
