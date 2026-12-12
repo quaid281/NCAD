@@ -517,6 +517,44 @@ def _draw_decision_head(ax: plt.Axes, e_out: tuple[float, float]) -> None:
     ax.text(13.25, 0.54, r"$\tau\!=\!t{+}S{-}1$", ha="center", va="center", fontsize=9.8, color=C_SUBTEXT, zorder=5)
 
 
+def _draw_partition_strip(ax: plt.Axes) -> None:
+    """Draw compact bottom strip showing disjoint 5-block chronological partition & window boundaries."""
+    _rbox(ax, 0.06, -0.78, 13.88, 0.72, C_PANEL_BG, C_PANEL_EDGE, lw=1.0, r=0.07, zorder=1)
+    ax.text(
+        0.18, -0.32, "DISJOINT 5-BLOCK\nPARTITION:", ha="left", va="center",
+        fontsize=9.8, fontweight="bold", color=C_NAVY, zorder=4,
+    )
+    blocks = [
+        (1.62, 2.38, C_CTX_TRACK, C_CTX_EDGE, r"$\mathbf{X}_{\mathrm{fit}}\;(\approx 43\%)$", "Enc., ZCA, Scaler"),
+        (4.42, 2.38, C_TGT_TRACK, C_TGT_EDGE, r"$\mathbf{X}_{\mathrm{sel}},\,\mathbf{X}_q\;(22\%)$", r"Ckpt, $w_{m,c}$, $\mathbf{W}$, $\tau^{\mathrm{drift}}$"),
+        (7.22, 2.08, C_TEAL_LIGHT, C_TEAL, r"$\mathbf{X}_{\mathrm{cal}}\;(17.5\%)$", r"Untouched $p_{99.5}$ / SPOT"),
+        (9.72, 1.94, C_OBJ_BG, C_NAVY, r"$\mathbf{X}_{\mathrm{hold}}\;(17.5\%)$", r"Clean hFPR / $D_{\mathrm{KS}}$"),
+        (11.98, 1.86, C_ALARM_BG, C_ALARM, r"$\mathbf{X}_{\mathrm{test}}$ (Live)", r"Causal $\tau{=}t{+}S{-}1$"),
+    ]
+    for bx, bw, fc, ec, title, sub in blocks:
+        _rbox(ax, bx, -0.53, bw, 0.41, fc, ec, lw=1.05, r=0.05, zorder=3)
+        ax.text(bx + bw / 2.0, -0.25, title, ha="center", va="center", fontsize=10.2, fontweight="bold", color=ec, zorder=5)
+        ax.text(bx + bw / 2.0, -0.43, sub, ha="center", va="center", fontsize=9.2, color=C_SUBTEXT, zorder=5)
+
+    gaps = [
+        (4.00, 4.42, r"$\geq W$"),
+        (6.80, 7.22, r"$S{=}64$"),
+        (9.30, 9.72, r"$S{=}64$"),
+    ]
+    for x0, x1, glbl in gaps:
+        xm = 0.5 * (x0 + x1)
+        _arrow(ax, (x0 + 0.02, -0.32), (x1 - 0.02, -0.32), color=C_SUBTEXT, lw=1.1, zorder=5)
+        ax.text(xm, -0.19, glbl, ha="center", va="center", fontsize=9.2, fontweight="bold", color=C_SUBTEXT, zorder=5)
+    _arrow(ax, (11.68, -0.32), (11.96, -0.32), color=C_ALARM, lw=1.25, zorder=5)
+
+    ax.text(
+        7.00, -0.67,
+        r"Window boundaries ($W{=}C{+}S{=}320$): $\mathbf{X}_{\mathrm{fit}}$ shares zero raw samples downstream; "
+        r"$S{=}64$ target gaps (also verified at full $W{=}320$ zero-sample separation) isolate calibration from panel fit.",
+        ha="center", va="center", fontsize=9.4, color=C_SUBTEXT, zorder=5,
+    )
+
+
 def build_architecture_figure() -> None:
     plt.rcParams.update({
         "font.family": "sans-serif",
@@ -527,16 +565,17 @@ def build_architecture_figure() -> None:
         "svg.fonttype": "none",
     })
 
-    fig = plt.figure(figsize=(14.0, 4.72), facecolor="white")
+    fig = plt.figure(figsize=(14.0, 5.56), facecolor="white")
     ax = fig.add_axes([0.0, 0.0, 1.0, 1.0])
     ax.set_xlim(0.0, 14.0)
-    ax.set_ylim(0.0, 4.72)
+    ax.set_ylim(-0.84, 4.72)
     ax.axis("off")
 
     _draw_stage_frames(ax)
     z_ctx_pos, z_tgt_pos = _draw_stage1(ax)
     e_out = _draw_stage2(ax, z_ctx_pos, z_tgt_pos)
     _draw_decision_head(ax, e_out)
+    _draw_partition_strip(ax)
 
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     fig.savefig(SVG_PATH, format="svg", facecolor="white", bbox_inches="tight", pad_inches=0.02)
