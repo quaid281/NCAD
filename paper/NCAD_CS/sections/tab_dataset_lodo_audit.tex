@@ -3,7 +3,7 @@
 \scriptsize
 \setlength{\tabcolsep}{1.6pt}
 \renewcommand{\arraystretch}{0.94}
-\caption{Same-Checkpoint Per-Dataset Archive Breakdown (L-JEPA Rel.-Trans.\ vs.\ ZCA Softmax at $p_{99.5}$), Exclusions, and $3$-Seed Nested LODO ($n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
+\caption{Same-Checkpoint Per-Dataset Archive Breakdown and Leave-One-Dataset-Out Exclusions (L-JEPA Rel.-Trans.\ vs.\ ZCA Softmax at $p_{99.5}$, $n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l rr cc cc cc cc cc @{}}
 \toprule
 & & & \multicolumn{2}{c}{\textbf{ER (\%) $\uparrow$}} & \multicolumn{2}{c}{\textbf{Exc.\ ER $\uparrow$}} & \multicolumn{2}{c}{\textbf{Pt-F1 $\uparrow$}} & \multicolumn{2}{c}{\textbf{tFPR $\downarrow$}} & \multicolumn{2}{c}{\textbf{pA@5 $\uparrow$}} \\
@@ -25,14 +25,11 @@ CreditCard$^*$   & 1  & 29 & \textbf{6.1}  & 4.9  & $\mathbf{+5.7}$  & $+4.5$  &
 \end{tabular*}
 
 \vspace{2.5pt}
-\begin{minipage}[t]{0.550\textwidth}
-\scriptsize
-\setlength{\tabcolsep}{1.0pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l r ccccc @{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r ccccc @{}}
 \toprule
-\textbf{(b) Matched $p_{99.5}$ ($\text{Rel.}{-}\text{Soft.}$)} & {$n$} & {$\boldsymbol{\Delta}\textbf{ER}$} & {$\boldsymbol{\Delta}\textbf{Exc.}$} & {$\boldsymbol{\Delta}\textbf{tFPR}$} & {$\boldsymbol{\Delta}\textbf{pA@5}$} & {$\boldsymbol{p}^{\text{BH16}}_{\textbf{pA@5}}$} \\
+\textbf{(b) Matched $p_{99.5}$ Subset \& LODO Exclusions ($\text{Rel.}{-}\text{Soft.}$)} & {$n$} & {$\boldsymbol{\Delta}\textbf{ER}$} & {$\boldsymbol{\Delta}\textbf{Exc.}$} & {$\boldsymbol{\Delta}\textbf{tFPR}$} & {$\boldsymbol{\Delta}\textbf{pA@5}$} & {$\boldsymbol{p}^{\text{BH}}_{\textbf{pA@5}}$} \\
 \midrule
-Zero-tune external ($4$ sets)    & 37  & $-0.4$ & $+3.7$ & $-3.6$ & $+5.7$  & $.0012$ \\
+Never-tuned ($4$ sets)           & 37  & $-0.4$ & $+3.7$ & $-3.6$ & $+5.7$  & $.0012$ \\
 Design-informed GECCO            & 1   & $-3.6$ & $+0.4$ & $-0.8$ & $+34.0$ & {--}    \\
 Tuned-set archive ($4$ sets)     & 80  & $+1.0$ & $+0.8$ & $+0.8$ & $+1.5$  & $.1093$ \\
 \addlinespace[1.5pt]
@@ -43,23 +40,6 @@ Excl.\ OPPORT.\ ($12$ removed)   & 106 & $+0.6$ & $+2.3$ & $-0.6$ & $+3.1$  & $.
 Excl.\ Daphnet ($15$ removed)    & 103 & $+1.1$ & $+1.9$ & $-0.8$ & $+3.1$  & $.0037$ \\
 Excl.\ Exathlon ($17$ removed)   & 101 & $+2.1$ & $+2.7$ & $+0.5$ & $+3.4$  & $.0012$ \\
 \bottomrule
+\multicolumn{7}{@{}p{\textwidth}@{}}{\tiny Three-seed causal means ($117$ valid ER streams; \texttt{Daphnet~S09R01E4} fault ends inside warmup) with disjoint panel fit. Rel.\ = \texttt{Rel.-Trans.}, Soft.\ = \texttt{ZCA Softmax}; bold marks better rule. Panel~(b) deltas are in pts; ER differences are null ($p^{\text{BH}}{\ge}0.43$, 16-test family). $^*$Never-tuned external sets; $^\dagger$design-informed case study.} \\
 \end{tabular*}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.435\textwidth}
-\scriptsize
-\setlength{\tabcolsep}{1.0pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}} l c r cccc @{}}
-\toprule
-\textbf{(c) LODO Fallback} & $w$ & {\textbf{Acc.}} & {\textbf{ER}} & {\textbf{tFPR}} & {$\boldsymbol{J}_{\text{rt}}$} & {$\boldsymbol{J}_{\text{fb}}$} \\
-\midrule
-Soft.\ SPOT        & $1.0$ & 49/118 & .575 & .120 & \textbf{.546} & .569 \\
-Soft.\ $p_{99.5}$  & $0.5$ & 36/118 & .626 & .121 & .434 & \textbf{.415} \\
-Rel.\ $p_{99.5}$   & $0.5$ & 18/118 & .622 & .102 & .429 & \textbf{.406} \\
-\bottomrule
-\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny $J(w){=}(1{-}\text{ER}){+}w\,\text{tFPR}$ (lower better) for routing accepted streams to deployed binary voting ($J_{\text{rt}}$) vs.\ keeping the fallback ($J_{\text{fb}}$). For $w{\ge}1$ against \texttt{Rel.-Trans.}\ and at $w{=}3$ for every fallback, no stream routes ($0/118$).} \\
-\end{tabular*}
-\end{minipage}
-
-\par\vspace{1.5pt}
-\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($117$ valid ER streams; omitting \texttt{Daphnet~S09R01E4}, whose single fault ends inside the $W{=}320$ warmup) with disjoint $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ panel fitting. Rel.\ = \texttt{Rel.-Trans.}, Soft.\ = \texttt{ZCA Softmax}; bold marks the better rule. In~(b), all deltas are in percentage points; ER differences are not significant ($p^{\text{BH16}}{\ge}0.43$). $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
 \end{table*}

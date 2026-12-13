@@ -236,7 +236,6 @@ def _plot_fig3_r7(summary: dict[str, Any], out_stem: Path) -> None:
     specs_a = [
         ("Lite_128Dial_RelTrans", "Relational-transition panel", "#0d7377", "-", "SPOT"),
         ("Lite_ZCA_Softmax", "Scalar softmax", "#1d4e89", "--", "SPOT"),
-        ("Lite_ZCA_Quorum", "Binary voting", "#a31d3d", "-.", "deployed"),
         ("Lite_Raw_L2", "Raw L2", "#4e4e4e", ":", "SPOT"),
     ]
     specs_b = [
@@ -294,7 +293,7 @@ def _plot_fig3_r7(summary: dict[str, Any], out_stem: Path) -> None:
 
     m_handles = [
         Line2D([0], [0], color="#444444", lw=1.5, label="Threshold-free FPR curve (0.1%-10%)"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor="#333333", markersize=5.2, label="SPOT or deployed binary voting"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor="white", markeredgecolor="#333333", markersize=5.2, label="SPOT cutoff"),
         Line2D([0], [0], marker="D", color="none", markerfacecolor="#333333", markeredgecolor="#222222", markersize=4.8, label="Empirical p99.5"),
     ]
     fig.legend(handles=m_handles, loc="lower center", bbox_to_anchor=(0.53, 0.0), ncol=3, frameon=False, fontsize=7.5, handletextpad=0.45, columnspacing=1.2)

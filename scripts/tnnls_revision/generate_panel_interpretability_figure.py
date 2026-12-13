@@ -52,7 +52,11 @@ from scripts.tnnls_revision.common_eval import FrozenLatentDriftMonitor
 from src.engine.builder import build_ts_jepa_model
 from src.models.laminar_jepa import LaminarJEPAModel, LaminarEncoder
 from src.scoring.laminar_panel import aggregate_vector_stream, stabilize_whitened_subblocks
-from src.scoring.laminar_panel import PositionDriftPanel
+from src.scoring.relational_dial_panel import (
+    RelationalTransitionDialPanel,
+    causal_clamped_baseline_shift,
+    scale_normalized_saliency_rms,
+)
 
 FIGDIR = ROOT / "paper" / "NCAD_CS" / "figures"
 OUT_STEM = FIGDIR / "panel_interpretability_case_studies"
@@ -108,6 +112,18 @@ def _seed_deterministic(seed: int = 42) -> None:
     torch.backends.cudnn.benchmark = False
 
 
+def _panel_surprise_and_scores(
+    panel: RelationalTransitionDialPanel, ew: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Compute per-monitor surprise matrix `(N, 128)` and scalar Rel.-Trans. scores `(N,)`."""
+    d, _ = panel._expand_dials(ew)
+    d_adj = causal_clamped_baseline_shift(d, panel.init_mu_, panel.tau_drift_, beta=panel.beta).astype(np.float64)
+    peer_diff = d_adj - (d_adj @ panel.w_peer_.T)
+    surprise = np.maximum(0.0, peer_diff - panel.tau_peer_) * panel.r_drift_[None, :]
+    scores = scale_normalized_saliency_rms(surprise, tau_s=panel.tau_s, alpha=panel.alpha)
+    return surprise.astype(np.float32), scores
+
+
 def _evaluate_case(
     ds: str,
     ch: str,
@@ -117,13 +133,13 @@ def _evaluate_case(
     epochs: int = 15,
     include_drift_hybrid: bool = False,
 ) -> dict[str, Any]:
-    """Train Lite + 1D Scalar SPOT (`TS-JEPA-1D`) (+ optional Frozen-Ref Drift) and extract slice."""
+    """Train L-JEPA (Rel.-Trans.) + 1H-JEPA SPOT (+ optional Frozen-Ref Drift) and extract slice."""
     train, test, y = load_stream(ds, ch)
     tr_w, q_w, va_w, te_w, len_va = _split_nominal_dev_4block(train, test)
     k_ch = int(train.shape[1])
     n_cal_w = len(va_w) // 2
 
-    # 1. Laminar-JEPA-Lite (128 dials)
+    # 1. Laminar-JEPA (128 monitors, RelationalTransitionDialPanel)
     _seed_deterministic(42)
     cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
     enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
@@ -135,9 +151,15 @@ def _evaluate_case(
     q_r, q_w_res = m_lite.extract_raw_and_whitened_residuals(q_w, context_len=C, batch_size=512)
 
     va_ew, te_ew = stabilize_whitened_subblocks(va_w_res, te_w_res, va_r, te_r, n_cal_w, q_w_res, q_r)
-    panel = PositionDriftPanel(context_size=C, suspect_size=S)
-    bits = panel.calibrate_and_trip_windows(va_ew, te_ew, n_cal_w)
-    dec_l = panel.evaluate_stream_decisions(bits, len_va, len(test), "trailing")
+    _, q_ew = stabilize_whitened_subblocks(va_w_res, q_w_res, va_r, q_r, n_cal_w, q_w_res, q_r)
+    q_half = max(1, len(q_ew) // 2)
+    panel = RelationalTransitionDialPanel().fit(q_ew[:q_half], q_ew[q_half:] if len(q_ew) > 1 else q_ew)
+    _, s_cal = _panel_surprise_and_scores(panel, va_ew[:n_cal_w])
+    u_te, s_te = _panel_surprise_and_scores(panel, te_ew)
+    theta_995 = float(np.percentile(s_cal, 99.5))
+
+    u_stream, _ = aggregate_vector_stream(u_te, len(test), C, S, "trailing")
+    s_stream, valid_mask = aggregate_vector_stream(s_te[:, None], len(test), C, S, "trailing")
 
     i0, i1 = view_valid_slice
     i0 = max(0, i0)
@@ -168,17 +190,17 @@ def _evaluate_case(
 
     n_fit = len(train) - int(len(train) * 0.35) - max(256, int(len(train) * 0.15))
     _, test_std = _standardize_arrays(train[:n_fit], test)
-    raw_valid = test_std[dec_l.valid_mask]
-    y_valid = y[dec_l.valid_mask]
+    raw_valid = test_std[valid_mask]
+    y_valid = y[valid_mask]
     i1 = min(len(y_valid), i1)
 
-    b_te = np.asarray(bits["bits_pd_te"], dtype=np.float32)
-    c_s1 = b_te[i0:i1, 0:32].sum(axis=1)
-    c_s2 = b_te[i0:i1, 32:64].sum(axis=1)
-    c_s3 = b_te[i0:i1, 64:96].sum(axis=1)
-    c_dr = b_te[i0:i1, 96:128].sum(axis=1)
+    u_slice = u_stream[valid_mask][i0:i1]
+    c_s1 = u_slice[:, 0:32].sum(axis=1)
+    c_s2 = u_slice[:, 32:64].sum(axis=1)
+    c_s3 = u_slice[:, 64:96].sum(axis=1)
+    c_dr = u_slice[:, 96:128].sum(axis=1)
 
-    idx_lite = dec_l.test_switch_counts[i0:i1] / max(float(dec_l.k_gate_balanced), 1e-6)
+    idx_lite = s_stream[valid_mask, 0][i0:i1] / max(theta_995, 1e-6)
     idx_1d = tp1[tm1, 0][i0:i1] / max(float(th_1d), 1e-6)
     idx_long = None
     if dec_d is not None:
@@ -194,8 +216,6 @@ def _evaluate_case(
         "c_s2": c_s2,
         "c_s3": c_s3,
         "c_dr": c_dr,
-        "n_tot": dec_l.test_switch_counts[i0:i1],
-        "k_quorum": float(dec_l.k_gate_balanced),
         "idx_lite": idx_lite,
         "idx_1d": idx_1d,
         "idx_long": idx_long,
@@ -230,9 +250,8 @@ def main() -> None:
         yv = cd["y"]
         il, i1 = cd["idx_lite"], cd["idx_1d"]
         print(
-            f"[{label}] K={cd['k_quorum']:.1f} | "
-            f"Lite fault max={il[yv==1].max():.2f}x mean={il[yv==1].mean():.2f}x (n_max={cd['n_tot'][yv==1].max():.0f}) | "
-            f"1D SPOT fault max={i1[yv==1].max():.2f}x mean={i1[yv==1].mean():.2f}x",
+            f"[{label}] Rel-Trans fault max={il[yv==1].max():.2f}x mean={il[yv==1].mean():.2f}x | "
+            f"1H-JEPA SPOT fault max={i1[yv==1].max():.2f}x mean={i1[yv==1].mean():.2f}x",
             flush=True,
         )
 
@@ -243,9 +262,9 @@ def main() -> None:
     fig.subplots_adjust(top=0.790, bottom=0.122, left=0.074, right=0.984)
 
     configs = [
-        (f"(a) Abrupt Spike (GECCO, $Q_{{128}}={case_a['k_quorum']:.1f}$)", case_a, False, False),
-        (f"(b) Contextual Fault (SMAP A-7, $Q_{{128}}={case_b['k_quorum']:.1f}$)", case_b, True, False),
-        (f"(c) Slow Ramp (GHL-44, $Q_{{128}}={case_c['k_quorum']:.1f}$)", case_c, False, True),
+        ("(a) Abrupt Spike (GECCO)", case_a, False, False),
+        ("(b) Contextual Fault (SMAP A-7)", case_b, True, False),
+        ("(c) Slow Ramp (GHL-44)", case_c, False, True),
     ]
 
     halo_1d = [pe.Stroke(linewidth=2.5, foreground="white", alpha=0.92), pe.Normal()]
@@ -286,7 +305,7 @@ def main() -> None:
             pad_s = max(0.6, 0.16 * (s_max - s_min))
             ax_s.set_ylim(s_min - pad_s, s_max + pad_s)
 
-        # Row 2: Stacked Breaker Trips by Horizon vs. Quorum (zero interior boxes)
+        # Row 2: Stacked Per-Horizon Surprise Energy sum u_j(tau)
         y1 = cd["c_s1"]
         y2 = y1 + cd["c_s2"]
         y3 = y2 + cd["c_s3"]
@@ -296,19 +315,27 @@ def main() -> None:
         ax_b.fill_between(t, y2, y3, facecolor=C_S3, edgecolor="none", alpha=0.92, zorder=4)
         ax_b.fill_between(t, y3, y4, facecolor=C_DRIFT, edgecolor="none", alpha=0.92, zorder=5)
         ax_b.plot(t, y4, color="#111111", linewidth=0.55, zorder=6)
-        ax_b.axhline(cd["k_quorum"], color=C_THRESH, linestyle=(0, (3.0, 2.0)), linewidth=1.05, zorder=7)
-        b_top = max(float(y4.max()) * 1.12, cd["k_quorum"] * 1.28, 18.0)
+        b_top = max(float(y4.max()) * 1.15, 0.5)
         ax_b.set_ylim(0.0, b_top)
 
-        # Row 3: Score-to-Threshold Ratio (Alarm when > 1x; high-contrast unoccluded 1D Scalar SPOT)
+        # Row 3: Score-to-Threshold Ratio (Alarm when > 1x; Rel.-Trans. p99.5 vs 1H-JEPA SPOT)
+        peak_val = max(float(cd["idx_lite"].max()), float(cd["idx_1d"].max()), float(cd["idx_long"].max()) if (show_long and cd["idx_long"] is not None) else 0.0)
         if col == 0:
-            r_cap = 5.3
-            yticks, yticklabels = [0.0, 1.0, 3.0, 5.0], ["0", "$1{\\times}$", "$3{\\times}$", "$5{\\times}$"]
+            r_cap = max(2.2, min(float(np.ceil(peak_val * 1.12)), 8.0))
+            step = 2.0 if r_cap > 5.0 else 1.0
+            yticks = [0.0, 1.0] + [v for v in np.arange(step + (1.0 if step == 1.0 else 1.0), r_cap + 0.01, step) if v > 1.2]
+            if r_cap <= 5.5:
+                yticks = [0.0, 1.0, 3.0, 5.0] if r_cap >= 5.0 else [float(v) for v in range(0, int(r_cap) + 1)]
+            yticklabels = ["0" if v == 0 else f"${int(v)}{{\\times}}$" for v in yticks]
         elif col == 1:
-            r_cap = 2.05
-            yticks, yticklabels = [0.0, 0.5, 1.0, 1.5, 2.0], ["0", "", "$1{\\times}$", "", "$2{\\times}$"]
+            r_cap = max(2.05, float(np.ceil(peak_val * 1.12 * 2) / 2))
+            if r_cap <= 2.2:
+                yticks, yticklabels = [0.0, 0.5, 1.0, 1.5, 2.0], ["0", "", "$1{\\times}$", "", "$2{\\times}$"]
+            else:
+                yticks = [0.0, 1.0] + [float(v) for v in range(2, int(r_cap) + 1)]
+                yticklabels = ["0" if v == 0 else f"${int(v)}{{\\times}}$" for v in yticks]
         else:
-            r_cap = 1.65
+            r_cap = max(1.65, float(np.ceil(peak_val * 1.10 * 2) / 2))
             yticks, yticklabels = [0.0, 0.5, 1.0, 1.5], ["0", "", "$1{\\times}$", "$1.5{\\times}$"]
 
         ax_r.axhspan(1.0, r_cap, color="#fde8e8", alpha=0.45, zorder=1)
@@ -333,7 +360,7 @@ def main() -> None:
 
         if col == 0:
             ax_s.set_ylabel("Sensors\n($z$-score)", labelpad=3)
-            ax_b.set_ylabel("Active Monitors\n$N_{128}(\\tau)$", labelpad=3)
+            ax_b.set_ylabel("Horizon Surprise\n$\\sum u_j(\\tau)$", labelpad=3)
             ax_r.set_ylabel("Alarm Ratio\n($>1{\\times}$ Fires)", labelpad=3)
 
     row2_handles = [
@@ -345,10 +372,10 @@ def main() -> None:
     ]
     row3_handles = [
         Line2D([0], [0], color=C_SENS1, lw=1.25, label="Sensor trace"),
-        Line2D([0], [0], color=C_LITE, lw=1.45, label="Monitor vote count ($N_{128}$)"),
-        Line2D([0], [0], color=C_1D, lw=1.55, ls=(0, (4.2, 2.0)), label="1D Scalar SPOT"),
+        Line2D([0], [0], color=C_LITE, lw=1.45, label="L-JEPA (Rel.-Trans.)"),
+        Line2D([0], [0], color=C_1D, lw=1.55, ls=(0, (4.2, 2.0)), label="1H-JEPA (SPOT)"),
         Line2D([0], [0], color=C_LONG, lw=1.40, ls="-.", label="Frozen-ref. drift"),
-        Line2D([0], [0], color=C_THRESH, lw=1.05, ls=(0, (3.0, 2.0)), label="Alarm threshold ($Q_{128}$ / $1{\\times}$)"),
+        Line2D([0], [0], color=C_THRESH, lw=1.05, ls=(0, (3.0, 2.0)), label="Alarm cutoff ($1{\\times}$)"),
     ]
 
     leg1 = fig.legend(

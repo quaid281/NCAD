@@ -3,10 +3,10 @@
 \scriptsize
 \renewcommand{\arraystretch}{0.90}
 \setlength{\tabcolsep}{1.4pt}
-\caption{Frozen Prospective Holdout Evaluation ($n{=}131$) and Archive Panel Sensitivity / Calibration Reliability ($n{=}118$)\label{tab:prospective_sensitivity}}
+\caption{Frozen Holdout Evaluation ($n{=}131$) and Archive Panel Sensitivity / Calibration Reliability ($n{=}118$)\label{tab:prospective_sensitivity}}
 \begin{tabular}{@{}p{0.575\textwidth}@{\hspace{0.012\textwidth}}p{0.413\textwidth}@{}}
 \toprule
-\multicolumn{1}{@{}c}{\footnotesize\textbf{(a) Frozen Prospective Holdout ($n{=}131$, $p_{99.5}$)}} & \multicolumn{1}{c@{}}{\footnotesize\textbf{(b) Panel Ablation \& $p_{99.5}$ Reliability ($n{=}118$)}} \\
+\multicolumn{1}{@{}c}{\footnotesize\textbf{(a) Frozen Holdout ($n{=}131$, $p_{99.5}$)}} & \multicolumn{1}{@{}c@{}}{\footnotesize\textbf{(b) Panel Ablation \& $p_{99.5}$ Reliability ($n{=}118$)}} \\
 \cmidrule(r){1-1} \cmidrule(l){2-2}
 \begingroup
 \scriptsize
@@ -17,14 +17,13 @@
 \textbf{Cohort / Rule} & \textbf{F1} & \textbf{ER} & \textbf{Exc.} & \textbf{pA@5} & \textbf{pA@1} & \textbf{tFPR} & \textbf{hFPR} \\
 \midrule
 \multicolumn{8}{@{}l@{}}{\textit{Overall Holdout ($n{=}131$: $47$ MITDB, $78$ SVDB, $6$ CICIDS)}} \\
-PCA Linear (LN)           & .057 & .447 & $+13.4$ & .513 & .259 & .026 & .008 \\
-CATCH (red.-cap.)         & \textbf{.205} & .668 & $+27.7$ & .554 & .352 & .107 & .023 \\
+PCA Linear (LN)           & .057 & .447 & $+13.4$ & .513 & .259 & .026 & \underline{.008} \\
+CATCH (red.-cap.)         & \textbf{.205} & .668 & \underline{+27.7} & .554 & .352 & .107 & .023 \\
 NCAD                      & .036 & .474 & $+11.4$ & .665 & .382 & \textbf{.010} & \textbf{.007} \\
 \multicolumn{8}{@{}l@{}}{\textit{Same-checkpoint L-JEPA rules ($n{=}131$)}} \\
-Binary Voting             & \underline{.200} & .770 & \textbf{+32.6} & .709 & .471 & .061 & .016 \\
-ZCA Softmax               & .179 & \underline{.794} & $+27.7$ & .806 & .574 & .034 & .010 \\
-SSM                       & .174 & \underline{.794} & $+27.7$ & \underline{.815} & \underline{.585} & .029 & \underline{.009} \\
-\textbf{Rel.-Trans.}      & .170 & \textbf{.810} & \underline{+28.5} & \textbf{.844} & \textbf{.639} & \underline{.025} & \underline{.009} \\
+ZCA Softmax               & \underline{.179} & \underline{.794} & \underline{+27.7} & .806 & .574 & .034 & .010 \\
+SSM                       & .174 & \underline{.794} & \underline{+27.7} & \underline{.815} & \underline{.585} & .029 & .009 \\
+\textbf{Rel.-Trans.}      & .170 & \textbf{.810} & \textbf{+28.5} & \textbf{.844} & \textbf{.639} & \underline{.025} & .009 \\
 \bottomrule
 \end{tabular*}
 
@@ -41,7 +40,7 @@ MITDB ($47, K{=}2$)   & tFPR & \underline{.015} & .043 & \textbf{.008} & .031 & 
 SVDB ($78, K{=}2$)    & tFPR & .033 & .151 & \textbf{.011} & .038 & \underline{.030} \\
 CICIDS ($6, K{=}72$)  & tFPR & \underline{.007} & .028 & .008 & \underline{.007} & \textbf{.006} \\
 \bottomrule
-\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Uniform $3$-seed means; CATCH is an untuned reduced-capacity reimplementation. \texttt{Rel.-Trans.}\ vs.\ Softmax ($G{=}3$ cluster CIs in pts, min exact sign-flip $p_{\text{c}}{=}0.25$): pA@5 $[-1.1,+4.3]$ (stream $p_{\text{BH}}{=}1.3{\times}10^{-19}$), pA@1 $[+0.2,+8.1]$ ($p_{\text{BH}}{=}5.0{\times}10^{-20}$), tFPR $p_{\text{BH}}{=}7.5{\times}10^{-14}$. vs.\ NCAD, CATCH, PCA on pA@5: all $G{=}3$ CIs above zero ($p_{\text{BH}}{\le}5.8{\times}10^{-20}$).} \\
+\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Three-seed means; CATCH is untuned reduced-capacity. \texttt{Rel.-Trans.}\ vs.\ Softmax ($G{=}3$ cluster CIs, min sign-flip $p_{\text{c}}{=}0.25$): pA@5 $[-1.1,+4.3]$ ($p^{\text{BH}}{=}1.3{\times}10^{-19}$), pA@1 $[+0.2,+8.1]$ ($p^{\text{BH}}{=}5.0{\times}10^{-20}$), tFPR $p^{\text{BH}}{=}7.5{\times}10^{-14}$. vs.\ external pA@5: all $G{=}3$ CIs $>0$ ($p^{\text{BH}}{\le}5.8{\times}10^{-20}$).} \\
 \end{tabular*}%
 \endgroup%
 &
@@ -66,7 +65,7 @@ MBB-$90\%$ ($p_{99.5}$)          & .554 & $+9.8$  & {--} & {--} & .087 & .062 \\
 $p_{99.9}$                       & .500 & $+9.2$  & {--} & {--} & .080 & .059 \\
 Gated $p_{99.5}$/MBB                  & .567 & {--}  & {--} & {--} & .088 & .062 \\
 \bottomrule
-\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Upper: identical L-JEPA checkpoints; Cal-Coupled inflates tFPR ($p_{\text{BH}}{=}3.8{\times}10^{-14}$), $r_j$ is null ($p_{\text{BH}}{=}.090$), and $\beta$/tolerance/guard sweeps span $[.719,.730]$ pA@5. Lower: paired sensitivity retrain (anchor $.633$ ER vs.\ $.642$ primary). The gated rule uses $p_{99.5}$ on $32/118$ streams with $N_{\text{eff}}{\ge}100$ and $\mathrm{HW}_{95}{\le}15\%$, MBB-$90\%$ elsewhere.} \\
+\multicolumn{7}{@{}p{\linewidth}@{}}{\tiny Upper: identical checkpoints; Cal-Coupled inflates tFPR ($p^{\text{BH}}{=}3.8{\times}10^{-14}$), $r_j$ is null ($p^{\text{BH}}{=}.090$), and hyperparameter sweeps span $[.719,.730]$ pA@5. Lower: paired refit (anchor $.633$ ER vs.\ $.642$ primary). Gate uses $p_{99.5}$ on $32/118$ streams ($N_{\text{eff}}{\ge}100$, $\mathrm{HW}_{95}{\le}15\%$), MBB-$90\%$ elsewhere.} \\
 \end{tabular*}%
 \endgroup%
 \\

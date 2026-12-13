@@ -1,0 +1,87 @@
+---
+name: tnnls-paper-patterns
+description: Apply empirically verified structural, rhetorical, and IEEEtran house-style patterns from published IEEE TNNLS articles when drafting, refactoring, or auditing manuscript sections (Introduction, Related Work, Preliminaries, Methodology, Experiments, Results, Discussion). Complements abstract-and-conclusions, beautiful-research-figures, beautiful-research-tables, and avoid-ai-writing.
+version: 1.0.0
+license: MIT
+compatibility: Any AI coding or writing assistant supporting agentskills.io SKILL.md format. Zero project-specific dependencies.
+metadata:
+  tags: ieee-tnnls academic-writing paper-structure methodology experiments scientific-publishing
+  agentskills_spec: "1.0"
+  corpus: "IEEE TNNLS Vol. 37, No. 12 (Dec 2026), 13 articles (11 regular, 2 surveys)"
+---
+
+# IEEE TNNLS Paper Patterns — Section Architecture & House-Style Skill
+
+Use this skill when drafting, refactoring, or auditing the body sections of a manuscript targeting *IEEE Transactions on Neural Networks and Learning Systems* (TNNLS). All structural frequencies, rhetorical moves, and formatting rules are derived from all 13 published articles in **IEEE TNNLS Vol. 37, No. 12 (December 2026)** (`11` regular research papers and `2` comprehensive surveys).
+
+This skill uses a unified entry point with section-level playbooks in `references/` so cross-section narrative threads stay intact while keeping context lean via progressive disclosure.
+
+---
+
+## Modes
+
+- **`audit`** (report only): Check a section or full manuscript against the corresponding section playbook, the **TNNLS Golden Thread**, and IEEEtran house conventions. Return concrete passes, structural gaps, and surgical fixes without modifying files.
+- **`align`** / **`refactor`**: Restructure or revise a target `.tex` section to match TNNLS patterns while preserving verified claims, citations, equations, and local repository constraints (`AGENTS.md`, `GEMINI.md`).
+- **`blueprint`**: Produce a subsection-by-subsection outline (headings, figures, tables, equations, and claim links) before drafting prose.
+
+---
+
+## Section Routing & Companion Skills
+
+Load **only** the reference playbook needed for the section under review, and hand off specialized tasks to existing workspace skills:
+
+| Target Section or Task | Playbook / Skill to Load | Scope |
+| :--- | :--- | :--- |
+| **Title, Footnote, Keywords, Introduction** | [01-frontmatter-and-intro.md](./references/01-frontmatter-and-intro.md) | Frontmatter, 4-move intro funnel, teaser `Fig. 1`, enumerated contributions |
+| **Related Work & Preliminaries** | [02-related-work-and-preliminaries.md](./references/02-related-work-and-preliminaries.md) | Thematic grouping, gap bridge, threat/graph preliminaries, nomenclature |
+| **Methodology / Proposed Framework** | [03-methodology.md](./references/03-methodology.md) | Formulation, overview figure, modules, objective, algorithms, proofs, complexity |
+| **Experiments, Results, Discussion** | [04-experiments-results-discussion.md](./references/04-experiments-results-discussion.md) | Setup quartet, RQ framing, tables/commentary, ablations, sensitivity, limits |
+| **House Style & Corpus Benchmarks** | [05-tnnls-house-style-and-benchmarks.md](./references/05-tnnls-house-style-and-benchmarks.md) | Dec 2026 metrics, corpus roster, IEEEtran refs, author-habit vs. hygiene rules |
+| **Abstract & Conclusions** | `abstract-and-conclusions` | Standalone abstract, keywords, 4-move conclusion, 5-point alignment check |
+| **Figures & Charts** | `beautiful-research-figures` | Vector `.svg`/`.pdf`, external legends, IEEE two-column font scaling |
+| **LaTeX Tables** | `beautiful-research-tables` | `booktabs`, `siunitx` alignment, hierarchical headers, zero `\resizebox` |
+| **Prose Hygiene & Anti-AI Audit** | `avoid-ai-writing` | Eliminating AI-isms, formulaic transitions, em-dashes, and copula padding |
+| **Citations & BibTeX** | `citation-management` | Reference validation, metadata accuracy, BibTeX hygiene |
+
+---
+
+## The TNNLS Golden Thread (5-Link Cross-Section Contract)
+
+Published TNNLS papers read as a single tightly coupled argument rather than disconnected sections. Verify these five 1-to-1 links whenever iterating on any section:
+
+| Link | Upstream Anchor | Downstream Target | Failure Mode to Fix |
+| :--- | :--- | :--- | :--- |
+| **1. Gap $\leftrightarrow$ Contribution** | Concrete prior-work pain points (`2–4`) in **Section I** | Numbered contribution list (`1) ... 2) ... 3) ...`) at end of **Section I** | Contributions claim features whose motivating failure mode was never established |
+| **2. Taxonomy $\leftrightarrow$ Bridge** | Thematic subsections (`A.`, `B.`, `C.`) in **Section II** | Closing contrast/bridge sentence(s) into **Section III** | Laundry-list citations with no explicit statement of what prior families miss |
+| **3. Diagram $\leftrightarrow$ Modules** | Architecture overview figure (`Fig. 1` or `Fig. 2`) in **Section III** | Lettered subsections (`III-B`–`III-E`) in exact pipeline order | Diagram names or arrows differ from subsection order, symbol names, or equations |
+| **4. Modules $\leftrightarrow$ Ablations** | Each proposed module or loss term in **Section III** | Dedicated ablation row (`w/o ...`) + diagnostic plot in **Section IV/V** | Proposed module is never ablated, or an extra baseline/ablation appears unmotivated |
+| **5. Evidence $\leftrightarrow$ Ceiling** | Main comparison table, statistical tests, and null/tie results | **Discussion / Limitations** and **Abstract / Conclusions** | Prose claims universal superiority while tables show ties, null gains, or narrow scope |
+
+---
+
+## Style Hygiene & Precedence Guardrail
+
+Adopt **structural, organizational, and IEEEtran house-style patterns** from the published TNNLS corpus, **not** every prose habit of individual authors. Local project rules (`AGENTS.md`, `GEMINI.md`, `avoid-ai-writing`) and official IEEE TNNLS submission guidelines **always override** observed author habits:
+
+1. **No `"Novel"` / `"New"` in titles or unanchored hype:** Official IEEE TNNLS submission rules discourage `"novel"`/`"new"` in titles even though `1/11` issue papers used it.
+2. **Zero AI-ism filler or formulaic transitions:** Reject published author tics such as `"leverage"`, `"robust"` as generic filler, `"Moreover,"`, `"Furthermore,"`, `"Additionally,"`, `"In conclusion,"`, and copula avoidance (`"serves as"`, `"boasts"`).
+3. **Strict honesty on ties and null results:** Never inflate neutral ablations, domain-skewed benchmarks, or statistically tied baselines into unqualified SOTA claims.
+4. **Local resource caps win:** If your project sets a stricter page ceiling (e.g., $\le 13$ pages vs. the TNNLS `15`-page overlength cap) or table cap (e.g., $\le 5$ tables), obey the project cap and consolidate secondary breakdowns in prose or multi-panel tables.
+5. **Plain-English mechanism first:** State the physical or statistical intuition in plain English before equations or raw table numbers.
+
+See [05-tnnls-house-style-and-benchmarks.md](./references/05-tnnls-house-style-and-benchmarks.md) for the full **Adopt vs. Reject** matrix.
+
+---
+
+## 10-Point Global TNNLS Structural Audit Checklist
+
+1. **Title & Index Terms:** Concise descriptive or `Acronym: Subtitle` title without `"novel"`/`"new"`; `3–5` standardized alphabetical Index Terms ending with a period.
+2. **4-Move Introduction:** Moves cleanly from context $\rightarrow$ concrete gaps $\rightarrow$ high-level mechanism $\rightarrow$ `3–4` enumerated contributions (`1)`, `2)`, `3)`), optionally closing with a short roadmap.
+3. **Thematic Related Work:** Organized into `2–4` conceptual pillars (`A.`, `B.`, `C.`) synthesizing method families and ending with an explicit gap bridge (never a chronological citation dump).
+4. **Notation Discipline:** Every mathematical symbol is introduced in `Problem Formulation` (or an explicit `Nomenclature` block) before appearing in equations or tables.
+5. **Pipeline Anchor:** `Section III` includes an overall architecture/framework figure walked through in exact left-to-right module order.
+6. **Clean Subsection Flow:** Module subsections open with plain-English motivation, use `\subsubsection` numbered run-ins (`1) ...:`), and integrate numbered equations `(1)` into grammatical sentences.
+7. **Complete Experimental Setup:** Covers datasets (ideally with a compact statistics table), grouped baselines, metrics, and exact implementation/hyperparameter details.
+8. **Core TNNLS Validation Pillars:** Includes main comparison with statistics (`mean ± std` or paired tests, bold/underline), **ablation study**, **efficiency/complexity analysis**, and **sensitivity or qualitative/case-study diagnostics**.
+9. **Honest Discussion & Limitations:** Explicitly surfaces failure modes, boundary conditions, null findings, and practical trade-offs before `Conclusion`.
+10. **IEEEtran Micro-Style:** Consistent `Fig. X`, `Table I`, `Section III-A`, `(1)` equation refs, centered small-caps table captions above tables, figure captions below figures, and zero unresolved `??` or `Overfull \hbox`.
