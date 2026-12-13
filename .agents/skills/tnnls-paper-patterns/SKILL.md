@@ -68,6 +68,7 @@ Adopt **structural, organizational, and IEEEtran house-style patterns** from the
 3. **Strict honesty on ties and null results:** Never inflate neutral ablations, domain-skewed benchmarks, or statistically tied baselines into unqualified SOTA claims.
 4. **Local resource caps win:** If your project sets a stricter page ceiling (e.g., $\le 13$ pages vs. the TNNLS `15`-page overlength cap) or table cap (e.g., $\le 5$ tables), obey the project cap and consolidate secondary breakdowns in prose or multi-panel tables.
 5. **Plain-English mechanism first:** State the physical or statistical intuition in plain English before equations or raw table numbers.
+6. **No monospace (`\texttt{...}`) in prose:** Typeset datasets, model/method names, metrics, and `RQ` labels in regular upright Roman body text (`0/13` published TNNLS papers use `\texttt` for these); reserve math italics (`$...$`) strictly for mathematical variables.
 
 See [05-tnnls-house-style-and-benchmarks.md](./references/05-tnnls-house-style-and-benchmarks.md) for the full **Adopt vs. Reject** matrix.
 
@@ -84,4 +85,4 @@ See [05-tnnls-house-style-and-benchmarks.md](./references/05-tnnls-house-style-a
 7. **Complete Experimental Setup:** Covers datasets (ideally with a compact statistics table), grouped baselines, metrics, and exact implementation/hyperparameter details.
 8. **Core TNNLS Validation Pillars:** Includes main comparison with statistics (`mean ± std` or paired tests, bold/underline), **ablation study**, **efficiency/complexity analysis**, and **sensitivity or qualitative/case-study diagnostics**.
 9. **Honest Discussion & Limitations:** Explicitly surfaces failure modes, boundary conditions, null findings, and practical trade-offs before `Conclusion`.
-10. **IEEEtran Micro-Style:** Consistent `Fig. X`, `Table I`, `Section III-A`, `(1)` equation refs, centered small-caps table captions above tables, figure captions below figures, and zero unresolved `??` or `Overfull \hbox`.
+10. **IEEEtran Micro-Style:** Consistent `Fig. X`, `Table I`, `Section III-A`, `(1)` equation refs, centered small-caps table captions above tables, figure captions below figures, zero `\texttt{}` monospace on datasets/models/metrics/RQs, and zero unresolved `??` or `Overfull \hbox`.

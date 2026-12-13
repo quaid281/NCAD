@@ -15,8 +15,9 @@ Empirical benchmarks and house conventions extracted from all `13` published art
 | **Related Work Words** | `399–1,691` (median `1,065`) | `1,668–1,715` | `~700–1,300` words |
 | **Method Words** | `1,057–3,422` (median `2,755`) | `2,519–3,499` | Scaled to clarity; plain-English motivation first |
 | **Conclusion Words** | `104–265` (median `146`) | `97–557` | `~120–220` words, `1–2` paragraphs |
-| **Figures** | `6–15` (median `9`, mean `9.4`) | `7–10` | Vector `.pdf`/`.svg`, external legends |
-| **Tables** | `1–14` (median `5`, mean `6.3`) | `3–6` | Focused core tables (`≤ 5` if locally capped) |
+| **Numbered Formulas / Equations** | `4–62` (median `20.0`, mean `21.9`; excl. control outlier: median `16.5`, mean `17.9`, typical `11–27`) | `4–15` | `~11–27` numbered equations; plain-English intuition before equations |
+| **Figures (Total / Plots / Diagrams)** | `6–15` total (median `9.0`, mean `9.4`): `5–14` data graphs/plots (median `7.0`, mean `7.7`) + `0–4` diagrams (median `2.0`, mean `1.6`) | `7` (`0–5` plots + `2–7` diagrams) | `~6–10` total (`1–2` diagrams + `5–8` quantitative graphs); vector `.pdf`/`.svg`, external legends |
+| **Tables** | `1–14` (median `5.0`, mean `6.3`; typical cluster `4–6`) | `3–6` | Focused core tables (`≤ 5` if locally capped) |
 | **References** | `36–88` (median `55`, mean `57.5`) | `170–242` | Strictly supportive, zero citation padding |
 
 ### Structural Feature Prevalence (`11` Regular Papers)
@@ -57,20 +58,32 @@ Empirical benchmarks and house conventions extracted from all `13` published art
 
 ## 3. IEEEtran House-Style Micro-Conventions
 
+### Document Class & Typography
+- **Class & Layout:** `\documentclass[journal]{IEEEtran}` (two-column, `10` pt Times Roman body, `8` pt `\footnotesize` for captions, footnotes, and references).
 - **Section Hierarchy:**
   - `\section{...}` $\rightarrow$ `I. ALL CAPS`
   - `\subsection{...}` $\rightarrow$ `A. Title Case`
   - `\subsubsection{...}` $\rightarrow$ `1) Run-In Italic:` (ends with colon)
-- **Cross-References (observed `11/11`):**
-  - Figures: Always `Fig. 1`, `Fig. 2(a)` (never `Figure 1` mid-sentence; `Figure 1` only if unavoidable at sentence start).
-  - Tables: `Table I`, `Table II` (Roman numerals, never `Tab.`).
-  - Sections: `Section III-A` (observed `8/11` vs. `0/11` for `Sec.`).
-  - Equations: `(1)`, `(2)` in prose (`Equation (1)` only at sentence start; avoid `Eq. (1)`).
-  - Citations: `[1], [2]` or `[1]–[4]`.
 - **Captions:**
   - Table captions centered **above** the table in uppercase/small-caps; define abbreviations and highlight rules (`Bold` / `underline`) inside the caption.
   - Figure captions **below** the figure starting with `Fig. X.` and explaining panel labels `(a)`, `(b)`.
-- **End Matter:** `Acknowledgments` (funding/reviewers) $\rightarrow$ `Appendix` (if needed, before References) $\rightarrow$ `References` (`IEEEtran` numeric order of appearance) $\rightarrow$ `Author Biographies` (`12/13` issue papers include IEEE bios for camera-ready).
+
+### Text Style, Voice & Cross-References
+- **Voice & Tense:** Active first-person plural (`we propose`, `we evaluate` — `9/11` regular papers); present tense for framework mechanics, figures, and tables; past tense for completed experimental runs.
+- **Acronym Discipline:** Spell out every acronym as `Full Name (ACR)` at first use independently inside the Abstract and again at first use in the body.
+- **No Monospace Font (`0/13` papers):** Never wrap dataset names, model names, metrics, or `RQ1–RQk` in `\texttt{...}`—use plain upright Roman body text (`SMAP`, `MENDNet`, `pA@5`, `RQ1–RQ5`) and reserve `$...$` italics strictly for mathematical variables (`$p_{99.5}$`, `$\ell_2$`, `$K$`).
+- **Cross-References (observed `11/11`):**
+  - Figures: Always `Fig. 1`, `Fig. 2(a)` (`Figure 1` only if unavoidable at sentence start).
+  - Tables: `Table I`, `Table II` (Roman numerals, never `Tab.`).
+  - Sections: `Section III-A` (`8/11` vs. `0/11` for `Sec.`).
+  - Equations: `(1)`, `(2)` in prose (`Equation (1)` only at sentence start; avoid `Eq. (1)`).
+
+### Citations & Reference Section (`IEEEtran`)
+- **In-Text Citations:** Numeric IEEE order-of-appearance brackets via `\usepackage{cite}`: `[1]`, `[1], [2]` (`11/11`), or compressed ranges `[1]–[4]`. Use `Author et al. [N]` (`7/11` regular papers) or concept-led phrasing (`Contrastive methods [12], [13]...`); avoid awkward bare-bracket subjects (`"In [12], it is shown..."`).
+- **Reference Section (`\bibliographystyle{IEEEtran}`):** Unnumbered `REFERENCES` heading, `8` pt `\footnotesize`, hanging numeric labels `[1]`, `[2]`, ... strictly in order of appearance.
+  - Author format: Initials before surname (`F. Lateef and Y. Ruichek`), `et al.` for `> 6` authors.
+  - Title & venue: Sentence-case article titles in double quotes with comma inside (`“Title here,”`); italicized standard IEEE venue abbreviations (`IEEE Trans. Neural Netw. Learn. Syst.`, `in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)`), followed by `vol.`, `no.`, `pp.`, abbreviated month, and year.
+- **End Matter:** `Acknowledgments` (funding/reviewers) $\rightarrow$ `Appendix` (if needed, before References) $\rightarrow$ `References` $\rightarrow$ `Author Biographies` (`12/13` issue papers include IEEE bios for camera-ready).
 
 ---
 
@@ -88,3 +101,4 @@ Follow **structure** from published TNNLS authors, while obeying **prose hygiene
 | **Em-Dashes in Prose** | Rare/mixed in issue PDFs | **REJECT** — zero em-dashes allowed in prose per local rules |
 | **Table Count & Layout** | Up to `14` tables in vision/security papers | **DEFER TO LOCAL CAP** — obey `≤ 5` tables (`[INV-MAX-5-TABLES]`) and `booktabs` (`beautiful-research-tables`) |
 | **SOTA / Equivalence Claims** | Some authors generalize gains broadly | **REJECT** — report exact scope, ties, null results, and $95\%$ CIs honestly |
+| **Monospace (`\texttt`) in Prose** | `0/13` issue papers use monospace for datasets/models/metrics/RQs | **ADOPT (No `\texttt`)** — use plain upright Roman text; reserve math italics for symbols |

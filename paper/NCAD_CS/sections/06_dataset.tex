@@ -8,17 +8,17 @@ Each test case is a synchronized $K$-channel \emph{stream} that starts with an u
 
 \noindent\textbf{Short Streams} (healthy segments under $8{,}000$ steps, typically $<1{,}000$ calibration windows):
 \begin{itemize}[leftmargin=*, nosep, itemsep=2pt]
-    \item \textbf{Spacecraft telemetry:} Soil Moisture Active Passive (\texttt{SMAP}, $K{=}25$) and Mars Science Laboratory (\texttt{MSL}, $K{=}55$) pair a physical sensor with binary command channels; most archive streams hold under $500$ calibration windows amid abrupt command switches \cite{Hundman2018b}.
-    \item \textbf{Wearable motion:} \texttt{OPPORTUNITY} ($K{=}32$) captures inertial activity with rare late faults, while \texttt{Daphnet Freezing-of-Gait} ($K{=}9$) shows gait-transition drift across short-to-moderate recordings \cite{roggen2010collecting, bachlin2010wearable}.
-    \item \textbf{Robotics:} \texttt{Genesis} ($K{=}18$) contributes one pick-and-place stream with sharp actuator shifts \cite{schmidl2022anomaly}.
+    \item \textbf{Spacecraft telemetry:} Soil Moisture Active Passive (SMAP, $K{=}25$) and Mars Science Laboratory (MSL, $K{=}55$) pair a physical sensor with binary command channels; most archive streams hold under $500$ calibration windows amid abrupt command switches \cite{Hundman2018b}.
+    \item \textbf{Wearable motion:} OPPORTUNITY ($K{=}32$) captures inertial activity with rare late faults, while Daphnet Freezing-of-Gait ($K{=}9$) shows gait-transition drift across short-to-moderate recordings \cite{roggen2010collecting, bachlin2010wearable}.
+    \item \textbf{Robotics:} Genesis ($K{=}18$) contributes one pick-and-place stream with sharp actuator shifts \cite{schmidl2022anomaly}.
 \end{itemize}
 
 \vspace{4pt}
-\noindent\textbf{Longer Streams} (healthy segments of $15{,}000\text{--}130{,}000$ steps, typically $1{,}000\text{--}23{,}000$ calibration windows, plus mixed-length \texttt{Exathlon}):
+\noindent\textbf{Longer Streams} (healthy segments of $15{,}000\text{--}130{,}000$ steps, typically $1{,}000\text{--}23{,}000$ calibration windows, plus mixed-length Exathlon):
 \begin{itemize}[leftmargin=*, nosep, itemsep=2pt]
-    \item \textbf{Cloud servers, transactions, and network traffic:} Server Machine Dataset (\texttt{SMD}, $K{=}38$), Pooled Server Metrics (\texttt{PSM}, $K{=}26$), and \texttt{CreditCard} ($K{=}29$) provide long calibration histories; Spark \texttt{Exathlon} ($K{=}20$) undergoes heavy workload drift, and six \texttt{CICIDS} network flows ($K{=}72$) enter the holdout tier \cite{su2019robust, abdulaal2021practical, dalpozzolo2015calibrating, jacob2021exathlon, schmidl2022anomaly, zhou2026mtsbench}.
-    \item \textbf{Industrial, space-weather, and environment:} Gasoil Heating Loop (\texttt{GHL}, $K{=}16$) injects slow tampering ramps to probe gradual-onset limits, while water-quality \texttt{GECCO} ($K{=}9$), solar-magnetogram \texttt{SWAN-SF} ($K{=}38$), and \texttt{Metro I-94} ($K{=}5$) test abrupt shifts over long histories \cite{schmidl2022anomaly, angryk2020multivariate, asuncion2007uci}.
-    \item \textbf{Electrocardiograms:} Two-lead PhysioNet \texttt{MITDB} and \texttt{SVDB} recordings ($K{=}2$) remain strictly in the frozen holdout tier \cite{goldberger2000physiobank, moody2001impact, greenwald1990improved}.
+    \item \textbf{Cloud servers, transactions, and network traffic:} Server Machine Dataset (SMD, $K{=}38$), Pooled Server Metrics (PSM, $K{=}26$), and CreditCard ($K{=}29$) provide long calibration histories. Spark Exathlon ($K{=}20$) undergoes heavy workload drift, and six CICIDS network flows ($K{=}72$) enter the holdout tier \cite{su2019robust, abdulaal2021practical, dalpozzolo2015calibrating, jacob2021exathlon, schmidl2022anomaly, zhou2026mtsbench}.
+    \item \textbf{Industrial, space-weather, and environment:} Gasoil Heating Loop (GHL, $K{=}16$) injects slow tampering ramps to probe gradual-onset limits. Water-quality GECCO ($K{=}9$), solar-magnetogram SWAN-SF ($K{=}38$), and Metro I-94 ($K{=}5$) test abrupt shifts over long histories \cite{schmidl2022anomaly, angryk2020multivariate, asuncion2007uci}.
+    \item \textbf{Electrocardiograms:} Two-lead PhysioNet MITDB and SVDB recordings ($K{=}2$) remain strictly in the frozen holdout tier \cite{goldberger2000physiobank, moody2001impact, greenwald1990improved}.
 \end{itemize}
 
 \subsection{Cohort Splits, Qualification Criteria, and Caveats}
@@ -26,11 +26,11 @@ Each test case is a synchronized $K$-channel \emph{stream} that starts with an u
 
 Evaluation separates the streams into three disjoint tiers plus a dedicated slow-onset stress test:
 \begin{itemize}[leftmargin=*, nosep, itemsep=2pt]
-    \item \textbf{Development tier ($19$ streams, $6$ sets):} Mixed-domain streams (\texttt{Daphnet}, \texttt{Genesis}, \texttt{MSL}, \texttt{SMAP}, \texttt{Metro I-94}, and \texttt{SWAN-SF}) meeting $N_{\text{cal}}{\ge}500$, $K{\le}55$, and ${\le}1.2{\times}10^5$ test steps for $5$-seed architecture ablations and controlled-drift tests (Table~\ref{tab:ablations}).
-    \item \textbf{Slow-onset stress test ($14$ \texttt{GHL} streams):} Evaluated separately alongside Table~\ref{tab:ablations} at $3$ seeds without tuning to test sub-context ramp limits (Section~\ref{subsec:slow_ramps}).
-    \item \textbf{Archive tier ($118$ streams, $9$ sets):} From $141$ labeled streams with $N_{\text{cal}}{\ge}100$, we remove all $23$ tuning streams ($19$ development streams plus \texttt{Daphnet~S09R01E2}, \texttt{MSL~P-10}, \texttt{OPPORTUNITY~S1-ADL3}, and \texttt{SMAP~T-2}). This leaves $80$ streams from those four families, $37$ never-tuned streams excluded from hyperparameter tuning across \texttt{SMD}, \texttt{Exathlon}, \texttt{PSM}, and \texttt{CreditCard}, plus \texttt{GECCO} (Table~\ref{tab:dataset_lodo_audit}).
-    \item \textbf{Frozen holdout tier ($131$ streams, $3$ sets):} Previously excluded public streams with ${\ge}1{,}200$ healthy steps ($47$ \texttt{MITDB}, $78$ \texttt{SVDB}, and $6$ \texttt{CICIDS}; Table~\ref{tab:prospective_sensitivity}). Shorter non-ECG sets (\texttt{GutenTAG}, \texttt{CalIt2}, and \texttt{Room-Occupancy}) have $T_{\text{nom}}{\le}1{,}492$ steps ($\le 15$ five-block training windows at $W{=}320$) and remain excluded \cite{asuncion2007uci, candanedo2016accurate}.
+    \item \textbf{Development tier ($19$ streams, $6$ sets):} Mixed-domain streams (Daphnet, Genesis, MSL, SMAP, Metro I-94, and SWAN-SF) meeting $N_{\text{cal}}{\ge}500$, $K{\le}55$, and ${\le}1.2{\times}10^5$ test steps for $5$-seed architecture ablations and controlled-drift tests (Table~\ref{tab:ablations}).
+    \item \textbf{Slow-onset stress test ($14$ GHL streams):} Evaluated separately alongside Table~\ref{tab:ablations} at $3$ seeds without tuning to test sub-context ramp limits (Section~\ref{subsec:slow_ramps}).
+    \item \textbf{Archive tier ($118$ streams, $9$ sets):} From $141$ labeled streams with $N_{\text{cal}}{\ge}100$, we remove all $23$ tuning streams ($19$ development streams plus Daphnet~S09R01E2, MSL~P-10, OPPORTUNITY~S1-ADL3, and SMAP~T-2). This leaves $80$ streams from those four families, $37$ never-tuned streams excluded from hyperparameter tuning across SMD, Exathlon, PSM, and CreditCard, plus GECCO (Table~\ref{tab:dataset_lodo_audit}).
+    \item \textbf{Frozen holdout tier ($131$ streams, $3$ sets):} Previously excluded public streams with ${\ge}1{,}200$ healthy steps ($47$ MITDB, $78$ SVDB, and $6$ CICIDS; Table~\ref{tab:prospective_sensitivity}). Shorter non-ECG sets (GutenTAG, CalIt2, and Room-Occupancy) have $T_{\text{nom}}{\le}1{,}492$ steps ($\le 15$ five-block training windows at $W{=}320$) and remain excluded \cite{asuncion2007uci, candanedo2016accurate}.
 \end{itemize}
 
 \vspace{4pt}
-\noindent\emph{Fitting and caveats:} Every stream trains strictly on its own healthy segment (Section~\ref{subsec:exp_setup}). Because \texttt{SMAP} and \texttt{MSL} contain known label noise, we pair dataset-clustered inference with leave-one-dataset-out (LODO) dataset exclusions (Table~\ref{tab:dataset_lodo_audit}) \cite{wu2023flawed}.
+\noindent\emph{Fitting and caveats:} Every stream trains strictly on its own healthy segment (Section~\ref{subsec:exp_setup}). Because SMAP and MSL contain known label noise, we pair dataset-clustered inference with leave-one-dataset-out (LODO) dataset exclusions (Table~\ref{tab:dataset_lodo_audit}) \cite{wu2023flawed}.
