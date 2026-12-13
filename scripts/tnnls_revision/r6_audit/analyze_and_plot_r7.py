@@ -251,7 +251,7 @@ def _plot_fig3_r7(summary: dict[str, Any], out_stem: Path) -> None:
         ("PCA-LinPred-LN", "PCA Linear (LN)", "#8a8a8a", ":", "SPOT"),
     ]
 
-    _draw_panel(ax_a, specs_a, xmax=22.0, xticks=[0, 1, 2, 5, 10, 15, 20], title="(a) Core Lite Scoring Rules (pAUC@5%)", title_y=1.50)
+    _draw_panel(ax_a, specs_a, xmax=22.0, xticks=[0, 1, 2, 5, 10, 15, 20], title="(a) Core L-JEPA Scoring Rules (pAUC@5%)", title_y=1.50)
     _draw_panel(ax_b, specs_b, xmax=38.0, xticks=[0, 1, 2, 5, 10, 20, 35], title="(b) JEPA vs. External Baselines (pAUC@5%)", title_y=1.50)
     ax_a.set_ylabel("Causal Event Recall (ER)")
 

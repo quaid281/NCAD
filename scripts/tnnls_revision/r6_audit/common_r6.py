@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from scripts.reviewer_analyses.run_matched_budget_archive import _rate_threshold
+from scripts.tnnls_revision.common_eval import _rate_threshold
 from scripts.run_laminar_paired_benchmarks import S
 from scripts.run_multiseed_heldout_benchmark import thresholds
 from scripts.tnnls_revision.common_eval import effective_sample_size

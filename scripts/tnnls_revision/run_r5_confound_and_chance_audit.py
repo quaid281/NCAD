@@ -32,8 +32,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.circuit_breaker_19stream.common import DEVELOPMENT_STREAMS
-from scripts.reviewer_analyses.run_matched_budget_archive import _rate_threshold, _series, lite_bank_scores
+from scripts.tnnls_revision.common_eval import DEVELOPMENT_STREAMS
+from scripts.tnnls_revision.common_eval import _rate_threshold, _series, laminar_bank_scores
 from scripts.run_laminar_paired_benchmarks import (
     C, S, W, _build_schedule, _fast_val_checkpoint_train, _score_1d_windows, load_stream,
 )
@@ -46,8 +46,8 @@ from scripts.tnnls_revision.run_r4_audit_experiments import (
 from src.config import CSMConfig
 from src.engine.trainer import build_encoder, build_ts_jepa_model
 from src.models.jepa.alien_jepas import SpeculativeJEPAModel
-from src.models.laminar_lite import LaminarJEPALiteModel
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
+from src.models.laminar_jepa import LaminarJEPAModel
+from src.scoring.laminar_panel import stabilize_whitened_subblocks
 
 SEEDS_3 = (42, 123, 456)
 
@@ -250,9 +250,9 @@ def _run_stream_seed(
 
     # 2. Laminar-JEPA-Lite (exact trained backbone & stabilized ZCA-whitened residuals)
     torch.manual_seed(seed); np.random.seed(seed)
-    cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+    cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
     m_l = build_ts_jepa_model(cfg_l, input_dim=k_ch, device=device)
-    assert isinstance(m_l, LaminarJEPALiteModel)
+    assert isinstance(m_l, LaminarJEPAModel)
     _fast_val_checkpoint_train(m_l, tr_w, val_mon_w, cfg_l, device, epochs=12, patience=4)
     m_l.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
     post_raw, post_white = m_l.extract_raw_and_whitened_residuals(sp["post_w"], context_len=C, batch_size=1024)
@@ -291,7 +291,7 @@ def _run_stream_seed(
         v_s, t_s, _ = _series(ws_pair, len_va, len_test, "trailing")
         h_s = len(v_s) // 2
         series[mname] = (v_s[:h_s], v_s[h_s + S :], t_s)
-    for bname, b_va, b_te in lite_bank_scores(va_ew, te_ew):
+    for bname, b_va, b_te in laminar_bank_scores(va_ew, te_ew):
         if bname in ("MaxZ", "Fisher"):
             vb, tb, _ = _series((b_va, b_te), len_va, len_test, "trailing")
             hb = len(vb) // 2

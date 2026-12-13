@@ -11,17 +11,17 @@ from scripts.tnnls_revision.mh_context_ablation.models import (
     build_mh_ctx_arm,
     inspect_context_telemetry,
 )
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
+from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel
 from src.scoring.relational_dial_panel import RelationalTransitionDialPanel
 
 
 def test_single_scale_matches_base_bit_for_bit() -> None:
     """With identical weights and context_scales=(256, 256, 256), single-pass matches Base_SingleCtx."""
     torch.manual_seed(42)
-    base = LaminarJEPALiteModel(LaminarLiteEncoder(input_dim=8, latent_dim=32), latent_dim=32, num_horizons=3)
+    base = LaminarJEPAModel(LaminarEncoder(input_dim=8, latent_dim=32), latent_dim=32, num_horizons=3)
     torch.manual_seed(99)
     mh = MultiHorizonContextLiteModel(
-        LaminarLiteEncoder(input_dim=8, latent_dim=32),
+        LaminarEncoder(input_dim=8, latent_dim=32),
         mode="single_pass_match",
         context_scales=(256, 256, 256),
         latent_dim=32,
@@ -88,7 +88,7 @@ def test_all_arms_shapes_causality_and_gradients() -> None:
 
 
 def test_end_to_end_whitening_and_panel() -> None:
-    """Check resolvent whitening, residual extraction, telemetry, and 128-dial panel scoring."""
+    """Check resolvent whitening, residual extraction, telemetry, and 128-monitor panel scoring."""
     torch.manual_seed(7)
     dev = torch.device("cpu")
     win = np.random.randn(24, 320, 6).astype(np.float32)

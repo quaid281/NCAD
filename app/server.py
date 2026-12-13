@@ -1,4 +1,4 @@
-"""FastAPI server for the local GPU-powered Laminar-JEPA-Lite interactive explorer."""
+"""FastAPI server for the local GPU-powered Laminar-JEPA (L-JEPA) interactive explorer."""
 
 from __future__ import annotations
 
@@ -16,13 +16,13 @@ from app.gpu_pipeline import (
     PROJECT_ROOT,
     get_device_info,
     list_available_streams,
-    run_laminar_lite_on_gpu,
+    run_laminar_jepa_on_gpu,
 )
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 SITE_EXPORT_DIR = PROJECT_ROOT / "site"
 
-app = FastAPI(title="Laminar-JEPA-Lite GPU Explorer", version="1.0.0")
+app = FastAPI(title="Laminar-JEPA (L-JEPA) GPU Explorer", version="1.0.0")
 
 
 class RunRequest(BaseModel):
@@ -53,7 +53,7 @@ def api_streams() -> dict[str, Any]:
 @app.post("/api/run")
 def api_run(req: RunRequest) -> dict[str, Any]:
     try:
-        return run_laminar_lite_on_gpu(
+        return run_laminar_jepa_on_gpu(
             dataset=req.dataset,
             stream=req.stream,
             epochs=req.epochs,
@@ -68,7 +68,7 @@ def api_run(req: RunRequest) -> dict[str, Any]:
 @app.post("/api/export-cloudflare")
 def api_export_cloudflare(req: RunRequest) -> dict[str, Any]:
     """Export a self-contained static site/ folder with real GPU-computed data for Cloudflare Pages."""
-    payload = run_laminar_lite_on_gpu(
+    payload = run_laminar_jepa_on_gpu(
         dataset=req.dataset,
         stream=req.stream,
         epochs=req.epochs,

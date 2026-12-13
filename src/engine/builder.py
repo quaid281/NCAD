@@ -19,7 +19,6 @@ from src.models.jepa.alien_jepas import (
     DeltaJEPAModel,
     EddyDeltaJEPAModel,
     HelmholtzSolitonJEPAModel,
-    SolitonReynoldsJEPAModel,
     SpeculativeJEPAModel,
 )
 from src.models.jepa.causal_ssm_flow_jepa import CausalSSMFlowJEPA
@@ -48,7 +47,7 @@ from src.models.jepa.prototype_graph_jepa import PrototypeGraphJEPAModel
 from src.models.jepa.selective_latent_world_jepa import SelectiveLatentWorldJEPAModel
 from src.models.jepa.transfer_function_jepa import TransferFunctionJEPAModel
 from src.models.jepa.ts_jepa import TSJEPAModel
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
+from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel
 
 logger = logging.getLogger("NCAD.engine.builder")
 
@@ -86,8 +85,7 @@ EncoderModel = Union[
     AlienDualTowerJEPAModel,
     EddyDeltaJEPAModel,
     AnchoredStokesJEPAModel,
-    SolitonReynoldsJEPAModel,
-    LaminarJEPALiteModel,
+    LaminarJEPAModel,
 ]
 
 
@@ -426,15 +424,6 @@ def build_ts_jepa_model(config: CSMConfig, input_dim: int, device: torch.device)
             ema_decay=0.996,
             dropout=config.dropout,
         )
-    elif canonical == "soliton_reynolds_jepa":
-        encoder = build_encoder(config, input_dim, device)
-        model = SolitonReynoldsJEPAModel(
-            context_encoder=encoder,
-            latent_dim=config.latent_dim,
-            predictor_hidden_dim=max(64, config.latent_dim * 2),
-            ema_decay=0.996,
-            dropout=config.dropout,
-        )
     elif canonical == "helmholtz_soliton_jepa":
         encoder = build_encoder(config, input_dim, device)
         model = HelmholtzSolitonJEPAModel(
@@ -444,21 +433,20 @@ def build_ts_jepa_model(config: CSMConfig, input_dim: int, device: torch.device)
             ema_decay=0.996,
             dropout=config.dropout,
         )
-    elif canonical in ("laminar_jepa_lite", "laminar_jepa_224"):
-        num_horizons = 4 if canonical == "laminar_jepa_224" else 3
-        lite_encoder = LaminarLiteEncoder(
+    elif canonical == "laminar_jepa":
+        laminar_encoder = LaminarEncoder(
             input_dim=input_dim,
             latent_dim=config.latent_dim,
             filters=config.filters,
             tcn_layers=min(4, config.tcn_layers),
             kernel_size=config.kernel_size,
         )
-        model = LaminarJEPALiteModel(
-            context_encoder=lite_encoder,
+        model = LaminarJEPAModel(
+            context_encoder=laminar_encoder,
             latent_dim=config.latent_dim,
             predictor_hidden_dim=max(64, config.latent_dim * 2),
             ema_decay=0.996,
-            num_horizons=num_horizons,
+            num_horizons=3,
         )
     else:
         raise ValueError(f"Unsupported model type: {config.model_type!r} (canonical: {canonical!r})")

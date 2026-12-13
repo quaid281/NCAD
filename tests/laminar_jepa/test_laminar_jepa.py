@@ -1,4 +1,4 @@
-"""Unit and mathematical invariant tests for Laminar-JEPA-Lite and PositionDriftLitePanel."""
+"""Unit and mathematical invariant tests for Laminar-JEPA (L-JEPA) and PositionDriftPanel."""
 
 from __future__ import annotations
 
@@ -9,22 +9,29 @@ import torch
 from src.config import CSMConfig
 from src.engine.activation_tracer import autopsy_model
 from src.engine.builder import build_ts_jepa_model
-from src.models.laminar_lite import (
+from src.models.laminar_jepa import (
     DepthwiseLittlewoodPaleyBlock,
-    LaminarJEPALiteModel,
-    LaminarLiteEncoder,
-    LiteLatentPredictor,
+    LaminarEncoder,
+    LaminarJEPAModel,
+    LaminarLatentPredictor,
 )
-from src.models.registry import ablation_model_choices, canonical_model_type, primary_model_choices
-from src.scoring.circuit_breaker_panel import MultiPerspectiveCircuitBreakerPanel, stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel, build_position_drift_dials
+from src.models.registry import (
+    canonical_model_type,
+    primary_model_choices,
+    valid_model_types,
+)
+from src.scoring.laminar_panel import (
+    PositionDriftPanel,
+    build_position_drift_dials,
+    stabilize_whitened_subblocks,
+)
 
 
-def test_laminar_lite_channel_gating_depthwise_pou_and_parameter_parsimony() -> None:
-    """Verify K<=1 stem bypass, K>=25 depthwise PoU shells, zero Dropout leaves, and >55% param reduction."""
-    enc_k1 = LaminarLiteEncoder(input_dim=1, latent_dim=16, filters=16, tcn_layers=2)
-    enc_k9 = LaminarLiteEncoder(input_dim=9, latent_dim=16, filters=16, tcn_layers=2)
-    enc_k25 = LaminarLiteEncoder(input_dim=25, latent_dim=16, filters=16, tcn_layers=2)
+def test_laminar_jepa_channel_gating_depthwise_pou_and_parameter_parsimony() -> None:
+    """Verify K<=1 stem bypass, K>=25 depthwise PoU shells, zero Dropout leaves, and sub-MiB parameter budget."""
+    enc_k1 = LaminarEncoder(input_dim=1, latent_dim=16, filters=16, tcn_layers=2)
+    enc_k9 = LaminarEncoder(input_dim=9, latent_dim=16, filters=16, tcn_layers=2)
+    enc_k25 = LaminarEncoder(input_dim=25, latent_dim=16, filters=16, tcn_layers=2)
 
     assert enc_k1.channel_stem is None and enc_k1.dyadic_block is None
     assert enc_k9.channel_stem is not None and enc_k9.dyadic_block is None
@@ -40,25 +47,26 @@ def test_laminar_lite_channel_gating_depthwise_pou_and_parameter_parsimony() -> 
         dropout_leaves = [m for m in enc.modules() if isinstance(m, (torch.nn.Dropout, torch.nn.Dropout1d))]
         assert len(dropout_leaves) == 0
 
-    assert canonical_model_type("laminar_jepa") == "laminar_jepa_lite"
-    assert "laminar_jepa_lite" in primary_model_choices()
-    assert "soliton_reynolds_jepa" in ablation_model_choices()
+    assert canonical_model_type("laminar_jepa") == "laminar_jepa"
+    assert canonical_model_type("l_jepa") == "laminar_jepa"
+    assert "laminar_jepa" in primary_model_choices()
+    valid = valid_model_types()
+    assert "soliton_reynolds_jepa" not in valid
+    assert "laminar_jepa_224" not in valid
+    assert "laminar_jepa_lite" not in valid
 
     device = torch.device("cpu")
-    for k_ch in (9, 25):
-        cfg_flag = CSMConfig(model_type="soliton_reynolds_jepa", context_size=64, suspect_size=16, latent_dim=32)
-        cfg_lite = CSMConfig(model_type="laminar_jepa", context_size=64, suspect_size=16, latent_dim=32)
-        m_flag = build_ts_jepa_model(cfg_flag, input_dim=k_ch, device=device)
-        m_lite = build_ts_jepa_model(cfg_lite, input_dim=k_ch, device=device)
-        p_flag = sum(p.numel() for p in m_flag.parameters() if p.requires_grad)
-        p_lite = sum(p.numel() for p in m_lite.parameters() if p.requires_grad)
-        assert p_lite < 0.45 * p_flag, f"Expected <45% params at K={k_ch}, got {p_lite} vs {p_flag}"
+    m_k9 = build_ts_jepa_model(CSMConfig(model_type="laminar_jepa", context_size=64, suspect_size=16, latent_dim=32), input_dim=9, device=device)
+    m_k25 = build_ts_jepa_model(CSMConfig(model_type="laminar_jepa", context_size=64, suspect_size=16, latent_dim=32), input_dim=25, device=device)
+    p_k9 = sum(p.numel() for p in m_k9.parameters() if p.requires_grad)
+    p_k25 = sum(p.numel() for p in m_k25.parameters() if p.requires_grad)
+    assert p_k9 < p_k25 < 135_000, f"Unexpected parameter counts: K=9 ({p_k9}), K=25 ({p_k25})"
 
 
-def test_lite_predictor_single_layernorm_and_parallel_horizons() -> None:
-    """Verify LiteLatentPredictor has only one internal LayerNorm and matches per-horizon calls."""
+def test_laminar_predictor_single_layernorm_and_parallel_horizons() -> None:
+    """Verify LaminarLatentPredictor has only one internal LayerNorm and matches per-horizon calls."""
     torch.manual_seed(42)
-    pred = LiteLatentPredictor(latent_dim=8, hidden_dim=16)
+    pred = LaminarLatentPredictor(latent_dim=8, hidden_dim=16)
     ln_modules = [m for m in pred.modules() if isinstance(m, torch.nn.LayerNorm)]
     assert len(ln_modules) == 1 and ln_modules[0].normalized_shape == (16,)
 
@@ -71,12 +79,12 @@ def test_lite_predictor_single_layernorm_and_parallel_horizons() -> None:
     assert torch.allclose(norms, torch.full_like(norms, float(np.sqrt(8.0))), atol=1e-3)
 
 
-def test_laminar_lite_training_ema_barycenter_and_psd_whitening() -> None:
+def test_laminar_jepa_training_ema_barycenter_and_psd_whitening() -> None:
     """Verify finite backward gradients, native EMA centroid sync, zero hook wrappers, and PSD whitening."""
     torch.manual_seed(42)
     np.random.seed(42)
     cfg = CSMConfig(
-        model_type="laminar_jepa_lite",
+        model_type="laminar_jepa",
         context_size=32,
         suspect_size=16,
         latent_dim=8,
@@ -84,7 +92,7 @@ def test_laminar_lite_training_ema_barycenter_and_psd_whitening() -> None:
         tcn_layers=2,
     )
     model = build_ts_jepa_model(cfg, input_dim=6, device=torch.device("cpu"))
-    assert isinstance(model, LaminarJEPALiteModel)
+    assert isinstance(model, LaminarJEPAModel)
     assert not hasattr(model, "context_tap_head") and not hasattr(model, "target_tap_head")
 
     windows = np.random.randn(24, 48, 6).astype(np.float32)
@@ -111,11 +119,11 @@ def test_laminar_lite_training_ema_barycenter_and_psd_whitening() -> None:
     assert np.all(np.isfinite(white3))
 
 
-def test_laminar_lite_activation_tracer_zero_hook_leak_and_zero_dead_leaves() -> None:
+def test_laminar_jepa_activation_tracer_zero_hook_leak_and_zero_dead_leaves() -> None:
     """Verify autopsy_model leaves zero hooks, zero dormant leaves, and strict context causality."""
     torch.manual_seed(42)
-    enc = LaminarLiteEncoder(input_dim=25, latent_dim=8, filters=12, tcn_layers=2)
-    model = LaminarJEPALiteModel(context_encoder=enc, latent_dim=8, predictor_hidden_dim=16, num_horizons=3).eval()
+    enc = LaminarEncoder(input_dim=25, latent_dim=8, filters=12, tcn_layers=2)
+    model = LaminarJEPAModel(context_encoder=enc, latent_dim=8, predictor_hidden_dim=16, num_horizons=3).eval()
 
     x_ctx = torch.randn(4, 32, 25)
     x_tgt_nom = torch.randn(4, 16, 25)
@@ -126,7 +134,7 @@ def test_laminar_lite_activation_tracer_zero_hook_leak_and_zero_dead_leaves() ->
         model,
         sample_input=(x_ctx, x_tgt_nom),
         anomalous_input=(x_ctx, x_tgt_anom),
-        model_name="Laminar-JEPA-Lite",
+        model_name="Laminar-JEPA",
     )
     assert report.global_health != "CRITICAL_UNSTABLE"
 
@@ -134,7 +142,7 @@ def test_laminar_lite_activation_tracer_zero_hook_leak_and_zero_dead_leaves() ->
     zero_hit = [
         name for name, mod in model.named_modules() if name and len(list(mod.children())) == 0 and name not in traced_bases
     ]
-    assert len(zero_hit) == 0, f"Expected zero dormant leaves in LaminarJEPALiteModel, found: {zero_hit}"
+    assert len(zero_hit) == 0, f"Expected zero dormant leaves in LaminarJEPAModel, found: {zero_hit}"
 
     pred_hits = [r.name for r in report.records if r.name.startswith("predictor.fc1")]
     tgt_tap_hits = [r.name for r in report.records if r.name.startswith("target_encoder.tap_net.0")]
@@ -168,7 +176,7 @@ def test_position_drift_panel_energy_identity_and_causal_non_leakage() -> None:
     te_spike = te_clean.copy()
     te_spike[50:, :, 0] += 12.0  # Fault enters window 50 -> causal timestamp 32 + 16 - 1 + 50 = 97
 
-    panel = PositionDriftLitePanel(context_size=32, suspect_size=16)
+    panel = PositionDriftPanel(context_size=32, suspect_size=16)
     bits_clean = panel.calibrate_and_trip_windows(va_ew, te_clean, n_cal_w=60)
     bits_spike = panel.calibrate_and_trip_windows(va_ew, te_spike, n_cal_w=60)
 
@@ -180,15 +188,15 @@ def test_position_drift_panel_energy_identity_and_causal_non_leakage() -> None:
     assert dec_spike.test_pred_balanced[50:].sum() > dec_clean.test_pred_balanced[50:].sum()
 
 
-def test_disjoint_adaptation_non_leakage_and_score_modes() -> None:
-    """Verify X_q adaptation leaves X_cal untouched in Eq. (2) and score_mode preserves binary gates."""
+def test_disjoint_adaptation_non_leakage_and_pd_panel_decisions() -> None:
+    """Verify X_q adaptation leaves X_cal untouched in Eq. (2) and PositionDriftPanel works cleanly."""
     rng = np.random.default_rng(7)
-    q_w = rng.normal(scale=1.4, size=(96, 4, 8)).astype(np.float32)
-    q_r = rng.normal(scale=0.6, size=(96, 4, 8)).astype(np.float32)
-    va_w = rng.normal(scale=0.9, size=(120, 4, 8)).astype(np.float32)
-    va_r = rng.normal(scale=0.4, size=(120, 4, 8)).astype(np.float32)
-    te_w = rng.normal(scale=1.0, size=(80, 4, 8)).astype(np.float32)
-    te_r = rng.normal(scale=0.5, size=(80, 4, 8)).astype(np.float32)
+    q_w = rng.normal(scale=1.4, size=(96, 3, 8)).astype(np.float32)
+    q_r = rng.normal(scale=0.6, size=(96, 3, 8)).astype(np.float32)
+    va_w = rng.normal(scale=0.9, size=(120, 3, 8)).astype(np.float32)
+    va_r = rng.normal(scale=0.4, size=(120, 3, 8)).astype(np.float32)
+    te_w = rng.normal(scale=1.0, size=(80, 3, 8)).astype(np.float32)
+    te_r = rng.normal(scale=0.5, size=(80, 3, 8)).astype(np.float32)
 
     va_ew1, te_ew1 = stabilize_whitened_subblocks(va_w, te_w, va_r, te_r, n_cal_w=60, adapt_white4=q_w, adapt_raw4=q_r)
     va_w_perturbed = va_w.copy()
@@ -204,15 +212,12 @@ def test_disjoint_adaptation_non_leakage_and_score_modes() -> None:
     with pytest.raises(ValueError, match="must both be provided"):
         stabilize_whitened_subblocks(va_w, te_w, va_r, te_r, n_cal_w=60, adapt_white4=q_w, adapt_raw4=None)
 
-    panel = MultiPerspectiveCircuitBreakerPanel(context_size=32, suspect_size=16)
+    panel = PositionDriftPanel(context_size=32, suspect_size=16)
     bits = panel.calibrate_and_trip_windows(va_ew1, te_ew1, n_cal_w=60)
-    d_w = panel.evaluate_stream_decisions(bits, len_va=120 + 47, len_test=80 + 47, mapping="trailing", score_mode="weighted")
-    d_u = panel.evaluate_stream_decisions(bits, len_va=120 + 47, len_test=80 + 47, mapping="trailing", score_mode="unweighted_224")
-    d_ue = panel.evaluate_stream_decisions(bits, len_va=120 + 47, len_test=80 + 47, mapping="trailing", score_mode="unweighted_224_edge")
-    assert np.array_equal(d_w.test_pred_balanced, d_u.test_pred_balanced)
-    assert np.array_equal(d_w.test_pred_balanced, d_ue.test_pred_balanced)
-    assert np.all(d_w.test_switch_counts >= d_ue.test_switch_counts - 1e-6)
-    assert np.all(d_ue.test_switch_counts >= d_u.test_switch_counts - 1e-6)
+    for mapping in ("trailing", "smear"):
+        dec = panel.evaluate_stream_decisions(bits, len_va=120 + 47, len_test=80 + 47, mapping=mapping)
+        assert dec.test_pred_balanced.shape == dec.test_switch_counts.shape
+        assert set(np.unique(dec.test_pred_balanced)).issubset({0, 1})
 
 
 def test_cached_precision_sqrt_invariance_invalidation_and_ema_decay_kwarg() -> None:
@@ -221,8 +226,8 @@ def test_cached_precision_sqrt_invariance_invalidation_and_ema_decay_kwarg() -> 
 
     torch.manual_seed(42)
     np.random.seed(42)
-    enc = LaminarLiteEncoder(input_dim=6, latent_dim=8, filters=12, tcn_layers=2)
-    model = LaminarJEPALiteModel(enc, latent_dim=8, predictor_hidden_dim=16, num_horizons=3)
+    enc = LaminarEncoder(input_dim=6, latent_dim=8, filters=12, tcn_layers=2)
+    model = LaminarJEPAModel(enc, latent_dim=8, predictor_hidden_dim=16, num_horizons=3)
 
     windows = np.random.randn(20, 48, 6).astype(np.float32)
     batch = torch.from_numpy(windows[:6])

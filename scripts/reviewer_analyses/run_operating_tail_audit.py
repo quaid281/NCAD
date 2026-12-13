@@ -36,16 +36,19 @@ if str(ROOT) not in sys.path:
 from src.config import CSMConfig
 from src.engine.trainer import build_encoder, build_ts_jepa_model
 from src.models.jepa.alien_jepas import SpeculativeJEPAModel
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel
-from scripts.circuit_breaker_19stream.common import DEVELOPMENT_STREAMS
-from scripts.reviewer_analyses.calibration_quantile_reliability import tau_sokal
-from scripts.reviewer_analyses.run_matched_budget_archive import _rate_threshold, _series, lite_bank_scores
+from src.scoring.laminar_panel import PositionDriftPanel, stabilize_whitened_subblocks
+from scripts.tnnls_revision.common_eval import (
+    DEVELOPMENT_STREAMS,
+    _rate_threshold,
+    _series,
+    atomic_save_csv,
+    laminar_bank_scores,
+    tau_sokal,
+)
 from scripts.run_laminar_paired_benchmarks import (
     _build_schedule, _fast_val_checkpoint_train, _score_1d_windows, _split_nominal_5block,
 )
 from scripts.run_multiseed_heldout_benchmark import C, S, event_stats, load_stream, thresholds
-from scripts.run_tier2_exhaustive_benchmark import atomic_save_csv
 
 CAL_RATES = (0.005, 0.01, 0.02, 0.05)
 TEST_FPRS = (0.01, 0.02, 0.05, 0.10)
@@ -122,7 +125,7 @@ def run(args: argparse.Namespace) -> None:
     if args.num_shards > 1:
         schedule = [it for i, it in enumerate(schedule) if i % args.num_shards == args.shard_id]
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    panel = PositionDriftLitePanel(context_size=C, suspect_size=S)
+    panel = PositionDriftPanel(context_size=C, suspect_size=S)
     print(f"=== tail audit: {len(schedule)} untouched streams -> {out_path} ===", flush=True)
 
     for idx, (ds, ch, seeds) in enumerate(schedule, start=1):
@@ -145,7 +148,7 @@ def run(args: argparse.Namespace) -> None:
             del m_sp
 
             torch.manual_seed(seed); np.random.seed(seed)
-            cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+            cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
             m_l = build_ts_jepa_model(cfg_l, input_dim=k_ch, device=device)
             _fast_val_checkpoint_train(m_l, tr_w, sel_w, cfg_l, device, epochs=12, patience=4)
             m_l.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
@@ -169,7 +172,7 @@ def run(args: argparse.Namespace) -> None:
             series["MH1D"] = (v1[:h1], v1[h1 + S:], t1, y[tm1])
             rows.append(_row(meta, "MH1D", "deployed", float(thresholds(v1[:h1])[0]["SPOT"]),
                              v1[:h1], v1[h1 + S:], t1, y[tm1], posthoc=True))
-            for name, s_va, s_te in lite_bank_scores(va_ew, te_ew):
+            for name, s_va, s_te in laminar_bank_scores(va_ew, te_ew):
                 v, t, tm = _series((s_va, s_te), len_va, len_te, "trailing")
                 hh = len(v) // 2
                 series[name] = (v[:hh], v[hh + S:], t, y[tm])

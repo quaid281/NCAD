@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.reviewer_analyses.ramp_severity_sweep import longest_nominal_run
+from scripts.tnnls_revision.common_eval import longest_nominal_run
 from scripts.run_laminar_paired_benchmarks import (
     C,
     CSMConfig,
@@ -49,9 +49,9 @@ from scripts.tnnls_revision.common_eval import atomic_write_csv, atomic_write_js
 from src.data.data_loader import DataLoader
 from src.engine.builder import build_encoder
 from src.models.jepa.alien_jepas import SpeculativeJEPAModel
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.circuit_breaker_panel import aggregate_vector_stream, stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel
+from src.models.laminar_jepa import LaminarJEPAModel, LaminarEncoder
+from src.scoring.laminar_panel import aggregate_vector_stream, stabilize_whitened_subblocks
+from src.scoring.laminar_panel import PositionDriftPanel
 
 
 def inject_wu_keogh_anomaly(
@@ -95,7 +95,7 @@ def main() -> None:
     out_json = ROOT / "reports" / "wu_keogh_plausible_summary.json"
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     schedule = _build_schedule("dev19_4block")
-    panel = PositionDriftLitePanel(context_size=C, suspect_size=S)
+    panel = PositionDriftPanel(context_size=C, suspect_size=S)
     modes = ("Cycle_Swap", "Phase_Desync", "Noise_0.15", "Noise_0.30")
 
     rows: list[dict[str, Any]] = pd.read_csv(out_csv).to_dict("records") if out_csv.exists() else []
@@ -126,9 +126,9 @@ def main() -> None:
         for sd in need:
             torch.manual_seed(sd)
             np.random.seed(sd)
-            cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
-            enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
-            m_lite = LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
+            cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
+            enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
+            m_lite = LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
             _train_fixed_epochs(m_lite, tr_w, cfg_l, epochs=15, device=device)
             m_lite.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
             va_raw, va_white = m_lite.extract_raw_and_whitened_residuals(va_w, context_len=C, batch_size=512)

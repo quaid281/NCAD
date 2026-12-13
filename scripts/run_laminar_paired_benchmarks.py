@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paired Multi-Seed Benchmark Suite for Laminar-JEPA and Laminar-JEPA-Lite.
+"""Multi-Seed Benchmark Suite for Laminar-JEPA (L-JEPA).
 
 Supports canonical manuscript evaluation suites with atomic checkpointing and resume:
   1. `dev33`: 33 primary development streams (`19` non-GHL x 5 seeds + `14` GHL x 3 seeds),
@@ -10,7 +10,7 @@ Supports canonical manuscript evaluation suites with atomic checkpointing and re
   4. `tier2_141_5block`: All 141 qualifying Tier-2 multivariate streams (`118` untouched held-out +
      `23` development) across 3 seeds `{42,123,456}` under the strictly disjoint 5-block protocol
      (`X_fit -> X_sel -> X_q -> X_cal -> X_hold`, separated by 64-step isolation gaps), evaluating
-     TS-JEPA (1D), Multi-Horizon JEPA (1D), Laminar-JEPA (w/o Quench), Laminar-JEPA, Laminar-JEPA-Lite,
+     TS-JEPA (1D), Multi-Horizon JEPA (1D), Laminar-JEPA (L-JEPA),
      system-matched coordinate detector banks, and 2-fold chronological cross-fitting.
 """
 
@@ -38,25 +38,25 @@ if str(ROOT) not in sys.path:
 from src.config import CSMConfig
 from src.data.data_loader import DataLoader
 from src.engine.trainer import build_encoder, build_ts_jepa_model
-from src.experimental.phase_embedding_synthesis import _forward_predictors_with_phase
-from src.experimental.weight_space_programming import WSPConfig, apply_surgical_wsp_quench
 from src.models._jepa_utils import resolvent_precision
 from src.models.jepa.alien_jepas import (
     SpeculativeJEPAModel,
     _encode_with_multidepth_taps,
     _whitening_defect_loss,
 )
-from src.models.laminar_lite import LaminarJEPALiteModel
-from src.scoring.circuit_breaker_panel import (
-    CircuitBreakerStreamDecision,
-    MultiPerspectiveCircuitBreakerPanel,
+from src.models.laminar_jepa import LaminarJEPAModel
+from src.scoring.evt_calibrator import compute_excess_kurtosis
+from src.scoring.laminar_panel import (
+    PositionDriftPanel,
+    StreamDecision,
     aggregate_vector_stream,
     stabilize_whitened_subblocks,
 )
-from src.scoring.evt_calibrator import compute_excess_kurtosis
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel
-from scripts.circuit_breaker_19stream.common import DEVELOPMENT_STREAMS
-from scripts.experiment_wsp_soliton import extract_raw4_white4_from_latents
+from scripts.tnnls_revision.common_eval import (
+    DEVELOPMENT_STREAMS,
+    atomic_save_csv,
+    split_train_checkpoint_block,
+)
 from scripts.run_multiseed_heldout_benchmark import (
     C,
     S,
@@ -66,7 +66,6 @@ from scripts.run_multiseed_heldout_benchmark import (
     load_stream,
     thresholds,
 )
-from scripts.run_tier2_exhaustive_benchmark import atomic_save_csv, split_train_checkpoint_block
 
 
 def _standardize_arrays(tr: np.ndarray, *others: np.ndarray) -> tuple[np.ndarray, ...]:
@@ -176,7 +175,7 @@ def _single_pass_val_metric(
                 loss, _ = model.compute_objective(ctx, tgt, cfg)
                 _, z_targets, z_drafts = model.forward(ctx, tgt)
                 cos_err = 1.0 - F.cosine_similarity(z_drafts, z_targets, dim=-1).mean()
-            elif hasattr(model, "num_subblocks") or isinstance(model, LaminarJEPALiteModel):
+            elif hasattr(model, "num_subblocks") or isinstance(model, LaminarJEPAModel):
                 _, z_tgt, z_pred, z_sub_pred, z_sub_tgt = model.forward(ctx, tgt)
                 assert z_tgt is not None and z_sub_tgt is not None
                 m_cnt = z_sub_pred.shape[1]
@@ -329,7 +328,7 @@ def _record_panel_rows(
     meta: dict[str, Any],
     model_name: str,
     calibrator_name: str,
-    panel: MultiPerspectiveCircuitBreakerPanel | PositionDriftLitePanel,
+    panel: PositionDriftPanel,
     va_raw: np.ndarray,
     va_white: np.ndarray,
     te_raw: np.ndarray,
@@ -353,7 +352,7 @@ def _record_panel_rows(
     ks_val = float(stats.ks_2samp(cal_norm, hold_norm).statistic) if len(hold_norm) > 10 else float("nan")
 
     for mapping in ("trailing", "smear"):
-        dec: CircuitBreakerStreamDecision = panel.evaluate_stream_decisions(bits, len_va, len_test, mapping)
+        dec: StreamDecision = panel.evaluate_stream_decisions(bits, len_va, len_test, mapping)
         tl = y_test[dec.valid_mask]
         ts = dec.test_switch_counts
         mt = compute_metrics(
@@ -362,11 +361,6 @@ def _record_panel_rows(
         er, dl = event_stats(tl, dec.test_pred_balanced)
         has_both = bool(np.any(tl == 1) and np.any(tl == 0))
         pr = float(average_precision_score(tl, ts)) if has_both else 0.0
-        if dec.test_unw224_counts is not None and dec.test_unw224_edge_counts is not None and has_both:
-            pr_u = float(average_precision_score(tl, dec.test_unw224_counts))
-            pr_ue = float(average_precision_score(tl, dec.test_unw224_edge_counts))
-        else:
-            pr_u, pr_ue = pr, pr
         hfpr = float(dec.hold_pred_balanced.mean()) if len(dec.hold_pred_balanced) > 0 else 0.0
         tfpr = float(dec.test_pred_balanced[tl == 0].mean()) if np.any(tl == 0) else 0.0
         diag = _diagnostic_recalls(ts, tl, dec.cal_switch_counts)
@@ -388,8 +382,6 @@ def _record_panel_rows(
             "precision": float(mt.get("precision", 0.0)),
             "recall": float(mt.get("recall", 0.0)),
             "pr_auc": pr,
-            "pr_auc_unw224": pr_u,
-            "pr_auc_unw224_edge": pr_ue,
             "event_recall": float(er) if er == er else float("nan"),
             "mean_delay": float(dl) if dl == dl else float("nan"),
             **diag,
@@ -397,10 +389,10 @@ def _record_panel_rows(
     return va_ew, te_ew
 
 
-def _record_lite_banks_and_crossfit(
+def _record_laminar_banks_and_crossfit(
     out_rows: list[dict[str, Any]],
     meta: dict[str, Any],
-    panel_lite: PositionDriftLitePanel,
+    panel_laminar: PositionDriftPanel,
     va_raw: np.ndarray,
     va_white: np.ndarray,
     te_raw: np.ndarray,
@@ -414,8 +406,8 @@ def _record_lite_banks_and_crossfit(
 ) -> None:
     """Record held-out coordinate detector-bank controls & 2-fold disjoint cross-fit (`X_q _|_ X_cal`)."""
     n_cal_w = len(va_ew) // 2
-    bits = panel_lite.calibrate_and_trip_windows(va_ew, te_ew, n_cal_w)
-    dec_ref = panel_lite.evaluate_stream_decisions(bits, len_va, len_test, "trailing")
+    bits = panel_laminar.calibrate_and_trip_windows(va_ew, te_ew, n_cal_w)
+    dec_ref = panel_laminar.evaluate_stream_decisions(bits, len_va, len_test, "trailing")
     tl = y_test[dec_ref.valid_mask]
     has_both = bool(np.any(tl == 1) and np.any(tl == 0))
     cal_rate = float(np.mean(dec_ref.cal_switch_counts > dec_ref.k_gate_balanced))
@@ -463,8 +455,8 @@ def _record_lite_banks_and_crossfit(
     if len(b2_r) >= 80:
         f1_cal_ew, f1_te_ew = stabilize_whitened_subblocks(b2_w, te_white, b2_r, te_raw, len(b2_r), b1_w, b1_r)
         f2_cal_ew, f2_te_ew = stabilize_whitened_subblocks(b1_w, te_white, b1_r, te_raw, len(b1_r), b2_w, b2_r)
-        bits1 = panel_lite.calibrate_and_trip_windows(f1_cal_ew, f1_te_ew, len(b2_r))
-        bits2 = panel_lite.calibrate_and_trip_windows(f2_cal_ew, f2_te_ew, len(b1_r))
+        bits1 = panel_laminar.calibrate_and_trip_windows(f1_cal_ew, f1_te_ew, len(b2_r))
+        bits2 = panel_laminar.calibrate_and_trip_windows(f2_cal_ew, f2_te_ew, len(b1_r))
         tp1, _ = aggregate_vector_stream(np.asarray(bits1["bits_pd_te"], np.float32).sum(axis=1, keepdims=True), len_test, C, S, "trailing")
         tp2, tm2 = aggregate_vector_stream(np.asarray(bits2["bits_pd_te"], np.float32).sum(axis=1, keepdims=True), len_test, C, S, "trailing")
         c1, c2 = tp1[tm2, 0], tp2[tm2, 0]
@@ -476,13 +468,13 @@ def _record_lite_banks_and_crossfit(
         er_cf, dl_cf = event_stats(tl, pt_and)
         pr_cf = float(average_precision_score(tl, sc_cf)) if has_both else 0.0
         out_rows.append({
-            **meta, "model": "Laminar-JEPA-Lite-CF", "mapping": "trailing", "calibrator": "CrossFit2Fold",
+            **meta, "model": "Laminar-JEPA-CF", "mapping": "trailing", "calibrator": "CrossFit2Fold",
             "trainable_params": int(n_params), "threshold": 0.5 * (k1 + k2), "cal_kurtosis": 0.0,
             "ks_drift": float("nan"), "n_cal": int(len(b1_r) + len(b2_r)), "n_hold": 0,
             "hold_fpr": float("nan"), "test_fpr": float(pt_and[tl == 0].mean()) if np.any(tl == 0) else 0.0,
             "f1": float(mt_cf.get("f1", 0.0)), "precision": float(mt_cf.get("precision", 0.0)),
-            "recall": float(mt_cf.get("recall", 0.0)), "pr_auc": pr_cf, "pr_auc_unw224": pr_cf,
-            "pr_auc_unw224_edge": pr_cf, "event_recall": float(er_cf) if er_cf == er_cf else float("nan"),
+            "recall": float(mt_cf.get("recall", 0.0)), "pr_auc": pr_cf,
+            "event_recall": float(er_cf) if er_cf == er_cf else float("nan"),
             "mean_delay": float(dl_cf) if dl_cf == dl_cf else float("nan"),
             "er_q05": float("nan"), "er_f01": float("nan"), "er_f05": float("nan"),
         })
@@ -519,23 +511,20 @@ def _build_schedule(suite: str) -> list[tuple[str, str, list[int]]]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Run paired multi-seed benchmarks for Laminar-JEPA and Laminar-JEPA-Lite.")
+    ap = argparse.ArgumentParser(description="Run multi-seed benchmarks for Laminar-JEPA (L-JEPA).")
     ap.add_argument("--suite", choices=("dev33", "dev19_4block", "tier2_141", "tier2_141_5block"), required=True)
     ap.add_argument("--out", required=True, help="Output CSV path")
-    ap.add_argument("--lite-only", action="store_true", help="Evaluate Laminar-JEPA-Lite only")
     ap.add_argument("--skip-1d", action="store_true", help="Skip TS-JEPA-1D and Multi-Horizon-JEPA-1D")
     ap.add_argument("--max-streams", type=int, default=0)
     ap.add_argument("--shard-id", type=int, default=0)
     ap.add_argument("--num-shards", type=int, default=1)
     args = ap.parse_args()
 
-    include_1d = args.suite == "tier2_141_5block" and not args.lite_only and not args.skip_1d
-    if args.lite_only:
-        target_models = ("Laminar-JEPA-Lite",)
-    elif include_1d:
-        target_models = ("TS-JEPA-1D", "Multi-Horizon-JEPA-1D", "Laminar-JEPA", "Laminar-JEPA-Lite")
+    include_1d = args.suite == "tier2_141_5block" and not args.skip_1d
+    if include_1d:
+        target_models = ("TS-JEPA-1D", "Multi-Horizon-JEPA-1D", "Laminar-JEPA")
     else:
-        target_models = ("Laminar-JEPA", "Laminar-JEPA-Lite")
+        target_models = ("Laminar-JEPA",)
 
     out_path = Path(args.out)
     rows: list[dict[str, Any]] = []
@@ -550,9 +539,7 @@ def main() -> None:
         schedule = [item for i, item in enumerate(schedule) if i % args.num_shards == args.shard_id]
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    wsp_cfg = WSPConfig(context_len=C, suspect_len=S, candidate_k_counts=(4, 2))
-    panel_224 = MultiPerspectiveCircuitBreakerPanel(context_size=C, suspect_size=S)
-    panel_lite = PositionDriftLitePanel(context_size=C, suspect_size=S)
+    panel_laminar = PositionDriftPanel(context_size=C, suspect_size=S)
 
     print(f"=== Starting suite={args.suite} ({len(schedule)} streams, models={target_models}) -> {out_path} ===", flush=True)
 
@@ -633,64 +620,37 @@ def main() -> None:
                 )
                 del m_sp
 
-            if not args.lite_only and (ds, str(ch), seed, "Laminar-JEPA") not in done_keys:
+            if (ds, str(ch), seed, "Laminar-JEPA") not in done_keys:
                 torch.manual_seed(seed)
                 np.random.seed(seed)
-                cfg_full = CSMConfig(model_type="laminar_jepa_224", context_size=C, suspect_size=S, latent_dim=32)
-                m_full = build_ts_jepa_model(cfg_full, input_dim=k_ch, device=device)
-                assert isinstance(m_full, LaminarJEPALiteModel)
-                p_full = sum(p.numel() for p in m_full.parameters() if p.requires_grad)
+                cfg_lam = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
+                m_lam = build_ts_jepa_model(cfg_lam, input_dim=k_ch, device=device)
+                assert isinstance(m_lam, LaminarJEPAModel)
+                p_lam = sum(p.numel() for p in m_lam.parameters() if p.requires_grad)
 
                 if val_mon_w is not None:
-                    _fast_val_checkpoint_train(m_full, tr_w, val_mon_w, cfg_full, device, epochs=12, patience=4)
+                    _fast_val_checkpoint_train(m_lam, tr_w, val_mon_w, cfg_lam, device, epochs=12, patience=4)
                 else:
-                    _train_fixed_epochs(m_full, tr_w, cfg_full, epochs=15, device=device)
-                m_full.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
+                    _train_fixed_epochs(m_lam, tr_w, cfg_lam, epochs=15, device=device)
+                m_lam.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
 
-                va_raw4, va_white4 = m_full.extract_raw_and_whitened_residuals(va_w, context_len=C, batch_size=1024)
-                te_raw4, te_white4 = m_full.extract_raw_and_whitened_residuals(te_w, context_len=C, batch_size=1024)
+                va_raw3, va_white3 = m_lam.extract_raw_and_whitened_residuals(va_w, context_len=C, batch_size=1024)
+                te_raw3, te_white3 = m_lam.extract_raw_and_whitened_residuals(te_w, context_len=C, batch_size=1024)
                 if q_w is not None:
-                    q_raw4, q_white4 = m_full.extract_raw_and_whitened_residuals(q_w, context_len=C, batch_size=1024)
-                else:
-                    q_raw4, q_white4 = None, None
-                _record_panel_rows(
-                    rows, meta, "Laminar-JEPA", "CircuitBreaker", panel_224,
-                    va_raw4, va_white4, te_raw4, te_white4, len_va, len(test), y, p_full,
-                    q_raw=q_raw4, q_white=q_white4,
-                )
-                del m_full
-
-            if (ds, str(ch), seed, "Laminar-JEPA-Lite") not in done_keys:
-                torch.manual_seed(seed)
-                np.random.seed(seed)
-                cfg_lite = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
-                m_lite = build_ts_jepa_model(cfg_lite, input_dim=k_ch, device=device)
-                assert isinstance(m_lite, LaminarJEPALiteModel)
-                p_lite = sum(p.numel() for p in m_lite.parameters() if p.requires_grad)
-
-                if val_mon_w is not None:
-                    _fast_val_checkpoint_train(m_lite, tr_w, val_mon_w, cfg_lite, device, epochs=12, patience=4)
-                else:
-                    _train_fixed_epochs(m_lite, tr_w, cfg_lite, epochs=15, device=device)
-                m_lite.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
-
-                va_raw3, va_white3 = m_lite.extract_raw_and_whitened_residuals(va_w, context_len=C, batch_size=1024)
-                te_raw3, te_white3 = m_lite.extract_raw_and_whitened_residuals(te_w, context_len=C, batch_size=1024)
-                if q_w is not None:
-                    q_raw3, q_white3 = m_lite.extract_raw_and_whitened_residuals(q_w, context_len=C, batch_size=1024)
+                    q_raw3, q_white3 = m_lam.extract_raw_and_whitened_residuals(q_w, context_len=C, batch_size=1024)
                 else:
                     q_raw3, q_white3 = None, None
                 va_ew3, te_ew3 = _record_panel_rows(
-                    rows, meta, "Laminar-JEPA-Lite", "PositionDrift128", panel_lite,
-                    va_raw3, va_white3, te_raw3, te_white3, len_va, len(test), y, p_lite,
+                    rows, meta, "Laminar-JEPA", "PositionDrift128", panel_laminar,
+                    va_raw3, va_white3, te_raw3, te_white3, len_va, len(test), y, p_lam,
                     q_raw=q_raw3, q_white=q_white3,
                 )
                 if args.suite == "tier2_141_5block":
-                    _record_lite_banks_and_crossfit(
-                        rows, meta, panel_lite, va_raw3, va_white3, te_raw3, te_white3,
-                        va_ew3, te_ew3, len_va, len(test), y, p_lite,
+                    _record_laminar_banks_and_crossfit(
+                        rows, meta, panel_laminar, va_raw3, va_white3, te_raw3, te_white3,
+                        va_ew3, te_ew3, len_va, len(test), y, p_lam,
                     )
-                del m_lite
+                del m_lam
 
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
@@ -701,11 +661,10 @@ def main() -> None:
 
         dt = time.perf_counter() - t_s0
         sub_s = [r for r in rows if r["dataset"] == ds and str(r["channel"]) == str(ch) and r["mapping"] == "trailing"]
-        f_lite = float(np.mean([r["f1"] for r in sub_s if r["model"] == "Laminar-JEPA-Lite"]))
-        f_full = float(np.mean([r["f1"] for r in sub_s if r["model"] == "Laminar-JEPA"])) if not args.lite_only else float("nan")
+        f_lam = float(np.mean([r["f1"] for r in sub_s if r["model"] == "Laminar-JEPA"]))
         print(
             f"[{idx:3d}/{len(schedule):3d}] {ds}:{ch} (K={k_ch:2d}, T={t_nom}, {dt:.1f}s) | "
-            f"CausF1: Lam={f_full:.4f} Lite={f_lite:.4f}",
+            f"CausF1: L-JEPA={f_lam:.4f}",
             flush=True,
         )
 

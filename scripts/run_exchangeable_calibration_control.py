@@ -19,7 +19,7 @@ Protocol:
 - Sweeps:
   - Design risk q in {0.001, 0.01, 0.05}
   - Calibration length: 1.0 * N_cal, 0.5 * N_cal
-  - Models: TS-JEPA, SolitonReynolds-JEPA, SolitonReynolds-NoSoliton, TimesNet, TranAD, TCN-ObsPred-LN
+  - Models: TS-JEPA, Laminar-JEPA, TimesNet, TranAD, TCN-ObsPred-LN
   - Mappings: trailing (causal), smear (buffered)
 
 Output:
@@ -79,8 +79,7 @@ def run_experiment() -> pd.DataFrame:
     rng = np.random.default_rng(RNG_SEED)
     models = [
         "TS-JEPA",
-        "SolitonReynolds-JEPA",
-        "SolitonReynolds-NoSoliton",
+        "Laminar-JEPA",
         "TimesNet",
         "TranAD",
         "TCN-ObsPred-LN",

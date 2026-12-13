@@ -29,9 +29,9 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.circuit_breaker_19stream.common import DEVELOPMENT_STREAMS
-from scripts.reviewer_analyses.calibration_quantile_reliability import tau_sokal
-from scripts.reviewer_analyses.run_matched_budget_archive import _rate_threshold, _series, lite_bank_scores
+from scripts.tnnls_revision.common_eval import DEVELOPMENT_STREAMS
+from scripts.tnnls_revision.common_eval import tau_sokal
+from scripts.tnnls_revision.common_eval import _rate_threshold, _series, laminar_bank_scores
 from scripts.tnnls_revision.common_eval import (
     apply_horizon_whitening_operator,
     atomic_write_csv,
@@ -49,9 +49,9 @@ from src.config import CSMConfig
 from src.data.data_loader import DataLoader
 from src.engine.trainer import build_encoder, build_ts_jepa_model
 from src.models.jepa.alien_jepas import SpeculativeJEPAModel
-from src.models.laminar_lite import LaminarJEPALiteModel
-from src.scoring.circuit_breaker_panel import aggregate_vector_stream, stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel, aggregate_prefix_pd_stream, build_position_drift_dials
+from src.models.laminar_jepa import LaminarJEPAModel
+from src.scoring.laminar_panel import aggregate_vector_stream, stabilize_whitened_subblocks
+from src.scoring.laminar_panel import PositionDriftPanel, aggregate_prefix_pd_stream, build_position_drift_dials
 
 SEEDS_3 = (42, 123, 456)
 CAL_RATES = (0.005, 0.010, 0.020, 0.050)
@@ -295,9 +295,9 @@ def _run_118_stream_seed(
 
     # 2. Laminar-JEPA-Lite
     torch.manual_seed(seed); np.random.seed(seed)
-    cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+    cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
     m_l = build_ts_jepa_model(cfg_l, input_dim=k_ch, device=device)
-    assert isinstance(m_l, LaminarJEPALiteModel)
+    assert isinstance(m_l, LaminarJEPAModel)
     _fast_val_checkpoint_train(m_l, tr_w, val_mon_w, cfg_l, device, epochs=12, patience=4)
     m_l.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
     fit_raw = _extract_raw_3h(m_l, tr_w, batch_size=1024)
@@ -347,7 +347,7 @@ def _run_118_stream_seed(
         "Lite": (res_lite["cal"], res_lite["hold"], res_lite["test"]),
         "MH1D": (cal_1d, hold_1d, t1),
     }
-    for bname, s_va, s_te in lite_bank_scores(va_ew, te_ew):
+    for bname, s_va, s_te in laminar_bank_scores(va_ew, te_ew):
         vb, tb, _ = _series((s_va, s_te), len_va, len_test, "trailing")
         hb = len(vb) // 2
         series[bname] = (vb[:hb], vb[hb + S :], tb)
@@ -617,7 +617,7 @@ def main() -> None:
         tr_w, q_w, va_w, te_w, len_va = _split_nominal_dev_4block(train, test)
         for sd in need:
             torch.manual_seed(sd); np.random.seed(sd)
-            cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+            cfg = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
             m_l = build_ts_jepa_model(cfg, input_dim=int(train.shape[1]), device=device)
             _train_fixed_epochs(m_l, tr_w, cfg, epochs=15, device=device)
             meta = {"dataset": ds, "channel": str(ch), "k_channels": int(train.shape[1]), "t_nom": int(len(train)), "seed": sd, "suite": "dev19_4block"}

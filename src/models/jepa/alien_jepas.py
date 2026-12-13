@@ -561,102 +561,16 @@ class AnchoredStokesJEPAModel(JEPABase):
         s_stokes = 0.90 * self.saliency_gate(diff) + 0.10 * self.saliency_gate(self.stokes_op(diff) / k_lip)
         return _apply_bank_gain(self, z_ctx, z_tgt, diff, s_stokes, 0.22, 0.16)
 
-# --- 6. Soliton-Reynolds JEPA: Lieb-Thirring Soliton Concentration on S^{D-1} ---
+# --- 6. Lieb-Thirring Soliton Ratio Helper & Unified Helmholtz-Soliton JEPA ---
 
-class SolitonReynoldsJEPAModel(JEPABase):
-    def __init__(self, context_encoder: nn.Module, latent_dim: int = 32, predictor_hidden_dim: int = 64, predictor_layers: int = 2, ema_decay: float = 0.995, dropout: float = 0.10, lt_gamma: float = 1.0, num_subblocks: int = 4, coreset_size: int = 64, top_k_prototypes: int = 5, null_dim: int = 8):
-        super().__init__()
-        _init_jepa_encoders(self, context_encoder, latent_dim, ema_decay)
-        self.lt_gamma, self.num_subblocks = lt_gamma, num_subblocks
-        _init_tap_heads(self, context_encoder, latent_dim)
-        self.predictor = LatentPredictor(latent_dim=latent_dim, hidden_dim=predictor_hidden_dim, num_layers=predictor_layers, dropout=0.0)
-        self.sub_predictor = LatentPredictor(latent_dim=latent_dim, hidden_dim=predictor_hidden_dim, num_layers=predictor_layers, dropout=0.0)
-        self.subblock_embeddings = nn.Parameter(0.02 * torch.randn(num_subblocks, latent_dim))
-        _init_multihorizon_alien_gates_and_buffers(self, latent_dim, num_subblocks, coreset_size, top_k_prototypes, null_dim)
-        self.register_buffer("r_lt_med", torch.tensor(1.0 / max(num_subblocks - 1, 1)))
-        self.register_buffer("r_lt_mad", torch.tensor(0.05))
 
-    @torch.no_grad()
-    def update_target_encoder(self, momentum: Optional[float] = None) -> None:
-        super().update_target_encoder(momentum)
-        _update_tap_ema(self, momentum)
+def lieb_thirring_soliton_ratio(sub_residuals: torch.Tensor, gamma: float = 1.0) -> torch.Tensor:
+    """Compute the Lieb-Thirring concentration ratio across multi-horizon residual modes."""
+    gram = torch.bmm(sub_residuals, sub_residuals.transpose(1, 2))
+    evals = torch.linalg.eigvalsh(0.5 * (gram + gram.transpose(1, 2))).clamp(min=0.0)
+    moments = evals.pow(gamma + 0.5)
+    return moments[:, -1] / (moments.sum(dim=-1) + 1e-12)
 
-    @staticmethod
-    def lieb_thirring_soliton_ratio(sub_residuals: torch.Tensor, gamma: float = 1.0) -> torch.Tensor:
-        gram = torch.bmm(sub_residuals, sub_residuals.transpose(1, 2))
-        evals = torch.linalg.eigvalsh(0.5 * (gram + gram.transpose(1, 2))).clamp(min=0.0)
-        moments = evals.pow(gamma + 0.5)
-        return moments[:, -1] / (moments.sum(dim=-1) + 1e-12)
-
-    def forward(self, ctx_win: torch.Tensor, tgt_win: Optional[torch.Tensor] = None):
-        M, D = self.num_subblocks, self.latent_dim
-        d = (D,)
-        z_ctx = _encode_with_multidepth_taps(self.context_encoder, ctx_win, self.context_tap_head)
-        horizons = []
-        z_prev = z_ctx
-        for m in range(M - 1):
-            z_prev = F.layer_norm(self.sub_predictor(z_prev + self.subblock_embeddings[m].unsqueeze(0)), d)
-            horizons.append(z_prev)
-        z_pred = F.layer_norm(self.predictor(z_ctx + self.subblock_embeddings[-1].unsqueeze(0)), d)
-        horizons.append(z_pred)
-        z_sub_pred = torch.stack(horizons, dim=1)
-        z_tgt, z_sub_tgt = None, None
-        if tgt_win is not None:
-            S_len = tgt_win.shape[1]
-            self.target_encoder.eval()
-            self.target_tap_head.eval()
-            with torch.no_grad():
-                t_list = [_encode_with_multidepth_taps(self.target_encoder, tgt_win[:, :(S_len if m == M - 1 else max(((m + 1) * S_len) // M, 2)), :], self.target_tap_head) for m in range(M)]
-            z_sub_tgt = torch.stack(t_list, dim=1)
-            z_tgt = z_sub_tgt[:, -1, :]
-        return z_ctx, z_tgt, z_pred, z_sub_pred, z_sub_tgt
-
-    def _subblock_residuals_flat(self, ctx_win: torch.Tensor, tgt_win: torch.Tensor) -> torch.Tensor:
-        _, _, _, zsp, zst = self.forward(ctx_win, tgt_win)
-        return (zst - zsp).reshape(ctx_win.shape[0], -1)
-
-    def compute_objective(self, ctx: torch.Tensor, tgt: torch.Tensor, config=None, **kwargs):
-        _, _, _, zsp, zst = self.forward(ctx, tgt)
-        M = self.num_subblocks
-        w = [0.50 / max(M - 1, 1)] * (M - 1) + [0.50]
-        loss = sum(wh * (F.mse_loss(zsp[:, h, :], zst[:, h, :]) + _whitening_defect_loss(zsp[:, h, :], gamma=0.75)) for h, wh in enumerate(w))
-        return loss, {"loss": float(loss.item())}
-
-    @torch.no_grad()
-    def fit_alien_bank(self, train_windows, context_len: int = 256, batch_size: int = 256) -> None:
-        self.eval()
-        M, D = self.num_subblocks, self.latent_dim
-        ctx_all, tgt_all = train_windows[:, :context_len], train_windows[:, context_len:]
-        fit_covariance_batched(
-            self, ctx_all, tgt_all, residual_fn=self._subblock_residuals_flat,
-            dim=M * D, batch_size=batch_size, reg=1e-3,
-            precision_buffer=self.precision_matrix, residual_mean_buffer=self.residual_mean, fitted_buffer=self.precision_fitted,
-        )
-        device = next(self.parameters()).device
-        r_lts = []
-        for i in range(0, len(train_windows), batch_size):
-            b = torch.from_numpy(train_windows[i : i + batch_size]).float().to(device)
-            res_flat = self._subblock_residuals_flat(b[:, :context_len], b[:, context_len:])
-            ew = whiten_residuals(res_flat - self.residual_mean, self.precision_matrix).reshape(len(b), M, D)
-            r_lts.append(self.lieb_thirring_soliton_ratio(ew - ew.mean(dim=1, keepdim=True), gamma=self.lt_gamma))
-        all_r = torch.cat(r_lts, dim=0)
-        med = torch.median(all_r)
-        self.r_lt_med.copy_(med)
-        self.r_lt_mad.copy_(torch.median(torch.abs(all_r - med)).clamp(min=1e-3))
-
-    @torch.no_grad()
-    def compute_predictive_discrepancy(self, ctx: torch.Tensor, tgt: torch.Tensor, **kwargs) -> torch.Tensor:
-        self.eval()
-        _, _, _, z_sub_pred, z_sub_tgt = self.forward(ctx, tgt)
-        s_env, fluct = _score_multihorizon_envelope(self, z_sub_tgt - z_sub_pred)
-        if not kwargs.get("use_soliton", True):
-            return s_env
-        alpha_sol = float(kwargs.get("alpha_sol", 0.12))
-        r_lt = self.lieb_thirring_soliton_ratio(fluct, gamma=self.lt_gamma)
-        z_lt = (r_lt - self.r_lt_med) / (1.4826 * self.r_lt_mad)
-        return s_env * (1.0 + alpha_sol * F.relu(torch.tanh(0.5 * z_lt)))
-
-# --- 7. Unified Helmholtz-Soliton JEPA: Solenoidal-Stokes + Soliton Wavepacket ---
 
 class HelmholtzSolitonJEPAModel(JEPABase):
     """Unified Multi-Horizon Helmholtz-Hodge Solenoidal-Stokes & Lieb-Thirring Soliton Fluid JEPA on S^{D-1}."""
@@ -722,7 +636,7 @@ class HelmholtzSolitonJEPAModel(JEPABase):
         self.eval()
         z_ctx, z_tgt, z_pred, _, z_sub_pred, z_sub_tgt = self.forward(ctx, tgt)
         s_env, fluct = _score_multihorizon_envelope(self, z_sub_tgt - z_sub_pred)
-        r_lt = SolitonReynoldsJEPAModel.lieb_thirring_soliton_ratio(fluct, gamma=self.lt_gamma)
+        r_lt = lieb_thirring_soliton_ratio(fluct, gamma=self.lt_gamma)
         soliton_gain = 1.0 + 0.08 * F.relu(r_lt - (1.0 / float(self.num_horizons)))
         s_fluid = s_env * soliton_gain
         if not use_alien_bank:
@@ -735,5 +649,4 @@ SpeculativeJEPA = SpeculativeJEPAModel
 AlienDualTowerJEPA = AlienDualTowerJEPAModel
 EddyDeltaJEPA = EddyDeltaJEPAModel
 AnchoredStokesJEPA = AnchoredStokesJEPAModel
-SolitonReynoldsJEPA = SolitonReynoldsJEPAModel
 HelmholtzSolitonJEPA = HelmholtzSolitonJEPAModel

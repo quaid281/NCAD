@@ -18,7 +18,7 @@ import torch.optim as optim
 
 from scripts.run_laminar_paired_benchmarks import C, S
 from src.models._jepa_utils import resolvent_precision, symmetric_sqrt_precision
-from src.models.laminar_lite import LaminarLiteEncoder
+from src.models.laminar_jepa import LaminarEncoder
 
 
 @torch.no_grad()
@@ -143,13 +143,13 @@ def run_pca_linpred_3h(
 
 
 class TCNObsForecaster3H(nn.Module):
-    """Observation-space forecaster sharing `LaminarLiteEncoder` capacity and horizon prefixes."""
+    """Observation-space forecaster sharing `LaminarEncoder` capacity and horizon prefixes."""
 
     def __init__(self, input_dim: int, suspect_len: int = S, latent_dim: int = 32):
         super().__init__()
         self.input_dim = int(input_dim)
         self.suspect_len = int(suspect_len)
-        self.encoder = LaminarLiteEncoder(
+        self.encoder = LaminarEncoder(
             input_dim=input_dim, latent_dim=latent_dim, filters=48, tcn_layers=4
         )
         self.decoder = nn.Sequential(

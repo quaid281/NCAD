@@ -276,22 +276,6 @@ _MODEL_SPECS: Tuple[ModelSpec, ...] = (
         category="primary",
     ),
     ModelSpec(
-        canonical_name="soliton_reynolds_jepa",
-        aliases=("soliton_reynolds", "soliton_jepa", "lieb_thirring_jepa"),
-        is_jepa=True,
-        requires_patch_division=False,
-        description="Legacy 224-dial Soliton-Reynolds JEPA (6-block HybridTCN + sequential predictor).",
-        category="ablation",
-    ),
-    ModelSpec(
-        canonical_name="laminar_jepa_224",
-        aliases=("laminar_224",),
-        is_jepa=True,
-        requires_patch_division=False,
-        description="Streamlined 4-horizon (224-dial) Laminar-JEPA diagnostic tier sharing the Lite encoder.",
-        category="ablation",
-    ),
-    ModelSpec(
         canonical_name="helmholtz_soliton_jepa",
         aliases=("helmholtz_soliton", "helmholtz_jepa", "soliton_eddy_jepa"),
         is_jepa=True,
@@ -300,11 +284,11 @@ _MODEL_SPECS: Tuple[ModelSpec, ...] = (
         category="ablation",
     ),
     ModelSpec(
-        canonical_name="laminar_jepa_lite",
-        aliases=("laminar_jepa", "laminar_lite", "reynolds_lite"),
+        canonical_name="laminar_jepa",
+        aliases=("l_jepa",),
         is_jepa=True,
         requires_patch_division=False,
-        description="Primary streamlined 3-horizon spherical JEPA with depthwise K>=25 dyadic shells, 4-block TCN, hook-free native tap/barycenter readout, and 128-dial P+D panel.",
+        description="Primary 3-horizon spherical Laminar-JEPA (L-JEPA) with depthwise K>=25 dyadic shells, 4-block TCN, native tap/barycenter readout, and 128-monitor P+D panel.",
         category="primary",
     ),
 )

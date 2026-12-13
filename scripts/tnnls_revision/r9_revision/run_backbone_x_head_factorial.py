@@ -3,9 +3,9 @@
 
 Evaluates 4 backbones on identical disjoint 5-block splits across 118 archive streams x 3 seeds:
   1. `PCA_LinPred_3H`: deterministic multi-horizon 32D PCA linear forecaster with LayerNorm.
-  2. `TCN_Obs_3H`: observation-space TCN forecaster sharing `LaminarLiteEncoder`.
-  3. `1H_JEPA`: single-horizon `LaminarJEPALiteModel(..., num_horizons=1)`.
-  4. `Lite`: primary 3-horizon `LaminarJEPALiteModel(..., num_horizons=3)`.
+  2. `TCN_Obs_3H`: observation-space TCN forecaster sharing `LaminarEncoder`.
+  3. `1H_JEPA`: single-horizon `LaminarJEPAModel(..., num_horizons=1)`.
+  4. `Lite`: primary 3-horizon `LaminarJEPAModel(..., num_horizons=3)`.
 
 Pairs each backbone with both `ZCA_Softmax` and `Rel.-Trans.` (plus `TCNObs3H_RawMSE`,
 `Lite_Binary_Voting`, `Lite_SSM`, `Lite_SSM_Peer`), recording exact-sweep pAUC, randomized
@@ -28,8 +28,8 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.circuit_breaker_19stream.common import DEVELOPMENT_STREAMS
-from scripts.reviewer_analyses.run_matched_budget_archive import _rate_threshold, _series
+from scripts.tnnls_revision.common_eval import DEVELOPMENT_STREAMS
+from scripts.tnnls_revision.common_eval import _rate_threshold, _series
 from scripts.run_laminar_paired_benchmarks import (
     C,
     S,
@@ -50,8 +50,8 @@ from scripts.tnnls_revision.run_r4_audit_experiments import _eval_dials, _fast_s
 from scripts.tnnls_revision.run_r5_confound_and_chance_audit import SEEDS_3, _eval_rule_with_chance
 from src.config import CSMConfig
 from src.engine.trainer import build_ts_jepa_model
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
+from src.models.laminar_jepa import LaminarJEPAModel, LaminarEncoder
+from src.scoring.laminar_panel import stabilize_whitened_subblocks
 from src.scoring.relational_dial_panel import RelationalTransitionDialPanel, SelectiveSSMRelDialPanel
 
 _TRAPZ = getattr(np, "trapezoid", np.trapz)
@@ -213,9 +213,9 @@ def _run_stream(
         # 3. 1H-JEPA (M=1)
         torch.manual_seed(seed)
         np.random.seed(seed)
-        cfg_1h = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
-        enc_1h = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4)
-        m_1h = LaminarJEPALiteModel(enc_1h, latent_dim=32, predictor_hidden_dim=64, num_horizons=1).to(device)
+        cfg_1h = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
+        enc_1h = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4)
+        m_1h = LaminarJEPAModel(enc_1h, latent_dim=32, predictor_hidden_dim=64, num_horizons=1).to(device)
         _fast_val_checkpoint_train(m_1h, tr_w, val_mon_w, cfg_1h, device, epochs=12, patience=4)
         m_1h.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
         r1_p, w1_p = m_1h.extract_raw_and_whitened_residuals(sp["post_w"], context_len=C, batch_size=1024)
@@ -227,9 +227,9 @@ def _run_stream(
         # 4. Laminar-JEPA-Lite (M=3) + Binary Voting + SSM + Tail ACF
         torch.manual_seed(seed)
         np.random.seed(seed)
-        cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+        cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
         m_l = build_ts_jepa_model(cfg_l, input_dim=k_ch, device=device)
-        assert isinstance(m_l, LaminarJEPALiteModel)
+        assert isinstance(m_l, LaminarJEPAModel)
         _fast_val_checkpoint_train(m_l, tr_w, val_mon_w, cfg_l, device, epochs=12, patience=4)
         m_l.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
         rl_p, wl_p = m_l.extract_raw_and_whitened_residuals(sp["post_w"], context_len=C, batch_size=1024)

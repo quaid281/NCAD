@@ -50,9 +50,9 @@ from scripts.run_laminar_paired_benchmarks import (
 )
 from scripts.tnnls_revision.common_eval import FrozenLatentDriftMonitor
 from src.engine.builder import build_ts_jepa_model
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.circuit_breaker_panel import aggregate_vector_stream, stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel
+from src.models.laminar_jepa import LaminarJEPAModel, LaminarEncoder
+from src.scoring.laminar_panel import aggregate_vector_stream, stabilize_whitened_subblocks
+from src.scoring.laminar_panel import PositionDriftPanel
 
 FIGDIR = ROOT / "paper" / "NCAD_CS" / "figures"
 OUT_STEM = FIGDIR / "panel_interpretability_case_studies"
@@ -125,9 +125,9 @@ def _evaluate_case(
 
     # 1. Laminar-JEPA-Lite (128 dials)
     _seed_deterministic(42)
-    cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
-    enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
-    m_lite = LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
+    cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
+    enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
+    m_lite = LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
     _train_fixed_epochs(m_lite, tr_w, cfg_l, epochs=epochs, device=device)
     m_lite.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
     va_r, va_w_res = m_lite.extract_raw_and_whitened_residuals(va_w, context_len=C, batch_size=512)
@@ -135,7 +135,7 @@ def _evaluate_case(
     q_r, q_w_res = m_lite.extract_raw_and_whitened_residuals(q_w, context_len=C, batch_size=512)
 
     va_ew, te_ew = stabilize_whitened_subblocks(va_w_res, te_w_res, va_r, te_r, n_cal_w, q_w_res, q_r)
-    panel = PositionDriftLitePanel(context_size=C, suspect_size=S)
+    panel = PositionDriftPanel(context_size=C, suspect_size=S)
     bits = panel.calibrate_and_trip_windows(va_ew, te_ew, n_cal_w)
     dec_l = panel.evaluate_stream_decisions(bits, len_va, len(test), "trailing")
 
@@ -243,9 +243,9 @@ def main() -> None:
     fig.subplots_adjust(top=0.790, bottom=0.122, left=0.074, right=0.984)
 
     configs = [
-        (f"(a) Abrupt Spike (GECCO, $Q_{{\\mathrm{{Lite}}}}={case_a['k_quorum']:.1f}$)", case_a, False, False),
-        (f"(b) Contextual Fault (SMAP A-7, $Q_{{\\mathrm{{Lite}}}}={case_b['k_quorum']:.1f}$)", case_b, True, False),
-        (f"(c) Slow Ramp (GHL-44, $Q_{{\\mathrm{{Lite}}}}={case_c['k_quorum']:.1f}$)", case_c, False, True),
+        (f"(a) Abrupt Spike (GECCO, $Q_{{128}}={case_a['k_quorum']:.1f}$)", case_a, False, False),
+        (f"(b) Contextual Fault (SMAP A-7, $Q_{{128}}={case_b['k_quorum']:.1f}$)", case_b, True, False),
+        (f"(c) Slow Ramp (GHL-44, $Q_{{128}}={case_c['k_quorum']:.1f}$)", case_c, False, True),
     ]
 
     halo_1d = [pe.Stroke(linewidth=2.5, foreground="white", alpha=0.92), pe.Normal()]
@@ -348,7 +348,7 @@ def main() -> None:
         Line2D([0], [0], color=C_LITE, lw=1.45, label="Monitor vote count ($N_{128}$)"),
         Line2D([0], [0], color=C_1D, lw=1.55, ls=(0, (4.2, 2.0)), label="1D Scalar SPOT"),
         Line2D([0], [0], color=C_LONG, lw=1.40, ls="-.", label="Frozen-ref. drift"),
-        Line2D([0], [0], color=C_THRESH, lw=1.05, ls=(0, (3.0, 2.0)), label="Alarm threshold ($Q_{\\mathrm{Lite}}$ / $1{\\times}$)"),
+        Line2D([0], [0], color=C_THRESH, lw=1.05, ls=(0, (3.0, 2.0)), label="Alarm threshold ($Q_{128}$ / $1{\\times}$)"),
     ]
 
     leg1 = fig.legend(

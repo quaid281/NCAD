@@ -3,7 +3,7 @@
 \scriptsize
 \renewcommand{\arraystretch}{0.90}
 \setlength{\tabcolsep}{2.4pt}
-\caption{Unified Five-Block Archive Benchmark: External Baselines, Same-Checkpoint \emph{Lite} Rules, Classical MSPC Controls, and Backbone $\times$ Head Factorial ($n{=}118$, Causal, $3$ Seeds)\label{tab:calibrator_comparison}}
+\caption{Unified Five-Block Archive Benchmark: External Baselines, Same-Checkpoint L-JEPA Rules, Classical MSPC Controls, and Backbone $\times$ Head Factorial ($n{=}118$, Causal, $3$ Seeds)\label{tab:calibrator_comparison}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l l ccccc ccc @{}}
 \toprule
 & & \multicolumn{5}{c}{\textbf{Operational (Calibrated Cutoff)}} & \multicolumn{3}{c}{\textbf{Retrospective Ranking (Label-Swept)}} \\
@@ -19,17 +19,17 @@ TranAD                    & $p_{99.5}$ & .158 & .642 & $+15.2$ & .254 & .299 & .
 CATCH                     & $p_{99.5}$ & .167 & .595 & \textbf{+15.5} & .246 & .274 & \textbf{.250} & .324 & .211 \\
 TimesNet                  & $p_{99.5}$ & \textbf{.173} & \textbf{.663} & $+15.0$ & .264 & .331 & .238 & .327 & .186 \\
 \addlinespace[1.2pt]
-\multicolumn{10}{@{}l@{}}{\textit{Same-checkpoint \emph{Lite} scoring rules ($n{=}118$)}} \\
-Lite Raw $\ell_2$         & $p_{99.5}$ & .063 & .575 & $+9.3$ & .061 & \textbf{.081} & .143 & .602 & .388 \\
-Lite ZCA Softmax          & SPOT / $p_{99.5}$ & .052 / .068 & .517 / .637 & $+7.8$ / $+8.4$ & .051 / .059 & .086 / .103 & .146 & .693 & .449 \\
-Lite Binary Voting        & dep.\ / $p_{99.5}$ & .085 / \textbf{.087} & .670 / \textbf{.691} & $+9.2$ / $+8.9$ & .082 / .085 & .152 / .157 & \textbf{.152} & .624 & .391 \\
-Lite SSM / SSM+Peer       & $p_{99.5}$ & .064 / .065 & .641 / .641 & $+9.3$ / $+8.5$ & .056 / \textbf{.055} & .095 / .096 & .147 / .145 & .704 / .712 & .453 / .460 \\
-\textbf{Lite Rel.-Trans.} & SPOT / $p_{99.5}$ & .046 / .062 & .503 / .642 & $+8.3$ / \textbf{+10.1} & .061 / .069 & .082 / .097 & .142 & \textbf{.725} & \textbf{.487} \\
+\multicolumn{10}{@{}l@{}}{\textit{Same-checkpoint L-JEPA scoring rules ($n{=}118$)}} \\
+Raw $\ell_2$              & $p_{99.5}$ & .063 & .575 & $+9.3$ & .061 & \textbf{.081} & .143 & .602 & .388 \\
+ZCA Softmax               & SPOT / $p_{99.5}$ & .052 / .068 & .517 / .637 & $+7.8$ / $+8.4$ & .051 / .059 & .086 / .103 & .146 & .693 & .449 \\
+Binary Voting             & dep.\ / $p_{99.5}$ & .085 / \textbf{.087} & .670 / \textbf{.691} & $+9.2$ / $+8.9$ & .082 / .085 & .152 / .157 & \textbf{.152} & .624 & .391 \\
+SSM / SSM+Peer            & $p_{99.5}$ & .064 / .065 & .641 / .641 & $+9.3$ / $+8.5$ & .056 / \textbf{.055} & .095 / .096 & .147 / .145 & .704 / .712 & .453 / .460 \\
+\textbf{Rel.-Trans.}      & SPOT / $p_{99.5}$ & .046 / .062 & .503 / .642 & $+8.3$ / \textbf{+10.1} & .061 / .069 & .082 / .097 & .142 & \textbf{.725} & \textbf{.487} \\
 \addlinespace[1.2pt]
-\multicolumn{10}{@{}l@{}}{\textit{Classical MSPC controls (paired sensitivity checkpoints; Rel.-Trans.\ anchor $.723$ pA@5) and separate \texttt{MH-1D Env}}} \\
-Lite Hotelling $T^2$ ($96$D)   & $p_{99.5}$ & .114 & .695 & \textbf{+8.6} & .103 & .232 & .175 & .580 & .381 \\
-Lite MEWMA ($\lambda{=}.20$)  & $p_{99.5}$ & \textbf{.170} & .703 & $+7.2$ & .175 & .386 & \textbf{.213} & .382 & .251 \\
-Lite CUSUM ($k{=}0.5$)        & $p_{99.5}$ & .160 & \textbf{.913} & $+2.6$ & .326 & .829 & .175 & .123 & .092 \\
+\multicolumn{10}{@{}l@{}}{\textit{Classical MSPC controls (paired L-JEPA checkpoints; Rel.-Trans.\ anchor $.723$ pA@5) and separate \texttt{MH-1D Env}}} \\
+Hotelling $T^2$ ($96$D)   & $p_{99.5}$ & .114 & .695 & \textbf{+8.6} & .103 & .232 & .175 & .580 & .381 \\
+MEWMA ($\lambda{=}.20$)    & $p_{99.5}$ & \textbf{.170} & .703 & $+7.2$ & .175 & .386 & \textbf{.213} & .382 & .251 \\
+CUSUM ($k{=}0.5$)         & $p_{99.5}$ & .160 & \textbf{.913} & $+2.6$ & .326 & .829 & .175 & .123 & .092 \\
 MH-1D Env                     & SPOT / $p_{99.5}$ & .075 / .097 & .526 / .625 & $+10.5$ / $+8.0$ & .047 / \textbf{.058} & .086 / \textbf{.113} & .161 & \textbf{.638} & \textbf{.431} \\
 \addlinespace[1.2pt]
 \multicolumn{10}{@{}l@{}}{\textit{Backbone $\times$ scoring-head isolation (paired 5-block retrain, $n{=}118$, $p_{99.5}$)}} \\
@@ -37,13 +37,13 @@ PCA-LinPred-3H (Soft. / Rel.) & $p_{99.5}$ & .044 / .043 & .478 / .454 & $+6.9$ 
 TCN-Obs-3H Raw MSE            & $p_{99.5}$ & \textbf{.158} & .643 & \textbf{+14.7} & .255 & .297 & \textbf{.235} & .313 & .188 \\
 TCN-Obs-3H (Soft. / Rel.)     & $p_{99.5}$ & .150 / .136 & \textbf{.678} / .639 & $+12.3$ / $+9.1$ & .086 / .087 & .216 / .197 & .208 / .194 & .560 / .578 & .347 / .359 \\
 1H-JEPA (Soft. / Rel.)        & $p_{99.5}$ & .080 / .056 & .671 / .643 & $+9.7$ / $+10.2$ & .071 / .072 & .121 / .092 & .157 / .139 & .698 / \textbf{.736} & .483 / \textbf{.493} \\
-Lite paired (Soft. / Rel.)    & $p_{99.5}$ & .068 / .062 & .638 / .646 & $+8.9$ / $+11.1$ & .061 / .067 & .104 / .094 & .146 / .143 & .687 / .721 & .451 / .486 \\
+L-JEPA (Soft. / Rel.)          & $p_{99.5}$ & .068 / .062 & .638 / .646 & $+8.9$ / $+11.1$ & .061 / .067 & .104 / .094 & .146 / .143 & .687 / .721 & .451 / .486 \\
 \addlinespace[1.2pt]
 \multicolumn{10}{@{}l@{}}{\textit{Zero-tuning external subset ($n{=}37$ streams): reduced-capacity vs.\ full-capacity transformers ($p_{99.5}$)}} \\
 CATCH (Red. / Full-Cap)       & $p_{99.5}$ & \textbf{.232} / .214 & .556 / .593 & $+17.7$ / $+17.5$ & .118 / .124 & .239 / .300 & -- / \textbf{.323} & .343 / .335 & .214 / .209 \\
 Anom.\ Transf.\ (Red. / Full) & $p_{99.5}$ & .149 / .173 & .594 / .607 & $+13.7$ / $+16.0$ & .139 / .155 & .279 / .346 & -- / .231 & .332 / .371 & .202 / .239 \\
-\textbf{Lite Rel.-Trans. (ext37)} & $p_{99.5}$ & .113 & \textbf{.617} & \textbf{+20.2} & \textbf{.044} & \textbf{.110} & .180 & \textbf{.670} & \textbf{.498} \\
+\textbf{L-JEPA Rel.-Trans.}      & $p_{99.5}$ & .113 & \textbf{.617} & \textbf{+20.2} & \textbf{.044} & \textbf{.110} & .180 & \textbf{.670} & \textbf{.498} \\
 \bottomrule
-\multicolumn{10}{@{}p{\textwidth}@{}}{\tiny Three-seed causal means; \textbf{bold} = best $p_{99.5}$ per block. Dual entries show SPOT / $p_{99.5}$ (deployed $1.12{\times}q_{99.5}$ for voting), ZCA Softmax / Rel.-Trans., or Red.-Cap / Full-Cap. hFPR/tFPR = held-out/test FPR; pA@5/@1 = $\text{pAUC}@5\%$/$@1\%$; Exc.\ ER $=\text{ER}{-}\text{ER}_{\text{perm}}$; PR-AUC and pAUC sweep test labels (chance $.096$; $\text{F1}_{\text{all}}{=}.157$). Omitted secondary controls (\texttt{Lite Raw Softmax}: $.631$ pA@5 at $.048$ tFPR; \texttt{MEWMA $\lambda{=}.015$}: $.253$ pA@5 at $.628$ tFPR) follow prose. Archive BH $p$ ($p_{\text{c}}$) on pA@5: Rel.-Trans.\ vs.\ softmax $3.9{\times}10^{-4}$ ($.008$); vs.\ voting $8.0{\times}10^{-6}$ ($.02$); vs.\ TCN-Obs-3H Rel.-Trans.\ $1.3{\times}10^{-5}$ ($.0078$); vs.\ Full-Cap CATCH and Anomaly Transf.\ ($n{=}37$) $9.9{\times}10^{-7}$.} \\
+\multicolumn{10}{@{}p{\textwidth}@{}}{\tiny Three-seed causal means; \textbf{bold} = best $p_{99.5}$ per block. Dual entries show SPOT / $p_{99.5}$ (deployed $1.12{\times}q_{99.5}$ for voting), ZCA Softmax / Rel.-Trans., or Red.-Cap / Full-Cap. hFPR/tFPR = held-out/test FPR; pA@5/@1 = $\text{pAUC}@5\%$/$@1\%$; Exc.\ ER $=\text{ER}{-}\text{ER}_{\text{perm}}$; PR-AUC and pAUC sweep test labels (chance $.096$; $\text{F1}_{\text{all}}{=}.157$). Omitted secondary controls (\texttt{Raw Softmax}: $.631$ pA@5 at $.048$ tFPR; \texttt{MEWMA $\lambda{=}.015$}: $.253$ pA@5 at $.628$ tFPR) follow prose. Archive BH $p$ ($p_{\text{c}}$) on pA@5: Rel.-Trans.\ vs.\ softmax $3.9{\times}10^{-4}$ ($.008$); vs.\ voting $8.0{\times}10^{-6}$ ($.02$); vs.\ TCN-Obs-3H Rel.-Trans.\ $1.3{\times}10^{-5}$ ($.0078$); vs.\ Full-Cap CATCH and Anomaly Transf.\ ($n{=}37$) $9.9{\times}10^{-7}$.} \\
 \end{tabular*}\par\vspace{-1pt}
 \end{table*}

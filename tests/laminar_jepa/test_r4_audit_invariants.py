@@ -14,8 +14,8 @@ from scripts.tnnls_revision.common_eval import (
     stabilize_eigenbasis_residuals,
 )
 from src.config import CSMConfig
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel
+from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel
+from src.scoring.laminar_panel import PositionDriftPanel
 
 
 def test_proposition2_scale_homogeneous_vs_additive_floor() -> None:
@@ -25,7 +25,7 @@ def test_proposition2_scale_homogeneous_vs_additive_floor() -> None:
     te_ew = rng.standard_normal((120, 3, 8))
     scale = np.array([100.0, 0.01, 50.0, 0.25, 1.0, 10.0, 0.5, 4.0])[None, None, :]
 
-    panel_hom = PositionDriftLitePanel(context_size=32, suspect_size=16, scale_homogeneous_floor=True)
+    panel_hom = PositionDriftPanel(context_size=32, suspect_size=16, scale_homogeneous_floor=True)
     b_base = panel_hom.calibrate_and_trip_windows(va_ew, te_ew, n_cal_w=100)
     b_scal = panel_hom.calibrate_and_trip_windows(va_ew * scale, te_ew * scale, n_cal_w=100)
     assert np.array_equal(b_base["bits_pd_va"], b_scal["bits_pd_va"])
@@ -44,7 +44,7 @@ def test_proposition2_scale_homogeneous_vs_additive_floor() -> None:
     q_val = float(np.percentile(np.abs(va_add[:101, 0, 0]), 98.5))
     te_probe = np.full((10, 3, 4), q_val + 0.5e-4)
 
-    panel_add = PositionDriftLitePanel(context_size=32, suspect_size=16, scale_homogeneous_floor=False)
+    panel_add = PositionDriftPanel(context_size=32, suspect_size=16, scale_homogeneous_floor=False)
     trip_1 = panel_add.calibrate_and_trip_windows(va_add, te_probe, n_cal_w=101)
     trip_10 = panel_add.calibrate_and_trip_windows(va_add * 10.0, te_probe * 10.0, n_cal_w=101)
     assert float(trip_1["bits_pd_te"].mean()) == 0.0
@@ -66,9 +66,9 @@ def test_short_horizon_integer_prefixes_and_gradients(
 ) -> None:
     """Verify exact integer prefix slicing and finite backward gradients for S in {1,4,16,32,64}."""
     torch.manual_seed(42)
-    enc = LaminarLiteEncoder(input_dim=25, latent_dim=8, filters=12, tcn_layers=2)
-    model = LaminarJEPALiteModel(enc, latent_dim=8, predictor_hidden_dim=16, num_horizons=3)
-    cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=32, suspect_size=s_len, latent_dim=8)
+    enc = LaminarEncoder(input_dim=25, latent_dim=8, filters=12, tcn_layers=2)
+    model = LaminarJEPAModel(enc, latent_dim=8, predictor_hidden_dim=16, num_horizons=3)
+    cfg = CSMConfig(model_type="laminar_jepa", context_size=32, suspect_size=s_len, latent_dim=8)
 
     raw_prefixes = model.prefix_lengths(s_len, num_horizons=3)
     eff_prefixes = tuple(min(p, s_len) for p in raw_prefixes)

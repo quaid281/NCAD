@@ -32,9 +32,9 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.circuit_breaker_19stream.common import load_streams_19
-from scripts.reviewer_analyses.ramp_severity_sweep import longest_nominal_run
-from scripts.reviewer_analyses.run_matched_budget_archive import _rate_threshold, _series
+from scripts.tnnls_revision.common_eval import load_streams_19
+from scripts.tnnls_revision.common_eval import longest_nominal_run
+from scripts.tnnls_revision.common_eval import _rate_threshold, _series
 from scripts.run_laminar_paired_benchmarks import (
     C, S, W, _fast_val_checkpoint_train, _standardize_arrays, load_stream,
 )
@@ -48,8 +48,8 @@ from scripts.tnnls_revision.run_r5_confound_and_chance_audit import SEEDS_3
 from src.config import CSMConfig
 from src.data.data_loader import DataLoader
 from src.engine.trainer import build_ts_jepa_model
-from src.models.laminar_lite import LaminarJEPALiteModel
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
+from src.models.laminar_jepa import LaminarJEPAModel
+from src.scoring.laminar_panel import stabilize_whitened_subblocks
 from src.scoring.relational_dial_panel import RelationalTransitionDialPanel
 
 DRIFT_MODES = (
@@ -141,7 +141,7 @@ def _recovery_steps(pred_post: np.ndarray, win: int = 64, target_fpr: float = 0.
 
 
 def _score_all_detectors(
-    m_lite: LaminarJEPALiteModel,
+    m_lite: LaminarJEPAModel,
     seg_p: np.ndarray,
     va_raw: np.ndarray,
     va_white: np.ndarray,
@@ -233,9 +233,9 @@ def main() -> None:
         for sd in need:
             torch.manual_seed(sd)
             np.random.seed(sd)
-            cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+            cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
             m_lite = build_ts_jepa_model(cfg_l, input_dim=k_ch, device=device)
-            assert isinstance(m_lite, LaminarJEPALiteModel)
+            assert isinstance(m_lite, LaminarJEPAModel)
             _fast_val_checkpoint_train(m_lite, tr_w, val_mon_w, cfg_l, device, epochs=12, patience=4)
             m_lite.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
             post_raw, post_white = m_lite.extract_raw_and_whitened_residuals(sp["post_w"], context_len=C, batch_size=1024)

@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.reviewer_analyses.ramp_severity_sweep import longest_nominal_run
+from scripts.tnnls_revision.common_eval import longest_nominal_run
 from scripts.run_laminar_paired_benchmarks import (
     C, CSMConfig, S, W, _build_schedule, _fast_val_checkpoint_train, _record_1d_spot_rows,
     _split_nominal_5block, _split_nominal_dev_4block, _standardize_arrays, _train_fixed_epochs,
@@ -41,9 +41,9 @@ from scripts.tnnls_revision.common_eval import (
 from src.data.data_loader import DataLoader
 from src.engine.trainer import build_ts_jepa_model
 from src.models.baselines import TimesNet, TranAD
-from src.models.laminar_lite import LaminarJEPALiteModel
-from src.scoring.circuit_breaker_panel import aggregate_vector_stream, stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import build_position_drift_dials
+from src.models.laminar_jepa import LaminarJEPAModel
+from src.scoring.laminar_panel import aggregate_vector_stream, stabilize_whitened_subblocks
+from src.scoring.laminar_panel import build_position_drift_dials
 
 ARCHIVE_CSV = ROOT / "reports" / "laminar_tier2_141stream_5block.csv"
 FAIL_ATTR_CSV = ROOT / "reports" / "archive_118_failure_attribution.csv"
@@ -265,9 +265,9 @@ def run_part_b_lodo_and_sensitivity(df_arch: pd.DataFrame, device: torch.device)
         tr_w, val_mon_w, q_w, va_w, te_w, len_va = _split_nominal_5block(train, test)
         n_cal_w = len(va_w) // 2
         torch.manual_seed(42); np.random.seed(42)
-        cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+        cfg = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
         model = build_ts_jepa_model(cfg, input_dim=int(train.shape[1]), device=device)
-        assert isinstance(model, LaminarJEPALiteModel)
+        assert isinstance(model, LaminarJEPAModel)
         _fast_val_checkpoint_train(model, tr_w, val_mon_w, cfg, device, epochs=12, patience=4)
         model.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
         va_r, va_wr = model.extract_raw_and_whitened_residuals(va_w, context_len=C, batch_size=1024)
@@ -380,7 +380,7 @@ def run_part_d_safety_and_loco(device: torch.device) -> dict[str, Any]:
         seg, k_ch, n_cal_w = te_std[r0 : r0 + seg_len], int(train.shape[1]), len(va_w) // 2
 
         torch.manual_seed(42); np.random.seed(42)
-        cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+        cfg = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
         model = build_ts_jepa_model(cfg, input_dim=k_ch, device=device)
         _train_fixed_epochs(model, tr_w, cfg, epochs=15, device=device)
         model.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)

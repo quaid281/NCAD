@@ -1,17 +1,16 @@
-"""Single-factor and dial-family ablation on the *deployed* Laminar-JEPA-Lite (32D head).
+"""Single-factor and monitor-family ablation on deployed Laminar-JEPA (L-JEPA, 32D head).
 
-Mirrors `run_lite_factor_ablations.py` (19 dev streams x 3 seeds, disjoint 4-block
-protocol) but starts every arm from the deployed configuration (`proj_dim=None` -> 32D
-head, ~120-129k trainable parameters) instead of the 64D-head factor base.
+Mirrors `run_laminar_factor_ablations.py` (19 dev streams x 3 seeds, disjoint 4-block
+protocol) starting every arm from the deployed configuration (`proj_dim=None` -> 32D
+head, ~120-129k trainable parameters).
 
-Arms (one factor flipped at a time from `Lite32_Base`):
-  Lite32_Base         : 4 TCN blocks, 32D head, parallel predictor, M=3, 128 P+D dials
-  Lite32_PosOnly96    : same residuals as Lite32_Base, 96 position dials only (drift dials muted)
-  Lite32_Depth5       : 5 TCN blocks
-  Lite32_Head64       : 64D head
-  Lite32_M4_160       : M=4 parallel, 160 P+D dials
-  Lite32_SeqM4_160    : M=4 sequential predictor, 160 P+D dials
-  Lite32_Panel224_M4  : Lite32_M4_160 residuals scored by the 224-dial panel
+Arms (one factor flipped at a time from `LJEPA32_Base`):
+  LJEPA32_Base        : 4 TCN blocks, 32D head, parallel predictor, M=3, 128 P+D monitors
+  LJEPA32_PosOnly96   : same residuals as LJEPA32_Base, 96 position monitors only (drift muted)
+  LJEPA32_Depth5      : 5 TCN blocks
+  LJEPA32_Head64      : 64D head
+  LJEPA32_M4_160      : M=4 parallel, 160 P+D monitors
+  LJEPA32_SeqM4_160   : M=4 sequential predictor, 160 P+D monitors
 """
 
 from __future__ import annotations
@@ -31,8 +30,8 @@ import pandas as pd
 import torch
 from scipy.stats import wilcoxon
 
-from run_lite_factor_ablations import (  # noqa: E402
-    SequentialLiteControlModel,
+from run_laminar_factor_ablations import (  # noqa: E402
+    SequentialLaminarControlModel,
     _atomic_write_csv,
     _atomic_write_json,
     _eval_panel_arm,
@@ -46,13 +45,12 @@ from scripts.run_laminar_paired_benchmarks import (  # noqa: E402
     _train_fixed_epochs,
     load_stream,
 )
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder  # noqa: E402
-from src.scoring.circuit_breaker_panel import MultiPerspectiveCircuitBreakerPanel  # noqa: E402
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel  # noqa: E402
+from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel  # noqa: E402
+from src.scoring.laminar_panel import PositionDriftPanel  # noqa: E402
 
 
-class PositionOnlyLitePanel(PositionDriftLitePanel):
-    """Same tripwires and quorum rule as the P+D panel, with the D drift dials muted."""
+class PositionOnlyPanel(PositionDriftPanel):
+    """Same tripwires and quorum rule as the P+D panel, with the D drift monitors muted."""
 
     def calibrate_and_trip_windows(self, va_ew, te_ew, n_cal_w, scale_homogeneous_floor=None):
         out = super().calibrate_and_trip_windows(va_ew, te_ew, n_cal_w, scale_homogeneous_floor)
@@ -62,16 +60,16 @@ class PositionOnlyLitePanel(PositionDriftLitePanel):
         return out
 
 
-TRAINABLE = ("Lite32_Base", "Lite32_Depth5", "Lite32_Head64", "Lite32_M4_160", "Lite32_SeqM4_160")
+TRAINABLE = ("LJEPA32_Base", "LJEPA32_Depth5", "LJEPA32_Head64", "LJEPA32_M4_160", "LJEPA32_SeqM4_160")
 
 
-def _build(arm: str, k_ch: int, device: torch.device) -> LaminarJEPALiteModel:
-    blocks = 5 if arm == "Lite32_Depth5" else 4
-    proj = 64 if arm == "Lite32_Head64" else None
-    horizons = 4 if arm in ("Lite32_M4_160", "Lite32_SeqM4_160") else 3
-    enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=blocks, proj_dim=proj)
-    cls = SequentialLiteControlModel if arm == "Lite32_SeqM4_160" else LaminarJEPALiteModel
-    if cls is SequentialLiteControlModel:
+def _build(arm: str, k_ch: int, device: torch.device) -> LaminarJEPAModel:
+    blocks = 5 if arm == "LJEPA32_Depth5" else 4
+    proj = 64 if arm == "LJEPA32_Head64" else None
+    horizons = 4 if arm in ("LJEPA32_M4_160", "LJEPA32_SeqM4_160") else 3
+    enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=blocks, proj_dim=proj)
+    cls = SequentialLaminarControlModel if arm == "LJEPA32_SeqM4_160" else LaminarJEPAModel
+    if cls is SequentialLaminarControlModel:
         return cls(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=horizons).to(device)
     return cls(enc, latent_dim=32, predictor_hidden_dim=64, ema_decay=0.996, num_horizons=horizons).to(device)
 
@@ -79,16 +77,15 @@ def _build(arm: str, k_ch: int, device: torch.device) -> LaminarJEPALiteModel:
 def main() -> None:
     out_dir = ROOT / "reports" / "latent_diagnosis"
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_csv = out_dir / "lite32_deployed_ablations_dev19.csv"
-    out_json = out_dir / "lite32_deployed_ablations_dev19_summary.json"
+    out_csv = out_dir / "ljepa32_deployed_ablations_dev19.csv"
+    out_json = out_dir / "ljepa32_deployed_ablations_dev19_summary.json"
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     schedule = _build_schedule("dev19_4block")
     panels = {
-        "pd": PositionDriftLitePanel(context_size=C, suspect_size=S),
-        "pos": PositionOnlyLitePanel(context_size=C, suspect_size=S),
-        "p224": MultiPerspectiveCircuitBreakerPanel(context_size=C, suspect_size=S),
+        "pd": PositionDriftPanel(context_size=C, suspect_size=S),
+        "pos": PositionOnlyPanel(context_size=C, suspect_size=S),
     }
-    cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+    cfg = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
 
     rows: list[dict[str, Any]] = pd.read_csv(out_csv).to_dict(orient="records") if out_csv.exists() else []
     done = {(str(r["stream"]), int(r["seed"]), str(r["arm"])) for r in rows}
@@ -116,10 +113,8 @@ def main() -> None:
                 if torch.cuda.is_available():
                     torch.cuda.empty_cache()
                 evals = [(arm, panels["pd"])]
-                if arm == "Lite32_Base":
-                    evals.append(("Lite32_PosOnly96", panels["pos"]))
-                if arm == "Lite32_M4_160":
-                    evals.append(("Lite32_Panel224_M4", panels["p224"]))
+                if arm == "LJEPA32_Base":
+                    evals.append(("LJEPA32_PosOnly96", panels["pos"]))
                 for name, panel in evals:
                     res = _eval_panel_arm(panel, va[0], va[1], te[0], te[1], qq[0], qq[1], len_va, len(test), y)
                     for mp, vals in res.items():
@@ -134,12 +129,11 @@ def main() -> None:
     cols = ["f1", "pr_auc", "event_recall", "delay", "hold_fpr", "test_fpr", "params"]
     summary: dict[str, Any] = {"arms": {}, "paired": {}}
     pairs = [
-        ("Drift_vs_PosOnly", "Lite32_Base", "Lite32_PosOnly96"),
-        ("Depth5_vs_Base", "Lite32_Depth5", "Lite32_Base"),
-        ("Head64_vs_Base", "Lite32_Head64", "Lite32_Base"),
-        ("M4_vs_Base", "Lite32_M4_160", "Lite32_Base"),
-        ("Seq_vs_ParM4", "Lite32_SeqM4_160", "Lite32_M4_160"),
-        ("P224_vs_PD160", "Lite32_Panel224_M4", "Lite32_M4_160"),
+        ("Drift_vs_PosOnly", "LJEPA32_Base", "LJEPA32_PosOnly96"),
+        ("Depth5_vs_Base", "LJEPA32_Depth5", "LJEPA32_Base"),
+        ("Head64_vs_Base", "LJEPA32_Head64", "LJEPA32_Base"),
+        ("M4_vs_Base", "LJEPA32_M4_160", "LJEPA32_Base"),
+        ("Seq_vs_ParM4", "LJEPA32_SeqM4_160", "LJEPA32_M4_160"),
     ]
     for mp in ("trailing", "smear"):
         sub = s_avg[s_avg["mapping"] == mp]

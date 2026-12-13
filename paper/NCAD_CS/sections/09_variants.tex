@@ -6,24 +6,23 @@
 \scriptsize
 \renewcommand{\arraystretch}{0.90}
 \setlength{\tabcolsep}{1.8pt}
-\caption{Design-Stage Development Controls: Scoring Modes (Buffered vs.\ Causal and GHL, 5-Seed Non-GHL / 3-Seed GHL SPOT) and Matched-Backbone Tail/Drift Comparison\label{tab:ablations}}
+\caption{Design-Stage Development Controls: Scoring Modes ($5$-Seed Dev and $3$-Seed GHL Slow-Onset Stress Test, SPOT) and Matched-Backbone Tail/Drift Comparison\label{tab:ablations}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3]@{}}
 \toprule
-\multicolumn{9}{@{}l@{}}{\textbf{(a) Scoring Modes: Window-Buffered vs.\ Online Causal ($n{=}19$ Non-GHL, 5 Seeds) and Causal GHL ($n{=}14$, 3 Seeds, SPOT)}} \\
+\multicolumn{9}{@{}l@{}}{\textbf{(a) Scoring Modes: Window-Buffered vs.\ Online Causal ($n{=}19$ Dev, 5 Seeds) and GHL Slow-Onset Stress Test ($n{=}14$, 3 Seeds, SPOT)}} \\
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-9}
-\textbf{Architecture} & \multicolumn{3}{c}{\textbf{Window-Buffered ($n{=}19$)}} & \multicolumn{3}{c}{\textbf{Online Causal ($n{=}19$)}} & \multicolumn{2}{c}{\textbf{GHL ($n{=}14$, Causal)}} \\
+\textbf{Architecture} & \multicolumn{3}{c}{\textbf{Window-Buffered ($n{=}19$)}} & \multicolumn{3}{c}{\textbf{Online Causal ($n{=}19$)}} & \multicolumn{2}{c}{\textbf{GHL Stress ($n{=}14$)}} \\
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-9}
 & {\textbf{hFPR} $\downarrow$} & {\textbf{Pt-F1} $\uparrow$} & {\textbf{ER} $\uparrow$} & {\textbf{hFPR} $\downarrow$} & {\textbf{Pt-F1} $\uparrow$} & {\textbf{ER} $\uparrow$} & {\textbf{hFPR} $\downarrow$} & {\textbf{Pt-F1} $\uparrow$} \\
 \midrule
-\textbf{Laminar-JEPA (224-Mon.)}       & 0.145             & \textbf{0.220}    & \textbf{0.655}   & 0.020             & 0.129             & \textbf{0.708}   & 0.005             & 0.000             \\
-\textbf{Laminar-JEPA-Lite (128-Mon.)}  & \underline{0.079} & \underline{0.217} & \underline{0.650}& 0.012             & 0.138             & \underline{0.651}& 0.009             & 0.001             \\
+\textbf{L-JEPA}                          & \underline{0.079} & \bfseries 0.217   & \bfseries 0.650  & 0.012             & 0.138             & \bfseries 0.651  & 0.009             & 0.001             \\
 \addlinespace[1.5pt]
-1H-JEPA (1D)                           & 0.093             & 0.206             & 0.477             & 0.024             & \underline{0.161} & 0.487             & \underline{0.004} & 0.000             \\
+1H-JEPA (1D)                           & 0.093             & \underline{0.206} & 0.477             & 0.024             & \underline{0.161} & 0.487             & \underline{0.004} & 0.000             \\
 Multi-Horizon JEPA (MH-1D)             & 0.083             & 0.149             & 0.462             & \underline{0.006} & 0.055             & 0.439             & \bfseries 0.002   & 0.000             \\
 \addlinespace[1.5pt]
 NCAD$^\dagger$                         & \bfseries 0.034   & 0.024             & 0.156             & \bfseries 0.005   & 0.008             & 0.278             & {--}              & {--}              \\
 Anomaly Transformer$^\dagger$          & 0.143             & 0.111             & 0.395             & 0.075             & 0.089             & 0.418             & {--}              & {--}              \\
-TimesNet                               & 0.300             & 0.197             & 0.583             & 0.243             & \bfseries 0.209   & 0.588             & 0.056             & \bfseries 0.022   \\
+TimesNet                               & 0.300             & 0.197             & \underline{0.583} & 0.243             & \bfseries 0.209   & \underline{0.588} & 0.056             & \bfseries 0.022   \\
 TranAD                                 & 0.307             & 0.130             & 0.490             & 0.222             & 0.140             & 0.533             & 0.040             & \underline{0.018} \\
 \bottomrule
 \end{tabular*}
@@ -31,35 +30,34 @@ TranAD                                 & 0.307             & 0.130             &
 \vspace{1pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}l cc cc@{}}
 \toprule
-\multicolumn{5}{@{}l@{}}{\textbf{(b) Matched-Backbone Tail and Drift Comparison ($n{=}19$ Non-GHL, 5-Seed 5-Block Causal)}} \\
+\multicolumn{5}{@{}l@{}}{\textbf{(b) Matched-Backbone Tail and Drift Comparison ($n{=}19$ Dev, 5-Seed 5-Block Causal)}} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5}
 & \multicolumn{2}{c}{\textbf{Tail / Drift}} & \multicolumn{2}{c}{\textbf{Causal}} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5}
 \textbf{Architecture} & $\gamma_2$ $\downarrow$ & $D_{\text{KS}}$ $\downarrow$ & \textbf{hFPR} $\downarrow$ & \textbf{PR-AUC} $\uparrow$ \\
 \midrule
-\textbf{Laminar-JEPA (224-Monitor)}       & \textbf{0.94}    & 0.210             & 0.020             & 0.272             \\
-\textbf{Laminar-JEPA-Lite (128-Monitor)}  & 1.03             & \underline{0.209} & \underline{0.012} & \textbf{0.281}    \\
+\textbf{L-JEPA}                          & \underline{1.03} & \underline{0.209} & \underline{0.012} & \textbf{0.281}    \\
 1H-JEPA (1D Control)                      & 1.33             & 0.214             & 0.024             & \underline{0.278} \\
 Multi-Horizon JEPA (MH-1D)                & 2.19             & \textbf{0.183}    & \textbf{0.006}    & 0.261             \\
-PCA Linear Forecaster (LN)                & \underline{0.95} & 0.233             & 0.021             & 0.210             \\
+PCA Linear Forecaster (LN)                & \textbf{0.95}    & 0.233             & 0.021             & 0.210             \\
 \addlinespace[1.5pt]
 TCN Obs.\ Forecaster                      & 6.10             & 0.463             & 0.247             & 0.272             \\
 TCN Obs.\ Autoencoder                     & 6.24             & 0.445             & 0.245             & 0.261             \\
 TimesNet                                  & 5.54             & 0.438             & 0.243             & \textbf{0.281}    \\
 TranAD                                    & 5.64             & 0.459             & 0.222             & 0.248             \\
 \bottomrule
-\multicolumn{5}{@{}p{\textwidth}@{}}{\tiny Five seeds ($5$-block, SPOT) on $19$ non-GHL and $3$ on $14$ GHL streams ($^\dagger$$3$ seeds; causal \texttt{1H-JEPA}/TimesNet/TranAD omit \texttt{MSL D-15}). Best \textbf{bold}, second \underline{underlined}; hFPR = $\text{FPR}_{\text{hold}}$, $\gamma_2$ = kurtosis.} \\
+\multicolumn{5}{@{}p{\textwidth}@{}}{\tiny Five seeds ($5$-block, SPOT) on $19$ dev streams and $3$ seeds on the $14$-stream causal GHL slow-onset stress test ($^\dagger$$3$ seeds; causal \texttt{1H-JEPA}/TimesNet/TranAD omit \texttt{MSL D-15}). Best \textbf{bold}, second \underline{underlined}; hFPR = $\text{FPR}_{\text{hold}}$, $\gamma_2$ = kurtosis.} \\
 \end{tabular*}
 \end{table*}
 
 \subsection{Development Ablations Under the Design-Stage Protocol}
 \label{subsec:controlled_ablations}
 \label{subsec:factorial}
-Design-stage ablations on the $19$ non-GHL development streams fixed \emph{Lite}'s backbone, changing one component at a time (Table~\ref{tab:ablations}; matched-$p_{99.5}$ controls in Section~\ref{subsec:core_benchmark}).
+Design-stage ablations on the $19$ development streams fixed L-JEPA's backbone, changing one component at a time (Table~\ref{tab:ablations}; matched-$p_{99.5}$ controls in Section~\ref{subsec:core_benchmark}).
 
-\noindent\emph{1) Backbone simplification:} On the $4$-block $15$-epoch split ($3$ seeds), muting the $32$ mean-drift monitors leaves causal Point-F1 and ER unchanged ($p_{\text{dev}}^{\text{BH}}{\ge}0.63$) and lowers buffered held-out FPR ($3.9\%$ vs.\ $6.3\%$). A fifth block, $64$D head, or sequential prediction adds no causal F1 gain ($p_{\text{dev}}^{\text{BH}}{\ge}0.63$), while $224$-monitor rules lift ER ($64.6\%$ to $74.6\%$, $p_{\text{dev}}^{\text{BH}}{=}0.030$) at higher buffered held-out FPR ($11.7\%$ vs.\ $7.0\%$).
+\noindent\emph{1) Backbone simplification:} On the $4$-block $15$-epoch split ($3$ seeds), muting the $32$ mean-drift monitors leaves causal Point-F1 and ER unchanged ($p_{\text{dev}}^{\text{BH}}{\ge}0.63$) and lowers buffered held-out FPR ($3.9\%$ vs.\ $6.3\%$). Adding a fifth encoder block, a $64$D head, or sequential horizon prediction yields no causal F1 gain ($p_{\text{dev}}^{\text{BH}}{\ge}0.63$).
 
-\noindent\emph{2) Per-coordinate multiplicity:} On a $5$-block $M{=}4$ check ($3$ seeds), alarming if any monitor crosses $q_{0.985}$ gives $66.5\%$ held-out FPR, whereas \v{S}id\'{a}k ($0.0\%$ ER) and conformal FDR ($2.6\%$ ER) collapse at $(N_{\text{cal}}{+}1)^{-1}$. At rate $0.0034$, $T^2$, MEWMA, CUSUM, and $\min_j p_j$ hit $21.1\%\text{--}58.6\%$ held-out FPR; only binary voting ($0.55\%$) and Fisher pooling ($1.05\%$) stay near $1\%$.
+\noindent\emph{2) Per-coordinate multiplicity:} On a $5$-block sequential multiplicity control ($3$ seeds), alarming if any monitor crosses $q_{0.985}$ gives $66.5\%$ held-out FPR, whereas \v{S}id\'{a}k ($0.0\%$ ER) and conformal FDR ($2.6\%$ ER) collapse at $(N_{\text{cal}}{+}1)^{-1}$. At rate $0.0034$, $T^2$, MEWMA, CUSUM, and $\min_j p_j$ hit $21.1\%\text{--}58.6\%$ held-out FPR; only binary voting ($0.55\%$) and Fisher pooling ($1.05\%$) stay near $1\%$.
 
 \noindent\emph{3) Whitening variants:} Shared $32{\times}32$ ($+0.014$ F1, CI $[-0.006, +0.029]$) and PCA whitening \cite{kessy2018optimal} ($0.087$ vs.\ $0.086$ F1) match full ZCA, and F1 stays within $0.080\text{--}0.093$ across damping and margins, while three-block shared ZCA ($20\%$ faster) scores higher F1 ($0.135$ vs.\ $0.105$). We keep the frozen backbone.
 
@@ -74,4 +72,4 @@ On high-channel streams ($K{\ge}25$), the pre-normalized rFFT shell split lowers
 
 \subsection{Computational Footprint and Sensor Dropouts}
 \label{subsec:computational_deployment}
-\emph{Lite} uses $120\text{k}\text{--}129\text{k}$ online plus $115\text{k}\text{--}125\text{k}$ EMA weights ($0.90\text{--}0.98\,\text{MiB}$ FP32; $1.03\text{--}1.11\,\text{MiB}$ total with buffers, ZCA, and $66.5\,\text{KB}$ panel). Across $K\in[5,72]$, \texttt{Rel.-Trans.} runs in $8.26\text{--}13.52\,\text{ms}$ per window on one Intel Core i9-14900KF CPU thread ($74.0\text{--}121.1$ windows/s) and $0.23\text{--}0.38\,\text{ms}$ on an NVIDIA RTX 5090 GPU. Under $1\text{--}2$ mean-imputed sensor dropouts ($n{=}19$, $1$ seed), ER shifts from $69.4\%$ to $56.4\%\text{--}60.8\%$ at $2.7\%\text{--}7.3\%$ test FPR ($4.6\%$ clean).
+L-JEPA uses $120\text{k}\text{--}129\text{k}$ online weights plus $115\text{k}\text{--}125\text{k}$ EMA weights. This fits inside $0.90\text{--}0.98\,\text{MiB}$ in FP32, or $1.03\text{--}1.11\,\text{MiB}$ total with buffers, ZCA, and a $66.5\,\text{KB}$ panel. Across $K\in[5,72]$, \texttt{Rel.-Trans.} runs in $8.26\text{--}13.52\,\text{ms}$ per window on one Intel Core i9-14900KF CPU thread ($74.0\text{--}121.1$ windows/s) and $0.23\text{--}0.38\,\text{ms}$ on an NVIDIA RTX 5090 GPU. Under $1\text{--}2$ mean-imputed sensor dropouts ($n{=}19$, $1$ seed), ER shifts from $69.4\%$ to $56.4\%\text{--}60.8\%$ at $2.7\%\text{--}7.3\%$ test FPR (vs.\ $4.6\%$ clean).

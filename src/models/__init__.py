@@ -95,8 +95,6 @@ from src.models.jepa import (
     RelationalGAT_JEPAModel,
     SelectiveLatentWorldJEPA,
     SelectiveLatentWorldJEPAModel,
-    SolitonReynoldsJEPA,
-    SolitonReynoldsJEPAModel,
     SpatialFrameEncoder,
     SpeculativeJEPA,
     SpeculativeJEPAModel,
@@ -107,7 +105,7 @@ from src.models.jepa import (
     jepa_vicreg_loss,
     von_neumann_operator_entropy_loss,
 )
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
+from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel
 from src.models.losses import (
     AnomalyInjectionConfig,
     ContextualAnomalyInjector,
@@ -120,9 +118,9 @@ from src.models.memory import (
 )
 
 __all__ = [
-    # Primary Laminar-JEPA-Lite
-    "LaminarJEPALiteModel",
-    "LaminarLiteEncoder",
+    # Primary Laminar-JEPA (L-JEPA)
+    "LaminarJEPAModel",
+    "LaminarEncoder",
     # Encoders
     "HybridTCNEncoder",
     "MultiScaleTCNEncoder",
@@ -186,8 +184,6 @@ __all__ = [
     "EddyDeltaJEPAModel",
     "AnchoredStokesJEPA",
     "AnchoredStokesJEPAModel",
-    "SolitonReynoldsJEPA",
-    "SolitonReynoldsJEPAModel",
     "HelmholtzSolitonJEPA",
     "HelmholtzSolitonJEPAModel",
     "CausalSSMFlowJEPA",

@@ -11,8 +11,8 @@ from src.models.jepa.alien_jepas import (
     DeltaJEPAModel,
     EddyDeltaJEPAModel,
     HelmholtzSolitonJEPAModel,
-    SolitonReynoldsJEPAModel,
     SpeculativeJEPAModel,
+    lieb_thirring_soliton_ratio,
 )
 
 
@@ -122,7 +122,6 @@ def test_alien_jepas_layer_activation_autopsy():
         AlienDualTowerJEPAModel,
         EddyDeltaJEPAModel,
         AnchoredStokesJEPAModel,
-        SolitonReynoldsJEPAModel,
         HelmholtzSolitonJEPAModel,
     ):
         enc = HybridTCNEncoder(input_dim=K, latent_dim=D, filters=8, tcn_layers=1)
@@ -208,45 +207,6 @@ def test_anchored_stokes_jepa_monotone_operator_and_rollout():
     assert torch.all(disc >= 0.0)
 
 
-def test_soliton_reynolds_jepa_lieb_thirring_equality_and_bounds():
-    torch.manual_seed(42)
-    B, M, D = 4, 4, 8
-    # 1. Rank-1 soliton packet: E = u (x) v^T -> exact Lieb-Thirring equality R_LT = 1.0
-    u = torch.randn(B, M, 1)
-    v = torch.randn(B, 1, D)
-    soliton_packet = torch.bmm(u, v)
-    r_soliton = SolitonReynoldsJEPAModel.lieb_thirring_soliton_ratio(soliton_packet, gamma=1.0)
-    assert torch.allclose(r_soliton, torch.ones(B), atol=1e-5)
-
-    # 2. Isotropic Equal-Norm Orthogonal Channels -> minimal ratio R_LT = 1 / M
-    q, _ = torch.linalg.qr(torch.randn(B, D, M))
-    iso_packet = q.transpose(1, 2)  # (B, M, D) with E E^T = I_M
-    r_iso = SolitonReynoldsJEPAModel.lieb_thirring_soliton_ratio(iso_packet, gamma=1.0)
-    assert torch.allclose(r_iso, torch.full((B,), 1.0 / M), atol=1e-5)
-
-    # 3. Scale invariance: R_LT(c * E) == R_LT(E)
-    rand_packet = torch.randn(B, M, D)
-    r_1 = SolitonReynoldsJEPAModel.lieb_thirring_soliton_ratio(rand_packet, gamma=1.0)
-    r_scaled = SolitonReynoldsJEPAModel.lieb_thirring_soliton_ratio(7.5 * rand_packet, gamma=1.0)
-    assert torch.allclose(r_1, r_scaled, atol=1e-5)
-
-    # 4. End-to-end objective & discrepancy
-    C_len, S_len, K = 32, 16, 3
-    enc = HybridTCNEncoder(input_dim=K, latent_dim=D, filters=8, tcn_layers=1)
-    model = SolitonReynoldsJEPAModel(context_encoder=enc, latent_dim=D, predictor_hidden_dim=16)
-    ctx = torch.randn(B, C_len, K)
-    tgt = torch.randn(B, S_len, K)
-    loss, _ = model.compute_objective(ctx, tgt)
-    assert torch.isfinite(loss) and loss.item() > 0.0
-    loss.backward()
-    assert model.subblock_embeddings.grad is not None and model.subblock_embeddings.grad.norm().item() > 1e-4
-
-    disc = model.compute_predictive_discrepancy(ctx, tgt)
-    assert disc.shape == (B,)
-    assert torch.all(disc >= 0.0)
-
-
-
 def test_helmholtz_soliton_jepa_forward_and_discrepancy():
     torch.manual_seed(42)
     B, C_len, S_len, K, D = 4, 32, 16, 3, 8
@@ -299,61 +259,11 @@ def test_helmholtz_soliton_jepa_forward_and_discrepancy():
     assert torch.all(disc_bank >= 0.0)
 
 
-
-def test_multi_perspective_224bit_circuit_breaker_panel():
-    from src.scoring.circuit_breaker_panel import (
-        MultiPerspectiveCircuitBreakerPanel,
-        build_224_perspective_dials,
-        extract_multihorizon_4subblocks,
-        stabilize_whitened_subblocks,
-    )
-
-    torch.manual_seed(42)
-    np.random.seed(42)
-    C_len, S_len, K, D = 32, 16, 3, 8
-    enc = HybridTCNEncoder(input_dim=K, latent_dim=D, filters=8, tcn_layers=1)
-    model = SpeculativeJEPAModel(
-        context_encoder=enc,
-        latent_dim=D,
-        predictor_hidden_dim=16,
-        coreset_size=6,
-        top_k_prototypes=3,
-        null_dim=2,
-    )
-    train_wins = np.random.randn(24, C_len + S_len, K).astype(np.float32)
-    va_wins = np.random.randn(40, C_len + S_len, K).astype(np.float32)
-    te_wins = np.random.randn(40, C_len + S_len, K).astype(np.float32)
-    te_wins[20:30, C_len:] += 6.0  # Inject synthetic fault burst in target horizon
-
-    model.fit_alien_bank(train_wins, context_len=C_len, batch_size=8)
-    va_raw4, va_white4 = extract_multihorizon_4subblocks(model, va_wins, C_len, torch.device("cpu"))
-    te_raw4, te_white4 = extract_multihorizon_4subblocks(model, te_wins, C_len, torch.device("cpu"))
-    assert va_raw4.shape == (40, 4, D)
-    assert te_white4.shape == (40, 4, D)
-
-    va_ew, te_ew = stabilize_whitened_subblocks(va_white4, te_white4, va_raw4, te_raw4, n_cal_w=20)
-    dials_va = build_224_perspective_dials(va_ew)
-    assert dials_va.shape == (40, 7 * D)
-    # Degree-1 scale homogeneity of perspective dial construction: D(c * e) == c * D(e)
-    dials_scaled = build_224_perspective_dials(3.5 * va_ew)
-    assert np.allclose(dials_scaled, 3.5 * dials_va, atol=1e-5)
-
-    panel = MultiPerspectiveCircuitBreakerPanel(context_size=C_len, suspect_size=S_len)
-    bits = panel.calibrate_and_trip_windows(va_ew, te_ew, n_cal_w=20)
-    assert set(np.unique(bits["bits224_te"])).issubset({0.0, 1.0})
-
-    for mapping in ("trailing", "smear"):
-        dec = panel.evaluate_stream_decisions(bits, len_va=40 + C_len + S_len - 1, len_test=40 + C_len + S_len - 1, mapping=mapping)
-        assert dec.test_pred_balanced.shape == dec.test_switch_counts.shape
-        assert set(np.unique(dec.test_pred_balanced)).issubset({0, 1})
-        assert dec.test_switch_counts[20:30].mean() > dec.cal_switch_counts.mean()
-
-
 def test_proposition1_fluctuation_gram_dimensions_and_equality_bounds():
-    from src.scoring.circuit_breaker_panel import build_224_perspective_dials
+    from src.scoring.laminar_panel import build_position_drift_dials
 
     torch.manual_seed(7)
-    B, M, D = 5, 4, 8
+    B, M, D = 5, 3, 8
     e_tilde = torch.randn(B, M, D, dtype=torch.float64)
     e_bar = e_tilde.mean(dim=1, keepdim=True)
     fluct = e_tilde - e_bar  # F(t) in R^{M x D}
@@ -369,16 +279,15 @@ def test_proposition1_fluctuation_gram_dimensions_and_equality_bounds():
 
     # 2. General interior bounds: R_LT(F) in [1 / (M - 1), 1] for gamma > -0.5
     for gamma in (-0.25, 0.5, 1.0):
-        r_gen = SolitonReynoldsJEPAModel.lieb_thirring_soliton_ratio(fluct.float(), gamma=gamma)
+        r_gen = lieb_thirring_soliton_ratio(fluct.float(), gamma=gamma)
         assert torch.all(r_gen >= (1.0 / (M - 1)) - 1e-5)
         assert torch.all(r_gen <= 1.0 + 1e-5)
 
     # 3. Equality at lower bound 1 / (M - 1): isotropic energy across M - 1 zero-sum horizon modes
     helmert = torch.tensor(
         [
-            [1.0, -1.0, 0.0, 0.0],
-            [1.0, 1.0, -2.0, 0.0],
-            [1.0, 1.0, 1.0, -3.0],
+            [1.0, -1.0, 0.0],
+            [1.0, 1.0, -2.0],
         ],
         dtype=torch.float64,
     )  # (M - 1, M), rows orthogonal to 1_M
@@ -386,7 +295,7 @@ def test_proposition1_fluctuation_gram_dimensions_and_equality_bounds():
     q_d, _ = torch.linalg.qr(torch.randn(B, D, M - 1, dtype=torch.float64))  # orthonormal columns in R^D
     f_iso = torch.matmul(helmert.T.unsqueeze(0), q_d.transpose(1, 2))  # (B, M, D)
     assert torch.allclose(f_iso.sum(dim=1), torch.zeros(B, D, dtype=torch.float64), atol=1e-12)
-    r_iso = SolitonReynoldsJEPAModel.lieb_thirring_soliton_ratio(f_iso.float(), gamma=1.0)
+    r_iso = lieb_thirring_soliton_ratio(f_iso.float(), gamma=1.0)
     assert torch.allclose(r_iso, torch.full((B,), 1.0 / (M - 1)), atol=1e-5)
 
     # 4. Equality at upper bound 1: rank-one zero-mean fluctuation F = u v^T with u^T 1_M = 0
@@ -394,28 +303,27 @@ def test_proposition1_fluctuation_gram_dimensions_and_equality_bounds():
     u_zero = u_raw - u_raw.mean(dim=1, keepdim=True)
     v_vec = torch.randn(B, 1, D, dtype=torch.float64)
     f_rank1 = torch.bmm(u_zero, v_vec)
-    r_rank1 = SolitonReynoldsJEPAModel.lieb_thirring_soliton_ratio(f_rank1.float(), gamma=1.0)
+    r_rank1 = lieb_thirring_soliton_ratio(f_rank1.float(), gamma=1.0)
     assert torch.allclose(r_rank1, torch.ones(B), atol=1e-5)
 
-    # 5. Proposition 1(i): coordinate-wise energy orthogonality and endpoint difference bound
-    dials = build_224_perspective_dials(e_tilde.numpy().astype(np.float32))
-    d_pos = dials[:, : 4 * D].reshape(B, M, D)
-    d_drift = dials[:, 4 * D : 5 * D]
-    d_fluc = dials[:, 5 * D : 6 * D]
-    d_accel = dials[:, 6 * D : 7 * D]
-    assert np.allclose(np.mean(d_pos**2, axis=1), d_drift**2 + d_fluc**2, atol=1e-5)
-    assert np.all(d_accel <= np.sqrt(2.0 * M) * d_fluc + 1e-5)
+    # 5. Coordinate-wise Position+Drift energy orthogonality (M=3 -> (M+1)*D dials)
+    dials = build_position_drift_dials(e_tilde.numpy().astype(np.float32))
+    d_pos = dials[:, : M * D].reshape(B, M, D)
+    d_drift = dials[:, M * D : (M + 1) * D]
+    fluct_np = fluct.numpy().astype(np.float32)
+    assert np.allclose(np.mean(d_pos**2, axis=1), d_drift**2 + np.mean(fluct_np**2, axis=1), atol=1e-5)
 
 
 def test_disjoint_checkpoint_selection_split_no_calibration_overlap():
     import pytest
 
-    from scripts.run_tier2_exhaustive_benchmark import W, split_train_checkpoint_block
+    from scripts.tnnls_revision.common_eval import split_train_checkpoint_block
 
+    W = 320
     raw_nominal = np.arange(4000 * 3, dtype=np.float32).reshape(4000, 3)
     n_val = int(len(raw_nominal) * 0.35)
     tr_full, va_full = raw_nominal[:-n_val], raw_nominal[-n_val:]
-    tr_fit, select_blk = split_train_checkpoint_block(tr_full, len(raw_nominal))
+    tr_fit, select_blk = split_train_checkpoint_block(tr_full, len(raw_nominal), window_size=W)
 
     assert len(tr_fit) + len(select_blk) == len(tr_full)
     assert len(select_blk) >= W + 64

@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.reviewer_analyses.ramp_severity_sweep import longest_nominal_run
+from scripts.tnnls_revision.common_eval import longest_nominal_run
 from scripts.run_laminar_paired_benchmarks import (
     C,
     CSMConfig,
@@ -60,9 +60,9 @@ from scripts.tnnls_revision.common_eval import (
 from src.data.data_loader import DataLoader
 from src.engine.builder import build_encoder
 from src.models.jepa.alien_jepas import SpeculativeJEPAModel
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.circuit_breaker_panel import aggregate_vector_stream, stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel
+from src.models.laminar_jepa import LaminarJEPAModel, LaminarEncoder
+from src.scoring.laminar_panel import aggregate_vector_stream, stabilize_whitened_subblocks
+from src.scoring.laminar_panel import PositionDriftPanel
 
 
 ONSET_PROFILES: tuple[tuple[str, int, float], ...] = (
@@ -109,7 +109,7 @@ def _inject_profile(
 
 @torch.no_grad()
 def _mechanistic_diagnostics(
-    model: LaminarJEPALiteModel, clean_w: np.ndarray, fault_w: np.ndarray, ep_w_mask: np.ndarray
+    model: LaminarJEPAModel, clean_w: np.ndarray, fault_w: np.ndarray, ep_w_mask: np.ndarray
 ) -> dict[str, float]:
     """Measure context shift, context-target co-movement, and whitened residual RMS inside episode."""
     model.eval()
@@ -137,7 +137,7 @@ def main() -> None:
     sum_json = ROOT / "reports" / "slow_degradation_and_hybrid_summary.json"
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    panel = PositionDriftLitePanel(context_size=C, suspect_size=S)
+    panel = PositionDriftPanel(context_size=C, suspect_size=S)
 
     # Part A: 6 Onset Profiles on Multivariate Dev Streams (3 seeds)
     dev_sched = _build_schedule("dev19_4block")
@@ -167,9 +167,9 @@ def main() -> None:
         for sd in need:
             torch.manual_seed(sd)
             np.random.seed(sd)
-            cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
-            enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
-            m_lite = LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
+            cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
+            enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
+            m_lite = LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
             _train_fixed_epochs(m_lite, tr_w, cfg_l, epochs=15, device=device)
             m_lite.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
             va_raw, va_white = m_lite.extract_raw_and_whitened_residuals(va_w, context_len=C, batch_size=512)
@@ -276,9 +276,9 @@ def main() -> None:
         for sd in need:
             torch.manual_seed(sd)
             np.random.seed(sd)
-            cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
-            enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
-            m_lite = LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
+            cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
+            enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
+            m_lite = LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
             _train_fixed_epochs(m_lite, tr_w, cfg_l, epochs=12, device=device)
             m_lite.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
             va_raw, va_white = m_lite.extract_raw_and_whitened_residuals(va_w, context_len=C, batch_size=512)

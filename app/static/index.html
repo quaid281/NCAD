@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Laminar-JEPA-Lite — Live GPU Interactive Explorer</title>
+  <title>Laminar-JEPA (L-JEPA) — Live GPU Interactive Explorer</title>
   <style>
     :root[data-theme="dark"] {
       --bg: #0b0d12; --card: #131722; --card2: #0f131c; --border: #252c3d;
@@ -50,7 +50,7 @@
     <!-- Header -->
     <div class="row between" style="padding-bottom:8px; border-bottom:1px solid var(--border);">
       <div class="row">
-        <span class="badge mono" style="color:var(--primary); border-color:var(--primary);">Laminar-JEPA-Lite</span>
+        <span class="badge mono" style="color:var(--primary); border-color:var(--primary);">Laminar-JEPA (L-JEPA)</span>
         <strong style="font-size:16px;">Live GPU Interactive Explorer</strong>
         <span id="gpuBadge" class="badge mono muted">Detecting compute...</span>
       </div>
@@ -91,11 +91,11 @@
     <!-- Real Metrics Strip -->
     <div class="metrics-grid" id="metricsStrip">
       <div class="metric-box"><div class="metric-lbl">Stream &amp; Channels</div><div class="metric-val mono" id="mStream">—</div></div>
-      <div class="metric-box"><div class="metric-lbl">Lite Event Recall</div><div class="metric-val mono" id="mLiteER" style="color:var(--ok);">—</div></div>
+      <div class="metric-box"><div class="metric-lbl">L-JEPA Event Recall</div><div class="metric-val mono" id="mLaminarER" style="color:var(--ok);">—</div></div>
       <div class="metric-box"><div class="metric-lbl">1D SPOT Event Recall</div><div class="metric-val mono" id="m1DER">—</div></div>
-      <div class="metric-box"><div class="metric-lbl">Lite vs 1D Test FPR</div><div class="metric-val mono" id="mFPR">—</div></div>
-      <div class="metric-box"><div class="metric-lbl">Lite Point-F1 / Delay</div><div class="metric-val mono" id="mF1">—</div></div>
-      <div class="metric-box"><div class="metric-lbl">Quorum K_Lite / GPU Time</div><div class="metric-val mono" id="mK">—</div></div>
+      <div class="metric-box"><div class="metric-lbl">L-JEPA vs 1D Test FPR</div><div class="metric-val mono" id="mFPR">—</div></div>
+      <div class="metric-box"><div class="metric-lbl">L-JEPA Point-F1 / Delay</div><div class="metric-val mono" id="mF1">—</div></div>
+      <div class="metric-box"><div class="metric-lbl">Quorum Q₁₂₈ / GPU Time</div><div class="metric-val mono" id="mK">—</div></div>
     </div>
 
     <!-- GUIDED 5-STEP VIEW -->
@@ -148,7 +148,7 @@
       <div class="card"><div class="row between" style="margin-bottom:6px;"><strong>1. Real Latent Space &amp; Barycenter</strong><span class="mono muted">z_ctx(t) → ẑ₁₆, ẑ₃₂, ẑ₆₄</span></div><canvas id="mLatent" style="height:245px;"></canvas></div>
       <div class="card"><div class="row between" style="margin-bottom:6px;"><strong>2. Real Raw → ZCA Whitening</strong><span class="mono muted">Ω¹/²(e − μ_res)</span></div><canvas id="mWhiten" style="height:245px;"></canvas></div>
       <div class="card"><div class="row between" style="margin-bottom:6px;"><strong>3. Real 128 Reynolds Dials</strong><span class="mono muted">96 Pos + 32 Mean-Drift ē</span></div><canvas id="mDials" style="height:245px;"></canvas></div>
-      <div class="card"><div class="row between" style="margin-bottom:6px;"><strong>4. Real Quorum vs. 1D SPOT</strong><span class="mono muted">N₁₂₈(τ) vs. K_Lite</span></div><canvas id="mQuorum" style="height:245px;"></canvas></div>
+      <div class="card"><div class="row between" style="margin-bottom:6px;"><strong>4. Real Quorum vs. 1D SPOT</strong><span class="mono muted">N₁₂₈(τ) vs. Q₁₂₈</span></div><canvas id="mQuorum" style="height:245px;"></canvas></div>
     </div>
 
     <!-- Interactive Scrubbable Timeline & Playback Bar -->
@@ -210,8 +210,8 @@
       },
       {
         kicker: 'STAGE 5 OF 5 — LIVE QUORUM VS. 1D SCALAR SPOT',
-        title: 'Real Active Dial Count N₁₂₈(τ) vs. Quorum K_Lite Compared Against 1D SPOT',
-        see: 'Top plot: real Laminar-JEPA-Lite active dial count crossing the dashed healthy quorum K_Lite. Bottom plot: real 1D scalar multi-horizon score against its SPOT threshold τ_1D. Shaded red regions mark true ground-truth anomalies.',
+        title: 'Real Active Monitor Count N₁₂₈(τ) vs. Quorum Q₁₂₈ Compared Against 1D SPOT',
+        see: 'Top plot: real L-JEPA active monitor count crossing the dashed healthy quorum Q₁₂₈. Bottom plot: real 1D scalar multi-horizon score against its SPOT threshold τ_1D. Shaded red regions mark true ground-truth anomalies.',
         why: 'When a few noisy coordinates inflate 1D SPOT\'s single scalar threshold, 1D under-triggers. The coordinate quorum isolates individual dials and flags coherent faults earlier.'
       }
     ];
@@ -530,7 +530,7 @@
       }
       if (!compact) {
         c.save(); c.fillStyle = tcol.muted; c.font = '600 10.5px ui-monospace, monospace';
-        c.fillText(`Active dials at frame ${fi}: ${trippedCnt} / 128  (Quorum K_Lite = ${data.thresholds.k_lite})`, gx, gy - 8);
+        c.fillText(`Active monitors at frame ${fi}: ${trippedCnt} / 128  (Quorum Q₁₂₈ = ${data.thresholds.k_quorum})`, gx, gy - 8);
         c.restore();
       }
     }
@@ -584,7 +584,7 @@
         c.restore();
       }
 
-      drawPlot(padT, data.timeline.lite_counts, data.thresholds.k_lite, data.timeline.lite_alarms, 'Laminar-JEPA-Lite Quorum', tcol.primary);
+      drawPlot(padT, data.timeline.laminar_counts, data.thresholds.k_quorum, data.timeline.laminar_alarms, 'L-JEPA Quorum', tcol.primary);
       drawPlot(padT + hEach + midGap, data.timeline.scalar_scores, data.thresholds.tau_1d, data.timeline.scalar_alarms, '1D Multi-Horizon SPOT', tcol.c4);
     }
 
@@ -599,9 +599,9 @@
         const x1 = (s1 / Math.max(N - 1, 1)) * W;
         c.fillRect(x0, 0, Math.max(3, x1 - x0), H);
       }
-      // Lite alarm ticks along bottom
+      // L-JEPA alarm ticks along bottom
       c.globalAlpha = 0.9; c.fillStyle = tcol.primary;
-      const al = data.timeline.lite_alarms;
+      const al = data.timeline.laminar_alarms;
       for (let i = 0; i < al.length; i++) {
         if (al[i]) c.fillRect((i / Math.max(N - 1, 1)) * W, H - 10, Math.max(2, W / N), 10);
       }
@@ -618,14 +618,14 @@
       document.getElementById('frameInfo').textContent = `Frame ${fi + 1} / ${data.meta.n_frames}  (t = ${data.meta.test_offset + fi * data.meta.frame_stride})`;
 
       const isFault = data.timeline.labels[fi] > 0;
-      const lAl = data.timeline.lite_alarms[fi] > 0;
+      const lAl = data.timeline.laminar_alarms[fi] > 0;
       const sAl = data.timeline.scalar_alarms[fi] > 0;
       const b = document.getElementById('liveStateBadge');
-      if (isFault && lAl && !sAl) { b.textContent = 'FAULT: LITE CAUGHT  |  1D MISSED'; b.style.color = tcol.ok; b.style.borderColor = tcol.ok; }
+      if (isFault && lAl && !sAl) { b.textContent = 'FAULT: L-JEPA CAUGHT  |  1D MISSED'; b.style.color = tcol.ok; b.style.borderColor = tcol.ok; }
       else if (isFault && lAl) { b.textContent = 'FAULT: BOTH ALARMED'; b.style.color = tcol.ok; b.style.borderColor = tcol.ok; }
       else if (isFault) { b.textContent = 'IN GROUND-TRUTH FAULT'; b.style.color = tcol.err; b.style.borderColor = tcol.err; }
-      else if (lAl) { b.textContent = 'LITE ALARM (HEALTHY STEP)'; b.style.color = tcol.warn; b.style.borderColor = tcol.warn; }
-      else { b.textContent = 'LAMINAR — QUIET'; b.style.color = tcol.muted; b.style.borderColor = tcol.border; }
+      else if (lAl) { b.textContent = 'L-JEPA ALARM (HEALTHY STEP)'; b.style.color = tcol.warn; b.style.borderColor = tcol.warn; }
+      else { b.textContent = 'L-JEPA — QUIET'; b.style.color = tcol.muted; b.style.borderColor = tcol.border; }
 
       if (view === 'guided') {
         const { c, W, H } = prep(document.getElementById('mainCanvas'));
@@ -664,13 +664,13 @@
       } else {
         frameF = 0;
       }
-      const m = p.meta, ml = p.metrics.lite, m1 = p.metrics.scalar_1d;
+      const m = p.meta, ml = p.metrics.laminar, m1 = p.metrics.scalar_1d;
       document.getElementById('mStream').textContent = `${m.stream} (${m.n_channels} ch)`;
-      document.getElementById('mLiteER').textContent = `${(ml.event_recall * 100).toFixed(1)}% (${ml.events_caught}/${ml.events_total})`;
+      document.getElementById('mLaminarER').textContent = `${(ml.event_recall * 100).toFixed(1)}% (${ml.events_caught}/${ml.events_total})`;
       document.getElementById('m1DER').textContent = `${(m1.event_recall * 100).toFixed(1)}% (${m1.events_caught}/${m1.events_total})`;
       document.getElementById('mFPR').textContent = `${(ml.test_fpr * 100).toFixed(1)}% vs ${(m1.test_fpr * 100).toFixed(1)}%`;
       document.getElementById('mF1').textContent = `${ml.point_f1.toFixed(3)} / ${ml.mean_delay >= 0 ? ml.mean_delay + ' st' : '—'}`;
-      document.getElementById('mK').textContent = `${p.thresholds.k_lite} / ${m.elapsed_sec}s${m.from_cache ? ' (cached)' : ''}`;
+      document.getElementById('mK').textContent = `${p.thresholds.k_quorum} / ${m.elapsed_sec}s${m.from_cache ? ' (cached)' : ''}`;
       document.getElementById('runStatus').textContent = `Trained ${m.epochs} ep on ${m.device.gpu_name} in ${m.elapsed_sec}s`;
       render();
     }
@@ -678,7 +678,7 @@
     async function runStream(ds, st) {
       const btn = document.getElementById('runBtn');
       btn.disabled = true;
-      document.getElementById('runStatus').textContent = `Training Laminar-JEPA-Lite on ${ds}/${st} on GPU...`;
+      document.getElementById('runStatus').textContent = `Training L-JEPA on ${ds}/${st} on GPU...`;
       try {
         const epochs = Number(document.getElementById('epochsSelect').value);
         const res = await fetch('/api/run', {

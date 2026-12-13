@@ -66,9 +66,9 @@ from scripts.run_laminar_paired_benchmarks import (
 )
 from src.models._jepa_utils import symmetric_sqrt_precision
 from src.models.encoders.tcn_encoder import TimeFirstLayerNorm
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel
+from src.models.laminar_jepa import LaminarJEPAModel, LaminarEncoder
+from src.scoring.laminar_panel import stabilize_whitened_subblocks
+from src.scoring.laminar_panel import PositionDriftPanel
 
 
 class DepthSepTCNBlock(nn.Module):
@@ -103,11 +103,11 @@ class DepthSepTCNBlock(nn.Module):
         return F.gelu(x + inputs)
 
 
-class SinglePassTargetLiteModel(LaminarJEPALiteModel):
+class SinglePassTargetLiteModel(LaminarJEPAModel):
     """Runs the causal TCN target backbone ONCE on full S=64 and slices {16,32,64} before pooling."""
 
     @staticmethod
-    def _pool_prefix(enc: LaminarLiteEncoder, t0: torch.Tensor, t1: torch.Tensor, t2: torch.Tensor) -> torch.Tensor:
+    def _pool_prefix(enc: LaminarEncoder, t0: torch.Tensor, t1: torch.Tensor, t2: torch.Tensor) -> torch.Tensor:
         d = (enc.latent_dim,)
         temporal_cat = torch.cat([t2[:, :, -1], torch.max(t2, dim=2).values, torch.mean(t2, dim=2)], dim=1)
         deep_fused = torch.cat(
@@ -128,7 +128,7 @@ class SinglePassTargetLiteModel(LaminarJEPALiteModel):
 
     @torch.no_grad()
     def encode_target_prefixes(self, tgt_win: torch.Tensor) -> torch.Tensor:
-        enc: LaminarLiteEncoder = self.target_encoder  # type: ignore[assignment]
+        enc: LaminarEncoder = self.target_encoder  # type: ignore[assignment]
         enc.eval()
         assert enc.dyadic_block is None, "SinglePassTargetLiteModel requires strictly causal encoder (no rFFT)."
         x = tgt_win.transpose(1, 2)
@@ -154,7 +154,7 @@ class SinglePassTargetLiteModel(LaminarJEPALiteModel):
 def _verify_single_pass_causality(device: torch.device) -> None:
     """Assert exact zero future leakage across prefixes for SinglePassTargetLiteModel."""
     torch.manual_seed(0)
-    enc = LaminarLiteEncoder(input_dim=12, dyadic_min_channels=999999)
+    enc = LaminarEncoder(input_dim=12, dyadic_min_channels=999999)
     model = SinglePassTargetLiteModel(enc).to(device).eval()
     x1 = torch.randn(4, S, 12, device=device)
     x2 = x1.clone()
@@ -166,12 +166,12 @@ def _verify_single_pass_causality(device: torch.device) -> None:
         raise RuntimeError(f"SinglePassTargetLiteModel leaked future target into m=0: {leak_m0:.3e}")
 
 
-def _build_arm(arm: str, k_ch: int, device: torch.device) -> LaminarJEPALiteModel:
+def _build_arm(arm: str, k_ch: int, device: torch.device) -> LaminarJEPAModel:
     dyadic_min = 999999 if arm in ("NoDyadic", "SinglePassTgt") else 25
     filters = 32 if arm == "Filters32" else 48
     tcn_layers = 3 if arm == "Depth3" else (2 if arm == "Depth2" else 4)
     horizons = 2 if arm == "HorizonsM2" else 3
-    enc = LaminarLiteEncoder(
+    enc = LaminarEncoder(
         input_dim=k_ch,
         latent_dim=32,
         filters=filters,
@@ -184,13 +184,13 @@ def _build_arm(arm: str, k_ch: int, device: torch.device) -> LaminarJEPALiteMode
         enc.stem_gate = None
     elif arm == "DepthSepTCN":
         enc.blocks = nn.ModuleList([DepthSepTCNBlock(filters, kernel_size=5, dilation=2**i) for i in range(tcn_layers)])
-    cls = SinglePassTargetLiteModel if arm == "SinglePassTgt" else LaminarJEPALiteModel
+    cls = SinglePassTargetLiteModel if arm == "SinglePassTgt" else LaminarJEPAModel
     return cls(enc, latent_dim=32, predictor_hidden_dim=64, ema_decay=0.996, num_horizons=horizons).to(device)
 
 
 @torch.no_grad()
 def _extract_raw_and_white_cached(
-    model: LaminarJEPALiteModel, windows: np.ndarray, context_len: int = C, batch_size: int = 512
+    model: LaminarJEPAModel, windows: np.ndarray, context_len: int = C, batch_size: int = 512
 ) -> tuple[np.ndarray, np.ndarray]:
     """Identical to extract_raw_and_whitened_residuals, but caches Omega^{1/2} once per stream."""
     model.eval()
@@ -216,7 +216,7 @@ def _extract_raw_and_white_cached(
 
 
 @torch.no_grad()
-def _measure_gpu_batch_ms(model: LaminarJEPALiteModel, sample_w: np.ndarray, context_len: int = C) -> float:
+def _measure_gpu_batch_ms(model: LaminarJEPAModel, sample_w: np.ndarray, context_len: int = C) -> float:
     """Measure median forward pass latency (ms) on one 256-window batch."""
     model.eval()
     device = next(model.parameters()).device
@@ -239,7 +239,7 @@ def _measure_gpu_batch_ms(model: LaminarJEPALiteModel, sample_w: np.ndarray, con
 
 
 def _score_ew(
-    panel: PositionDriftLitePanel,
+    panel: PositionDriftPanel,
     va_ew: np.ndarray,
     te_ew: np.ndarray,
     len_va: int,
@@ -278,7 +278,7 @@ def _eval_pipeline_variants(
     len_va: int,
     len_test: int,
     y_test: np.ndarray,
-    panel_pd: PositionDriftLitePanel,
+    panel_pd: PositionDriftPanel,
     panel_pos: PositionOnlyLitePanel,
 ) -> dict[str, dict[str, dict[str, float]]]:
     n_cal_w = len(va_raw) // 2
@@ -367,9 +367,9 @@ def main() -> None:
     _verify_single_pass_causality(device)
 
     schedule = _build_schedule("dev19_4block")
-    panel_pd = PositionDriftLitePanel(context_size=C, suspect_size=S)
+    panel_pd = PositionDriftPanel(context_size=C, suspect_size=S)
     panel_pos = PositionOnlyLitePanel(context_size=C, suspect_size=S)
-    cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+    cfg = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
 
     rows: list[dict[str, Any]] = pd.read_csv(out_csv).to_dict(orient="records") if out_csv.exists() else []
     done = {(str(r["stream"]), int(r["seed"]), str(r["arm"])) for r in rows}

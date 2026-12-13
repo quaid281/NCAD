@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.circuit_breaker_19stream.common import DEVELOPMENT_STREAMS
-from scripts.reviewer_analyses.run_matched_budget_archive import _rate_threshold, _series
+from scripts.tnnls_revision.common_eval import DEVELOPMENT_STREAMS
+from scripts.tnnls_revision.common_eval import _rate_threshold, _series
 from scripts.run_laminar_paired_benchmarks import (
     C,
     S,
@@ -45,7 +45,7 @@ from scripts.tnnls_revision.run_r4_audit_experiments import (
 )
 from scripts.tnnls_revision.run_r5_confound_and_chance_audit import SEEDS_3
 from src.config import CSMConfig
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
+from src.scoring.laminar_panel import stabilize_whitened_subblocks
 from src.scoring.relational_dial_panel import RelationalTransitionDialPanel
 
 
@@ -112,7 +112,7 @@ def _run_stream_seed(
     tr_w, val_mon_w, va_w, te_w = sp["tr_w"], sp["val_mon_w"], sp["va_w"], sp["te_w"]
     len_va, len_test = sp["len_va"], sp["len_test"]
     n_cal_w = len(va_w) // 2
-    cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+    cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
     val_gpu = torch.from_numpy(np.ascontiguousarray(val_mon_w)).float().to(device)
 
     for arm in arms:

@@ -98,14 +98,19 @@ def test_model_categories():
         ablation_model_choices,
         primary_model_choices,
         sota_baseline_choices,
+        valid_model_types,
     )
 
     primaries = primary_model_choices()
     baselines = sota_baseline_choices()
     ablations = ablation_model_choices()
+    valid = valid_model_types()
 
-    assert "laminar_jepa_lite" in primaries
+    assert "laminar_jepa" in primaries
     assert "ts_jepa" in primaries
+    assert "laminar_jepa_lite" not in valid
+    assert "laminar_jepa_224" not in valid
+    assert "soliton_reynolds_jepa" not in valid
 
     assert "timesnet" in baselines
     assert "tranad" in baselines

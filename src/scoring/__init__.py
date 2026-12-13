@@ -1,19 +1,18 @@
 """Core scoring, calibration, and event-level fusion logic.
 
 This subpackage contains the statistical scoring pipeline:
-- 224-Bit Multi-Perspective Circuit-Breaker Panel (``circuit_breaker_panel``)
+- 128-Monitor Position+Drift & Relational-Transition Panels (``laminar_panel``, ``relational_dial_panel``)
 - EVT/GPD tail calibration (``evt_calibrator``)
 - Novel drift-resilient calibrators (``novel_calibrators``)
 - Window-to-point score aggregation and event-level filtering (``event_fusion``)
 """
 
-from src.scoring.circuit_breaker_panel import (
-    CircuitBreakerStreamDecision,
-    MultiPerspectiveCircuitBreakerPanel,
-    aggregate_prefix_224_stream,
+from src.scoring.laminar_panel import (
+    PositionDriftPanel,
+    StreamDecision,
+    aggregate_prefix_pd_stream,
     aggregate_vector_stream,
-    build_224_perspective_dials,
-    extract_multihorizon_4subblocks,
+    build_position_drift_dials,
     stabilize_whitened_subblocks,
 )
 from src.scoring.conformal_calibrator import ConformalThresholdResult, SplitConformalCalibrator
@@ -60,8 +59,8 @@ from src.scoring.streaming_calibrator import (
 )
 
 __all__ = [
-    "CircuitBreakerStreamDecision",
-    "MultiPerspectiveCircuitBreakerPanel",
+    "PositionDriftPanel",
+    "StreamDecision",
     "RelationalTransitionDialPanel",
     "SelectiveSSMRelDialPanel",
     "causal_clamped_baseline_shift",
@@ -69,10 +68,9 @@ __all__ = [
     "group_floored_quantile",
     "scale_normalized_saliency_rms",
     "selective_ssm_baseline_shift",
-    "aggregate_prefix_224_stream",
+    "aggregate_prefix_pd_stream",
     "aggregate_vector_stream",
-    "build_224_perspective_dials",
-    "extract_multihorizon_4subblocks",
+    "build_position_drift_dials",
     "stabilize_whitened_subblocks",
     "AdaptiveScoreFloor",
     "RobustStats",

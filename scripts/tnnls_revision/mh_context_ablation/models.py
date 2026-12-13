@@ -1,7 +1,7 @@
 """Multi-Horizon (Multi-Scale Trailing) Context Encoder variants for Laminar-JEPA-Lite.
 
 Standalone experimental models for the TNNLS ablation (zero edits to `src/`):
-  - Base_SingleCtx        : Unmodified LaminarJEPALiteModel (1 x 256-step context summary)
+  - Base_SingleCtx        : Unmodified LaminarJEPAModel (1 x 256-step context summary)
   - MHCtx_SinglePass_Match: Causal TCN run once on 256 steps; pooled on trailing {64, 128, 256}
   - MHCtx_MultiPass_Match : Encoder run independently on trailing {64, 128, 256} raw slices
   - MHCtx_DualAnchor_Gate : Single-pass {64, 128, 256} blended via gated residual onto 256-step anchor
@@ -18,7 +18,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
+from src.models.laminar_jepa import LaminarJEPAModel, LaminarEncoder
 
 ALL_ARMS = (
     "Base_SingleCtx",
@@ -30,9 +30,9 @@ ALL_ARMS = (
 
 
 def _extract_backbone_features(
-    enc: LaminarLiteEncoder, inputs: torch.Tensor
+    enc: LaminarEncoder, inputs: torch.Tensor
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Mirror `LaminarLiteEncoder` stem, projection, optional dyadic block, and TCN taps `(t0, t1, t2)`."""
+    """Mirror `LaminarEncoder` stem, projection, optional dyadic block, and TCN taps `(t0, t1, t2)`."""
     if inputs.ndim != 3:
         raise ValueError(f"Expected 3D input (batch, seq_len, channels), got {tuple(inputs.shape)}.")
     x = inputs.transpose(1, 2)
@@ -56,9 +56,9 @@ def _extract_backbone_features(
 
 
 def _pool_uncentered(
-    enc: LaminarLiteEncoder, t0: torch.Tensor, t1: torch.Tensor, t2: torch.Tensor
+    enc: LaminarEncoder, t0: torch.Tensor, t1: torch.Tensor, t2: torch.Tensor
 ) -> torch.Tensor:
-    """Mirror `LaminarLiteEncoder` deep + multi-depth tap pooling prior to centroid subtraction."""
+    """Mirror `LaminarEncoder` deep + multi-depth tap pooling prior to centroid subtraction."""
     d = (enc.latent_dim,)
     temporal_cat = torch.cat([t2[:, :, -1], torch.max(t2, dim=2).values, torch.mean(t2, dim=2)], dim=1)
     deep_fused = torch.cat(
@@ -73,12 +73,12 @@ def _pool_uncentered(
     return (1.0 - g) * z_deep + g * z_tap
 
 
-class MultiHorizonContextLiteModel(LaminarJEPALiteModel):
+class MultiHorizonContextLiteModel(LaminarJEPAModel):
     """Spherical 3-horizon JEPA with multi-scale trailing context encoding & parsimonious objective."""
 
     def __init__(
         self,
-        context_encoder: LaminarLiteEncoder,
+        context_encoder: LaminarEncoder,
         mode: str = "single_pass_match",
         context_scales: tuple[int, ...] = (64, 128, 256),
         latent_dim: int = 32,
@@ -117,7 +117,7 @@ class MultiHorizonContextLiteModel(LaminarJEPALiteModel):
 
     def encode_context_scales(self, ctx_win: torch.Tensor) -> torch.Tensor:
         """Encode `ctx_win` (`[B, C, K]`) into normalized trailing scale summaries `[B, S_cnt, D]`."""
-        enc: LaminarLiteEncoder = self.context_encoder  # type: ignore[assignment]
+        enc: LaminarEncoder = self.context_encoder  # type: ignore[assignment]
         t_len = ctx_win.shape[1]
         fused_list: list[torch.Tensor] = []
 
@@ -200,14 +200,14 @@ class MultiHorizonContextLiteModel(LaminarJEPALiteModel):
         return z_ctx, z_tgt, z_pred, z_sub_pred, z_sub_tgt
 
 
-def build_mh_ctx_arm(arm: str, input_dim: int, device: torch.device) -> LaminarJEPALiteModel:
+def build_mh_ctx_arm(arm: str, input_dim: int, device: torch.device) -> LaminarJEPAModel:
     """Instantiate one of the 5 context-encoder ablation arms on `device`."""
     if arm not in ALL_ARMS:
         raise ValueError(f"Unknown arm {arm!r}; expected one of {ALL_ARMS}.")
-    enc = LaminarLiteEncoder(input_dim=input_dim, latent_dim=32)
+    enc = LaminarEncoder(input_dim=input_dim, latent_dim=32)
     common = {"latent_dim": 32, "predictor_hidden_dim": 64, "ema_decay": 0.996, "num_horizons": 3}
     if arm == "Base_SingleCtx":
-        return LaminarJEPALiteModel(enc, **common).to(device)
+        return LaminarJEPAModel(enc, **common).to(device)
     mode_map = {
         "MHCtx_SinglePass_Match": ("single_pass_match", (64, 128, 256)),
         "MHCtx_MultiPass_Match": ("multi_pass_match", (64, 128, 256)),
@@ -220,7 +220,7 @@ def build_mh_ctx_arm(arm: str, input_dim: int, device: torch.device) -> LaminarJ
 
 @torch.no_grad()
 def inspect_context_telemetry(
-    model: LaminarJEPALiteModel, windows: np.ndarray, context_len: int = 256, batch_size: int = 512
+    model: LaminarJEPAModel, windows: np.ndarray, context_len: int = 256, batch_size: int = 512
 ) -> dict[str, float]:
     """Return learned gate values or mean cross-scale attention weights for telemetry logging."""
     out: dict[str, float] = {}

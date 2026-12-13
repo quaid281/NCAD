@@ -9,7 +9,7 @@ import torch.nn as nn
 from src.models.encoders.relational_gat_encoder import RelationalGATEncoder
 from src.models.encoders.tcn_encoder import HybridTCNEncoder
 from src.models.geometric_layers import LittlewoodPaleyDyadicBlock
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
+from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel
 
 
 def test_dyadic_partition_of_unity():
@@ -137,12 +137,12 @@ def test_relational_gat_encoder_dyadic_integration():
     assert torch.all(torch.isfinite(latent))
 
 
-def test_laminar_lite_with_dyadic_encoder():
-    """Verify end-to-end forward pass and discrepancy computation for LaminarJEPALiteModel
+def test_laminar_jepa_with_dyadic_encoder():
+    """Verify end-to-end forward pass and discrepancy computation for LaminarJEPAModel
     using the dyadic multiscale context encoder."""
     B, T_ctx, T_tgt, C, D = 2, 128, 32, 25, 16
-    encoder = LaminarLiteEncoder(input_dim=C, latent_dim=D, filters=32, tcn_layers=2, dyadic_min_channels=25)
-    model = LaminarJEPALiteModel(context_encoder=encoder, latent_dim=D)
+    encoder = LaminarEncoder(input_dim=C, latent_dim=D, filters=32, tcn_layers=2, dyadic_min_channels=25)
+    model = LaminarJEPAModel(context_encoder=encoder, latent_dim=D)
 
     ctx = torch.randn(B, T_ctx, C)
     tgt = torch.randn(B, T_tgt, C)

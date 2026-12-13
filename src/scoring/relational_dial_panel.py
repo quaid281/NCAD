@@ -1,4 +1,4 @@
-"""Relational & Transition 128-Dial Panel for Laminar-JEPA-Lite (Zero Neural Retraining).
+"""Relational & Transition 128-Monitor Panel for Laminar-JEPA (L-JEPA, Zero Neural Retraining).
 
 Upgrades static binary quorum voting over `(M + 1) * D` Position+Drift (P+D)
 dials (`build_position_drift_dials`) with two strictly causal, zero-leakage modules:
@@ -15,7 +15,7 @@ import math
 import numpy as np
 from scipy.signal import lfilter
 
-from src.scoring.laminar_lite_panel import build_position_drift_dials
+from src.scoring.laminar_panel import build_position_drift_dials
 
 
 def scale_normalized_saliency_rms(

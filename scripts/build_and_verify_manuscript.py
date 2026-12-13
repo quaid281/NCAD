@@ -4,6 +4,7 @@ and exhaustively scan for unresolved cross-references (??), missing citations ([
 and page-budget violations.
 """
 
+import argparse
 import os
 import re
 import sys
@@ -20,6 +21,7 @@ from manuscript_source import MAIN_TEX, MAIN_PDF, MAIN_LOG, expanded_source, inp
 BIB_FILE = PAPER_DIR / "export.bib"
 
 MAX_PAGE_BUDGET = 13
+ENFORCE_PAGE_BUDGET = False
 
 def step(msg):
     print(f"\n[+] {msg}")
@@ -143,13 +145,17 @@ def scan_tex_crossrefs():
 
     return errors, warnings
 
-def check_page_budget():
+def check_page_budget(enforce=ENFORCE_PAGE_BUDGET):
     step("4. Checking page count against IEEE TNNLS budget...")
     import pypdf
     reader = pypdf.PdfReader(str(MAIN_PDF))
     page_count = len(reader.pages)
+    if not enforce:
+        print(f"  -> Manuscript page count: {page_count} pages")
+        print(f"  [INFO] Page-budget enforcement is temporarily suspended for drafting/expansion (final IEEE TNNLS target: <= {MAX_PAGE_BUDGET} pages).")
+        return True
+
     print(f"  -> Manuscript page count: {page_count} pages (Hard ceiling: {MAX_PAGE_BUDGET} pages)")
-    
     if page_count > MAX_PAGE_BUDGET:
         warn(f"Page count ({page_count}) exceeds hard budget of {MAX_PAGE_BUDGET} pages! Over by {page_count - MAX_PAGE_BUDGET} page(s).")
         return False
@@ -194,6 +200,14 @@ def check_table_cap():
     return True
 
 def main():
+    parser = argparse.ArgumentParser(description="Compile and verify the NCAD-CS manuscript.")
+    parser.add_argument(
+        "--enforce-page-limit",
+        action="store_true",
+        help=f"Enforce the final IEEE TNNLS <= {MAX_PAGE_BUDGET}-page ceiling (off during drafting/expansion).",
+    )
+    args = parser.parse_args()
+
     print("=" * 70)
     print(" NCAD-CS Manuscript Build, Reference Scanner & Quality Verifier")
     print("=" * 70)
@@ -235,7 +249,7 @@ def main():
         print(f"  [OK] {MAIN_PDF.name}: 0 rendered '??' or '[?]' issues.")
         
     # Check page budget, zero margin spills, and <= 5 table cap
-    budget_ok = check_page_budget()
+    budget_ok = check_page_budget(enforce=args.enforce_page_limit or ENFORCE_PAGE_BUDGET)
     spill_ok = check_overfull_hboxes()
     table_ok = check_table_cap()
     

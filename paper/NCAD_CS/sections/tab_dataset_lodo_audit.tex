@@ -3,7 +3,7 @@
 \scriptsize
 \setlength{\tabcolsep}{1.6pt}
 \renewcommand{\arraystretch}{0.94}
-\caption{Same-Checkpoint Per-Dataset Archive Breakdown (\emph{Lite} Rel.-Trans.\ vs.\ \emph{Lite} ZCA Softmax at $p_{99.5}$), Exclusions, and $3$-Seed Nested LODO ($n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
+\caption{Same-Checkpoint Per-Dataset Archive Breakdown (L-JEPA Rel.-Trans.\ vs.\ ZCA Softmax at $p_{99.5}$), Exclusions, and $3$-Seed Nested LODO ($n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l rr cc cc cc cc cc @{}}
 \toprule
 & & & \multicolumn{2}{c}{\textbf{ER (\%) $\uparrow$}} & \multicolumn{2}{c}{\textbf{Exc.\ ER $\uparrow$}} & \multicolumn{2}{c}{\textbf{Pt-F1 $\uparrow$}} & \multicolumn{2}{c}{\textbf{tFPR $\downarrow$}} & \multicolumn{2}{c}{\textbf{pA@5 $\uparrow$}} \\
@@ -61,5 +61,5 @@ Rel.\ $p_{99.5}$   & $0.5$ & 18/118 & .622 & .102 & .429 & \textbf{.406} \\
 \end{minipage}
 
 \par\vspace{1.5pt}
-\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($117$ valid ER streams; omitting \texttt{Daphnet~S09R01E4}, whose single fault ends inside the $W{=}320$ warmup) with disjoint $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ panel fitting. Rel.\ = \texttt{Lite Rel.-Trans.}, Soft.\ = \texttt{Lite ZCA Softmax}; bold marks the better rule. In~(b), all deltas are in percentage points; ER differences are not significant ($p^{\text{BH16}}{\ge}0.43$). $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
+\parbox{\textwidth}{\tiny\emph{Note:} Unified $3$-seed causal means ($117$ valid ER streams; omitting \texttt{Daphnet~S09R01E4}, whose single fault ends inside the $W{=}320$ warmup) with disjoint $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ panel fitting. Rel.\ = \texttt{Rel.-Trans.}, Soft.\ = \texttt{ZCA Softmax}; bold marks the better rule. In~(b), all deltas are in percentage points; ER differences are not significant ($p^{\text{BH16}}{\ge}0.43$). $^*$Zero-tuning external sets; $^\dagger$design-informed case study.}\vspace{-5pt}
 \end{table*}

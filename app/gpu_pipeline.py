@@ -1,13 +1,13 @@
-"""Real-data GPU training and 5-stage telemetry extraction for Laminar-JEPA-Lite.
+"""Real-data GPU training and 5-stage telemetry extraction for Laminar-JEPA (L-JEPA).
 
-Trains ``LaminarJEPALiteModel`` on any stream in ``mTSBench_data/`` using CUDA
+Trains ``LaminarJEPAModel`` on any stream in ``mTSBench_data/`` using CUDA
 (RTX 5090 when available) and extracts real intermediate representations for
 interactive visualization:
   1. Normalized multi-channel telemetry + ground-truth anomaly spans.
   2. Latent trajectories before and after barycenter centering + LayerNorm
      hypersphere projection, plus 3-horizon predictions vs. EMA targets.
   3. Raw correlated prediction errors vs. damped ZCA whitened residuals.
-  4. Reynolds mean-drift decomposition + 128-dial circuit-breaker states.
+  4. Reynolds mean-drift decomposition + 128-monitor panel states.
   5. Live coordinate quorum vs. 1D scalar SPOT comparator + causal metrics.
 """
 
@@ -23,10 +23,13 @@ import pandas as pd
 import torch
 import torch.nn.functional as F
 
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
+from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel
 from src.scoring.evt_calibrator import EVTCalibrator
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel, build_position_drift_dials
+from src.scoring.laminar_panel import (
+    PositionDriftPanel,
+    build_position_drift_dials,
+    stabilize_whitened_subblocks,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_ROOT = PROJECT_ROOT / "mTSBench_data"
@@ -141,7 +144,7 @@ def _select_test_slice(
 
 
 def _encode_pre_and_post_barycenter(
-    encoder: LaminarLiteEncoder, x_batch: torch.Tensor
+    encoder: LaminarEncoder, x_batch: torch.Tensor
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Return both pre-barycenter ``fused`` and final hypersphere ``z`` embeddings."""
     x = x_batch.transpose(1, 2)
@@ -224,7 +227,7 @@ def _fit_2d_pca(mat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return mu.squeeze(0).astype(np.float32), basis
 
 
-def run_laminar_lite_on_gpu(
+def run_laminar_jepa_on_gpu(
     dataset: str,
     stream: str,
     epochs: int = 10,
@@ -232,7 +235,7 @@ def run_laminar_lite_on_gpu(
     max_test_steps: int = 2400,
     data_root: Path = DATA_ROOT,
 ) -> dict[str, Any]:
-    """Train ``LaminarJEPALiteModel`` on GPU and extract 5-stage live visualization data."""
+    """Train ``LaminarJEPAModel`` on GPU and extract 5-stage live visualization data."""
     cache_key = (dataset, stream, int(epochs), int(seed))
     if cache_key in _CACHE:
         _CACHE.move_to_end(cache_key)
@@ -283,15 +286,15 @@ def run_laminar_lite_on_gpu(
     torch.manual_seed(seed)
     np.random.seed(seed)
 
-    # 1. Build real Laminar-JEPA-Lite
-    encoder = LaminarLiteEncoder(
+    # 1. Build real Laminar-JEPA (L-JEPA)
+    encoder = LaminarEncoder(
         input_dim=n_channels,
         latent_dim=32,
         filters=48,
         tcn_layers=4,
         dyadic_min_channels=25,
     )
-    model = LaminarJEPALiteModel(
+    model = LaminarJEPAModel(
         context_encoder=encoder,
         latent_dim=32,
         predictor_hidden_dim=64,
@@ -349,8 +352,8 @@ def run_laminar_lite_on_gpu(
         va_white, te_white, va_raw, te_raw, n_cal_w=n_cal_w, adapt_white4=q_white, adapt_raw4=q_raw
     )
 
-    # 5. Calibrate real 128-dial PositionDriftLitePanel
-    panel = PositionDriftLitePanel(context_size=CONTEXT_LEN, suspect_size=SUSPECT_LEN)
+    # 5. Calibrate real 128-monitor PositionDriftPanel
+    panel = PositionDriftPanel(context_size=CONTEXT_LEN, suspect_size=SUSPECT_LEN)
     va_pd = build_position_drift_dials(va_stab)
     te_pd = build_position_drift_dials(te_stab)
     tau_dials = np.percentile(va_pd[:n_cal_w], 98.5, axis=0, keepdims=True) + 1e-4  # (1, 128)
@@ -360,10 +363,10 @@ def run_laminar_lite_on_gpu(
     decision = panel.evaluate_stream_decisions(
         panel_bits, len_va=len(va_windows) + WIN_LEN - 1, len_test=len(te_windows) + WIN_LEN - 1, mapping="trailing"
     )
-    k_lite = float(decision.k_gate_balanced)
-    lite_counts = decision.test_switch_counts.astype(np.float32)
-    lite_preds = decision.test_pred_balanced.astype(np.int32)
-    hold_fpr_lite = float(np.mean(decision.hold_pred_balanced)) if len(decision.hold_pred_balanced) else 0.0
+    k_quorum = float(decision.k_gate_balanced)
+    laminar_counts = decision.test_switch_counts.astype(np.float32)
+    laminar_preds = decision.test_pred_balanced.astype(np.int32)
+    hold_fpr_laminar = float(np.mean(decision.hold_pred_balanced)) if len(decision.hold_pred_balanced) else 0.0
 
     # 6. Real 1D Multi-Horizon Scalar JEPA + SPOT comparator
     va_1d = np.linalg.norm(va_white.reshape(len(va_white), -1), axis=-1)
@@ -375,9 +378,9 @@ def run_laminar_lite_on_gpu(
 
     # Causal labels aligned with window right edge tau = t + WIN_LEN - 1
     aligned_labels = test_y[WIN_LEN - 1 : WIN_LEN - 1 + len(te_windows)]
-    metrics_lite = _compute_causal_metrics(lite_preds, aligned_labels)
+    metrics_laminar = _compute_causal_metrics(laminar_preds, aligned_labels)
     metrics_1d = _compute_causal_metrics(preds_1d, aligned_labels)
-    metrics_lite["hold_fpr"] = round(hold_fpr_lite, 4)
+    metrics_laminar["hold_fpr"] = round(hold_fpr_laminar, 4)
     metrics_1d["hold_fpr"] = round(hold_fpr_1d, 4)
 
     # 7. Extract real pre-barycenter vs. post-barycenter latents + predictions + EMA targets
@@ -463,13 +466,13 @@ def run_laminar_lite_on_gpu(
             "channel_names": top_ch_names,
             "from_cache": False,
         },
-        "metrics": {"lite": metrics_lite, "scalar_1d": metrics_1d},
-        "thresholds": {"k_lite": round(k_lite, 2), "tau_1d": round(tau_1d, 3)},
+        "metrics": {"laminar": metrics_laminar, "scalar_1d": metrics_1d},
+        "thresholds": {"k_quorum": round(k_quorum, 2), "tau_1d": round(tau_1d, 3)},
         "timeline": {
             "labels": aligned_labels[frame_idx].astype(int).tolist(),
             "fault_spans": _find_fault_spans(aligned_labels[frame_idx]),
-            "lite_counts": np.round(lite_counts[frame_idx], 2).tolist(),
-            "lite_alarms": lite_preds[frame_idx].astype(int).tolist(),
+            "laminar_counts": np.round(laminar_counts[frame_idx], 2).tolist(),
+            "laminar_alarms": laminar_preds[frame_idx].astype(int).tolist(),
             "scalar_scores": np.round(te_1d[frame_idx], 3).tolist(),
             "scalar_alarms": preds_1d[frame_idx].astype(int).tolist(),
             "waveforms": waveforms,

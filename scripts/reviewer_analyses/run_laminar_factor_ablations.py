@@ -1,13 +1,11 @@
-"""Single-factor architectural isolation study for Laminar-JEPA-Lite (19 dev streams x 3 seeds).
+"""Single-factor architectural isolation study for Laminar-JEPA (19 dev streams x 3 seeds).
 
-Isolates the five architectural simplifications between Laminar-JEPA and Laminar-JEPA-Lite
-under the disjoint 4-block protocol (`dev19_4block`):
-  1. Lite_Base          : 4 TCN blocks, 64D heads, parallel predictor, M=3, 128 P+D dials
-  2. Depth_5Blocks      : 5 TCN blocks, 64D heads, parallel predictor, M=3, 128 P+D dials
-  3. Pool_128D          : 4 TCN blocks, 128D heads, parallel predictor, M=3, 128 P+D dials
-  4. Horizons_M4_160D   : 4 TCN blocks, 64D heads, parallel predictor, M=4, 160 P+D dials
-  5. SeqPred_M4_160D    : 4 TCN blocks, 64D heads, sequential predictor, M=4, 160 P+D dials
-  6. Panel_224D_on_M4   : Exact same M=4 parallel residuals (Arm 4) scored with 224-dial panel
+Isolates architectural factors under the disjoint 4-block protocol (`dev19_4block`):
+  1. LJEPA_Base         : 4 TCN blocks, 64D heads, parallel predictor, M=3, 128 P+D monitors
+  2. Depth_5Blocks      : 5 TCN blocks, 64D heads, parallel predictor, M=3, 128 P+D monitors
+  3. Pool_128D          : 4 TCN blocks, 128D heads, parallel predictor, M=3, 128 P+D monitors
+  4. Horizons_M4_160D   : 4 TCN blocks, 64D heads, parallel predictor, M=4, 160 P+D monitors
+  5. SeqPred_M4_160D    : 4 TCN blocks, 64D heads, sequential predictor, M=4, 160 P+D monitors
 """
 
 from __future__ import annotations
@@ -45,13 +43,12 @@ from scripts.run_laminar_paired_benchmarks import (
     load_stream,
 )
 from src.models.jepa.ts_jepa import LatentPredictor
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.circuit_breaker_panel import MultiPerspectiveCircuitBreakerPanel, stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel
+from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel
+from src.scoring.laminar_panel import PositionDriftPanel, stabilize_whitened_subblocks
 
 
-class SequentialLiteControlModel(LaminarJEPALiteModel):
-    """Identical to LaminarJEPALiteModel except sequential rollout (sub_predictor + anchor predictor)."""
+class SequentialLaminarControlModel(LaminarJEPAModel):
+    """Identical to LaminarJEPAModel except sequential rollout (sub_predictor + anchor predictor)."""
 
     def __init__(self, context_encoder: nn.Module, latent_dim: int = 32, predictor_hidden_dim: int = 64, num_horizons: int = 4):
         super().__init__(
@@ -89,7 +86,7 @@ def _atomic_write_json(obj: dict[str, Any], path: Path) -> None:
 
 
 def _eval_panel_arm(
-    panel: PositionDriftLitePanel | MultiPerspectiveCircuitBreakerPanel,
+    panel: PositionDriftPanel,
     va_raw: np.ndarray,
     va_white: np.ndarray,
     te_raw: np.ndarray,
@@ -122,45 +119,44 @@ def _eval_panel_arm(
     return out
 
 
-def _build_arm_model(arm: str, k_ch: int, device: torch.device) -> LaminarJEPALiteModel:
-    if arm == "Lite_Base":
-        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
-        return LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
+def _build_arm_model(arm: str, k_ch: int, device: torch.device) -> LaminarJEPAModel:
+    if arm == "LJEPA_Base":
+        enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
+        return LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
     if arm == "Depth_5Blocks":
-        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=5, proj_dim=64)
-        return LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
+        enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=5, proj_dim=64)
+        return LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
     if arm == "Pool_128D":
-        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=128)
-        return LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
+        enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=128)
+        return LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
     if arm == "Horizons_M4_160D":
-        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
-        return LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=4).to(device)
+        enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
+        return LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=4).to(device)
     if arm == "SeqPred_M4_160D":
-        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
-        return SequentialLiteControlModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=4).to(device)
+        enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
+        return SequentialLaminarControlModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=4).to(device)
     raise ValueError(f"Unknown trainable arm: {arm}")
 
 
 def main() -> None:
-    out_csv = ROOT / "reports" / "lite_factor_ablations_dev19.csv"
-    out_json = ROOT / "reports" / "lite_factor_ablations_dev19_summary.json"
+    out_csv = ROOT / "reports" / "laminar_factor_ablations_dev19.csv"
+    out_json = ROOT / "reports" / "laminar_factor_ablations_dev19_summary.json"
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     schedule = _build_schedule("dev19_4block")
 
-    panel_pd = PositionDriftLitePanel(context_size=C, suspect_size=S)
-    panel_224 = MultiPerspectiveCircuitBreakerPanel(context_size=C, suspect_size=S)
-    cfg_train = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+    panel_pd = PositionDriftPanel(context_size=C, suspect_size=S)
+    cfg_train = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
 
     rows: list[dict[str, Any]] = []
     if out_csv.exists():
         rows = pd.read_csv(out_csv).to_dict(orient="records")
     done = {(str(r["stream"]), int(r["seed"]), str(r["arm"])) for r in rows}
 
-    trainable_arms = ("Lite_Base", "Depth_5Blocks", "Pool_128D", "Horizons_M4_160D", "SeqPred_M4_160D")
+    trainable_arms = ("LJEPA_Base", "Depth_5Blocks", "Pool_128D", "Horizons_M4_160D", "SeqPred_M4_160D")
 
     for idx, (ds, ch, seeds) in enumerate(schedule, start=1):
         s_key = f"{ds}:{ch}"
-        needed_seeds = [sd for sd in seeds if not all((s_key, sd, a) in done for a in (*trainable_arms, "Panel_224D_on_M4"))]
+        needed_seeds = [sd for sd in seeds if not all((s_key, sd, a) in done for a in trainable_arms)]
         if not needed_seeds:
             continue
         train, test, y = load_stream(ds, ch)
@@ -169,7 +165,7 @@ def main() -> None:
 
         for sd in needed_seeds:
             for arm in trainable_arms:
-                if (s_key, sd, arm) in done and not (arm == "Horizons_M4_160D" and (s_key, sd, "Panel_224D_on_M4") not in done):
+                if (s_key, sd, arm) in done:
                     continue
                 torch.manual_seed(sd)
                 np.random.seed(sd)
@@ -188,15 +184,9 @@ def main() -> None:
                 infer_ms = 1000.0 * (time.perf_counter() - t0) / max(len(va_w) + len(te_w), 1)
                 q_raw, q_white = model.extract_raw_and_whitened_residuals(q_w, context_len=C, batch_size=512)
 
-                if (s_key, sd, arm) not in done:
-                    res = _eval_panel_arm(panel_pd, va_raw, va_white, te_raw, te_white, q_raw, q_white, len_va, len(test), y)
-                    for mp, mvals in res.items():
-                        rows.append({"stream": s_key, "k_channels": k_ch, "seed": sd, "arm": arm, "mapping": mp, "params": n_params, "infer_ms": infer_ms, **mvals})
-
-                if arm == "Horizons_M4_160D" and (s_key, sd, "Panel_224D_on_M4") not in done:
-                    res224 = _eval_panel_arm(panel_224, va_raw, va_white, te_raw, te_white, q_raw, q_white, len_va, len(test), y)
-                    for mp, mvals in res224.items():
-                        rows.append({"stream": s_key, "k_channels": k_ch, "seed": sd, "arm": "Panel_224D_on_M4", "mapping": mp, "params": n_params, "infer_ms": infer_ms, **mvals})
+                res = _eval_panel_arm(panel_pd, va_raw, va_white, te_raw, te_white, q_raw, q_white, len_va, len(test), y)
+                for mp, mvals in res.items():
+                    rows.append({"stream": s_key, "k_channels": k_ch, "seed": sd, "arm": arm, "mapping": mp, "params": n_params, "infer_ms": infer_ms, **mvals})
                 del model
 
             _atomic_write_csv(pd.DataFrame(rows), out_csv)
@@ -204,16 +194,16 @@ def main() -> None:
 
     df = pd.DataFrame(rows)
     s_avg = df.groupby(["arm", "mapping", "stream"]).mean(numeric_only=True).reset_index()
+    cols = ["f1", "pr_auc", "event_recall", "delay", "hold_fpr", "test_fpr", "params", "infer_ms"]
     summary: dict[str, Any] = {"arms": {}, "paired_tests": {}}
     for mp in ("trailing", "smear"):
         sub = s_avg[s_avg["mapping"] == mp]
-        summary["arms"][mp] = sub.groupby("arm")[["f1", "pr_auc", "event_recall", "delay", "hold_fpr", "test_fpr", "params", "infer_ms"]].mean().to_dict(orient="index")
+        summary["arms"][mp] = sub.groupby("arm")[cols].mean().to_dict(orient="index")
         pairs = [
-            ("Depth_5_minus_Lite", "Depth_5Blocks", "Lite_Base"),
-            ("Pool_128D_minus_Lite", "Pool_128D", "Lite_Base"),
-            ("M4_160D_minus_Lite_128D", "Horizons_M4_160D", "Lite_Base"),
+            ("Depth_5_minus_Base", "Depth_5Blocks", "LJEPA_Base"),
+            ("Pool_128D_minus_Base", "Pool_128D", "LJEPA_Base"),
+            ("M4_160D_minus_Base_128D", "Horizons_M4_160D", "LJEPA_Base"),
             ("SeqM4_minus_ParM4", "SeqPred_M4_160D", "Horizons_M4_160D"),
-            ("Panel224_minus_PD160_on_M4", "Panel_224D_on_M4", "Horizons_M4_160D"),
         ]
         summary["paired_tests"][mp] = {}
         for pname, a1, a2 in pairs:

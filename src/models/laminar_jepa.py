@@ -1,4 +1,4 @@
-"""Laminar-JEPA-Lite: Primary Streamlined Multi-Horizon Spherical JEPA Architecture.
+"""Laminar-JEPA (L-JEPA): Primary Streamlined Multi-Horizon Spherical JEPA Architecture.
 
 Consolidates the load-bearing Stage 1--3 components identified by activation tracing
 and paired multi-seed ablations while eliminating hook overhead and parameter bloat:
@@ -7,10 +7,11 @@ and paired multi-seed ablations while eliminating hook overhead and parameter bl
      (`-91%` spectral-stem parameters), zero QR overhead, and zero `Dropout` leaves.
   2. Native hook-free multi-depth functional hierarchy readout (`tap_net`) + slim
      `D`-dimensional scale-balanced pooling + synchronized EMA barycenter subtraction.
-  3. Single parallel `LiteLatentPredictor` with one internal `LayerNorm(H)` and
+  3. Single parallel `LaminarLatentPredictor` with one internal `LayerNorm(H)` and
      one terminal `F.layer_norm(D)` across `M = 3` dyadic target prefixes
      (`{S/4, S/2, S}` = `{16, 32, 64}` at `S = 64`).
-  4. Training-fixed `(M*D) x (M*D)` (`96 x 96`) resolvent precision whitening.
+  4. Training-fixed `(M*D) x (M*D)` (`96 x 96`) resolvent precision whitening
+     supporting the 128-monitor Position+Drift (`P+D`) panel.
 """
 
 from __future__ import annotations
@@ -87,7 +88,7 @@ class DepthwiseLittlewoodPaleyBlock(LittlewoodPaleyDyadicBlock):
         return res if time_last else res.transpose(1, 2)
 
 
-class LaminarLiteTCNBlock(nn.Module):
+class LaminarTCNBlock(nn.Module):
     """Horizon-adaptive two-layer causal dilated TCN block without dead dropout leaves."""
 
     def __init__(self, channels: int, kernel_size: int = 5, dilation: int = 1):
@@ -130,7 +131,7 @@ class LaminarLiteTCNBlock(nn.Module):
         return F.gelu(x + inputs)
 
 
-class LaminarLiteEncoder(nn.Module):
+class LaminarEncoder(nn.Module):
     """Hook-free causal multiscale TCN encoder with depthwise `K >= 25` dyadic shells & native tap readout."""
 
     def __init__(
@@ -180,7 +181,7 @@ class LaminarLiteEncoder(nn.Module):
 
         self.blocks = nn.ModuleList(
             [
-                LaminarLiteTCNBlock(filters, kernel_size=kernel_size, dilation=2**layer)
+                LaminarTCNBlock(filters, kernel_size=kernel_size, dilation=2**layer)
                 for layer in range(tcn_layers)
             ]
         )
@@ -276,7 +277,7 @@ class LaminarLiteEncoder(nn.Module):
         return torch.nan_to_num(F.layer_norm(centered, d))
 
 
-class LiteLatentPredictor(nn.Module):
+class LaminarLatentPredictor(nn.Module):
     """Single-LayerNorm skip-connected MLP predictor supporting batched `[B, M, D]` horizons."""
 
     def __init__(self, latent_dim: int = 32, hidden_dim: int = 64):
@@ -291,8 +292,8 @@ class LiteLatentPredictor(nn.Module):
         return F.layer_norm(z_in + delta, (self.latent_dim,))
 
 
-class LaminarJEPALiteModel(JEPABase):
-    """Primary Streamlined 3-Horizon Unified-Predictor Spherical JEPA with Resolvent Whitening."""
+class LaminarJEPAModel(JEPABase):
+    """Primary Flagship 3-Horizon Unified-Predictor Spherical JEPA (L-JEPA) with Resolvent Whitening."""
 
     def __init__(
         self,
@@ -307,7 +308,7 @@ class LaminarJEPALiteModel(JEPABase):
         self.num_horizons = num_horizons
         self.num_subblocks = num_horizons  # Alias for multi-horizon helper compatibility
 
-        self.predictor = LiteLatentPredictor(latent_dim=latent_dim, hidden_dim=predictor_hidden_dim)
+        self.predictor = LaminarLatentPredictor(latent_dim=latent_dim, hidden_dim=predictor_hidden_dim)
         self.horizon_embeddings = nn.Parameter(0.02 * torch.randn(num_horizons, latent_dim))
         self.register_mahalanobis_buffers(num_horizons * latent_dim)
 
@@ -440,8 +441,8 @@ class LaminarJEPALiteModel(JEPABase):
 
 __all__ = [
     "DepthwiseLittlewoodPaleyBlock",
-    "LaminarJEPALiteModel",
-    "LaminarLiteEncoder",
-    "LaminarLiteTCNBlock",
-    "LiteLatentPredictor",
+    "LaminarEncoder",
+    "LaminarJEPAModel",
+    "LaminarLatentPredictor",
+    "LaminarTCNBlock",
 ]

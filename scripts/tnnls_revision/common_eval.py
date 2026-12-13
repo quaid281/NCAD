@@ -24,7 +24,142 @@ import pandas as pd
 import torch
 from scipy import stats
 
-from scripts.reviewer_analyses.calibration_quantile_reliability import tau_sokal
+from src.scoring.laminar_panel import (
+    aggregate_vector_stream,
+    build_position_drift_dials,
+    stabilize_whitened_subblocks,
+)
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+DEVELOPMENT_STREAMS: set[tuple[str, str]] = (
+    {("daphnet", c) for c in ("S01R01E1", "S02R01E0", "S02R02E0", "S03R01E0", "S03R01E1", "S03R02E0", "S09R01E2")}
+    | {("genesis", "default"), ("metro", "traffic-volume"), ("swan", "sf"), ("opportunity", "S1-ADL3")}
+    | {("msl", c) for c in ("C-1", "D-14", "D-15", "M-1", "P-10")}
+    | {("smap", c) for c in ("A-1", "A-2", "A-7", "D-3", "P-3", "E-1", "T-2")}
+)
+
+
+def load_streams_19() -> list[tuple[str, str]]:
+    """Return the 19 non-GHL primary streams as `(dataset, channel)` pairs."""
+    text = (ROOT_DIR / "reports" / "streams_19_nonghl.txt").read_text(encoding="utf-8")
+    return [tuple(line.strip().split(":")) for line in text.splitlines() if line.strip()]  # type: ignore[misc]
+
+
+def acf_fft(x: np.ndarray) -> np.ndarray:
+    """Normalized autocorrelation function of a 1D series (biased estimator, FFT)."""
+    arr = np.asarray(x, float) - np.mean(x)
+    n = len(arr)
+    if n < 4 or np.var(arr) < 1e-14:
+        return np.r_[1.0, np.zeros(max(n - 1, 0))]
+    f = np.fft.rfft(arr, 2 * n)
+    acf = np.fft.irfft(f * np.conj(f))[:n]
+    return acf / acf[0]
+
+
+def tau_sokal(x: np.ndarray, c: float = 5.0) -> float:
+    """Sokal automatic-window integrated autocorrelation time: smallest M with M >= c * tau(M)."""
+    rho = acf_fft(x)
+    n = len(rho)
+    if n < 4 or not np.any(rho[1:]):
+        return 1.0
+    taus = 1.0 + 2.0 * np.cumsum(rho[1:])
+    m = np.arange(1, n)
+    ok = m >= c * taus
+    tau = taus[np.argmax(ok)] if ok.any() else taus[-1]
+    return float(max(tau, 1.0))
+
+
+def longest_nominal_run(y: np.ndarray) -> tuple[int, int]:
+    """Return `(start, length)` of the longest contiguous run of `y == 0`."""
+    best_s, best_n, cur_s, cur_n = 0, 0, 0, 0
+    for i, v in enumerate(y):
+        if v == 0:
+            if cur_n == 0:
+                cur_s = i
+            cur_n += 1
+            if cur_n > best_n:
+                best_s, best_n = cur_s, cur_n
+        else:
+            cur_n = 0
+    return best_s, best_n
+
+
+def _rate_threshold(cal: np.ndarray, rate: float) -> float:
+    """Threshold so that the empirical calibration alarm rate (strict `>`) is at most `rate`."""
+    if rate <= 0.0 or len(cal) == 0:
+        return float(np.max(cal)) + 1e-9 if len(cal) else float("inf")
+    return float(np.quantile(cal, 1.0 - rate, method="higher"))
+
+
+def _series(
+    win_scores: tuple[np.ndarray, np.ndarray],
+    len_va: int,
+    len_te: int,
+    mapping: str,
+    context_size: int = 256,
+    suspect_size: int = 64,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    vp, vm = aggregate_vector_stream(win_scores[0][:, None], len_va, context_size, suspect_size, mapping)
+    tp, tm = aggregate_vector_stream(win_scores[1][:, None], len_te, context_size, suspect_size, mapping)
+    return vp[vm, 0], tp[tm, 0], tm
+
+
+def _conformal_pvals(z_cal: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """Per-monitor split-conformal upper-tail p-values `(1 + #{cal >= z}) / (n_cal + 1)`."""
+    n = len(z_cal)
+    srt = np.sort(z_cal, axis=0)
+    out = np.empty_like(z, dtype=np.float64)
+    for j in range(z.shape[1]):
+        ge = n - np.searchsorted(srt[:, j], z[:, j], side="left")
+        out[:, j] = (1.0 + ge) / (n + 1.0)
+    return out
+
+
+def laminar_coordinate_z(va_ew: np.ndarray, te_ew: np.ndarray) -> dict[str, np.ndarray]:
+    """Robust per-coordinate position+drift z-scores and conformal p-values on frozen L-JEPA residuals."""
+    n_cal_w = len(va_ew) // 2
+    abs_va = np.abs(va_ew.reshape(len(va_ew), -1))
+    abs_te = np.abs(te_ew.reshape(len(te_ew), -1))
+    pd_va = np.concatenate([abs_va, np.abs(va_ew.mean(axis=1))], axis=1)
+    pd_te = np.concatenate([abs_te, np.abs(te_ew.mean(axis=1))], axis=1)
+    med = np.median(pd_va[:n_cal_w], axis=0, keepdims=True)
+    mad = 1.4826 * np.median(np.abs(pd_va[:n_cal_w] - med), axis=0, keepdims=True) + 1e-4
+    z_va, z_te = np.maximum(0.0, (pd_va - med) / mad), np.maximum(0.0, (pd_te - med) / mad)
+    return {
+        "abs_va": abs_va,
+        "abs_te": abs_te,
+        "z_va": z_va,
+        "z_te": z_te,
+        "q985": np.percentile(z_va[:n_cal_w], 98.5, axis=0, keepdims=True) + 1e-4,
+        "p_va": _conformal_pvals(z_va[:n_cal_w], z_va),
+        "p_te": _conformal_pvals(z_va[:n_cal_w], z_te),
+    }
+
+
+def laminar_bank_scores(va_ew: np.ndarray, te_ew: np.ndarray) -> list[tuple[str, np.ndarray, np.ndarray]]:
+    """Window-level max-z, raw top-k, and Fisher scores on frozen L-JEPA residuals."""
+    zz = laminar_coordinate_z(va_ew, te_ew)
+    z_va, z_te, q985 = zz["z_va"], zz["z_te"], zz["q985"]
+    return [
+        ("MaxZ", z_va.max(1), z_te.max(1)),
+        ("TopK", (z_va > q985).sum(1).astype(np.float64), (z_te > q985).sum(1).astype(np.float64)),
+        ("Fisher", -2.0 * np.log(zz["p_va"]).sum(1), -2.0 * np.log(zz["p_te"]).sum(1)),
+    ]
+
+
+def atomic_save_csv(df: pd.DataFrame, out_path: Path) -> None:
+    """Write DataFrame atomically via PID-scoped temp file."""
+    atomic_write_csv(df, out_path)
+
+
+def split_train_checkpoint_block(
+    train: np.ndarray, total_nominal_length: int, window_size: int = 320
+) -> tuple[np.ndarray, np.ndarray]:
+    """Chronologically split training history into fit and checkpoint-selection blocks."""
+    n_select = max(window_size + 64, int(0.15 * total_nominal_length))
+    if len(train) - n_select < window_size + 16:
+        raise ValueError("Insufficient disjoint training history for checkpoint selection")
+    return train[:-n_select], train[-n_select:]
 
 
 def atomic_write_csv(df: pd.DataFrame, target: Path) -> None:
@@ -74,7 +209,7 @@ def mbb_quorum_thresholds(
     cal_counts : np.ndarray
         1D nominal calibration switch-count series of length `N_cal`.
     floor : float
-        Minimum quorum floor (`3.5` for 128-dial Lite).
+        Minimum quorum floor (`3.5` for 128-monitor L-JEPA).
     q : float
         Target nominal quantile (`0.995`).
     safety : float
@@ -220,7 +355,7 @@ class FrozenLatentDriftMonitor:
     Anchors pre-terminal-LayerNorm or context summaries on training nominal windows (`X_fit`),
     tracks a causal EWMA trajectory (`alpha = 0.02`, ~50-step memory), scores Mahalanobis
     displacement from `X_fit`, and calibrates its alarm threshold strictly on `X_cal`.
-    Requires zero changes to `LaminarJEPALiteModel` weights or loss.
+    Requires zero changes to `LaminarJEPAModel` weights or loss.
     """
 
     def __init__(self, ewma_alpha: float = 0.02, reg: float = 1e-2, safety: float = 1.15, q: float = 0.995):
@@ -301,8 +436,7 @@ class FrozenLatentDriftMonitor:
         )
 
 
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import build_position_drift_dials
+# Shared panel primitives re-exported from src.scoring.laminar_panel above.
 
 
 @dataclass

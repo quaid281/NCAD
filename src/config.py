@@ -15,7 +15,7 @@ class CSMConfig:
     step: int = 1
     feature_dim: int = 64
     encoder_architecture: str = "hybrid_tcn"
-    model_type: str = "ts_jepa"  # Options: "laminar_jepa_lite", "ts_jepa", "multiscale_ts_jepa", "ncad", etc.
+    model_type: str = "ts_jepa"  # Options: "laminar_jepa", "ts_jepa", "multiscale_ts_jepa", "ncad", etc.
     patch_size: int = 16
     use_mahalanobis: bool = True
     vicreg_cov_weight: float = 0.5

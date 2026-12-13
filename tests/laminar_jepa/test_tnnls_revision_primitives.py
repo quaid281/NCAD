@@ -18,8 +18,8 @@ from scripts.tnnls_revision.common_eval import (
     simulate_hijacker_masking_vs_quorum,
 )
 from scripts.tnnls_revision.run_wu_keogh_plausible_suite import inject_wu_keogh_anomaly
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel
+from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel
+from src.scoring.laminar_panel import PositionDriftPanel, build_position_drift_dials
 
 
 def test_proposition1_hijacker_masking_and_quorum_scale_invariance() -> None:
@@ -53,11 +53,11 @@ def test_mbb_quorum_thresholds_respect_floor_and_ordering() -> None:
 
 
 @pytest.mark.parametrize("latent_dim", [8, 16, 32, 64])
-def test_laminar_lite_supports_latent_dim_sweep(latent_dim: int) -> None:
-    """Verify Laminar-JEPA-Lite and PositionDriftLitePanel across D in {8, 16, 32, 64}."""
+def test_laminar_jepa_supports_latent_dim_sweep(latent_dim: int) -> None:
+    """Verify Laminar-JEPA (L-JEPA) and PositionDriftPanel across D in {8, 16, 32, 64}."""
     torch.manual_seed(42)
-    enc = LaminarLiteEncoder(input_dim=6, latent_dim=latent_dim, filters=16, tcn_layers=2)
-    model = LaminarJEPALiteModel(enc, latent_dim=latent_dim, predictor_hidden_dim=2 * latent_dim, num_horizons=3)
+    enc = LaminarEncoder(input_dim=6, latent_dim=latent_dim, filters=16, tcn_layers=2)
+    model = LaminarJEPAModel(enc, latent_dim=latent_dim, predictor_hidden_dim=2 * latent_dim, num_horizons=3)
 
     windows = np.random.default_rng(42).standard_normal((24, 96, 6)).astype(np.float32)
     ctx = torch.from_numpy(windows[:, :64])
@@ -70,7 +70,7 @@ def test_laminar_lite_supports_latent_dim_sweep(latent_dim: int) -> None:
     assert raw.shape == (24, 3, latent_dim)
     assert white.shape == (24, 3, latent_dim)
 
-    panel = PositionDriftLitePanel(context_size=64, suspect_size=32)
+    panel = PositionDriftPanel(context_size=64, suspect_size=32)
     bits = panel.calibrate_and_trip_windows(white, white, n_cal_w=12)
     dec = panel.evaluate_stream_decisions(bits, len_va=120, len_test=120, mapping="trailing")
     assert dec.test_switch_counts.ndim == 1
@@ -81,8 +81,8 @@ def test_frozen_latent_drift_monitor_catches_slow_ramp() -> None:
     """FrozenLatentDriftMonitor should stay quiet on stationary hold data and catch slow DC drift."""
     torch.manual_seed(42)
     rng = np.random.default_rng(42)
-    enc = LaminarLiteEncoder(input_dim=4, latent_dim=8, filters=8, tcn_layers=1)
-    model = LaminarJEPALiteModel(enc, latent_dim=8, predictor_hidden_dim=16, num_horizons=3)
+    enc = LaminarEncoder(input_dim=4, latent_dim=8, filters=8, tcn_layers=1)
+    model = LaminarJEPAModel(enc, latent_dim=8, predictor_hidden_dim=16, num_horizons=3)
 
     fit_w = rng.standard_normal((80, 96, 4)).astype(np.float32)
     val_w = rng.standard_normal((120, 96, 4)).astype(np.float32)
@@ -147,13 +147,12 @@ def test_loco_channel_attribution_identifies_perturbed_sensor() -> None:
     """LOCO channel attribution must isolate a strongly perturbed channel in top attribution slots."""
     torch.manual_seed(42)
     rng = np.random.default_rng(42)
-    enc = LaminarLiteEncoder(input_dim=6, latent_dim=8, filters=16, tcn_layers=2)
-    model = LaminarJEPALiteModel(enc, latent_dim=8, predictor_hidden_dim=16, num_horizons=3)
+    enc = LaminarEncoder(input_dim=6, latent_dim=8, filters=16, tcn_layers=2)
+    model = LaminarJEPAModel(enc, latent_dim=8, predictor_hidden_dim=16, num_horizons=3)
 
     cal_win = (0.25 * rng.standard_normal((24, 96, 6))).astype(np.float32)
     model.fit_resolvent_whitening(cal_win, context_len=64, batch_size=12)
     _, cal_white = model.extract_raw_and_whitened_residuals(cal_win, context_len=64, batch_size=12)
-    from src.scoring.laminar_lite_panel import build_position_drift_dials
 
     cal_pd = build_position_drift_dials(cal_white)
     tau = (np.percentile(cal_pd, 98.5, axis=0) + 1e-4).astype(np.float32)
@@ -218,5 +217,3 @@ def test_proposition2_requires_matched_calibration_and_operational_scaling() -> 
     # Unmatched scaling (operational shift after freezing tau_base) -> trips inflate on drifted coords
     b_post_freeze = np.abs(u_op * scale) > tau_base
     assert int(b_post_freeze[:, :3].sum()) > int(b_base[:, :3].sum())
-
-

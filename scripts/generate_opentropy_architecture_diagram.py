@@ -1,6 +1,6 @@
-"""Generate the true-vector IEEE TNNLS Figure 1 architecture diagram (Laminar-JEPA-Lite).
+"""Generate the true-vector IEEE TNNLS Figure 1 architecture diagram (Laminar-JEPA).
 
-Draws an IEEE Transactions signal-flow schematic for Laminar-JEPA-Lite (M=3 horizons):
+Draws an IEEE Transactions signal-flow schematic for Laminar-JEPA (M=3 horizons):
 Stage 1 symmetric online & EMA encoders with shared healthy mean centering,
 Stage 2 multi-horizon residual MLP + ZCA whitening, and Stages 3-4 as a 4-block
 relational-transition head (128-dial split, causal clamped transition filter,

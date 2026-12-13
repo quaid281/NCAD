@@ -41,9 +41,9 @@ from scripts.run_laminar_paired_benchmarks import (
 )
 from scripts.tnnls_revision.common_eval import atomic_write_csv, atomic_write_json
 from src.models._jepa_utils import whiten_residuals
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel
+from src.models.laminar_jepa import LaminarJEPAModel, LaminarEncoder
+from src.scoring.laminar_panel import stabilize_whitened_subblocks
+from src.scoring.laminar_panel import PositionDriftPanel
 
 CHANNEL_COUNTS = (5, 9, 25, 38, 55, 72)
 
@@ -54,8 +54,8 @@ def _benchmark_pipeline_device(k_ch: int, dev_label: str, device: torch.device, 
         torch.set_num_threads(n_threads)
     try:
         torch.manual_seed(42)
-        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=None)
-        model = LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
+        enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=None)
+        model = LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
         model.eval()
         n_params = sum(p.numel() for p in model.parameters())
 
@@ -152,7 +152,7 @@ def _benchmark_pipeline_device(k_ch: int, dev_label: str, device: torch.device, 
 
 def _run_missing_channel_study(device: torch.device) -> list[dict[str, Any]]:
     schedule = _build_schedule("dev19_4block")
-    panel = PositionDriftLitePanel(context_size=C, suspect_size=S)
+    panel = PositionDriftPanel(context_size=C, suspect_size=S)
     rows: list[dict[str, Any]] = []
 
     for ds, ch, _ in schedule:
@@ -163,9 +163,9 @@ def _run_missing_channel_study(device: torch.device) -> list[dict[str, Any]]:
 
         torch.manual_seed(42)
         np.random.seed(42)
-        cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
-        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=None)
-        model = LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
+        cfg = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
+        enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=None)
+        model = LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
         _train_fixed_epochs(model, tr_w, cfg, epochs=15, device=device)
         model.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
         va_raw, va_white = model.extract_raw_and_whitened_residuals(va_w, context_len=C, batch_size=512)
@@ -222,8 +222,8 @@ def main() -> None:
                 # Measure strict batch=1 step-by-step GPU latency
                 row = _benchmark_pipeline_device(k_ch, label, dev, nth)
                 # Override bsz=1 measurement explicitly
-                enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=None)
-                m1 = LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(dev).eval()
+                enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=None)
+                m1 = LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(dev).eval()
                 m1.precision_fitted.fill_(True)
                 m1.precision_matrix.copy_(torch.eye(96, device=dev))
                 xb = torch.randn(1, W, k_ch, device=dev)

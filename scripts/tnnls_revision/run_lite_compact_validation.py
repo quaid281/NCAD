@@ -54,17 +54,17 @@ from scripts.run_laminar_paired_benchmarks import (
     load_stream,
 )
 from src.data.data_loader import DataLoader
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.circuit_breaker_panel import aggregate_vector_stream, stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import (
-    PositionDriftLitePanel,
+from src.models.laminar_jepa import LaminarJEPAModel, LaminarEncoder
+from src.scoring.laminar_panel import aggregate_vector_stream, stabilize_whitened_subblocks
+from src.scoring.laminar_panel import (
+    PositionDriftPanel,
     aggregate_prefix_pd_stream,
     build_position_drift_dials,
 )
 
 
-def _build_compact(k_ch: int, device: torch.device) -> LaminarJEPALiteModel:
-    enc = LaminarLiteEncoder(
+def _build_compact(k_ch: int, device: torch.device) -> LaminarJEPAModel:
+    enc = LaminarEncoder(
         input_dim=k_ch,
         latent_dim=32,
         filters=48,
@@ -74,15 +74,15 @@ def _build_compact(k_ch: int, device: torch.device) -> LaminarJEPALiteModel:
     )
     enc.channel_stem = None
     enc.stem_gate = None
-    return LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, ema_decay=0.996, num_horizons=3).to(device)
+    return LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, ema_decay=0.996, num_horizons=3).to(device)
 
 
 @torch.no_grad()
-def _measure_cpu_window_ms(model: LaminarJEPALiteModel, sample_w: np.ndarray, context_len: int = C) -> float:
+def _measure_cpu_window_ms(model: LaminarJEPAModel, sample_w: np.ndarray, context_len: int = C) -> float:
     """Measure single-window single-thread CPU latency (ms/window) on a CPU copy."""
     orig_threads = torch.get_num_threads()
-    cpu_model = LaminarJEPALiteModel(
-        LaminarLiteEncoder(
+    cpu_model = LaminarJEPAModel(
+        LaminarEncoder(
             input_dim=int(sample_w.shape[-1]),
             latent_dim=model.latent_dim,
             filters=model.context_encoder.filters,
@@ -177,7 +177,7 @@ def _score_explicit_cal_hold(
 
 
 def _score_standard_panel(
-    panel: PositionDriftLitePanel,
+    panel: PositionDriftPanel,
     va_ew: np.ndarray,
     te_ew: np.ndarray,
     len_va: int,
@@ -278,8 +278,8 @@ def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     schedule = _build_schedule("dev19_4block")
-    panel = PositionDriftLitePanel(context_size=C, suspect_size=S)
-    cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+    panel = PositionDriftPanel(context_size=C, suspect_size=S)
+    cfg = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
 
     rows: list[dict[str, Any]] = pd.read_csv(out_csv).to_dict(orient="records") if out_csv.exists() else []
     done = {(str(r["stream"]), int(r["seed"]), str(r["arm"])) for r in rows}
@@ -296,7 +296,7 @@ def main() -> None:
         k_ch = int(train.shape[1])
 
         # Measure Base single-thread CPU latency once per stream for apples-to-apples speed comparison
-        base_model_cpu = LaminarJEPALiteModel(LaminarLiteEncoder(k_ch)).to(device)
+        base_model_cpu = LaminarJEPAModel(LaminarEncoder(k_ch)).to(device)
         base_cpu_ms = _measure_cpu_window_ms(base_model_cpu, sp["va_w"], context_len=C)
         del base_model_cpu
 

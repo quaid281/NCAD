@@ -10,10 +10,10 @@ from scipy.linalg import solve_triangular
 from scipy.signal import lfilter
 from sklearn.covariance import LedoitWolf
 
-from scripts.reviewer_analyses.calibration_quantile_reliability import tau_sokal
-from scripts.reviewer_analyses.run_matched_budget_archive import _rate_threshold
+from scripts.tnnls_revision.common_eval import tau_sokal
+from scripts.tnnls_revision.common_eval import _rate_threshold
 from scripts.tnnls_revision.run_r5_confound_and_chance_audit import _eval_rule_with_chance
-from src.scoring.laminar_lite_panel import build_position_drift_dials
+from src.scoring.laminar_panel import build_position_drift_dials
 from src.scoring.relational_dial_panel import (
     RelationalTransitionDialPanel,
     scale_normalized_saliency_rms,

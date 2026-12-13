@@ -2,15 +2,17 @@
 
 ## Hard Rules
 
-- **Page limit: the manuscript must stay at or below 13 pages.** Target venue
-  is IEEE Transactions on Neural Networks and Learning Systems (TNNLS).
-  Standard full paper length is 10 pages; over-length charge is $200/page
-  beyond 10 pages up to a 15-page cap. The author budget allows at most 3
-  extra pages, setting a hard ceiling of 13 pages total. Before committing
-  manuscript changes, compile `paper/NCAD_CS/NCAD_CS.tex` (the sectioned master that Overleaf also builds) and verify
-  page count. If over budget, condense elsewhere — tighten prose, shrink
-  tables, or prune secondary discussions. Everything must fit and be addressed
-  directly in the main manuscript.
+- **Page limit (temporarily suspended during advisor-revision expansion):**
+  Target venue is IEEE Transactions on Neural Networks and Learning Systems
+  (TNNLS). Standard full paper length is 10 pages; over-length charge is
+  $200/page beyond 10 pages up to a 15-page cap (author budget allows at most
+  3 extra pages, i.e., a **final submission target of 13 pages total**). The
+  hard page-limit gate is temporarily lifted so new advisor-requested material
+  can be drafted first and condensed back to $\le 13$ pages prior to final
+  submission (`--enforce-page-limit` re-enables enforcement). Compile
+  `paper/NCAD_CS/NCAD_CS.tex` (the sectioned master that Overleaf also builds)
+  before committing to verify clean compilation and other quality gates. Everything
+  must fit directly in the main manuscript.
 - **Table cap (`[INV-MAX-5-TABLES]`): the manuscript must contain at most 5 tables total.** Do not exceed 5 `\begin{table}` / `\begin{table*}` environments in the compiled manuscript (`paper/NCAD_CS/NCAD_CS.tex` and its `sections/` inputs). Consolidate secondary breakdowns into existing multi-panel tables or summarize them concisely in prose before adding a new table.
 - **No supplementary papers (fully self-contained manuscript):** There must be
   no companion supplement paper (no `NCAD_CS_supplement.tex` or external
@@ -19,7 +21,7 @@
   (including NCAD), and core ablations must never depend on an external
   supplement. All claims, evidence, methodology, and proofs must be addressed
   directly within the main manuscript (`paper/NCAD_CS/NCAD_CS.tex`
-  built from `sections/`) while strictly respecting the 13-page ceiling. Never
+  built from `sections/`) while targeting the final 13-page TNNLS ceiling prior to submission. Never
   defer reviewer-facing findings to a supplement. Non-manuscript artifacts and
   raw diagnostic logs belong in repository `reports/`, not in a submitted
   supplement document.
@@ -76,8 +78,8 @@ Guidelines references:
 
 Key requirements:
 - **Page Limits (Full Papers):** Standard length is 10 pages. Overlength cap
-  is 15 pages ($200 per page over 10 pages). Author budget allows at most 3
-  extra pages, setting a hard ceiling of 13 pages.
+  is 15 pages ($200 per page over 10 pages). Final submission target is
+  $\le 13$ pages (temporarily suspended during active drafting/expansion).
 - **Title:** Specific, concise, and descriptive. Avoid assertions of novelty
   such as "new" or "novel".
 - **Abstract:** Exactly one paragraph, up to 250 words. Self-contained:
@@ -111,7 +113,7 @@ Key requirements:
 
 ```bash
 # Compile and verify manuscript (compiles paper/NCAD_CS/NCAD_CS.tex, which \input's sections/;
-# scans for unresolved '??' / '[?]' markers, audits SKILL.md anti-AI rules, and enforces <= 13-page budget)
+# scans for unresolved '??' / '[?]' markers, audits SKILL.md anti-AI rules; pass --enforce-page-limit for <= 13-page check)
 C:/Users/andre/anaconda3/envs/alpha/python.exe scripts/build_and_verify_manuscript.py
 
 # Audit acronyms: each must be defined (Full Name (ACR)) before first use

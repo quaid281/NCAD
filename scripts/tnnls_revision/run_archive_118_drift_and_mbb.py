@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.circuit_breaker_19stream.common import DEVELOPMENT_STREAMS
+from scripts.tnnls_revision.common_eval import DEVELOPMENT_STREAMS
 from scripts.run_laminar_paired_benchmarks import (
     C,
     CSMConfig,
@@ -53,8 +53,8 @@ from scripts.tnnls_revision.common_eval import (
     mbb_quorum_thresholds,
 )
 from src.engine.builder import build_ts_jepa_model
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel
+from src.scoring.laminar_panel import stabilize_whitened_subblocks
+from src.scoring.laminar_panel import PositionDriftPanel
 
 
 @torch.no_grad()
@@ -101,7 +101,7 @@ def main() -> None:
     sum_json = ROOT / "reports" / "archive_118_drift_and_mbb_summary.json"
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    panel = PositionDriftLitePanel(context_size=C, suspect_size=S)
+    panel = PositionDriftPanel(context_size=C, suspect_size=S)
 
     schedule = [
         it for it in _build_schedule("tier2_141_5block")
@@ -125,7 +125,7 @@ def main() -> None:
         for sd in need:
             torch.manual_seed(sd)
             np.random.seed(sd)
-            cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+            cfg = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
             m_l = build_ts_jepa_model(cfg, input_dim=k_ch, device=device)
             _fast_val_checkpoint_train(m_l, tr_w, sel_w, cfg, device, epochs=12, patience=4)
             m_l.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)

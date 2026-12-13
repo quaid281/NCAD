@@ -24,8 +24,8 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.circuit_breaker_19stream.common import DEVELOPMENT_STREAMS
-from scripts.reviewer_analyses.run_matched_budget_archive import _rate_threshold, _series
+from scripts.tnnls_revision.common_eval import DEVELOPMENT_STREAMS
+from scripts.tnnls_revision.common_eval import _rate_threshold, _series
 from scripts.run_laminar_paired_benchmarks import C, S, W, _build_schedule, load_stream
 from scripts.run_multiseed_heldout_benchmark import thresholds
 from scripts.tnnls_revision.common_eval import atomic_write_csv, atomic_write_json

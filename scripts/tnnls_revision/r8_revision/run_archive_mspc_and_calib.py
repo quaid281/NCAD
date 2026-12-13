@@ -30,8 +30,8 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.circuit_breaker_19stream.common import DEVELOPMENT_STREAMS
-from scripts.reviewer_analyses.run_matched_budget_archive import _series
+from scripts.tnnls_revision.common_eval import DEVELOPMENT_STREAMS
+from scripts.tnnls_revision.common_eval import _series
 from scripts.run_laminar_paired_benchmarks import (
     C, S, W, _build_schedule, _fast_val_checkpoint_train, load_stream,
 )
@@ -49,8 +49,8 @@ from scripts.tnnls_revision.run_r4_audit_experiments import (
 from scripts.tnnls_revision.run_r5_confound_and_chance_audit import SEEDS_3
 from src.config import CSMConfig
 from src.engine.trainer import build_ts_jepa_model
-from src.models.laminar_lite import LaminarJEPALiteModel
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
+from src.models.laminar_jepa import LaminarJEPAModel
+from src.scoring.laminar_panel import stabilize_whitened_subblocks
 from src.scoring.relational_dial_panel import RelationalTransitionDialPanel
 
 
@@ -74,9 +74,9 @@ def _run_one_stream_seed(
 
     torch.manual_seed(seed)
     np.random.seed(seed)
-    cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+    cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
     m_l = build_ts_jepa_model(cfg_l, input_dim=k_ch, device=device)
-    assert isinstance(m_l, LaminarJEPALiteModel)
+    assert isinstance(m_l, LaminarJEPAModel)
     _fast_val_checkpoint_train(m_l, tr_w, val_mon_w, cfg_l, device, epochs=12, patience=4)
     m_l.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
     post_raw, post_white = m_l.extract_raw_and_whitened_residuals(sp["post_w"], context_len=C, batch_size=1024)

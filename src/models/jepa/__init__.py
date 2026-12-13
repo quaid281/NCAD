@@ -9,10 +9,9 @@ from src.models.jepa.alien_jepas import (
     EddyDeltaJEPAModel,
     HelmholtzSolitonJEPA,
     HelmholtzSolitonJEPAModel,
-    SolitonReynoldsJEPA,
-    SolitonReynoldsJEPAModel,
     SpeculativeJEPA,
     SpeculativeJEPAModel,
+    lieb_thirring_soliton_ratio,
 )
 from src.models.jepa.causal_ssm_flow_jepa import CausalSSMContextEncoder, CausalSSMFlowJEPA
 from src.models.jepa.dual_timescale_latent_world_jepa import (
@@ -163,8 +162,7 @@ __all__ = [
     "EddyDeltaJEPA",
     "AnchoredStokesJEPAModel",
     "AnchoredStokesJEPA",
-    "SolitonReynoldsJEPAModel",
-    "SolitonReynoldsJEPA",
     "HelmholtzSolitonJEPAModel",
     "HelmholtzSolitonJEPA",
+    "lieb_thirring_soliton_ratio",
 ]

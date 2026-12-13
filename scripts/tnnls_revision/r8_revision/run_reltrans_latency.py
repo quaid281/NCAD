@@ -27,7 +27,7 @@ if str(ROOT) not in sys.path:
 from scripts.run_laminar_paired_benchmarks import C, W
 from scripts.tnnls_revision.common_eval import atomic_write_csv, atomic_write_json
 from src.models._jepa_utils import whiten_residuals
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
+from src.models.laminar_jepa import LaminarJEPAModel, LaminarEncoder
 
 CHANNEL_COUNTS = (5, 9, 25, 38, 55, 72)
 
@@ -40,8 +40,8 @@ def _benchmark_reltrans_device(
         torch.set_num_threads(n_threads)
     try:
         torch.manual_seed(42)
-        enc = LaminarLiteEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
-        model = LaminarJEPALiteModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
+        enc = LaminarEncoder(k_ch, latent_dim=32, filters=48, tcn_layers=4, proj_dim=64)
+        model = LaminarJEPAModel(enc, latent_dim=32, predictor_hidden_dim=64, num_horizons=3).to(device)
         model.eval()
         n_params = sum(p.numel() for p in model.parameters())
 

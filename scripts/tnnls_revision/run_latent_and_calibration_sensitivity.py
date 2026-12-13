@@ -45,9 +45,9 @@ from scripts.tnnls_revision.common_eval import atomic_write_csv, atomic_write_js
 from src.engine.builder import build_encoder
 from src.models._jepa_utils import fit_covariance_batched
 from src.models.jepa.alien_jepas import SpeculativeJEPAModel
-from src.models.laminar_lite import LaminarJEPALiteModel, LaminarLiteEncoder
-from src.scoring.circuit_breaker_panel import aggregate_vector_stream, stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel, build_position_drift_dials
+from src.models.laminar_jepa import LaminarJEPAModel, LaminarEncoder
+from src.scoring.laminar_panel import aggregate_vector_stream, stabilize_whitened_subblocks
+from src.scoring.laminar_panel import PositionDriftPanel, build_position_drift_dials
 
 LATENT_DIMS = (8, 16, 32, 64)
 DAMPING_VALS = (1e-4, 1e-3, 1e-2, 1e-1)
@@ -66,7 +66,7 @@ def _eval_custom_lite_panel(
     safety: float = 1.12,
     quorum_q: float = 0.995,
 ) -> dict[str, dict[str, float]]:
-    """Score `PositionDriftLitePanel` with configurable `dial_q`, `safety`, and `quorum_q`."""
+    """Score `PositionDriftPanel` with configurable `dial_q`, `safety`, and `quorum_q`."""
     va_pd = build_position_drift_dials(va_ew)
     te_pd = build_position_drift_dials(te_ew)
     tau = np.percentile(va_pd[:n_cal_w], 100.0 * dial_q, axis=0, keepdims=True) + 1e-4
@@ -75,7 +75,7 @@ def _eval_custom_lite_panel(
         "bits_pd_te": (te_pd > tau).astype(np.float32),
         "num_horizons": int(va_ew.shape[1]),
     }
-    panel = PositionDriftLitePanel(context_size=C, suspect_size=S)
+    panel = PositionDriftPanel(context_size=C, suspect_size=S)
     n_dials = float(va_pd.shape[1])
     floor_bal = max(2.0, 3.5 * (n_dials / 128.0))
     out: dict[str, dict[str, float]] = {}
@@ -138,7 +138,7 @@ def _eval_1d_spot(
 
 
 @torch.no_grad()
-def _extract_target_rankme(model: LaminarJEPALiteModel, windows: np.ndarray, batch_size: int = 512) -> float:
+def _extract_target_rankme(model: LaminarJEPAModel, windows: np.ndarray, batch_size: int = 512) -> float:
     model.eval()
     dev = next(model.parameters()).device
     zs: list[np.ndarray] = []
@@ -187,9 +187,9 @@ def main() -> None:
                 ):
                     torch.manual_seed(sd)
                     np.random.seed(sd)
-                    cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=d_lat)
-                    enc = LaminarLiteEncoder(k_ch, latent_dim=d_lat, filters=48, tcn_layers=4, proj_dim=max(32, 2 * d_lat))
-                    m_lite = LaminarJEPALiteModel(enc, latent_dim=d_lat, predictor_hidden_dim=2 * d_lat, num_horizons=3).to(device)
+                    cfg = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=d_lat)
+                    enc = LaminarEncoder(k_ch, latent_dim=d_lat, filters=48, tcn_layers=4, proj_dim=max(32, 2 * d_lat))
+                    m_lite = LaminarJEPAModel(enc, latent_dim=d_lat, predictor_hidden_dim=2 * d_lat, num_horizons=3).to(device)
                     n_params = sum(p.numel() for p in m_lite.parameters() if p.requires_grad)
                     _train_fixed_epochs(m_lite, tr_w, cfg, epochs=15, device=device)
                     m_lite.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)

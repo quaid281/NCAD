@@ -1,4 +1,4 @@
-"""Verification test for the local GPU Laminar-JEPA-Lite interactive explorer pipeline."""
+"""Verification test for the local GPU Laminar-JEPA (L-JEPA) interactive explorer pipeline."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from app import gpu_pipeline
-from app.gpu_pipeline import list_available_streams, run_laminar_lite_on_gpu
+from app.gpu_pipeline import list_available_streams, run_laminar_jepa_on_gpu
 
 
 @pytest.fixture(autouse=True)
@@ -64,8 +64,8 @@ def test_list_available_streams_discovers_datasets(synthetic_gecco_root: Path, t
     assert missing_catalog["datasets"] == {}
 
 
-def test_run_laminar_lite_on_gpu_gecco_smoke(synthetic_gecco_root: Path):
-    payload = run_laminar_lite_on_gpu(
+def test_run_laminar_jepa_on_gpu_gecco_smoke(synthetic_gecco_root: Path):
+    payload = run_laminar_jepa_on_gpu(
         dataset="GECCO",
         stream="GECCO_water_quality",
         epochs=2,
@@ -76,9 +76,10 @@ def test_run_laminar_lite_on_gpu_gecco_smoke(synthetic_gecco_root: Path):
     meta = payload["meta"]
     assert meta["n_channels"] == 9
     assert meta["n_frames"] > 50
+    assert "laminar" in payload["metrics"]
     assert len(payload["latent"]["barycenter_2d"]) == 2
     assert len(payload["latent"]["te_pred_2d"]) == 3
     assert len(payload["latent"]["te_tgt_2d"]) == 3
     assert len(payload["whitening"]["live_zca_2d"]) == meta["n_frames"]
     assert len(payload["dials"]["ratios"][0]) == 128
-    assert payload["thresholds"]["k_lite"] >= 3.5
+    assert payload["thresholds"]["k_quorum"] >= 3.5

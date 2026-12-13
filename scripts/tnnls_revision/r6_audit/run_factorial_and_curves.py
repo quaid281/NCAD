@@ -24,8 +24,8 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.circuit_breaker_19stream.common import DEVELOPMENT_STREAMS
-from scripts.reviewer_analyses.run_matched_budget_archive import _series, lite_bank_scores
+from scripts.tnnls_revision.common_eval import DEVELOPMENT_STREAMS
+from scripts.tnnls_revision.common_eval import _series, laminar_bank_scores
 from scripts.run_laminar_paired_benchmarks import (
     C, S, _build_schedule, _fast_val_checkpoint_train, _score_1d_windows, load_stream,
 )
@@ -40,8 +40,8 @@ from scripts.tnnls_revision.run_r5_confound_and_chance_audit import SEEDS_3, _ex
 from src.config import CSMConfig
 from src.engine.trainer import build_encoder, build_ts_jepa_model
 from src.models.jepa.alien_jepas import SpeculativeJEPAModel
-from src.models.laminar_lite import LaminarJEPALiteModel
-from src.scoring.circuit_breaker_panel import aggregate_vector_stream, stabilize_whitened_subblocks
+from src.models.laminar_jepa import LaminarJEPAModel
+from src.scoring.laminar_panel import aggregate_vector_stream, stabilize_whitened_subblocks
 from src.scoring.relational_dial_panel import (
     RelationalTransitionDialPanel,
     SelectiveSSMRelDialPanel,
@@ -96,9 +96,9 @@ def _run_one(
 
     # 1. Laminar-JEPA-Lite single checkpoint -> clean factorial aggregation cells
     torch.manual_seed(seed); np.random.seed(seed)
-    cfg_l = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+    cfg_l = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
     m_l = build_ts_jepa_model(cfg_l, input_dim=k_ch, device=device)
-    assert isinstance(m_l, LaminarJEPALiteModel)
+    assert isinstance(m_l, LaminarJEPAModel)
     _fast_val_checkpoint_train(m_l, tr_w, val_mon_w, cfg_l, device, epochs=12, patience=4)
     m_l.fit_resolvent_whitening(tr_w, context_len=C, batch_size=512)
     post_raw, post_white = m_l.extract_raw_and_whitened_residuals(sp["post_w"], context_len=C, batch_size=1024)
@@ -143,7 +143,7 @@ def _run_one(
         p_va = np.concatenate([panel.score_windows(va_ew[:n_cal_w]), panel.score_windows(va_ew[n_cal_w:])])
         p_te = panel.score_windows(te_ew)
         lite_pairs.append((pname, (p_va, p_te)))
-    for bname, b_va, b_te in lite_bank_scores(va_ew, te_ew):
+    for bname, b_va, b_te in laminar_bank_scores(va_ew, te_ew):
         if bname == "Fisher":
             lite_pairs.append(("Lite_ZCA_Fisher", (b_va, b_te)))
 

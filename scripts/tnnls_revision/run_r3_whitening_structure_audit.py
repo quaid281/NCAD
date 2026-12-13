@@ -1,6 +1,6 @@
 """Audit multi-horizon whitening structure vs. horizon-preserving ZCA operators (TNNLS R3 Item 1).
 
-Evaluates on identical trained `LaminarJEPALiteModel` checkpoints:
+Evaluates on identical trained `LaminarJEPAModel` checkpoints:
   1. 19 development streams x 3 seeds (`dev19_4block`, 57 runs)
   2. 118 untouched archive streams (`tier2_141_5block`, seed 42)
 
@@ -51,8 +51,8 @@ from scripts.tnnls_revision.common_eval import (
     fit_horizon_whitening_operator,
 )
 from src.engine.trainer import build_ts_jepa_model
-from src.scoring.circuit_breaker_panel import stabilize_whitened_subblocks
-from src.scoring.laminar_lite_panel import PositionDriftLitePanel, build_position_drift_dials
+from src.scoring.laminar_panel import stabilize_whitened_subblocks
+from src.scoring.laminar_panel import PositionDriftPanel, build_position_drift_dials
 
 
 def _atomic_write_csv(df: pd.DataFrame, path: Path) -> None:
@@ -97,7 +97,7 @@ def _mean_entry_corr(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def _eval_whitening_mode(
-    panel: PositionDriftLitePanel,
+    panel: PositionDriftPanel,
     mode_label: str,
     op: dict[str, Any],
     q_raw: np.ndarray,
@@ -164,8 +164,8 @@ def main() -> None:
     out_csv = ROOT / "reports" / "whitening_structure_audit.csv"
     out_json = ROOT / "reports" / "r3_whitening_structure_summary.json"
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    panel = PositionDriftLitePanel(context_size=C, suspect_size=S)
-    cfg = CSMConfig(model_type="laminar_jepa_lite", context_size=C, suspect_size=S, latent_dim=32)
+    panel = PositionDriftPanel(context_size=C, suspect_size=S)
+    cfg = CSMConfig(model_type="laminar_jepa", context_size=C, suspect_size=S, latent_dim=32)
 
     modes = [
         ("Full_MD_ZCA", "full_zca"),
