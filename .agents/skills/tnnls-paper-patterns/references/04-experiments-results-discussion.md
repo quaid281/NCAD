@@ -10,7 +10,7 @@ Published TNNLS papers use one of two clean organizational patterns:
 1. **Unified Experiments Section (`8/11` regular papers):** `IV. EXPERIMENTS` (or `EXPERIMENTAL RESULTS` / `EVALUATION`) containing `A. Experimental Setup`, `B. Performance Comparison`, `C. Ablation Study`, `D.–G.` specialized diagnostics/sensitivity/complexity/case studies, optionally followed by `V. DISCUSSION` or `V. MODEL COMPLEXITY AND RUNTIME ANALYSES`.
 2. **Split Settings + Analysis (`2/11` regular papers):** `IV. EXPERIMENTAL SETTINGS` (`A. Datasets`, `B. Baselines`, `C. Implementation`) followed by `V. RESULTS AND ANALYSIS` and `VI. DISCUSSION` (e.g., *WMLTC-CLP*, *DS-MADDPG*).
 
-**RQ-Driven Variant (MENDNet):** Declare `3–7` concise Research Questions (`RQ1`–`RQ7`) at the start of Section IV and map subsections `B.` through `H.` 1-to-1 to each RQ. Use this pattern whenever a paper tests multiple distinct hypotheses (benchmark accuracy, ablations, drift robustness, causal calibration, and domain diagnostics).
+**RQ-Driven Variant (MENDNet, `1/27` regular papers):** Declare `3–7` concise Research Questions (`RQ1`–`RQk`) at the start of Section IV and map subsections `B.` through `H.` 1-to-1 to each RQ. Because `26/27` regular papers across Vol. 37 Nos. 11–12 instead use direct thematic subsections, reserve explicit `RQ` framing for studies testing multiple orthogonal hypotheses (benchmark accuracy, ablations, drift robustness, causal calibration, and domain diagnostics).
 
 ---
 

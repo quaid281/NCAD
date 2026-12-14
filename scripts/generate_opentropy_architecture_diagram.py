@@ -489,11 +489,11 @@ def _draw_decision_head(ax: plt.Axes, e_out: tuple[float, float]) -> None:
     ax.text(12.56, 3.06, r"$\mathbf{u}$", ha="center", va="center", fontsize=11.6, fontweight="bold", color=C_ALARM, zorder=6)
 
     # ------------------------------------------------------------------
-    # Block 4: Softmax Saliency & Threshold Gate (Eq. 8) -> y_hat(tau)
+    # Block 4: Softmax Saliency & Threshold Gate (Eq. 10) -> y_hat(tau)
     # ------------------------------------------------------------------
     _rbox(ax, 12.66, 0.24, 1.18, 3.84, C_ALARM_BG, C_ALARM, lw=1.45, r=0.07, zorder=3)
     ax.text(13.25, 3.84, "Saliency & Gate", ha="center", va="center", fontsize=11.4, fontweight="bold", color="#8F1D2C", zorder=5)
-    ax.text(13.25, 3.58, "(Eq. 9)", ha="center", va="center", fontsize=10.6, color=C_SUBTEXT, zorder=5)
+    ax.text(13.25, 3.58, "(Eq. 10)", ha="center", va="center", fontsize=10.6, color=C_SUBTEXT, zorder=5)
 
     _rbox(ax, 12.74, 2.50, 1.02, 0.72, "white", "#C97C86", lw=1.05, r=0.05, zorder=4)
     ax.text(13.25, 2.99, "Softmax RMS", ha="center", va="center", fontsize=10.6, fontweight="bold", color=C_NAVY, zorder=5)
@@ -518,23 +518,23 @@ def _draw_decision_head(ax: plt.Axes, e_out: tuple[float, float]) -> None:
 
 
 def _draw_partition_strip(ax: plt.Axes) -> None:
-    """Draw compact bottom strip showing disjoint 5-block chronological partition & window boundaries."""
+    """Draw compact bottom strip showing chronological data splits & isolation gaps."""
     _rbox(ax, 0.06, -0.78, 13.88, 0.72, C_PANEL_BG, C_PANEL_EDGE, lw=1.0, r=0.07, zorder=1)
     ax.text(
-        0.18, -0.32, "DISJOINT 5-BLOCK\nPARTITION:", ha="left", va="center",
+        0.18, -0.32, "CHRONOLOGICAL\nDATA SPLITS:", ha="left", va="center",
         fontsize=9.8, fontweight="bold", color=C_NAVY, zorder=4,
     )
     blocks = [
-        (1.62, 2.38, C_CTX_TRACK, C_CTX_EDGE, r"$\mathbf{X}_{\mathrm{fit}}\;(\approx 43\%)$", "Enc., ZCA, Scaler"),
-        (4.42, 2.38, C_TGT_TRACK, C_TGT_EDGE, r"$\mathbf{X}_{\mathrm{sel}},\,\mathbf{X}_q\;(22\%)$", r"Ckpt, $w_{m,c}$, $\mathbf{W}$, $\tau^{\mathrm{drift}}$"),
-        (7.22, 2.08, C_TEAL_LIGHT, C_TEAL, r"$\mathbf{X}_{\mathrm{cal}}\;(17.5\%)$", r"Untouched $p_{99.5}$ / SPOT"),
-        (9.72, 1.94, C_OBJ_BG, C_NAVY, r"$\mathbf{X}_{\mathrm{hold}}\;(17.5\%)$", r"Clean hFPR / $D_{\mathrm{KS}}$"),
-        (11.98, 1.86, C_ALARM_BG, C_ALARM, r"$\mathbf{X}_{\mathrm{test}}$ (Live)", r"Causal $\tau{=}t{+}S{-}1$"),
+        (1.62, 2.38, C_CTX_TRACK, C_CTX_EDGE, r"$\mathbf{X}_{\mathrm{fit}}\;(\approx 43\%)$", "Train: Enc., ZCA, Scaler"),
+        (4.42, 2.38, C_TGT_TRACK, C_TGT_EDGE, r"$\mathbf{X}_{\mathrm{sel}},\,\mathbf{X}_q\;(22\%)$", r"Val / Panel: Ckpt, $w_{m,c}$, $\mathbf{W}$"),
+        (7.22, 2.08, C_TEAL_LIGHT, C_TEAL, r"$\mathbf{X}_{\mathrm{cal}}\;(17.5\%)$", r"Calibrate: Cutoff $p_{99.5}$"),
+        (9.72, 1.94, C_OBJ_BG, C_NAVY, r"$\mathbf{X}_{\mathrm{hold}}\;(17.5\%)$", r"Audit: Clean hFPR / $D_{\mathrm{KS}}$"),
+        (11.98, 1.86, C_ALARM_BG, C_ALARM, r"$\mathbf{X}_{\mathrm{test}}$ (Labeled)", r"Test: Causal $\tau{=}t{+}S{-}1$"),
     ]
     for bx, bw, fc, ec, title, sub in blocks:
         _rbox(ax, bx, -0.53, bw, 0.41, fc, ec, lw=1.05, r=0.05, zorder=3)
         ax.text(bx + bw / 2.0, -0.25, title, ha="center", va="center", fontsize=10.2, fontweight="bold", color=ec, zorder=5)
-        ax.text(bx + bw / 2.0, -0.43, sub, ha="center", va="center", fontsize=9.2, color=C_SUBTEXT, zorder=5)
+        ax.text(bx + bw / 2.0, -0.43, sub, ha="center", va="center", fontsize=9.0, color=C_SUBTEXT, zorder=5)
 
     gaps = [
         (4.00, 4.42, r"$\geq W$"),
@@ -549,9 +549,9 @@ def _draw_partition_strip(ax: plt.Axes) -> None:
 
     ax.text(
         7.00, -0.67,
-        r"Window boundaries ($W{=}C{+}S{=}320$): $\mathbf{X}_{\mathrm{fit}}$ shares zero raw samples downstream; "
-        r"$S{=}64$ target gaps (also verified at full $W{=}320$ zero-sample separation) isolate calibration from panel fit.",
-        ha="center", va="center", fontsize=9.4, color=C_SUBTEXT, zorder=5,
+        r"Healthy history $\mathbf{X}_{\mathrm{nom}}$ splits chronologically into five parts "
+        r"($\mathbf{X}_{\mathrm{fit}}$ shares zero raw samples downstream; $S{=}64$ gaps isolate $\mathbf{X}_{\mathrm{cal}}$ from panel fit), separate from labeled $\mathbf{X}_{\mathrm{test}}$.",
+        ha="center", va="center", fontsize=9.1, color=C_SUBTEXT, zorder=5,
     )
 
 

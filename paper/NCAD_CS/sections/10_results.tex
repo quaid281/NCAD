@@ -47,7 +47,7 @@ Controlled swaps show that low-FPR ranking requires both the latent JEPA represe
 
 \noindent\emph{Multiscale front-end, horizon sweeps, and block gaps:} Enabling the rFFT front end for $K{\ge}25$ channels cuts buffered dev held-out FPR from $7.4\%$ to $4.4\%$ (CI $[+0.2, +5.8]$ pts) but hurts $9$-channel streams, motivating the $K{\ge}25$ threshold. Multi-horizon prediction earns $2.6\text{--}4.3\times$ 1H-JEPA's F1 at $S\le 4$, catches $50.9\%\text{--}59.6\%$ of Wu--Keogh phase flips \cite{wu2023flawed} at $1.6\%$ test FPR, and matches PCA whitening \cite{kessy2018optimal} ($0.087$ vs.\ $0.086$ F1). Widening block gaps from $64$ to $320$ steps on $49$ streams shifts event recall and pA@5 by at most $0.003$.
 
-\noindent\emph{Footprint, latency, and sensor dropouts:} L-JEPA uses $235\text{k}\text{--}254\text{k}$ total weights across online and EMA encoders ($0.90\text{--}0.98\,\text{MiB}$ in FP32, or $1.03\text{--}1.11\,\text{MiB}$ total with buffers, ZCA matrices, and a $66.5\,\text{KB}$ panel). Across $K\in[5,72]$, the panel runs in $8.26\text{--}13.52\,\text{ms}$ per window on one Intel Core i9-14900KF CPU thread ($74.0\text{--}121.1$ windows/s) and $0.23\text{--}0.38\,\text{ms}$ on an NVIDIA RTX 5090 GPU. Under $1\text{--}2$ mean-imputed sensor dropouts ($n{=}19$), event recall drops from $69.4\%$ to $56.4\%\text{--}60.8\%$ at $2.7\%\text{--}7.3\%$ test FPR (vs.\ $4.6\%$ clean).
+\noindent\emph{Footprint, latency, and sensor dropouts:} Per window, scoring scales as $\mathcal{O}(W K F + W F^2 + P^2)$ ($F{=}48$, $P{=}128$, plus $\mathcal{O}(W K \log W)$ rFFT for $K{\ge}25$), keeping peer subtraction constant-cost in $K$. L-JEPA uses $235\text{k}\text{--}254\text{k}$ total weights ($0.90\text{--}0.98\,\text{MiB}$ in FP32, or $1.03\text{--}1.11\,\text{MiB}$ total with buffers, ZCA, and a $66.5\,\text{KB}$ panel). Across $K\in[5,72]$, the panel runs in $8.26\text{--}13.52\,\text{ms}$ per window on one Intel Core i9-14900KF CPU thread and $0.23\text{--}0.38\,\text{ms}$ on an NVIDIA RTX 5090 GPU. Under $1\text{--}2$ mean-imputed sensor dropouts ($n{=}19$), event recall drops from $69.4\%$ to $56.4\%\text{--}60.8\%$ at $2.7\%\text{--}7.3\%$ test FPR (vs.\ $4.6\%$ clean).
 
 \subsection{RQ3: Drift Diagnostics, Controlled Shifts, and Cutoff Reliability}
 \label{subsec:regime_shift_modes}
@@ -56,8 +56,10 @@ Controlled swaps show that low-FPR ranking requires both the latent JEPA represe
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/r8_calibration_and_drift.pdf}
+\includegraphics[width=0.92\textwidth]{figures/r8_calibration_and_drift.pdf}
+\vspace{-4pt}
 \caption{\textbf{(a)}~$p_{99.5}$ half-width $\mathrm{HW}_{95}$ and underestimation risk vs.\ $N_{\text{cal}}$. \textbf{(b)}~Controlled shifts ($19$ dev streams, $3$ seeds): bars show post-drift FPR ($\downarrow$); diamonds show fault recall ($\uparrow$).\label{fig:calibration_and_drift}}
+\vspace{-4pt}
 \end{figure*}
 
 \input{sections/tab_controlled_drift.tex}
@@ -68,7 +70,7 @@ Chronological operating drift, rather than a broken threshold rule, drives most 
 
 \noindent\emph{Controlled shifts and bounded absorption:} The panel withstands harmless synthetic shifts far better than static or unbounded controls (Fig.~\ref{fig:calibration_and_drift}(b), Table~\ref{tab:controlled_drift}). Across all four shifts, it keeps healthy FPR between $2.1\%$ and $5.0\%$ and settles from a $+1.5\sigma$ step in $205$ steps, versus $11.8\%$ FPR and $500$ steps for scalar softmax. MEWMA and CUSUM surge to $58.6\%\text{--}85.7\%$ false alarms and fail to recover within $1{,}855\text{--}2{,}083$ steps. Across $L{=}600$-step plateaus ($2\sigma\text{--}3\sigma$), clamping preserves $3.5\%\text{--}4.2\%$ late-half recall versus $0.5\%\text{--}0.7\%$ for unclamped EWMA, matching the $7\times$ bound in (\ref{eq:non_absorption}). Harmless amplitude scaling is absorbed ($2.0\%\text{--}3.3\%$ FPR), while large steps and $D_{\text{KS}}\ge 0.50$ trigger quarantine.
 
-\noindent\emph{Calibration length and cutoff uncertainty:} Raw healthy scores are strongly autocorrelated (median $\tau_{\text{int}}{=}8.06\text{--}8.17$, $N_{\text{eff}}{=}63.9$, leaving $76/118$ streams below $100$). Exceedances above $q_{0.98}$ cluster much less (median $\tau_{\text{tail}}{=}1.43$, $N_{\text{eff,tail}}{=}312.4$, extremal index $0.933$). On stationary scores from $N_{\text{cal}}{=}250$ to $4{,}000$, bootstrap half-width $\mathrm{HW}_{95}$ narrows from $16.3\%$ to $7.5\%$ and severe underestimation ($\hat{\theta}{<}0.90\,\theta^*$) drops from $50.6\%$ to $10.9\%$, keeping $\mathbb{P}(\hat{\theta}{<}\theta^*)$ near $47.0\%$ (Fig.~\ref{fig:calibration_and_drift}(a)). Routing the $86/118$ streams below $N_{\text{eff}}{=}100$ or above $\mathrm{HW}_{95}{=}15\%$ to MBB-90\% trades about $7$ event-recall points for $0.8$ test-FPR points on the paired refit (Table~\ref{tab:prospective_sensitivity}(b)).
+\noindent\emph{Calibration length and cutoff uncertainty:} Raw healthy scores are strongly autocorrelated (median $\tau_{\text{int}}{=}8.06\text{--}8.17$, $N_{\text{eff}}{=}63.9$, leaving $76/118$ streams below $100$). Exceedances above $q_{0.98}$ cluster much less (median $\tau_{\text{tail}}{=}1.43$, $N_{\text{eff,tail}}{=}312.4$, extremal index $0.933$). As stationary calibration length grows from $N_{\text{cal}}{=}250$ to $4{,}000$, bootstrap half-width $\mathrm{HW}_{95}$ narrows from $16.3\%$ to $7.5\%$ (Fig.~\ref{fig:calibration_and_drift}(a)). Severe underestimation ($\hat{\theta}{<}0.90\,\theta^*$) falls from $50.6\%$ to $10.9\%$, while $\mathbb{P}(\hat{\theta}{<}\theta^*)$ stays near $47.0\%$. Routing the $86/118$ streams below $N_{\text{eff}}{=}100$ or above $\mathrm{HW}_{95}{=}15\%$ to MBB-90\% trades about $7$ event-recall points for $0.8$ test-FPR points on the paired refit (Table~\ref{tab:prospective_sensitivity}(b)).
 
 \subsection{RQ4: Frozen Holdout Generalization}
 \label{subsec:prospective_sensitivity}
@@ -78,7 +80,7 @@ Chronological operating drift, rather than a broken threshold rule, drives most 
 
 On the $131$ untouched holdout streams, frozen defaults beat every external baseline across all three datasets (Table~\ref{tab:prospective_sensitivity}(a)). Overall the panel reaches $0.844$ pA@5, outranking PCA Linear ($0.513$), reduced-capacity CATCH ($0.554$), and NCAD ($0.665$; $p^{\text{BH}}{\le}5.8{\times}10^{-20}$, with strictly positive CIs across all three sets). Reduced-capacity CATCH keeps higher pointwise F1 ($0.205$ vs.\ $0.170$) at $4.2\times$ the false-alarm rate ($10.7\%$ vs.\ $2.5\%$). NCAD triggers fewer false alarms ($1.0\%$ test FPR) but misses nearly half the fault events ($47.4\%$ vs.\ $81.0\%$ event recall).
 
-Against same-checkpoint scalar softmax ($0.806$ pA@5), gains replicate on ECG recordings ($+4.3$ points on MITDB and $+3.9$ on SVDB) but remain unestablished on the six CICIDS network flows (Table~\ref{tab:prospective_sensitivity}(a)). Because only three independent datasets compose the holdout tier, the clustered CI spans zero at $5\%$ ($[-1.1, +4.3]$ pts), turns positive at $1\%$ pA@1 ($+6.6$ pts, $[+0.2, +8.1]$), and lowers test FPR across all three sets.
+Against same-checkpoint scalar softmax ($0.806$ pA@5), gains replicate on ECG recordings ($+4.3$ points on MITDB and $+3.9$ on SVDB) but remain unestablished on the six CICIDS network flows (Table~\ref{tab:prospective_sensitivity}(a)). With only three holdout datasets, the clustered CI spans zero at pA@5 ($[-1.1, +4.3]$ pts), turns positive at pA@1 ($+6.6$ pts, $[+0.2, +8.1]$), and lowers test FPR across all three sets.
 
 \subsection{RQ5: Failure Modes, Horizon Contributions, and Sensor Sensitivity}
 \label{subsec:slow_ramps}
@@ -88,8 +90,9 @@ Against same-checkpoint scalar softmax ($0.806$ pA@5), gains replicate on ECG re
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/panel_interpretability_case_studies.pdf}
+\includegraphics[width=0.72\textwidth]{figures/panel_interpretability_case_studies.pdf}
 \caption{Relational-transition alarm behavior across three fault regimes: \textbf{(a)}~abrupt spike (GECCO), \textbf{(b)}~contextual fault (SMAP A-7), and \textbf{(c)}~slow ramp (GHL-44). Rows show sensors, stacked horizon surprise $\sum u_j(\tau)$, and score-to-threshold ratios ($>1{\times}$ alarms); dotted lines mark fault onset $t^*$.\label{fig:panel_interpretability}}
+\vspace{-4pt}
 \end{figure*}
 
 Understanding where L-JEPA succeeds and fails clarifies its operational scope.

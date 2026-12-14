@@ -3,9 +3,9 @@
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/opentropy_jepa_architecture.pdf}
+\includegraphics[width=0.95\textwidth]{figures/opentropy_jepa_architecture.pdf}
 \vspace{-2pt}
-\caption{Streaming pipeline and five-block partition of L-JEPA ($M{=}3$). Stages~1--2 encode context windows, predict multi-horizon latents, and ZCA-whiten residuals; Stages~3--4 expand $128$ monitors, track clamped baselines, subtract peers, and apply softmax saliency. Bottom strip shows block separation ($S{=}64$, audited up to $W{=}320$).\label{fig:triad_architecture}}
+\caption{Streaming pipeline and chronological data splits of L-JEPA ($M{=}3$). Stages~1--2 encode context windows, predict multi-horizon latents, and ZCA-whiten residuals; Stages~3--4 expand $128$ monitors, track clamped baselines, subtract peers, and apply softmax saliency. Bottom strip shows healthy-history split roles and isolation gaps ($S{=}64$, audited up to $W{=}320$).\label{fig:triad_architecture}}
 \end{figure*}
 
 \subsection{Problem Formulation and Overall Scheme}
@@ -66,13 +66,21 @@ To expose both persistent level shifts and transient fluctuations across horizon
 \end{equation}
 At $M{=}3$ and $D{=}32$, L-JEPA emits $128$ nonnegative monitors $\mathbf{d}(t) \in \mathbb{R}_{\ge 0}^{128}$: $96$ per-horizon magnitudes $|\tilde{e}_{m,c}(t)|$ plus $32$ cross-horizon mean magnitudes $|\bar{e}_c(t)|$. Single-horizon controls ($M{=}1$) emit only the $32$ coordinate magnitudes $|\tilde{e}_{1,c}(t)|$.
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/stage34_signal_walkthrough.pdf}
+\vspace{-4pt}
+\caption{Worked $3{\times}4$ walkthrough of Stages~3--4 ($\mathrm{ch}_1, \mathrm{ch}_2$ benign coupled rise; $\mathrm{ch}_3$ fault spike). \textbf{(a)--(b)}~Raw telemetry yields $3{\times}4$ monitor errors $\mathbf{D}$ across $[H_1,H_2,H_3,\text{Mean}]$. \textbf{(c)}~Clamped transition (\ref{eq:clamped_transition}) absorbs $0.8$ of mild drift while capping $c_3$ at $\Delta_{\mathrm{cap}}{=}0.8$. \textbf{(d)}~Peer correlation $\mathbf{W}$ cancels $c_1{\leftrightarrow}c_2$ and deadzone $\tau^{\text{peer}}{=}0.7$ wipes benign jitter to $0.0$, leaving $c_3$ intact. \textbf{(e)}~Blending $\ell_2$ and softmax peak-RMS (\ref{eq:saliency_rms}) yields $s(\tau){=}8.89 > q_{0.995}^+$ vs.\ $0.00$ on drift alone.\label{fig:stage34_walkthrough}}
+\vspace{-4pt}
+\end{figure*}
+
 \subsection{Enhancement 3: Tuning-Free Relational-Transition Scoring}
 \label{subsec:scoring_function}
 \label{subsubsec:circuit_breaker_panel}
 \label{subsubsec:causal_saliency_gating}
-Static scalar pooling combines all $128$ monitor magnitudes at once, leaving it exposed to slow baseline drift and shared volatility surges across correlated monitors. Our relational-transition panel addresses both failure modes using zero additional neural parameters, fitting all statistics strictly on $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ before touching calibration block $\mathbf{X}_{\text{cal}}$ (Fig.~\ref{fig:triad_architecture}, Algorithm~\ref{alg:pipeline}). Causal evaluation emits scores at $\tau{=}t{+}S{-}1$, whereas buffered design checks pool across $[t,t{+}S_m)$.
+Static scalar pooling exposes all $128$ monitors to baseline drift and shared surges. Our relational-transition panel (Rel.-Trans.) pairs clamped transition memory (\ref{eq:clamped_transition}), peer subtraction with deadzone gating (\ref{eq:peer_attention}), and softmax saliency (\ref{eq:saliency_rms}) using zero new weights, fit on $(\mathbf{X}_{\text{sel}}, \mathbf{X}_q)$ before $\mathbf{X}_{\text{cal}}$ (Figs.~\ref{fig:triad_architecture}--\ref{fig:stage34_walkthrough}, Algorithm~\ref{alg:pipeline}). Causal tests score $\tau{=}t{+}S{-}1$; buffered checks pool $[t,t{+}S_m)$.
 
-\noindent\emph{1) Clamped transition memory:} On $(\mathbf{X}_{\text{sel}},\mathbf{X}_q)$, group-floored quantiles $q^{\text{grp}}_{p}(d_j){=}\max(q_p(d_j),\operatorname{median}_{k\in g(j)} q_p(d_k))$ floor each monitor within its $32$-monitor horizon group so quiet channels do not become overly sensitive to routine noise. They set the upper guard $\tau^{\text{drift}}_j{=}\max(q^{\text{grp}}_{0.95}(d_{j,\text{sel}}),q^{\text{grp}}_{0.95}(d_{j,q})){+}10^{-4}$. A causal exponential baseline $\bar{d}_j(t)$ ($\beta{=}0.985$, effective memory ${\approx}67$ windows) initializes at $\bar{d}_j(0){=}\min(\mu^q_j,\tau^{\text{drift}}_j)$ from $\mathbf{X}_q$'s mean $\mu^q_j$. It adapts to mild shifts while clamping extreme inputs:
+\noindent\emph{1) Clamped transition memory:} In plain terms, each monitor tracks a slow moving-average baseline with a ceiling: mild drift below the cap is absorbed and subtracted so alarms do not stick on, while large spikes hit the cap so ongoing faults cannot hide. Formally, on $(\mathbf{X}_{\text{sel}},\mathbf{X}_q)$, group-floored quantiles $q^{\text{grp}}_{p}(d_j){=}\max(q_p(d_j),\operatorname{median}_{k\in g(j)} q_p(d_k))$ prevent quiet channels from becoming hair-triggers and set guard $\tau^{\text{drift}}_j{=}\max(q^{\text{grp}}_{0.95}(d_{j,\text{sel}}),q^{\text{grp}}_{0.95}(d_{j,q})){+}10^{-4}$. A causal baseline $\bar{d}_j(t)$ ($\beta{=}0.985$, ${\approx}67$-window memory) starts at $\bar{d}_j(0){=}\min(\mu^q_j,\tau^{\text{drift}}_j)$ from $\mathbf{X}_q$'s mean $\mu^q_j$:
 \begin{equation}
 \begin{aligned}
     \hat{d}_j(t) &= \max\bigl(0,\; d_j(t) - (\bar{d}_j(t) - \bar{d}_j(0))\bigr), \\
@@ -80,9 +88,9 @@ Static scalar pooling combines all $128$ monitor magnitudes at once, leaving it 
 \end{aligned}
 \label{eq:clamped_transition}
 \end{equation}
-At each step $t$, the panel evaluates $\hat{d}_j(t)$ against the \emph{prior} state $\bar{d}_j(t)$ before updating $\bar{d}_j(t{+}1)$. At the start of each contiguous block ($\mathbf{X}_{\text{sel}}, \mathbf{X}_q, \mathbf{X}_{\text{cal}}, \mathbf{X}_{\text{hold}}, \mathbf{X}_{\text{test}}$), $\bar{d}_j$ resets independently to $\bar{d}_j(0)$.
+At each step $t$, $\hat{d}_j(t)$ uses the \emph{prior} $\bar{d}_j(t)$ before updating $\bar{d}_j(t{+}1)$, resetting to $\bar{d}_j(0)$ at each contiguous block ($\mathbf{X}_{\text{sel}}, \mathbf{X}_q, \mathbf{X}_{\text{cal}}, \mathbf{X}_{\text{hold}}, \mathbf{X}_{\text{test}}$).
 
-\noindent\emph{2) Cross-monitor peer weighting:} On concatenated $[\mathbf{X}_{\text{sel}};\,\mathbf{X}_q]$ transition-adjusted outputs, positive correlations $C_{jk}{=}\max(0,\operatorname{corr}(\hat{d}_j,\hat{d}_k))$ ($C_{jj}{=}0$) define fixed weights $W_{jk}{=}C_{jk}^2/\sum_{l\neq j} C_{jl}^2$. If $\sum_{l\neq j} C_{jl}^2 {\le} 10^{-6}$, we set row $W_{j,:}{=}\mathbf{0}$ so isolated monitors undergo no subtraction. Subtracting $\hat{d}^{\text{peer}}_j(t){=}\sum_{k\neq j} W_{jk}\hat{d}_k(t)$ isolates surprises relative to correlated peers:
+\noindent\emph{2) Cross-monitor peer weighting:} Healthy history also reveals which monitors move together, allowing each monitor's expected level to be predicted from its correlated peers. Subtracting that peer prediction cancels shared surges, and subtracting a healthy noise floor (deadzone $\tau^{\text{peer}}_j$) zeroes out routine jitter so only localized, peer-breaking faults survive. On $[\mathbf{X}_{\text{sel}};\,\mathbf{X}_q]$ transition-adjusted outputs, $C_{jk}{=}\max(0,\operatorname{corr}(\hat{d}_j,\hat{d}_k))$ ($C_{jj}{=}0$) sets $W_{jk}{=}C_{jk}^2/\sum_{l\neq j} C_{jl}^2$ ($W_{j,:}{=}\mathbf{0}$ if $\sum_{l\neq j} C_{jl}^2 {\le} 10^{-6}$). Subtracting $\hat{d}^{\text{peer}}_j(t){=}\sum_{k\neq j} W_{jk}\hat{d}_k(t)$ and $\tau^{\text{peer}}_j$ yields:
 \begin{equation}
 \begin{aligned}
     u_j(t) &= r_j\,\max\bigl(0,\; \hat{d}_j(t) - \hat{d}^{\text{peer}}_j(t) - \tau^{\text{peer}}_j\bigr), \\
@@ -90,7 +98,7 @@ At each step $t$, the panel evaluates $\hat{d}_j(t)$ against the \emph{prior} st
 \end{aligned}
 \label{eq:peer_attention}
 \end{equation}
-Here $\tau^{\text{peer}}_j{=}q^{\text{grp}}_{0.95}(\max(0,\hat{d}_j{-}\hat{d}^{\text{peer}}_j))$ on $[\mathbf{X}_{\text{sel}};\,\mathbf{X}_q]$. Ratio $\rho_{q/\text{sel}}(d_j){=}(\text{RMS}(d_{j,q}){+}10^{-4})/(\text{RMS}(d_{j,\text{sel}}){+}10^{-4})$ sets the reliability damping $r_j$. As an ablation (SSM), we replace (\ref{eq:clamped_transition})--(\ref{eq:peer_attention}) with a two-timescale selective state-space model (SSM) ($\beta_k{\in}\{0.992,0.999\}$, memories ${\approx}125$ and $1{,}000$ windows) whose step freezes near pre-fault levels via $\exp(-2\max(0,d_j{-}q_{0.80,j})^2)$. Adding $-0.5\,\hat{d}^{\text{peer}}_j$ (same-coordinate masked, unthresholded) yields SSM+Peer.
+Here $\tau^{\text{peer}}_j{=}q^{\text{grp}}_{0.95}(\max(0,\hat{d}_j{-}\hat{d}^{\text{peer}}_j))$ on $[\mathbf{X}_{\text{sel}};\,\mathbf{X}_q]$ and $\rho_{q/\text{sel}}(d_j){=}(\text{RMS}(d_{j,q}){+}10^{-4})/(\text{RMS}(d_{j,\text{sel}}){+}10^{-4})$ sets $r_j$. As separate ablation alternatives replacing Rel.-Trans.'s (\ref{eq:clamped_transition})--(\ref{eq:peer_attention}), a two-timescale selective state-space model (SSM) ($\beta_k{\in}\{0.992,0.999\}$) freezes via $\exp(-2\max(0,d_j{-}q_{0.80,j})^2)$, and adding $-0.5\,\hat{d}^{\text{peer}}_j$ (same-coordinate masked, unthresholded) yields SSM+Peer.
 
 \subsection{Theoretical Distinction from Classical Multivariate Control Charts}
 \label{subsec:reltrans_theory}
@@ -108,11 +116,11 @@ Unbounded exponentially weighted moving average (EWMA) charts also let ongoing a
     \hat{d}_j(t) - \bar{d}_j(0) = \Delta - \min(\Delta, \Delta_{\text{cap},j})(1 - \beta^t).
     \label{eq:non_absorption}
 \end{equation}
-At the individual-monitor level, any shift exceeding the guard cap ($\Delta > \Delta_{\text{cap},j}$) preserves a steady-state residual $\Delta - \Delta_{\text{cap},j} > 0$. By contrast, unclamped EWMA absorbs any step at rate $\Delta\beta^t \to 0$, and shifts within the guard cap ($\Delta \le \Delta_{\text{cap},j}$) decay with time constant $-1/\ln\beta \approx 66$ steps. Importantly, (\ref{eq:non_absorption}) bounds individual-monitor absorption rather than guaranteeing persistent detector-level alarms. A surviving $\hat{d}_j(t)$ must still clear peer subtraction, threshold $\tau^{\text{peer}}_j$, damping $r_j$, softmax aggregation, and cutoff $\theta_{99.5}$, so coordinated shifts that raise peers together can still suppress alarms (evaluated on sustained plateaus in Section~\ref{subsec:regime_shift_modes}).
+At the monitor level, shifts above $\Delta_{\text{cap},j}$ keep steady-state residual $\Delta{-}\Delta_{\text{cap},j}{>}0$, whereas unclamped EWMA absorbs any step at rate $\Delta\beta^t{\to}0$ and sub-cap shifts decay over $-1/\ln\beta{\approx}66$ steps. Because $\hat{d}_j(t)$ must still clear peer subtraction, $\tau^{\text{peer}}_j$, $r_j$, softmax pooling, and $\theta_{99.5}$, (\ref{eq:non_absorption}) bounds monitor-level absorption rather than guaranteeing alarms when peers rise together (Section~\ref{subsec:regime_shift_modes}).
 
 \subsection{Same-Checkpoint Softmax Saliency and Calibration Controls}
 \label{subsec:scalar_score}
-Scale-normalized softmax saliency pools monitor surprises without letting quiet channels drown out sparse spikes. With $\tau_s{=}0.5$, $\alpha{=}0.5$, $\epsilon{=}10^{-6}$, and stabilized RMS $r(\mathbf{e})=\sqrt{\max(\|\mathbf{e}\|_2^2,\epsilon)}/\sqrt{L}+\epsilon$, it scores any vector $\mathbf{e}\in\mathbb{R}^L$ as:
+To collapse the $128$ surviving surprises into one scalar without letting zeroed monitors dilute sparse spikes, softmax saliency blends the Euclidean ($\ell_2$) norm ($50\%$) with a softmax-weighted RMS ($50\%$) focused on the largest active spikes. With $\tau_s{=}0.5$, $\alpha{=}0.5$, $\epsilon{=}10^{-6}$, and $r(\mathbf{e})=\sqrt{\max(\|\mathbf{e}\|_2^2,\epsilon)}/\sqrt{L}+\epsilon$, any $\mathbf{e}\in\mathbb{R}^L$ scores:
 \begin{equation}
 \begin{aligned}
     w_j(\mathbf{e}) &= \frac{\exp\bigl(|e_j| / (\tau_s\, r(\mathbf{e}))\bigr)}{\sum_{k=1}^{L} \exp\bigl(|e_k| / (\tau_s\, r(\mathbf{e}))\bigr)}, \\

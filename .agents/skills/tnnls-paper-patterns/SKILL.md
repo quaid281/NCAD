@@ -1,18 +1,18 @@
 ---
 name: tnnls-paper-patterns
 description: Apply empirically verified structural, rhetorical, and IEEEtran house-style patterns from published IEEE TNNLS articles when drafting, refactoring, or auditing manuscript sections (Introduction, Related Work, Preliminaries, Methodology, Experiments, Results, Discussion). Complements abstract-and-conclusions, beautiful-research-figures, beautiful-research-tables, and avoid-ai-writing.
-version: 1.0.0
+version: 1.1.0
 license: MIT
 compatibility: Any AI coding or writing assistant supporting agentskills.io SKILL.md format. Zero project-specific dependencies.
 metadata:
   tags: ieee-tnnls academic-writing paper-structure methodology experiments scientific-publishing
   agentskills_spec: "1.0"
-  corpus: "IEEE TNNLS Vol. 37, No. 12 (Dec 2026), 13 articles (11 regular, 2 surveys)"
+  corpus: "IEEE TNNLS Vol. 37, Nos. 11-12 (Nov-Dec 2026), 29 articles (27 regular, 2 surveys)"
 ---
 
 # IEEE TNNLS Paper Patterns — Section Architecture & House-Style Skill
 
-Use this skill when drafting, refactoring, or auditing the body sections of a manuscript targeting *IEEE Transactions on Neural Networks and Learning Systems* (TNNLS). All structural frequencies, rhetorical moves, and formatting rules are derived from all 13 published articles in **IEEE TNNLS Vol. 37, No. 12 (December 2026)** (`11` regular research papers and `2` comprehensive surveys).
+Use this skill when drafting, refactoring, or auditing the body sections of a manuscript targeting *IEEE Transactions on Neural Networks and Learning Systems* (TNNLS). Structural frequencies, rhetorical moves, and formatting rules are derived from **29 published articles across IEEE TNNLS Vol. 37, Nos. 11–12 (Nov–Dec 2026)** (`27` regular research papers and `2` comprehensive surveys; deep prose/word-count audit on the `13` Dec 2026 articles).
 
 This skill uses a unified entry point with section-level playbooks in `references/` so cross-section narrative threads stay intact while keeping context lean via progressive disclosure.
 
@@ -36,7 +36,7 @@ Load **only** the reference playbook needed for the section under review, and ha
 | **Related Work & Preliminaries** | [02-related-work-and-preliminaries.md](./references/02-related-work-and-preliminaries.md) | Thematic grouping, gap bridge, threat/graph preliminaries, nomenclature |
 | **Methodology / Proposed Framework** | [03-methodology.md](./references/03-methodology.md) | Formulation, overview figure, modules, objective, algorithms, proofs, complexity |
 | **Experiments, Results, Discussion** | [04-experiments-results-discussion.md](./references/04-experiments-results-discussion.md) | Setup quartet, RQ framing, tables/commentary, ablations, sensitivity, limits |
-| **House Style & Corpus Benchmarks** | [05-tnnls-house-style-and-benchmarks.md](./references/05-tnnls-house-style-and-benchmarks.md) | Dec 2026 metrics, corpus roster, IEEEtran refs, author-habit vs. hygiene rules |
+| **House Style & Corpus Benchmarks** | [05-tnnls-house-style-and-benchmarks.md](./references/05-tnnls-house-style-and-benchmarks.md) | Nov–Dec 2026 metrics (`n=29`), corpus roster, IEEEtran refs, author-habit vs. hygiene rules |
 | **Abstract & Conclusions** | `abstract-and-conclusions` | Standalone abstract, keywords, 4-move conclusion, 5-point alignment check |
 | **Figures & Charts** | `beautiful-research-figures` | Vector `.svg`/`.pdf`, external legends, IEEE two-column font scaling |
 | **LaTeX Tables** | `beautiful-research-tables` | `booktabs`, `siunitx` alignment, hierarchical headers, zero `\resizebox` |
@@ -63,12 +63,12 @@ Published TNNLS papers read as a single tightly coupled argument rather than dis
 
 Adopt **structural, organizational, and IEEEtran house-style patterns** from the published TNNLS corpus, **not** every prose habit of individual authors. Local project rules (`AGENTS.md`, `GEMINI.md`, `avoid-ai-writing`) and official IEEE TNNLS submission guidelines **always override** observed author habits:
 
-1. **No `"Novel"` / `"New"` in titles or unanchored hype:** Official IEEE TNNLS submission rules discourage `"novel"`/`"new"` in titles even though `1/11` issue papers used it.
+1. **No `"Novel"` / `"New"` in titles or unanchored hype:** Official IEEE TNNLS submission rules discourage `"novel"`/`"new"` in titles even though `1/27` corpus papers used it.
 2. **Zero AI-ism filler or formulaic transitions:** Reject published author tics such as `"leverage"`, `"robust"` as generic filler, `"Moreover,"`, `"Furthermore,"`, `"Additionally,"`, `"In conclusion,"`, and copula avoidance (`"serves as"`, `"boasts"`).
 3. **Strict honesty on ties and null results:** Never inflate neutral ablations, domain-skewed benchmarks, or statistically tied baselines into unqualified SOTA claims.
 4. **Local resource caps win:** If your project sets a stricter page ceiling (e.g., $\le 13$ pages vs. the TNNLS `15`-page overlength cap) or table cap (e.g., $\le 5$ tables), obey the project cap and consolidate secondary breakdowns in prose or multi-panel tables.
 5. **Plain-English mechanism first:** State the physical or statistical intuition in plain English before equations or raw table numbers.
-6. **No monospace (`\texttt{...}`) in prose:** Typeset datasets, model/method names, metrics, and `RQ` labels in regular upright Roman body text (`0/13` published TNNLS papers use `\texttt` for these); reserve math italics (`$...$`) strictly for mathematical variables.
+6. **No monospace (`\texttt{...}`) in prose:** Typeset datasets, model/method names, metrics, and `RQ` labels in regular upright Roman body text (`0/13` deep-audited Dec 2026 TNNLS papers use `\texttt` for these); reserve math italics (`$...$`) strictly for mathematical variables.
 
 See [05-tnnls-house-style-and-benchmarks.md](./references/05-tnnls-house-style-and-benchmarks.md) for the full **Adopt vs. Reject** matrix.
 

@@ -1,42 +1,42 @@
 # TNNLS House Style, Benchmarks & Corpus Reference
 
-Empirical benchmarks and house conventions extracted from all `13` published articles in *IEEE Transactions on Neural Networks and Learning Systems*, Vol. 37, No. 12, December 2026.
+Empirical benchmarks and house conventions extracted from **`29` published articles** across *IEEE Transactions on Neural Networks and Learning Systems*, **Vol. 37, Nos. 11–12 (Nov–Dec 2026)** (`27` regular research papers: `16` Nov + `11` Dec; `2` surveys in Dec). Section word-count distributions below come from deep prose parsing of the `13` Dec 2026 articles.
 
 ---
 
-## 1. Empirical Corpus Benchmarks (Dec 2026 Issue)
+## 1. Empirical Corpus Benchmarks (Nov–Dec 2026 Issues)
 
-| Metric | Regular Papers (`n = 11`) | Surveys (`n = 2`) | Submission / Hygiene Target |
+| Metric | Regular Papers (`n = 27`, Nos. 11–12) | Surveys (`n = 2`, No. 12) | Submission / Hygiene Target |
 | :--- | :--- | :--- | :--- |
-| **Total Pages** | `11–15` (median `15`, mean `13.9`) | `20–21` | `10` std / `15` max (`≤ 13` local target) |
-| **Abstract Words** | `159–289` (median `197`, mean `207.3`) | `190–215` | `≤ 250` words, single paragraph, zero math/citations |
-| **Index Terms** | `3–5` (median `4–5`) | `3–6` | `3–5` standardized alphabetical keywords |
-| **Intro Words** | `674–1,465` (median `1,007`) | `1,151–2,645` | `~800–1,300` words |
-| **Related Work Words** | `399–1,691` (median `1,065`) | `1,668–1,715` | `~700–1,300` words |
-| **Method Words** | `1,057–3,422` (median `2,755`) | `2,519–3,499` | Scaled to clarity; plain-English motivation first |
-| **Conclusion Words** | `104–265` (median `146`) | `97–557` | `~120–220` words, `1–2` paragraphs |
-| **Numbered Formulas / Equations** | `4–62` (median `20.0`, mean `21.9`; excl. control outlier: median `16.5`, mean `17.9`, typical `11–27`) | `4–15` | `~11–27` numbered equations; plain-English intuition before equations |
-| **Figures (Total / Plots / Diagrams)** | `6–15` total (median `9.0`, mean `9.4`): `5–14` data graphs/plots (median `7.0`, mean `7.7`) + `0–4` diagrams (median `2.0`, mean `1.6`) | `7` (`0–5` plots + `2–7` diagrams) | `~6–10` total (`1–2` diagrams + `5–8` quantitative graphs); vector `.pdf`/`.svg`, external legends |
-| **Tables** | `1–14` (median `5.0`, mean `6.3`; typical cluster `4–6`) | `3–6` | Focused core tables (`≤ 5` if locally capped) |
-| **References** | `36–88` (median `55`, mean `57.5`) | `170–242` | Strictly supportive, zero citation padding |
+| **Total Pages** | `11–15` (median `14.0`, mean `13.9`) | `20–21` | `10` std / `15` max (`≤ 13` local target) |
+| **Abstract Words** *(Dec `n=11`)* | `159–289` (median `197`, mean `207.3`) | `190–215` | `≤ 250` words, single paragraph, zero math/citations |
+| **Index Terms** *(Dec `n=11`)* | `3–5` (median `4–5`) | `3–6` | `3–5` standardized alphabetical keywords |
+| **Intro Words** *(Dec `n=11`)* | `674–1,465` (median `1,007`) | `1,151–2,645` | `~800–1,300` words |
+| **Related Work Words** *(Dec `n=11`)* | `399–1,691` (median `1,065`) | `1,668–1,715` | `~700–1,300` words |
+| **Method Words** *(Dec `n=11`)* | `1,057–3,422` (median `2,755`) | `2,519–3,499` | Scaled to clarity; plain-English motivation first |
+| **Conclusion Words** *(Dec `n=11`)* | `104–265` (median `146`) | `97–557` | `~120–220` words, `1–2` paragraphs |
+| **Numbered Formulas / Equations** | `4–66` (median `20.0`, mean `24.2`, `n = 26` with numbered eqs) | `4–15` | `~11–27` numbered equations; plain-English intuition before equations |
+| **Figures (Total)** | `4–26` (median `8.0`, mean `9.4`) | `7` (`0–5` plots + `2–7` diagrams) | `~6–10` total (`1–2` diagrams + `5–8` quantitative graphs); vector `.pdf`/`.svg`, external legends |
+| **Tables** | `1–14` (median `6.0`, mean `6.3`; typical cluster `5–8`) | `3–6` | Focused core tables (`≤ 5` if locally capped) |
+| **References** | `34–105` (median `52.0`, mean `54.7`) | `170–242` | Strictly supportive, zero citation padding |
 
-### Structural Feature Prevalence (`11` Regular Papers)
-- Enumerated contributions in Section I: **`11/11` (`100%`)**
-- Explicit gap/contrast bridge in Section II: **`10/11` (`91%`)**
-- Dedicated ablation study: **`10/11` (`91%`)**
-- Complexity / runtime / efficiency analysis: **`10/11` (`91%`)**
-- Overall architecture / pipeline figure: **`9/11` (`82%`)**
-- Hyperparameter sensitivity analysis: **`8/11` (`73%`)**
-- Qualitative / diagnostic viz / case study: **`8/11` (`73%`)**
-- Dataset summary table: **`7/11` (`64%`)**
-- Intro teaser/problem `Fig. 1`: **`5/11` (`45%`)**
-- Intro organization roadmap paragraph: **`5/11` (`45%`)**
-- Formal `Algorithm` block: **`5/11` (`45%`)**
-- Formal theorems & proofs: **`2/11` (`18%`)** (plus appendix derivations in `Bi-LLP`)
+### Structural Feature Prevalence (`27` Regular Papers, Nos. 11–12)
+- Complexity / runtime / efficiency analysis: **`25/27` (`93%`)**
+- Enumerated contributions in Section I: **`23/27` (`85%`)**
+- Dedicated ablation study: **`21/27` (`78%`)** *(control/filtering papers substitute stability proofs + simulation checks)*
+- Formal `Algorithm` block: **`15/27` (`56%`)**
+- Intro teaser/problem `Fig. 1`: **`15/27` (`56%`)**
+- Intro organization roadmap paragraph: **`10/27` (`37%`)**
+- Formal theorems / propositions / lemmas: **`9/27` (`33%`)** *(concentrated in control, filtering, dynamic-graph, and statistical-refinement papers)*
+- Explicit `RQ1`–`RQk` framing: **`1/27` (`4%`)** *(`26/27` use direct thematic experiment subsections)*
+- `"Novel"` / `"New"` in title: **`1/27` (`4%`)**
+- Dec-only deep-parsed markers (`n = 11`): explicit Section II gap bridge **`10/11` (`91%`)**, dataset summary table **`7/11` (`64%`)**; author biographies appear in **`20/27` (`74%`)** regular papers overall.
 
 ---
 
-## 2. Corpus Roster (Vol. 37, No. 12, Dec 2026)
+## 2. Corpus Roster (Vol. 37, Nos. 11–12, Nov–Dec 2026)
+
+### Vol. 37, No. 12 (Dec 2026, `11` Regular + `2` Surveys)
 
 | Short Name | Type / Pages | Domain | Notable Structural Pattern to Emulate |
 | :--- | :--- | :--- | :--- |
@@ -53,6 +53,20 @@ Empirical benchmarks and house conventions extracted from all `13` published art
 | **Bi-LLP** | Regular (`15` pp) | Time Series Forecasting | Benchmark suite + industrial case study + `Appendix` ELBO/theory derivations |
 | **WMLTC-CLP** | Regular (`15` pp) | Weakly Sup. Text | Separate `Experimental Settings` / `Results` + dedicated `Discussion` & `Limitations` |
 | **UltraDiffEdit** | Regular (`15` pp) | Diffusion Editing | Visual failure `Fig. 1` + runtime/OOM memory comparison in `Discussion` |
+
+### Vol. 37, No. 11 (Nov 2026, `16` Regular Papers)
+
+Closest domain exemplars for multivariate time series, resilient filtering, and representation learning lead the roster:
+
+| Short Name | Pages / Tables / Figs | Domain | Notable Structural Feature |
+| :--- | :--- | :--- | :--- |
+| **ACTFormer** | `14` pp (`10`T / `6`F) | Traffic Flow Forecasting | Adaptive complexity-aware Transformer + `Algorithm` + ablation + efficiency |
+| **MoADL-TLSTM** | `13` pp (`6`T / `9`F) | Time-Series Load Forecasting | Hybrid Transformer-LSTM + `Algorithm` + runtime + compact `34` refs |
+| **Koopman Resilient Filtering** | `11` pp (`1`T / `6`F) | Stochastic Nonlinear Filtering | Contaminative resilience + `Theorem`/`Proof` + `Algorithm` (`41` eqs) |
+| **Statistical Refinement** | `13` pp (`7`T / `7`F) | Statistical Denoising | Formal statistical `Theorem` rigor + complexity comparison |
+| **Hawkes Dynamic Graph** | `11` pp (`6`T / `6`F) | Self-Supervised Dynamic Graphs | Compact `11`-page layout + `Theorem` + `Algorithm` + ablation + efficiency |
+| **TAFNet** | `15` pp (`6`T / `10`F) | Dynamic Brain Networks | Multiview associative fusion + `Algorithm` + ablation + runtime |
+| **Additional No. 11 Regulars (`n = 10`)** | `13–15` pp | Control / RL / Vision | *Output Feedback Control* (`15`p), *Sliding Integral NN* (`13`p), *Multi-AUV RL* (`15`p, `26`F), *Temporal Logic RL* (`15`p, `13`T), *Reward Recovery* (`15`p, `66` eqs), *Manipulation Features* (`14`p, `17`F), *Dual Transformers* (`15`p, `13`T, `105` refs), *MALFM-Captioner* (`13`p, `9`T), *Physically Guided Diffusion* (`14`p, `37` eqs), *Few-Shot SAR Detection* (`15`p, `8`T) |
 
 ---
 
@@ -83,7 +97,7 @@ Empirical benchmarks and house conventions extracted from all `13` published art
 - **Reference Section (`\bibliographystyle{IEEEtran}`):** Unnumbered `REFERENCES` heading, `8` pt `\footnotesize`, hanging numeric labels `[1]`, `[2]`, ... strictly in order of appearance.
   - Author format: Initials before surname (`F. Lateef and Y. Ruichek`), `et al.` for `> 6` authors.
   - Title & venue: Sentence-case article titles in double quotes with comma inside (`“Title here,”`); italicized standard IEEE venue abbreviations (`IEEE Trans. Neural Netw. Learn. Syst.`, `in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)`), followed by `vol.`, `no.`, `pp.`, abbreviated month, and year.
-- **End Matter:** `Acknowledgments` (funding/reviewers) $\rightarrow$ `Appendix` (if needed, before References) $\rightarrow$ `References` $\rightarrow$ `Author Biographies` (`12/13` issue papers include IEEE bios for camera-ready).
+- **End Matter:** `Acknowledgments` (funding/reviewers) $\rightarrow$ `Appendix` (if needed, before References) $\rightarrow$ `References` $\rightarrow$ `Author Biographies` (`20/27` regular papers include IEEE bios for camera-ready).
 
 ---
 
@@ -93,10 +107,10 @@ Follow **structure** from published TNNLS authors, while obeying **prose hygiene
 
 | Dimension | Published Author Habit in Issue | Action in Our Manuscripts |
 | :--- | :--- | :--- |
-| **Intro Contribution List** | `11/11` use `1)`, `2)`, `3)` list | **ADOPT** — align 1-to-1 with Intro gaps and ablations |
-| **Gap Bridge & Overview Fig** | `10/11` bridge Related Work; `9/11` show overview fig | **ADOPT** — anchor Section III on `Fig. 1`/`2` and bridge Section II |
-| **Setup Quartet & Complexity** | `10/11` pair ablations + Big-$O$/runtime | **ADOPT** — pair asymptotic bounds with measured latency/cost |
-| **Title `"Novel"` / `"New"`** | `1/11` used `"Novel"` in title | **REJECT** — forbidden by IEEE TNNLS author guidelines |
+| **Intro Contribution List** | `23/27` (`85%`) enumerate contributions | **ADOPT** — align 1-to-1 with Intro gaps and ablations |
+| **Gap Bridge & Overview Fig** | `10/11` (Dec) bridge Related Work; `9/11` (Dec) show overview fig | **ADOPT** — anchor Section III on `Fig. 1`/`2` and bridge Section II |
+| **Setup Quartet & Complexity** | `25/27` (`93%`) measure runtime/cost; `21/27` (`78%`) ablate | **ADOPT** — pair asymptotic bounds with measured latency/cost and dedicated ablations |
+| **Title `"Novel"` / `"New"`** | `1/27` used `"Novel"` in title | **REJECT** — forbidden by IEEE TNNLS author guidelines |
 | **AI-ism & Transition Tics** | Several papers use `"leverage"`, `"Moreover,"`, `"Furthermore,"`, `"robust"` filler, `"In conclusion,"` | **REJECT** — violates `avoid-ai-writing` and `AGENTS.md` |
 | **Em-Dashes in Prose** | Rare/mixed in issue PDFs | **REJECT** — zero em-dashes allowed in prose per local rules |
 | **Table Count & Layout** | Up to `14` tables in vision/security papers | **DEFER TO LOCAL CAP** — obey `≤ 5` tables (`[INV-MAX-5-TABLES]`) and `booktabs` (`beautiful-research-tables`) |
