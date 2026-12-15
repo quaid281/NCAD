@@ -3,7 +3,7 @@
 \scriptsize
 \setlength{\tabcolsep}{1.6pt}
 \renewcommand{\arraystretch}{0.85}
-\caption{Same-Checkpoint Per-Dataset Archive Breakdown and Leave-One-Dataset-Out Exclusions (L-JEPA Rel.-Trans.\ vs.\ ZCA Softmax at $p_{99.5}$, $n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
+\caption{Same-Checkpoint Per-Dataset Benchmark Breakdown and Leave-One-Dataset-Out Exclusions (L-JEPA Rel.-Trans.\ vs.\ ZCA Softmax at $p_{99.5}$, $n{=}118$, Causal)\label{tab:dataset_lodo_audit}}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l rr cc cc cc cc cc @{}}
 \toprule
 & & & \multicolumn{2}{c}{\textbf{ER (\%) $\uparrow$}} & \multicolumn{2}{c}{\textbf{Exc.\ ER $\uparrow$}} & \multicolumn{2}{c}{\textbf{Pt-F1 $\uparrow$}} & \multicolumn{2}{c}{\textbf{tFPR $\downarrow$}} & \multicolumn{2}{c}{\textbf{pA@5 $\uparrow$}} \\
@@ -31,7 +31,7 @@ CreditCard$^*$   & 1  & 29 & \textbf{6.1}  & 4.9  & $\mathbf{+5.7}$  & $+4.5$  &
 \midrule
 Never-tuned ($4$ sets)           & 37  & $-0.4$ & $+3.7$ & $-3.6$ & $+5.7$  & $.0012$ \\
 Design-informed GECCO            & 1   & $-3.6$ & $+0.4$ & $-0.8$ & $+34.0$ & {--}    \\
-Tuned-set archive ($4$ sets)     & 80  & $+1.0$ & $+0.8$ & $+0.8$ & $+1.5$  & $.1093$ \\
+Tuned-family subset ($4$ sets)     & 80  & $+1.0$ & $+0.8$ & $+0.8$ & $+1.5$  & $.1093$ \\
 \addlinespace[1.5pt]
 Excl.\ SMAP ($40$ removed)       & 78  & $+1.1$ & $+3.4$ & $-1.9$ & $+4.9$  & $.0012$ \\
 Excl.\ SMD ($18$ removed)        & 100 & $-0.6$ & $+0.1$ & $-0.6$ & $+1.9$  & $.0394$ \\
