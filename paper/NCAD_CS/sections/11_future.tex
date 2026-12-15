@@ -1,6 +1,6 @@
 \section{Discussion}
 \label{sec:discussion}
-These findings separate signal quality, cutoff calibration, and regime drift on identical checkpoints. Threshold choice (SPOT vs.\ $p_{99.5}$) slides operating points along a fixed curve, so matched cutoffs are essential before comparing detectors. Under matched quantiles, clamped tracking (\ref{eq:clamped_transition}) and peer attention (\ref{eq:peer_attention}) add no trainable parameters yet beat scalar softmax and MSPC charts on low-FPR ranking, pairing selectively with latent JEPA errors ($+14.3$ pA@5 points over observation TCN). Reconstructors lead PR-AUC and Pt-F1 at $20.3\%\text{--}34.6\%$ test FPR, whereas L-JEPA doubles low-FPR ranking against reduced- and full-capacity transformers.
+These findings separate signal quality, cutoff calibration, and regime drift on identical checkpoints. Matching thresholds shows that clamped tracking (\ref{eq:clamped_transition}) and peer attention (\ref{eq:peer_attention}) add zero weights yet outrank scalar softmax and MSPC charts at low false-alarm budgets, pairing selectively with latent JEPA residuals ($+14.3$ pA@5 points over observation TCN). Meanwhile, reconstructors lead PR-AUC and Pt-F1 only under high alarm budgets, whereas L-JEPA doubles low-FPR ranking against both reduced- and full-capacity transformers.
 
 \subsection{Proposed Operational Deployment, Quarantine, and Recalibration}
 \label{subsec:operational_deployment}
@@ -13,7 +13,7 @@ Because chronological drift lifts primary-benchmark mean test FPR to $9.7\%$ ($1
     \item \emph{Recalibration gate:} Require $N_{\text{eff}} \ge 100$ and $\mathrm{HW}_{95} \le 15\%$ (roughly $1{,}000\text{--}2{,}000$ healthy windows); otherwise fall back to MBB-90\% or manual review.
 \end{enumerate}
 
-\noindent\emph{Limitations:} Four main limitations bound this study. First, single-sensor faults dilute roughly as $1/K$, perturbation ranking relies on synthetic masking, and ramps slower than the $256$-step context fail on GHL. Second, chronological drift keeps global test FPR above $1\%$, and autocorrelated healthy segments (median $N_{\text{eff}}{=}63.9$) destabilize $p_{99.5}$. Third, holdout gains concentrate on ECG ($125/131$ streams), gains on CICIDS remain unestablished ($G{=}3$), and short sets (GutenTAG, CalIt2, Room-Occupancy, $T_{\text{nom}}{\le}1{,}492$) cannot support five-block splits. Fourth, offline datasets omit live retraining and cross-asset transfer, while low-FPR gains trade against Pt-F1 ($0.062$ vs.\ $0.068$), untuned baselines, and SMAP/MSL label noise \cite{wu2023flawed}.
+\noindent\emph{Limitations:} Four main limitations bound this study. First, single-sensor faults dilute roughly as $1/K$, and ramps slower than the $256$-step context fail on GHL. Second, chronological drift keeps global test FPR above $1\%$, and autocorrelated healthy segments (median $N_{\text{eff}}{=}63.9$) destabilize $p_{99.5}$. Third, holdout gains concentrate on ECG ($125/131$ streams), gains on CICIDS remain unestablished ($G{=}3$), and very short streams cannot support five-block splits. Fourth, offline datasets omit live retraining and cross-asset transfer, while low-FPR gains trade against Pt-F1 ($0.062$ vs.\ $0.068$), untuned baselines, and SMAP/MSL label noise \cite{wu2023flawed}.
 
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
