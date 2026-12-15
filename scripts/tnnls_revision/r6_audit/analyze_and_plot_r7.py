@@ -193,10 +193,10 @@ def _plot_fig3_r7(summary: dict[str, Any], out_stem: Path) -> None:
     fwd = lambda x: np.sqrt(np.maximum(x, 0.0))
     inv = lambda x: np.maximum(x, 0.0) ** 2
 
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.16, 3.25), sharey=True)
-    fig.subplots_adjust(left=0.062, right=0.995, bottom=0.180, top=0.655, wspace=0.065)
+    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(7.16, 2.86), sharey=True)
+    fig.subplots_adjust(left=0.060, right=0.995, bottom=0.215, top=0.730, wspace=0.060)
 
-    def _draw_panel(ax: plt.Axes, specs: list[tuple[str, str, str, str, str]], xmax: float, xticks: list[float], title: str, title_y: float) -> None:
+    def _draw_panel(ax: plt.Axes, specs: list[tuple[str, str, str, str, str]], xmax: float, xticks: list[float], title: str, title_y: float, ncol: int = 3) -> None:
         style_subtle_grid(ax, major_lw=0.65, major_alpha=0.25, minor_lw=0.3, minor_alpha=0.14, lock_square_aspect=False)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
@@ -228,30 +228,30 @@ def _plot_fig3_r7(summary: dict[str, Any], out_stem: Path) -> None:
         ax.set_title(title, y=title_y, fontweight="bold")
         ax.set_xlabel("Test False-Positive Rate (%)  [sqrt scale]", labelpad=2.5)
         ax.legend(
-            handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1.015),
-            ncol=2, frameon=False, handlelength=1.45, columnspacing=0.75,
+            handles=handles, loc="upper center", bbox_to_anchor=(0.5, 1.265),
+            ncol=ncol, frameon=False, handlelength=1.40, columnspacing=0.75,
             handletextpad=0.35, labelspacing=0.18,
         )
 
     specs_a = [
-        ("Lite_128Dial_RelTrans", "Relational-transition panel", "#0d7377", "-", "SPOT"),
-        ("Lite_ZCA_Softmax", "Scalar softmax", "#1d4e89", "--", "SPOT"),
+        ("Lite_128Dial_RelTrans", "Rel.-Trans.", "#0d7377", "-", "SPOT"),
+        ("Lite_ZCA_Softmax", "ZCA Softmax", "#1d4e89", "--", "SPOT"),
         ("Lite_Raw_L2", "Raw L2", "#4e4e4e", ":", "SPOT"),
     ]
     specs_b = [
-        ("Lite_128Dial_RelTrans", "Relational-transition panel", "#0d7377", "-", "SPOT"),
-        ("Lite_ZCA_Softmax", "Scalar softmax", "#1d4e89", "--", "SPOT"),
+        ("Lite_128Dial_RelTrans", "Rel.-Trans.", "#0d7377", "-", "SPOT"),
+        ("Lite_ZCA_Softmax", "ZCA Softmax", "#1d4e89", "--", "SPOT"),
         ("NCAD", "NCAD", "#6a408d", "-", "SPOT"),
         ("DCdetector", "DCdetector", "#2b8a3e", "-.", "SPOT"),
-        ("AnomalyTransformer", "Anomaly Transf.", "#8c6d31", "--", "SPOT"),
+        ("AnomalyTransformer", "Anom. Transf.", "#8c6d31", "--", "SPOT"),
         ("TimesNet", "TimesNet", "#e13661", ":", "SPOT"),
         ("CATCH", "CATCH", "#d97706", "-", "SPOT"),
         ("TranAD", "TranAD", "#4e4e4e", "-.", "SPOT"),
-        ("PCA-LinPred-LN", "PCA Linear (LN)", "#8a8a8a", ":", "SPOT"),
+        ("PCA-LinPred-LN", "PCA Linear", "#8a8a8a", ":", "SPOT"),
     ]
 
-    _draw_panel(ax_a, specs_a, xmax=22.0, xticks=[0, 1, 2, 5, 10, 15, 20], title="(a) Core L-JEPA Scoring Rules (pAUC@5%)", title_y=1.50)
-    _draw_panel(ax_b, specs_b, xmax=38.0, xticks=[0, 1, 2, 5, 10, 20, 35], title="(b) JEPA vs. External Baselines (pAUC@5%)", title_y=1.50)
+    _draw_panel(ax_a, specs_a, xmax=22.0, xticks=[0, 1, 2, 5, 10, 15, 20], title="(a) Core L-JEPA Scoring Rules (pAUC@5%)", title_y=1.31, ncol=3)
+    _draw_panel(ax_b, specs_b, xmax=38.0, xticks=[0, 1, 2, 5, 10, 20, 35], title="(b) JEPA vs. External Baselines (pAUC@5%)", title_y=1.31, ncol=3)
     ax_a.set_ylabel("Causal Event Recall (ER)")
 
     halo = dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.88)

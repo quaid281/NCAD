@@ -256,10 +256,10 @@ def main() -> None:
         )
 
     fig, axes = plt.subplots(
-        3, 3, figsize=(7.16, 3.05), sharex="col",
-        gridspec_kw={"height_ratios": [0.95, 1.10, 1.12], "hspace": 0.22, "wspace": 0.155},
+        3, 3, figsize=(7.16, 2.62), sharex="col",
+        gridspec_kw={"height_ratios": [0.95, 1.05, 1.12], "hspace": 0.22, "wspace": 0.14},
     )
-    fig.subplots_adjust(top=0.790, bottom=0.122, left=0.074, right=0.984)
+    fig.subplots_adjust(top=0.775, bottom=0.132, left=0.068, right=0.984)
 
     configs = [
         ("(a) Abrupt Spike (GECCO)", case_a, False, False),
@@ -296,7 +296,7 @@ def main() -> None:
         ax_s.plot(t, s_arrays[0], color=C_SENS1, linewidth=1.15, zorder=4)
         if len(s_arrays) > 1:
             ax_s.plot(t, s_arrays[1], color=C_SENS2, linewidth=0.95, alpha=0.88, zorder=3)
-        ax_s.set_title(title, fontweight="bold", pad=5.5, fontsize=8.1)
+        ax_s.set_title(title, fontweight="bold", pad=3.5, fontsize=8.0)
         if show_inrange_band:
             ax_s.set_ylim(-3.1, 3.1)
         else:
@@ -359,9 +359,9 @@ def main() -> None:
         ax_r.set_xlabel("Relative Stream Steps $\\tau$", labelpad=2.5)
 
         if col == 0:
-            ax_s.set_ylabel("Sensors\n($z$-score)", labelpad=3)
-            ax_b.set_ylabel("Horizon Surprise\n$\\sum u_j(\\tau)$", labelpad=3)
-            ax_r.set_ylabel("Alarm Ratio\n($>1{\\times}$ Fires)", labelpad=3)
+            ax_s.set_ylabel("Sensors\n($z$-score)", labelpad=2.5, fontsize=7.4)
+            ax_b.set_ylabel("Surprise\n$\\sum u_j(\\tau)$", labelpad=2.5, fontsize=7.4)
+            ax_r.set_ylabel("Alarm\n($>1{\\times}$)", labelpad=2.5, fontsize=7.4)
 
     row2_handles = [
         Patch(facecolor="#f6e7eb", edgecolor="#8c1d40", linestyle=":", linewidth=0.7, label="Ground-truth fault"),
@@ -379,13 +379,13 @@ def main() -> None:
     ]
 
     leg1 = fig.legend(
-        handles=row2_handles, loc="upper center", bbox_to_anchor=(0.52, 0.995),
-        ncol=5, frameon=False, columnspacing=1.05, handletextpad=0.4, fontsize=7.5,
+        handles=row2_handles, loc="upper center", bbox_to_anchor=(0.52, 0.996),
+        ncol=5, frameon=False, columnspacing=1.05, handletextpad=0.4, fontsize=7.3,
     )
     fig.add_artist(leg1)
     fig.legend(
         handles=row3_handles, loc="upper center", bbox_to_anchor=(0.52, 0.922),
-        ncol=5, frameon=False, columnspacing=0.95, handletextpad=0.4, fontsize=7.5,
+        ncol=5, frameon=False, columnspacing=0.95, handletextpad=0.4, fontsize=7.3,
     )
 
     saved = save_true_vector_figure(

@@ -3,9 +3,10 @@
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/opentropy_jepa_architecture.pdf}
-\vspace{-2pt}
+\includegraphics[width=\textwidth]{figures/opentropy_jepa_architecture.pdf}
+\vspace{-4pt}
 \caption{Streaming pipeline and chronological data splits of L-JEPA ($M{=}3$). Stages~1--2 encode context windows, predict multi-horizon latents, and ZCA-whiten residuals; Stages~3--4 expand $128$ monitors, track clamped baselines, subtract peers, and apply softmax saliency. Bottom strip shows healthy-history split roles and isolation gaps ($S{=}64$, audited up to $W{=}320$).\label{fig:triad_architecture}}
+\vspace{-4pt}
 \end{figure*}
 
 \subsection{Problem Formulation and Overall Scheme}
@@ -68,7 +69,7 @@ At $M{=}3$ and $D{=}32$, L-JEPA emits $128$ nonnegative monitors $\mathbf{d}(t) 
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/stage34_signal_walkthrough.pdf}
+\includegraphics[width=\textwidth]{figures/stage34_signal_walkthrough.pdf}
 \vspace{-4pt}
 \caption{Worked walkthrough of Stages~3--4 ($\mathrm{ch}_1, \mathrm{ch}_2$: benign coupled rise; $\mathrm{ch}_3$: fault spike). \textbf{(a)--(b)}~Telemetry yields $3{\times}4$ monitor errors $\mathbf{D}$. \textbf{(c)}~Clamped tracking (\ref{eq:clamped_transition}) absorbs mild drift and caps $c_3$. \textbf{(d)}~Peer weights $\mathbf{W}$ cancel the coupled $c_1,c_2$ rise, and the deadzone removes jitter. \textbf{(e)}~Softmax saliency (\ref{eq:saliency_rms}) scores the fault above $q_{0.995}^+$ and drift alone at zero.\label{fig:stage34_walkthrough}}
 \vspace{-4pt}
