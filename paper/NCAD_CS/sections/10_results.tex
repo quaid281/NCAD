@@ -49,8 +49,6 @@ Controlled swaps show that low-FPR ranking requires both the latent JEPA represe
 
 \noindent\emph{Memory footprint and inference speed:} Scoring stays compact and scales cleanly as channel count grows. Because peer subtraction operates over the fixed $P{=}128$ latent monitors rather than raw sensors, its $\mathcal{O}(P^2)$ cost stays constant in channel count $K$; per window, the encoder adds $\mathcal{O}(W K F + W F^2)$ operations (width $F{=}48$), plus an $\mathcal{O}(W K \log W)$ rFFT step when $K{\ge}25$. Across the context encoder, EMA target encoder, and predictor, L-JEPA uses $235\text{k}\text{--}254\text{k}$ weights ($0.90\text{--}0.98\,\text{MiB}$ in FP32), totaling $1.03\text{--}1.11\,\text{MiB}$ including runtime buffers, whitening matrices, and the $66.5\,\text{KB}$ panel. Across $K\in[5,72]$ channels, scoring one window takes $8.26\text{--}13.52\,\text{ms}$ on a single Intel Core i9-14900KF CPU thread and $0.23\text{--}0.38\,\text{ms}$ on an NVIDIA RTX 5090 GPU.
 
-\noindent\emph{Missing-sensor dropouts:} In field monitoring, individual channels occasionally drop out and are filled with their training-mean value. When one or two sensors are mean-imputed on the $19$ development streams, event recall drops moderately from $69.4\%$ to $56.4\%\text{--}60.8\%$, while test FPR shifts from $4.6\%$ (clean) to $2.7\%\text{--}7.3\%$, keeping most fault detection intact without triggering alarm floods.
-
 \subsection{RQ3: Drift Diagnostics, Controlled Shifts, and Cutoff Reliability}
 \label{subsec:regime_shift_modes}
 \label{subsec:finite_sample_calibration}
