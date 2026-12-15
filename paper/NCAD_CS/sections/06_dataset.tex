@@ -18,7 +18,7 @@ Each test case is a synchronized $K$-channel \emph{stream} that starts with an u
 \begin{itemize}[leftmargin=*, nosep, itemsep=2pt]
     \item \textbf{Cloud servers, transactions, and network traffic:} Server Machine Dataset (SMD, $K{=}38$), Pooled Server Metrics (PSM, $K{=}26$), and CreditCard ($K{=}29$) provide long calibration histories. Spark Exathlon ($K{=}20$) undergoes heavy workload drift, and six CICIDS network flows ($K{=}72$) enter the holdout tier \cite{su2019robust, abdulaal2021practical, dalpozzolo2015calibrating, jacob2021exathlon, schmidl2022anomaly, zhou2026mtsbench}.
     \item \textbf{Industrial, space-weather, and environment:} Gasoil Heating Loop (GHL, $K{=}16$) injects slow tampering ramps to probe gradual-onset limits. Water-quality GECCO ($K{=}9$), solar-magnetogram SWAN-SF ($K{=}38$), and Metro I-94 ($K{=}5$) test abrupt shifts over long histories \cite{schmidl2022anomaly, angryk2020multivariate, asuncion2007uci}.
-    \item \textbf{Electrocardiograms:} Two-lead PhysioNet MITDB and SVDB recordings ($K{=}2$) remain strictly in the frozen holdout tier \cite{goldberger2000physiobank, moody2001impact, greenwald1990improved}.
+    \item \textbf{Electrocardiograms (ECG):} Two-lead PhysioNet MITDB and SVDB recordings ($K{=}2$) remain strictly in the frozen holdout tier \cite{goldberger2000physiobank, moody2001impact, greenwald1990improved}.
 \end{itemize}
 
 \subsection{Cohort Splits, Qualification Criteria, and Caveats}
