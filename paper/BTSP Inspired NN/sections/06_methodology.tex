@@ -1,7 +1,7 @@
 \section{Methodology}
 \label{sec:method}
 
-This section walks through NeuralBTSP in exact left-to-right operational order following Fig.~\ref{fig:neural_btsp_arch}. We explain each module in plain machine-learning terms, track its exact tensor shapes, and state its governing equations.
+This section walks through NeuralBTSP left to right (Fig.~\ref{fig:neural_btsp_arch}), explaining each module in plain machine-learning terms with exact tensor shapes and governing equations.
 
 \subsection{Problem Formulation and Causal Streaming Protocol}
 \label{subsec:problem}
@@ -15,7 +15,7 @@ To separate offline representation learning, online adaptation meta-learning, co
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/neural_btsp_architecture.pdf}
+\includegraphics[width=0.95\textwidth]{figures/neural_btsp_architecture.pdf}
 \caption{NeuralBTSP neural circuit and signal-flow architecture. Compressed telemetry targets $\mathbf{y}_t$ pass through a leave-one-out encoder with zero-diagonal peer mixing ($\mathbf{M}_{kk}=0$) into parallel frozen ($\mathbf{W}_{\mathrm{base}}$) and plastic ($\mathbf{W}_{\mathrm{btsp}}(t)$) readouts merged at the soma ($\oplus$). Only the somatic residual $\mathbf{d}_t^{\mathrm{eff}}$ enters resolvent whitening ($\mathbf{W}_d$) and thresholded scoring ($s_t > \tau_{99.5}$), while an isolated internal feedback loop integrates leaky voltage $V_d(t)$ past $\theta_{\mathrm{plat}}$ to drive bounded $[-W_{\max}, +W_{\max}]$ fast-weight updates through a unit delay ($z^{-1}$).}
 \label{fig:neural_btsp_arch}
 \end{figure*}
@@ -36,7 +36,7 @@ Given channelwise mean $\boldsymbol{\mu}_{\mathrm{tr}} \in \mathbb{R}^K$ and sta
 This mapping stays nearly linear across typical operating amplitudes so steady offsets remain intact, while taming rare extreme spikes logarithmically without auxiliary regularizers.
 
 \subsubsection{Zero-Self-Leakage Cross-Channel Mixing ($K \ge 2$)}
-For multivariate telemetry, each sensor $k \in \{1, \dots, K\}$ pairs its scalar value $y_{t,k}$ with a learned channel identity vector $\mathbf{c}_k \in \mathbb{R}^{d_{\mathrm{node}}}$, forming a $(K, 1 + d_{\mathrm{node}})$ input tensor. A shared two-layer node MLP (linear, GELU, linear) transforms each row independently into a node representation $\mathbf{h}_{t,k} = \mathrm{MLP}_{\mathrm{node}}([y_{t,k}, \mathbf{c}_k]) \in \mathbb{R}^{d_{\mathrm{node}}}$, yielding shape $(K, d_{\mathrm{node}})$. Next, a learned mixing matrix $\mathbf{M} \in \mathbb{R}^{K \times K}$ with hard-zeroed diagonal extracts peer context $\mathbf{p}_t \in \mathbb{R}^{K \times d_{\mathrm{node}}}$:
+For multivariate telemetry, each sensor $k \in \{1, \dots, K\}$ pairs its scalar value $y_{t,k}$ with a learned channel identity vector $\mathbf{c}_k \in \mathbb{R}^{d_{\mathrm{node}}}$, forming a $(K, 1 + d_{\mathrm{node}})$ input tensor. A shared two-layer node multilayer perceptron (MLP) with Gaussian error linear unit (GELU) activation transforms each row independently into a node representation $\mathbf{h}_{t,k} = \mathrm{MLP}_{\mathrm{node}}([y_{t,k}, \mathbf{c}_k]) \in \mathbb{R}^{d_{\mathrm{node}}}$, yielding shape $(K, d_{\mathrm{node}})$. Next, a learned mixing matrix $\mathbf{M} \in \mathbb{R}^{K \times K}$ with hard-zeroed diagonal extracts peer context $\mathbf{p}_t \in \mathbb{R}^{K \times d_{\mathrm{node}}}$:
 \begin{equation}
 \mathbf{p}_{t,k} = \sum_{j=1}^{K} \bigl[\mathbf{M} \odot (\mathbf{1}\mathbf{1}^\top - \mathbf{I}_K)\bigr]_{k,j}\, \mathbf{h}_{t,j}.
 \label{eq:peer_mix}
@@ -114,13 +114,21 @@ Unbounded online gradient or recursive least-squares updates diverge under repea
 \end{equation}
 where $\eta \ge 0$ sets the adaptation rate, $\rho \in (0, 0.02)$ provides slow forgetting, and $W_{\max} = 2.5$ fixes symmetric hard bounds. Channel biases $b_{\mathrm{btsp},k}$ obey the same update driven by $\eta q_{t,k} / (1 + \|\mathbf{e}_{t,k}\|_2^2)$. Intuitively, every step moves partway toward the wall $\pm W_{\max}$ without ever crossing it, and the unit delay $z^{-1}$ applies $(\mathbf{W}_{\mathrm{btsp}}(t+1), \mathbf{b}_{\mathrm{btsp}}(t+1))$ strictly on step $t + 1$.
 
+\subsubsection{Cell-Autonomous Scale-Free Extension (CA-NeuralBTSP)}
+High-dimensional streams ($K \in [9, 72]$) span unequal residual scales and shift asynchronously across channels, where a single scalar threshold $\theta_{\mathrm{plat}}$ can starve quiet sensors and a rectified linear unit (ReLU) rate $\operatorname{ReLU}(\alpha_\eta)$ can stall under weak gradients. Our cell-autonomous scale-free extension (CA-NeuralBTSP) keeps the exact CA3 backbone and Milstein bounds while localizing three scalar controls per channel $k$: per-neuron competition $\gamma_{t,k} = \sigma\bigl(6((d_{t,k}^{\mathrm{st}})^2 - (d_{t,k}^{\mathrm{pl}})^2)\bigr)$, smooth per-channel plasticity $\eta_k = 0.95\,\sigma(\alpha_{\eta,k}) \in (0, 0.95)$, and a scale-free threshold $\theta_k = \operatorname{softplus}(\alpha_{\theta,k})\,\sigma_{\mathrm{nom},k}$ anchored to channel $k$'s nominal validation RMS $\sigma_{\mathrm{nom},k} = \sqrt{\mathbb{E}_{\mathcal{X}_{\mathrm{sel}}}[(d_{t,k}^{\mathrm{st}})^2] + 10^{-4}}$:
+\begin{equation}
+g_{\mathrm{plat},k}(t) = \sigma\!\left(4\Bigl(\sqrt{V_{d,k}(t)^2 + 10^{-6}} - \theta_k\Bigr)\right).
+\label{eq:ca_plateau_gate}
+\end{equation}
+Each channel updates~\eqref{eq:milstein_update} identically with $\eta_k$ and $g_{\mathrm{plat},k}(t)$, adding only $2(K - 1)$ scalar parameters (48 weights at $K = 25$).
+
 \subsection{Two-Phase Scale-Free Meta-Learning and Calibration}
 \label{subsec:training_scoring}
 
 Jointly optimizing the CA3 encoder and online fast weights on short training windows allows plasticity to absorb nominal patterns that belong inside frozen $\mathbf{W}_{\mathrm{base}}$. Separating fitting into two phases locks offline geometry first and reserves plasticity strictly for cross-block drift.
 
 \subsubsection{Phase 1 (Offline Static Backbone)}
-Using $\mathcal{X}_{\mathrm{tr}}$ exclusively, Phase 1 trains the CA3 encoder and $(\mathbf{W}_{\mathrm{base}}, \mathbf{b}_{\mathrm{base}})$ by minimizing static prediction MSE $\mathbb{E}[\|\mathbf{y}_t - \hat{\mathbf{y}}_t^{\mathrm{base}}\|_2^2]$ for 30 epochs with AdamW (learning rate $5 \times 10^{-3}$). We retain the checkpoint with minimal MSE on $\mathcal{X}_{\mathrm{sel}}$ and freeze every Phase 1 parameter permanently.
+Using $\mathcal{X}_{\mathrm{tr}}$ exclusively, Phase 1 trains the CA3 encoder and $(\mathbf{W}_{\mathrm{base}}, \mathbf{b}_{\mathrm{base}})$ by minimizing static prediction mean squared error (MSE) $\mathbb{E}[\|\mathbf{y}_t - \hat{\mathbf{y}}_t^{\mathrm{base}}\|_2^2]$ for 30 epochs with AdamW (learning rate $5 \times 10^{-3}$). We retain the checkpoint with minimal MSE on $\mathcal{X}_{\mathrm{sel}}$ and freeze every Phase 1 parameter permanently.
 
 \subsubsection{Phase 2 (Scale-Free Biophysical BPTT)}
 Frozen CA3 features and stabilized residuals over disjoint nominal blocks $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ are sliced at stride 4 into contiguous episodes of length $L_{\mathrm{ep}} \le 128$. Over 45 epochs of exact PyTorch BPTT with AdamW (learning rate $2 \times 10^{-2}$), we unroll~\eqref{eq:plastic_res}--\eqref{eq:milstein_update} to meta-learn only six adaptation parameter groups. Sigmoid maps constrain decays $(\boldsymbol{\lambda}_d, \lambda_p, \boldsymbol{\lambda}_e) \in (0, 1)$ and leak $\rho \in (0, 0.02)$; $\theta_{\mathrm{plat}} = \operatorname{softplus}(\alpha_\theta) > 0$ stays positive; and $\eta = \operatorname{ReLU}(\alpha_\eta)$ allows exact zero plasticity. To stay invariant to channel scale across domains, Phase 2 minimizes the dimensionless relative MSE plus sparse plasticity penalty ($\lambda_\eta = 0.05$):
@@ -128,7 +136,7 @@ Frozen CA3 features and stabilized residuals over disjoint nominal blocks $(\mat
 \mathcal{L}_2 = \frac{\mathbb{E}_{t \ge w_0}\bigl[\|\mathbf{d}_t^{\mathrm{pl}}\|_2^2\bigr]}{\mathrm{sg}\!\left(\mathbb{E}_{t \ge w_0}\bigl[\|\mathbf{d}_t^{\mathrm{st}}\|_2^2\bigr]\right) + 10^{-4}} + \lambda_\eta\, \eta,
 \label{eq:p2_loss}
 \end{equation}
-where $\mathrm{sg}(\cdot)$ stops gradients through the denominator and $w_0 = \min(8, \lfloor L_{\mathrm{ep}}/4 \rfloor)$ skips episode warmup. On stationary streams, $\operatorname{ReLU}(\alpha_\eta)$ snaps $\eta = 0$ exactly; on drifting streams, it opens $\eta > 0$ proportionally to cross-block shift.
+where $\mathrm{sg}(\cdot)$ stops gradients through the denominator and $w_0 = \min(8, \lfloor L_{\mathrm{ep}}/4 \rfloor)$ skips episode warmup. On stationary streams, $\operatorname{ReLU}(\alpha_\eta)$ snaps $\eta = 0$ exactly; on drifting streams, it opens $\eta > 0$ proportionally to cross-block shift. CA-NeuralBTSP minimizes the same relative objective with mean rate penalty $\lambda_\eta K^{-1}\sum_{k=1}^K \eta_k$ ($\lambda_\eta = 0.01$) across stride-1 episodes ($L_{\mathrm{ep}} \le 192$, learning rate $3 \times 10^{-2}$).
 
 \subsubsection{Post-Hoc Resolvent Whitening and Thresholding}
 After Phase 2 locks all six meta-learned groups, one causal rollout over $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ collects nominal somatic residuals $\mathbf{d}_t^{\mathrm{eff}}$ (skipping warmup points) to fit empirical mean $\boldsymbol{\mu}_d$ and damped resolvent whitener $\mathbf{W}_d = (\hat{\boldsymbol{\Sigma}}_d + \delta \mathbf{I}_K)^{-1/2}$ with shrinkage $\delta > 0$. At deployment, NeuralBTSP outputs the strictly causal scalar score:
@@ -227,4 +235,4 @@ Rearranging~\eqref{eq:plastic_res} gives $\mathbf{d}_t^{\mathrm{st}} = \mathbf{d
 \end{proof}
 
 \subsubsection{Computational Complexity}
-With $d_{\mathrm{node}} = 16$ and $d_{\mathrm{ca3}} = 24$, NeuralBTSP uses $3{,}807$ parameters for $K=9$ channels, $5{,}023$ for $K=25$, and $6{,}388$ for $K=38$. Causal inference runs in $O(K^2 d_{\mathrm{node}} + K d_{\mathrm{node}} d_{\mathrm{ca3}} + K^2)$ operations per step and requires constant $O(K d_{\mathrm{ca3}})$ state memory independent of sequence length $T$.
+Because CA-NeuralBTSP reuses the exact off-diagonal encoder and convex Milstein update, Propositions~\ref{prop:bibo}--\ref{prop:conservation} hold identically per channel $k$ with local gain $\kappa_k = W_{\max}\eta_k g_k^*$ and threshold $\theta_k$. With $d_{\mathrm{node}} = 16$ and $d_{\mathrm{ca3}} = 24$, NeuralBTSP uses $3{,}807$ parameters for $K=9$ channels, $5{,}023$ for $K=25$, and $6{,}388$ for $K=38$ (CA-NeuralBTSP uses $3{,}823$, $5{,}071$, and $6{,}462$, respectively). Causal inference runs in $O(K^2 d_{\mathrm{node}} + K d_{\mathrm{node}} d_{\mathrm{ca3}} + K^2)$ operations per step and requires constant $O(K d_{\mathrm{ca3}})$ state memory independent of sequence length $T$.

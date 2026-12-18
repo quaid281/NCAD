@@ -44,7 +44,7 @@ from ieee_vector_style import (  # noqa: E402
 
 FIG_DIR = ROOT / "paper" / "BTSP Inspired NN" / "figures"
 SCRATCH_DIR = Path(
-    r"C:\Users\andre\.gemini\antigravity\brain\4e9be47c-1728-4776-901e-efe4ad731f0b\scratch"
+    r"C:\Users\andre\.gemini\antigravity\brain\ce3af7b3-0886-485f-a525-dbb2418ead53\scratch"
 )
 
 
@@ -110,7 +110,27 @@ def build_fig2_scale_and_online() -> None:
     pts_a = _extract_rows("archive118", a118_keep)
     pts_p = _extract_rows("prospective131", p131_keep)
 
-    # Load exact Pooled-35 online-adaptive controls
+    # Append scaled CA-NeuralBTSP, NeuralDelta FWP, and Online LOO NLMS points (seed 42)
+    def _extract_scaled_ca(csv_path: Path) -> list[tuple[str, float, float]]:
+        df = pd.read_csv(csv_path)
+        if "seed" in df.columns:
+            df = df[df["seed"] == 42]
+        m = df.groupby("arm").mean(numeric_only=True)
+        lbl_map = {
+            "CA_NeuralBTSP_V2": "CA-NeuralBTSP",
+            "NeuralDeltaFWP": "NeuralDelta FWP",
+            "OnlineLOO_NLMS": "Online LOO NLMS",
+        }
+        return [
+            (lbl_map[k], 100.0 * float(m.loc[k, "test_fpr"]), float(m.loc[k, "exact_pauc_05"]))
+            for k in lbl_map
+            if k in m.index
+        ]
+
+    pts_a.extend(_extract_scaled_ca(ROOT / "reports" / "ca_neural_btsp_v2_archive118_real.csv"))
+    pts_p.extend(_extract_scaled_ca(ROOT / "reports" / "ca_neural_btsp_v2_prospective131_real.csv"))
+
+    # Load exact Pooled-35 online-adaptive controls + CA-NeuralBTSP
     onl_df = pd.concat(
         [
             pd.read_csv(ROOT / "reports" / "nbtsp_online_baselines_act11_real.csv"),
@@ -118,19 +138,30 @@ def build_fig2_scale_and_online() -> None:
         ],
         ignore_index=True,
     )
-    onl_s = onl_df.groupby(["arm", "stream"], as_index=False).mean(numeric_only=True)
+    ca35_df = pd.concat(
+        [
+            pd.read_csv(ROOT / "reports" / "ca_neural_btsp_v2_act11_real.csv"),
+            pd.read_csv(ROOT / "reports" / "ca_neural_btsp_v2_rem24_real.csv"),
+        ],
+        ignore_index=True,
+    )
+    ca35_only = ca35_df[ca35_df["arm"] == "CA_NeuralBTSP_V2"]
+    onl_all = pd.concat([onl_df, ca35_only], ignore_index=True)
+    onl_s = onl_all.groupby(["arm", "stream"], as_index=False).mean(numeric_only=True)
     onl_m = onl_s.groupby("arm").mean(numeric_only=True)
 
     apply_churkin_style(font_family="Arial", font_size=15)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.9), gridspec_kw={"width_ratios": [1.15, 1.0]})
-    fig.subplots_adjust(left=0.068, right=0.98, top=0.745, bottom=0.135, wspace=0.35)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.8, 6.2), gridspec_kw={"width_ratios": [1.14, 1.0]})
+    fig.subplots_adjust(left=0.068, right=0.985, top=0.735, bottom=0.135, wspace=0.38)
 
     # --- Panel (a): Large-scale Test FPR vs pAUC@5% frontier ---
     style_subtle_grid(ax1, lock_square_aspect=False)
 
     def _color_pair(lbl: str) -> tuple[str, str]:
-        if lbl == "NeuralBTSP":
+        if lbl in {"CA-NeuralBTSP", "NeuralBTSP"}:
             return CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0]
+        if lbl in {"NeuralDelta FWP", "Online LOO NLMS"}:
+            return SUNSET_RAMP[2], SUNSET_LOW_PLATEAU
         if lbl.startswith("Lite-"):
             return CHURKIN_PURPLE_TEAL_FILLS[2], CHURKIN_PURPLE_TEAL_EDGES[2]
         if "No Plast." in lbl:
@@ -138,84 +169,94 @@ def build_fig2_scale_and_online() -> None:
         return "#b8b8b8", "#4e4e4e"
 
     # Separate legend proxies for suite marker and method family color
-    ax1.scatter([], [], s=110, marker="o", facecolor="#ffffff", edgecolor="#4e4e4e", linewidth=1.6, label="Archive-118 (n=118)")
-    ax1.scatter([], [], s=115, marker="D", facecolor="#ffffff", edgecolor="#4e4e4e", linewidth=1.6, label="Prospective-131 (n=131)")
-    ax1.scatter([], [], s=115, marker="o", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], linewidth=1.6, label="NeuralBTSP")
-    ax1.scatter([], [], s=115, marker="o", facecolor=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2], linewidth=1.6, label="Latent RelTrans")
+    ax1.scatter([], [], s=105, marker="o", facecolor="#ffffff", edgecolor="#4e4e4e", linewidth=1.6, label="Archive-118 (n=118)")
+    ax1.scatter([], [], s=110, marker="D", facecolor="#ffffff", edgecolor="#4e4e4e", linewidth=1.6, label="Prospective-131 (n=131)")
+    ax1.scatter([], [], s=115, marker="o", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], linewidth=1.6, label="NeuralBTSP / CA-BTSP")
+    ax1.scatter([], [], s=110, marker="o", facecolor=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, linewidth=1.6, label="Online NLMS / FWP")
 
     for lbl, x, y in pts_a:
         fc, ec = _color_pair(lbl)
-        sz = 145 if lbl == "NeuralBTSP" else 95
-        zo = 4 if lbl == "NeuralBTSP" else 3
-        ax1.scatter([x], [y], s=sz, marker="o", facecolor=fc, edgecolor=ec, linewidth=1.7, zorder=zo, label="_nolegend_")
+        mk = "*" if lbl == "CA-NeuralBTSP" else "o"
+        sz = 235 if lbl == "CA-NeuralBTSP" else (145 if lbl == "NeuralBTSP" else 95)
+        zo = 5 if lbl == "CA-NeuralBTSP" else (4 if lbl == "NeuralBTSP" else 3)
+        ax1.scatter([x], [y], s=sz, marker=mk, facecolor=fc, edgecolor=ec, linewidth=1.6, zorder=zo, label="_nolegend_")
 
     for lbl, x, y in pts_p:
         fc, ec = _color_pair(lbl)
-        sz = 150 if lbl == "NeuralBTSP" else 95
-        zo = 4 if lbl == "NeuralBTSP" else 3
-        ax1.scatter([x], [y], s=sz, marker="D", facecolor=fc, edgecolor=ec, linewidth=1.7, zorder=zo, label="_nolegend_")
+        mk = "*" if lbl == "CA-NeuralBTSP" else "D"
+        sz = 235 if lbl == "CA-NeuralBTSP" else (145 if lbl == "NeuralBTSP" else 90)
+        zo = 5 if lbl == "CA-NeuralBTSP" else (4 if lbl == "NeuralBTSP" else 3)
+        ax1.scatter([x], [y], s=sz, marker=mk, facecolor=fc, edgecolor=ec, linewidth=1.6, zorder=zo, label="_nolegend_")
 
-    # Clean non-overlapping text callouts
-    a_offsets = {
-        "NeuralBTSP": (10, -14),
-        "NeuralBTSP (No Plast.)": (-44, 16),
-        "Lite-RelTrans": (-28, -24),
-        "NCAD": (10, 6),
-        "DCdetector": (11, 10),
-        "PCA-LinPred": (-28, 18),
-        "AnomalyTrans.": (-102, -8),
-        "TimesNet": (6, 18),
-        "CATCH": (-64, -24),
-        "TranAD": (-34, 26),
+    # Clean non-overlapping data-coordinate callouts (zero collisions, inside axes)
+    a_pos = {
+        "CA-NeuralBTSP": (6.8, 0.915, "left"),
+        "NeuralBTSP": (6.8, 0.842, "left"),
+        "NeuralDelta FWP": (2.35, 0.942, "left"),
+        "Online LOO NLMS": (1.55, 0.758, "left"),
+        "NeuralBTSP (No Plast.)": (60.0, 0.785, "right"),
+        "Lite-RelTrans": (10.5, 0.665, "left"),
+        "NCAD": (4.5, 0.590, "left"),
+        "DCdetector": (11.5, 0.418, "left"),
+        "PCA-LinPred": (1.6, 0.450, "left"),
+        "AnomalyTrans.": (14.5, 0.352, "right"),
+        "TimesNet": (61.0, 0.405, "right"),
+        "CATCH": (20.0, 0.258, "right"),
+        "TranAD": (56.0, 0.485, "right"),
     }
     for lbl, x, y in pts_a:
-        dx, dy = a_offsets[lbl]
-        fw = "bold" if lbl == "NeuralBTSP" else "normal"
+        tx, ty, ha = a_pos[lbl]
+        fw = "bold" if lbl in {"CA-NeuralBTSP", "NeuralBTSP"} else "normal"
+        col = CHURKIN_PURPLE_TEAL_EDGES[0] if lbl == "CA-NeuralBTSP" else "#222222"
         ax1.annotate(
             lbl,
             xy=(x, y),
-            xytext=(dx, dy),
-            textcoords="offset points",
-            fontsize=14.8,
+            xytext=(tx, ty),
+            textcoords="data",
+            ha=ha,
+            va="center",
+            fontsize=12.4,
             fontweight=fw,
-            color="#222222",
+            color=col,
             arrowprops={"arrowstyle": "-", "color": "#888888", "lw": 0.85, "shrinkA": 2, "shrinkB": 4},
-            zorder=5,
+            zorder=6,
         )
 
-    p_offsets = {
-        "NeuralBTSP": (-12, 16),
-        "Lite-128Dial-RelTrans": (6, 16),
-        "NeuralBTSP (No Plast.)": (11, -12),
-        "NCAD": (11, -6),
-        "CATCH": (11, 4),
-        "PCA-LinPred": (10, -8),
+    p_pos = {
+        "NeuralBTSP": (0.41, 0.940, "left", "NeuralBTSP (P)"),
+        "CA-NeuralBTSP": (0.41, 0.748, "left", "CA-BTSP (P)"),
+        "Online LOO NLMS": (0.41, 0.680, "left", "NLMS (P)"),
+        "Lite-128Dial-RelTrans": (2.35, 0.692, "left", "Lite-128Dial (P)"),
+        "NCAD": (1.35, 0.615, "left", "NCAD (P)"),
+        "CATCH": (14.5, 0.558, "left", "CATCH (P)"),
     }
     for lbl, x, y in pts_p:
-        dx, dy = p_offsets[lbl]
-        if lbl in {"NeuralBTSP", "Lite-128Dial-RelTrans", "NCAD", "CATCH"}:
-            tag = f"{lbl} (P)" if lbl in {"NeuralBTSP", "NCAD", "CATCH"} else "Lite-128Dial (P)"
-            fw = "bold" if lbl == "NeuralBTSP" else "normal"
+        if lbl in p_pos:
+            tx, ty, ha, tag = p_pos[lbl]
+            fw = "bold" if lbl in {"NeuralBTSP", "CA-NeuralBTSP"} else "normal"
+            col = CHURKIN_PURPLE_TEAL_EDGES[0] if lbl in {"NeuralBTSP", "CA-NeuralBTSP"} else "#222222"
             ax1.annotate(
                 tag,
                 xy=(x, y),
-                xytext=(dx, dy),
-                textcoords="offset points",
-                fontsize=14.8,
+                xytext=(tx, ty),
+                textcoords="data",
+                ha=ha,
+                va="center",
+                fontsize=12.4,
                 fontweight=fw,
-                color=CHURKIN_PURPLE_TEAL_EDGES[0] if lbl == "NeuralBTSP" else "#222222",
+                color=col,
                 arrowprops={"arrowstyle": "-", "color": "#888888", "lw": 0.85, "shrinkA": 2, "shrinkB": 4},
-                zorder=5,
+                zorder=6,
             )
 
     ax1.set_xscale("log")
-    ax1.set_xlim(0.45, 65.0)
-    ax1.set_ylim(0.22, 0.96)
-    ax1.set_xticks([1, 2, 5, 10, 20, 40])
-    ax1.set_xticklabels(["1%", "2%", "5%", "10%", "20%", "40%"])
+    ax1.set_xlim(0.38, 68.0)
+    ax1.set_ylim(0.22, 0.98)
+    ax1.set_xticks([0.5, 1, 2, 5, 10, 20, 40])
+    ax1.set_xticklabels(["0.5%", "1%", "2%", "5%", "10%", "20%", "40%"])
     ax1.set_xlabel("Test False-Positive Rate (%, log scale, lower is better)")
     ax1.set_ylabel("Event-Ranking pAUC@5% (higher is better)")
-    ax1.set_title("(a) Large-Scale Frontier: Archive-118 & Prospective-131", pad=54)
+    ax1.set_title("(a) Large-Scale Frontier: Archive-118 & Prospective-131", pad=56)
     place_top_horizontal_legend(ax1, ncol=2, bbox_to_anchor=(0.5, 1.24))
 
     # --- Panel (b): Pooled-35 Matched Online-Adaptive Controls ---
@@ -226,6 +267,7 @@ def build_fig2_scale_and_online() -> None:
         ("OnlineLOO_NLMS", "Online LOO NLMS"),
         ("NeuralDeltaFWP", "NeuralDelta FWP"),
         ("NeuralBTSP_Standalone", "NeuralBTSP"),
+        ("CA_NeuralBTSP_V2", "CA-NeuralBTSP"),
     ]
     y_pos = np.arange(len(arm_order))
     pauc_vals = [float(onl_m.loc[k, "exact_pauc_05"]) for k, _ in arm_order]
@@ -256,18 +298,21 @@ def build_fig2_scale_and_online() -> None:
     )
 
     for idx, (pauc_v, f1_v, mw_v) in enumerate(zip(pauc_vals, f1_vals, maxw_vals)):
-        ax2.text(pauc_v + 0.015, idx + bar_h / 2.0, f"{pauc_v:.3f}", va="center", ha="left", fontsize=14.8, color="#222222", zorder=5)
+        is_ours = idx >= len(arm_order) - 2
+        fw_p = "bold" if idx == len(arm_order) - 1 else "normal"
+        col_p = CHURKIN_PURPLE_TEAL_EDGES[0] if idx == len(arm_order) - 1 else "#222222"
+        ax2.text(pauc_v + 0.015, idx + bar_h / 2.0, f"{pauc_v:.3f}", va="center", ha="left", fontsize=14.0, fontweight=fw_p, color=col_p, zorder=5)
         w_note = f"{f1_v:.3f}  (max|W|={mw_v:.1f})"
-        fw = "bold" if idx == len(arm_order) - 1 else "normal"
-        col = CHURKIN_PURPLE_TEAL_EDGES[0] if idx == len(arm_order) - 1 else "#333333"
-        ax2.text(f1_v + 0.015, idx - bar_h / 2.0, w_note, va="center", ha="left", fontsize=14.8, fontweight=fw, color=col, zorder=5)
+        fw = "bold" if is_ours else "normal"
+        col = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#333333"
+        ax2.text(f1_v + 0.015, idx - bar_h / 2.0, w_note, va="center", ha="left", fontsize=14.0, fontweight=fw, color=col, zorder=5)
 
     ax2.set_yticks(y_pos)
     ax2.set_yticklabels([lbl for _, lbl in arm_order])
-    ax2.set_xlim(0.0, 1.15)
+    ax2.set_xlim(0.0, 1.18)
     ax2.set_ylim(-0.6, len(arm_order) - 0.4)
     ax2.set_xlabel("Score Value (Pooled 35 Unseen Streams)")
-    ax2.set_title("(b) Matched Online Controls (Ranking & F1)", pad=54)
+    ax2.set_title("(b) Matched Online Controls (Ranking & F1)", pad=56)
     place_top_horizontal_legend(ax2, ncol=2, bbox_to_anchor=(0.5, 1.24))
 
     _save_fig_bundle(fig, "scale_and_online_tradeoff")

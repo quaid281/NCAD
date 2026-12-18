@@ -10,13 +10,14 @@
 \cmidrule(lr){2-8} \cmidrule(lr){9-9}
 {Adaptive Method} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Delay (pts) $\downarrow$} & {$\max|\mathbf{W}|$} & {pAUC@5\% $\uparrow$} \\
 \midrule
+\textbf{CA-NeuralBTSP} & \bfseries 0.898 & \bfseries 0.729 & 0.803 & 0.085 & 0.98 & \underline{98.4} & 2.26 & 0.016 \\
 \textbf{NeuralBTSP} & 0.882 & 0.690 & \bfseries 0.837 & \bfseries 0.140 & 1.80 & \bfseries 92.5 & 2.18 & 0.000 \\
-NeuralDelta FWP & \bfseries 0.894 & \underline{0.709} & \underline{0.835} & \underline{0.102} & 1.16 & \underline{109.5} & 5.14 & 0.000 \\
-Online LOO NLMS & \underline{0.889} & \bfseries 0.717 & 0.828 & 0.093 & 1.02 & 163.1 & \underline{1.88} & 0.000 \\
+NeuralDelta FWP & \underline{0.894} & 0.709 & \underline{0.835} & \underline{0.102} & 1.16 & 109.5 & 5.14 & 0.000 \\
+Online LOO NLMS & 0.889 & \underline{0.717} & 0.828 & 0.093 & 1.02 & 163.1 & \underline{1.88} & 0.000 \\
 Online LOO RLS & 0.857 & 0.670 & 0.733 & 0.075 & \underline{0.87} & 276.8 & 10.23 & 0.000 \\
 Online PAST-PCA & 0.846 & 0.702 & 0.713 & 0.047 & \bfseries 0.48 & 110.5 & \bfseries 0.82 & 0.000 \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best value per column in \textbf{bold}; second-best \underline{underlined}. Every comparator reads identical $\operatorname{asinh}$-compressed leave-one-out features and $\mathcal{X}_{\mathrm{cal}}$ $99.5$th percentile thresholds. Paired Wilcoxon tests versus NeuralBTSP show significant Point F1 gains over all four baselines ($p \le 0.0013$), whereas pAUC@5\% differences against NeuralDelta FWP ($p=0.075$) and Online LOO NLMS ($p=0.228$) are non-significant. Online LOO RLS weight peaks reach $31.43$ on GHL-14 while NeuralBTSP never exceeds $W_{\max}=2.5$.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best value per column on Pooled-35 in \textbf{bold}; second-best \underline{underlined}. Every comparator reads identical $\operatorname{asinh}$-compressed leave-one-out features and $\mathcal{X}_{\mathrm{cal}}$ $99.5$th percentile thresholds. CA-NeuralBTSP leads both pAUC@5\% and pAUC@1\% while lowering test FPR against NeuralBTSP ($p=1.6\times 10^{-6}$) and NeuralDelta FWP ($p=0.0030$) and capping $\max|\mathbf{W}|$ below $W_{\max}=2.5$ ($p=1.5\times 10^{-9}$ vs.\ NeuralDelta FWP). Global NeuralBTSP achieves the highest Point F1 ($p \le 0.0013$ vs.\ all controls). On GHL-14, all six adaptive predictors yield $0.000$ calibrated event recall (CA-NeuralBTSP seed-42 mean $\mathrm{pAUC}@5\%$ is $0.016$ from two partial tail excursions).}
 \end{table*}
