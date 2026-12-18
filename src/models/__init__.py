@@ -107,6 +107,17 @@ from src.models.jepa import (
 )
 from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel
 from src.models.neural_btsp import TwoPopNeuralBTSPModel
+from src.models.ca_neural_btsp import CellAutonomousNeuralBTSPModel
+from src.models.neural_btsp_ablations import (
+    AblationNeuralBTSPModel,
+    LinearLOONeuralBTSPModel,
+)
+from src.models.online_adaptive_baselines import (
+    NeuralDeltaFWP,
+    OnlineLOO_NLMS,
+    OnlineLOO_RLS,
+    OnlinePAST_PCA,
+)
 from src.models.losses import (
     AnomalyInjectionConfig,
     ContextualAnomalyInjector,
@@ -119,10 +130,17 @@ from src.models.memory import (
 )
 
 __all__ = [
-    # Primary Laminar-JEPA (L-JEPA)
+    # Primary Laminar-JEPA (L-JEPA) & Neural BTSP
     "LaminarJEPAModel",
     "LaminarEncoder",
     "TwoPopNeuralBTSPModel",
+    "CellAutonomousNeuralBTSPModel",
+    "AblationNeuralBTSPModel",
+    "LinearLOONeuralBTSPModel",
+    "NeuralDeltaFWP",
+    "OnlineLOO_NLMS",
+    "OnlineLOO_RLS",
+    "OnlinePAST_PCA",
     # Encoders
     "HybridTCNEncoder",
     "MultiScaleTCNEncoder",
