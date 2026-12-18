@@ -16,7 +16,7 @@ To separate representation learning, plasticity meta-learning, covariance whiten
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/neural_btsp_architecture.pdf}
-\caption{Signal flow of NeuralBTSP across four causal stages. A leave-one-out CA3 encoder produces zero-self-leakage features feeding frozen and plastic CA1 populations. Internal apical voltage gates bounded synaptic updates while only the somatic residual is whitened and calibrated.}
+\caption{NeuralBTSP neural circuit and signal-flow architecture. Compressed telemetry targets $\mathbf{y}_t$ pass through a leave-one-out encoder with zero-diagonal peer mixing ($\mathbf{M}_{kk}=0$) into parallel frozen ($\mathbf{W}_{\mathrm{base}}$) and plastic ($\mathbf{W}_{\mathrm{btsp}}(t)$) readouts merged at the soma ($\oplus$). Only the somatic residual $\mathbf{d}_t^{\mathrm{eff}}$ enters resolvent whitening ($\mathbf{W}_d$) and thresholded scoring ($s_t > \tau_{99.5}$), while an isolated internal feedback loop integrates leaky voltage $V_d(t)$ past $\theta_{\mathrm{plat}}$ to drive bounded $[-W_{\max}, +W_{\max}]$ fast-weight updates through a unit delay ($z^{-1}$).}
 \label{fig:neural_btsp_arch}
 \end{figure*}
 
