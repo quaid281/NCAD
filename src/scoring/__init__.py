@@ -37,7 +37,33 @@ from src.scoring.event_fusion import (
     successor_manifold_uncertainty_scores,
 )
 from src.scoring.evt_calibrator import EVTCalibrator, EVTThresholdResult
+from src.scoring.btsp_cam_memory import BTSPContentAddressableMemory
+from src.scoring.btsp_delta_fwp import BTSPDeltaFWPMemory
+from src.scoring.btsp_dial_panel import BTSPDialPanel, olm_localization_brake
+from src.scoring.btsp_monodict import (
+    BTSPMonoDictMemory,
+    BTSPStaticDualMemory,
+    compute_anova_slow_gate,
+    compute_macro_drift_ratio,
+)
+from src.scoring.btsp_signed_if import BTSPSignedIFMemory, conformal_signed_rank
+from src.scoring.btsp_stoich_null import BTSPStoichNullIFMemory
+from src.scoring.btsp_episodic_escape import BTSPEpisodicEscapeMemory
+from src.scoring.btsp_unified_memory import BTSPUnifiedSlowMemory
+from src.scoring.classical_slow_baselines import (
+    AdaptiveEWMAPCABaseline,
+    MultivariateCUSUMBaseline,
+    MultivariateEWMABaseline,
+    OnlineLOONLMSBaseline,
+    OnlineLOORLSBaseline,
+    PCASPEBaseline,
+)
+from src.scoring.two_tier_panel import (
+    TwoTierRelTransPanel,
+    causal_bounded_rate_baseline_shift,
+)
 from src.scoring.relational_dial_panel import (
+    DualTimescaleRelTransPanel,
     RelationalTransitionDialPanel,
     SelectiveSSMRelDialPanel,
     causal_clamped_baseline_shift,
@@ -59,8 +85,30 @@ from src.scoring.streaming_calibrator import (
 )
 
 __all__ = [
+    "BTSPContentAddressableMemory",
+    "BTSPDeltaFWPMemory",
+    "BTSPMonoDictMemory",
+    "BTSPStaticDualMemory",
+    "BTSPSignedIFMemory",
+    "BTSPStoichNullIFMemory",
+    "BTSPEpisodicEscapeMemory",
+    "BTSPUnifiedSlowMemory",
+    "AdaptiveEWMAPCABaseline",
+    "MultivariateCUSUMBaseline",
+    "MultivariateEWMABaseline",
+    "OnlineLOONLMSBaseline",
+    "OnlineLOORLSBaseline",
+    "PCASPEBaseline",
+    "conformal_signed_rank",
+    "BTSPDialPanel",
+    "compute_anova_slow_gate",
+    "compute_macro_drift_ratio",
+    "TwoTierRelTransPanel",
+    "causal_bounded_rate_baseline_shift",
+    "olm_localization_brake",
     "PositionDriftPanel",
     "StreamDecision",
+    "DualTimescaleRelTransPanel",
     "RelationalTransitionDialPanel",
     "SelectiveSSMRelDialPanel",
     "causal_clamped_baseline_shift",

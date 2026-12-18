@@ -1,0 +1,39 @@
+\section{Experimental Protocol}
+\label{sec:exp}
+
+All experiments enforce identical chronological splits, strictly causal trailing point alignment, and independent false-alarm calibration without threshold retuning on test sequences.
+
+\subsection{Chronological Five-Block Partition and Freeze Rule}
+\label{subsec:exp_split}
+
+Each training series is split in time without shuffling into disjoint nominal blocks separated by 64-step isolation gaps to avoid window leakage across boundaries. We allocate 65\% of nominal windows to offline training ($\mathcal{X}_{\mathrm{tr}}$) and 17.5\% each to selection ($\mathcal{X}_{\mathrm{sel}}$) and meta-learning holdout ($\mathcal{X}_q$). Remaining nominal tail points divide evenly into calibration ($\mathcal{X}_{\mathrm{cal}}$) and holdout verification ($\mathcal{X}_{\mathrm{hold}}$), keeping test series ($\mathcal{X}_{\mathrm{te}}$) strictly untouched. Windowed models use length $W=320$ mapped causally to trailing points. Every hyperparameter froze after evaluating only the 19-stream development suite.
+
+\subsection{Baselines, Adaptive Controls, and Ablations}
+\label{subsec:exp_baselines}
+
+We benchmark four model groups under shared splits and false-alarm budgets.
+
+\subsubsection{Static and Latent Deep Baselines}
+Published offline-frozen deep models include reconstructors TimesNet \cite{wu2023timesnet}, TranAD \cite{tuli2022tranad}, Anomaly Transformer \cite{xu2022anomaly}, and CATCH \cite{wu2025catch}, plus contrastive detectors Neural Contextual Anomaly Detection (NCAD) \cite{carmona2021neural} and DCdetector \cite{yang2023dcdetector}. We also evaluate an offline leave-one-out linear predictor under per-window layer normalization (LN), denoted PCA-LinPred-LN, alongside multi-horizon latent-predictive baselines using relational transformers (Lite-RelTrans) or 128-step dilated backbones (Lite-128Dial-RelTrans).
+
+\subsubsection{Matched Online-Adaptive Controls}
+To test whether standard linear or fast-weight online rules match two-population BTSP on identical inputs, four adaptive baselines run on the exact global $\operatorname{asinh}$-compressed targets and leave-one-out (LOO) representations across the 35-stream intensive cohort and GHL:
+\begin{itemize}[leftmargin=*, nosep, itemsep=1pt]
+    \item \emph{Online normalized least-mean-squares (NLMS) filter (Online LOO NLMS):} Initializes ridge weights on $\mathcal{X}_{\mathrm{tr}}$ and updates causally via NLMS steps selected over step sizes $\{0, 0.005, 0.02, 0.05, 0.15\}$ on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$.
+    \item \emph{Online recursive least-squares (RLS) filter (Online LOO RLS):} Propagates per-channel RLS inverse covariances selected across forgetting factors $\{0.99, 0.995, 0.999, 1.0\}$.
+    \item \emph{Online Projection Approximation Subspace Tracking (PAST) filter (Online PAST-PCA):} Tracks the drifting minor subspace via PAST \cite{yang1995past} tuned over forgetting rates and covariance tracking speeds.
+    \item \emph{NeuralDelta fast-weight programmer (FWP) (NeuralDelta FWP):} Shares the exact frozen Phase-1 CA3 representation with NeuralBTSP but replaces plateau-gated bounded updates with an unbounded linear delta FWP \cite{schlag2021linear, yang2024deltanet}.
+\end{itemize}
+
+\subsubsection{Drop-One Architectural Ablations}
+To isolate every mechanism in Section~\ref{sec:method}, six controlled ablations run on the 35-stream intensive cohort. Five share the exact Phase-1 backbone per stream and seed: without plasticity ($\eta \equiv 0$), without stabilized population ($\gamma_t \equiv 1$, plastic only), without plateau gating ($g_{\mathrm{plat}}(t) \equiv 1$), without Milstein bounds (unbounded delta updates capped only at $10^6$), and without Phase-2 meta-BPTT ($\eta=0.08$, $\theta_{\mathrm{plat}} \approx 0.55$ preset). A sixth variant replaces the nonlinear CA3 encoder with a pure linear off-diagonal LOO projection. Separately, the Proposition~\ref{prop:conservation} conservation probe compares somatic $\mathbf{d}_t^{\mathrm{eff}}$, conserved plastic correction norm $\|\Delta \mathbf{y}_t^{\mathrm{pl}}\|_2$, synaptic weight displacement $\|\mathbf{W}_{\mathrm{btsp}}(t)\|_F$, and additive fusion across Dev \& Freeze, Active Eval, and GHL.
+
+\subsection{Evaluation Metrics and Statistical Inference}
+\label{subsec:exp_metrics}
+
+Thresholds $\tau_{99.5}$ equal the empirical $99.5$th percentile of nominal $\mathcal{X}_{\mathrm{cal}}$ scores. Point adjustment is strictly prohibited. We report exact low-FPR partial area under the event-recall curve up to 5\% and 1\% test FPR ($\mathrm{pAUC}@5\%$, $\mathrm{pAUC}@1\%$), event recall (fraction of true intervals triggering at least one causal alert), point-wise F1, test and holdout FPR, mean detection delay, early-onset recall within 64 steps, duration-stratified recall, and peak synaptic weight $\max |\mathbf{W}|$. Every neural run averages across seeds $\{42, 123, 456\}$ within each stream before paired two-sided Wilcoxon signed-rank tests and dataset-clustered bootstrap $95\%$ confidence intervals over $2{,}000$ resamples.
+
+\subsection{Implementation Details}
+\label{subsec:exp_impl}
+
+NeuralBTSP fixes hidden widths $d_{\mathrm{node}} = 16$ and $d_{\mathrm{ca3}} = 24$, bound $W_{\max} = 2.5$, sparsity penalty $\lambda_\eta = 0.05$, and episode stride $4$ ($L_{\mathrm{ep}} \le 128$) across every stream. Phase 1 trains for $30$ AdamW epochs (learning rate $5 \times 10^{-3}$, weight decay $10^{-3}$), and Phase 2 trains for $45$ AdamW BPTT epochs (learning rate $2 \times 10^{-2}$, gradient clip $1.0$) on NVIDIA CUDA GPUs with compiled causal inference rollouts.

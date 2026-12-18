@@ -1,0 +1,34 @@
+\begin{table*}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Large-Scale Causal Evaluation Against Static Deep and Latent Baselines Across 249 Unseen Streams}
+\label{tab:main_scale}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} ll S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=2.2] @{}}
+\toprule
+{Suite} & {Model} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Hold FPR (\%) $\downarrow$} \\
+\midrule
+\multirow{10}{*}{Archive-118 ($n=118$)}
+ & \textbf{NeuralBTSP} & \bfseries 0.825 & \bfseries 0.626 & \underline{0.695} & 0.082 & \underline{3.72} & \bfseries 1.56 \\
+ & NeuralBTSP (No Plast.) & \underline{0.727} & \underline{0.564} & \bfseries 0.765 & 0.104 & 22.77 & 8.18 \\
+ & Lite-RelTrans & 0.724 & 0.495 & 0.646 & 0.062 & 9.42 & 6.65 \\
+ & NCAD & 0.597 & 0.344 & 0.436 & 0.037 & \bfseries 3.57 & 3.83 \\
+ & DCdetector & 0.437 & 0.260 & 0.449 & 0.081 & 10.23 & 8.60 \\
+ & PCA-LinPred-LN & 0.422 & 0.246 & 0.365 & 0.028 & 5.18 & \underline{1.84} \\
+ & Anomaly Transformer & 0.353 & 0.182 & 0.578 & 0.127 & 20.32 & 13.42 \\
+ & TimesNet & 0.327 & 0.186 & 0.663 & \bfseries 0.173 & 33.06 & 26.45 \\
+ & CATCH & 0.324 & 0.211 & 0.595 & \underline{0.167} & 27.42 & 24.56 \\
+ & TranAD & 0.322 & 0.187 & 0.642 & 0.158 & 29.95 & 25.41 \\
+\addlinespace[4pt]
+\multirow{6}{*}{Prospective-131 ($n=131$)}
+ & \textbf{NeuralBTSP} & \bfseries 0.855 & \underline{0.631} & 0.685 & 0.061 & \bfseries 0.82 & \bfseries 0.62 \\
+ & NeuralBTSP (No Plast.) & 0.820 & 0.592 & \underline{0.693} & 0.086 & 1.44 & \underline{0.85} \\
+ & Lite-128Dial-RelTrans & \underline{0.844} & \bfseries 0.639 & \bfseries 0.810 & \underline{0.170} & 2.53 & 0.91 \\
+ & NCAD & 0.665 & 0.382 & 0.474 & 0.036 & \underline{0.96} & 0.70 \\
+ & CATCH & 0.554 & 0.352 & 0.668 & \bfseries 0.205 & 10.67 & 2.34 \\
+ & PCA-LinPred-LN & 0.513 & 0.259 & 0.447 & 0.057 & 2.56 & 0.83 \\
+\bottomrule
+\end{tabular*}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best value per suite and metric in \textbf{bold}; second-best \underline{underlined}. All thresholds calibrate causally at empirical $99.5$th percentile on $\mathcal{X}_{\mathrm{cal}}$ without point adjustment. NeuralBTSP uses ${\sim}5{,}481$ weights on Archive-118 and ${\sim}4{,}543$ weights on Prospective-131 versus $>400{,}000$ weights for full-capacity transformers.}
+\end{table*}

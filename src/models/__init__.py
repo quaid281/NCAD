@@ -106,6 +106,7 @@ from src.models.jepa import (
     von_neumann_operator_entropy_loss,
 )
 from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel
+from src.models.neural_btsp import TwoPopNeuralBTSPModel
 from src.models.losses import (
     AnomalyInjectionConfig,
     ContextualAnomalyInjector,
@@ -121,6 +122,7 @@ __all__ = [
     # Primary Laminar-JEPA (L-JEPA)
     "LaminarJEPAModel",
     "LaminarEncoder",
+    "TwoPopNeuralBTSPModel",
     # Encoders
     "HybridTCNEncoder",
     "MultiScaleTCNEncoder",

@@ -1,0 +1,62 @@
+% === Essential Packages ===
+\usepackage[utf8]{inputenc} % Input encoding
+\usepackage[T1]{fontenc}    % Font encoding for better hyphenation
+\usepackage{amsmath}
+\usepackage{amssymb}        % Math symbols
+\usepackage{amsfonts}       % Math fonts
+\usepackage{amsthm}
+\newtheorem{proposition}{Proposition}
+\usepackage{bm}             % Bold math symbols (\bm)
+\usepackage{graphicx}       % Include graphics
+\usepackage{microtype}      % Improved typography and justification
+\usepackage{cite}           % Handles citations like [1]-[3]
+\usepackage{soul}           % For \hl{} highlighting
+\usepackage{siunitx}        % For \sisetup and S column type
+\usepackage{etoolbox}       % For \robustify with siunitx
+\robustify\bfseries
+\robustify\underline
+\sisetup{
+    detect-all,
+    mode = text,
+    group-separator = {,},
+    group-minimum-digits = 4
+}
+\usepackage{multirow}       % Multi-row cells in tables
+\usepackage{booktabs}       % Nicer tables
+\usepackage{textcomp}       % Additional text symbols
+% === Optional/Situational Packages ===
+\usepackage{tabularx}
+\usepackage[absolute,overlay]{textpos}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{enumitem}
+\usepackage[usenames,dvipsnames]{xcolor}
+\usepackage{stfloats}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}           % URL line-breaking at any character
+
+% Compact float and display spacing (page-limit compliance)
+\renewcommand{\dbltopfraction}{0.88}
+\renewcommand{\dblfloatpagefraction}{0.80}
+\setlength{\textfloatsep}{3.0pt plus 0.5pt minus 0.5pt}
+\setlength{\dbltextfloatsep}{3.0pt plus 0.5pt minus 0.5pt}
+\setlength{\floatsep}{3.0pt plus 1pt minus 0.5pt}
+\setlength{\intextsep}{3.0pt plus 1pt minus 0.5pt}
+\setlength{\abovecaptionskip}{2pt}
+\setlength{\belowcaptionskip}{1pt}
+\setlength{\aboverulesep}{0.26ex}
+\setlength{\belowrulesep}{0.30ex}
+\setlength{\defaultaddspace}{1.2pt}
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{3.5pt}
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{3pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayskip}{3pt plus 1pt minus 1pt}%
+  \setlength{\abovedisplayshortskip}{2pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayshortskip}{2pt plus 1pt minus 1pt}%
+}
+
+\sethlcolor{yellow}
+
+

@@ -1,0 +1,22 @@
+\begin{table*}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Comparison Against Matched Online-Adaptive Linear and Fast-Weight Controls (Pooled 35 Streams and GHL-14)}
+\label{tab:online_controls}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.2] S[table-format=3.1] S[table-format=2.2] S[table-format=1.3] @{}}
+\toprule
+& \multicolumn{7}{c}{Pooled Unseen Cohort ($n=35$ streams, 3 seeds)} & {GHL ($n=14$)} \\
+\cmidrule(lr){2-8} \cmidrule(lr){9-9}
+{Adaptive Method} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Delay (pts) $\downarrow$} & {$\max|\mathbf{W}|$} & {pAUC@5\% $\uparrow$} \\
+\midrule
+\textbf{NeuralBTSP} & 0.882 & 0.690 & \bfseries 0.837 & \bfseries 0.140 & 1.80 & \bfseries 92.5 & 2.18 & 0.000 \\
+NeuralDelta FWP & \bfseries 0.894 & \underline{0.709} & \underline{0.835} & \underline{0.102} & 1.16 & \underline{109.5} & 5.14 & 0.000 \\
+Online LOO NLMS & \underline{0.889} & \bfseries 0.717 & 0.828 & 0.093 & 1.02 & 163.1 & \underline{1.88} & 0.000 \\
+Online LOO RLS & 0.857 & 0.670 & 0.733 & 0.075 & \underline{0.87} & 276.8 & 10.23 & 0.000 \\
+Online PAST-PCA & 0.846 & 0.702 & 0.713 & 0.047 & \bfseries 0.48 & 110.5 & \bfseries 0.82 & 0.000 \\
+\bottomrule
+\end{tabular*}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best value per column in \textbf{bold}; second-best \underline{underlined}. Every comparator reads identical $\operatorname{asinh}$-compressed leave-one-out features and $\mathcal{X}_{\mathrm{cal}}$ $99.5$th percentile thresholds. Paired Wilcoxon tests versus NeuralBTSP show significant Point F1 gains over all four baselines ($p \le 0.0013$), whereas pAUC@5\% differences against NeuralDelta FWP ($p=0.075$) and Online LOO NLMS ($p=0.228$) are non-significant. Online LOO RLS weight peaks reach $31.43$ on GHL-14 while NeuralBTSP never exceeds $W_{\max}=2.5$.}
+\end{table*}

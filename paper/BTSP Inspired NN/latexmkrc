@@ -1,0 +1,3 @@
+# latexmkrc for Overleaf: compile the sectioned NeuralBTSP master document only.
+$pdf_mode = 1;
+@default_files = ('NeuralBTSP.tex');

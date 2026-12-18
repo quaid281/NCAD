@@ -325,7 +325,103 @@ class SelectiveSSMRelDialPanel:
         return scale_normalized_saliency_rms(d_adj, tau_s=self.tau_s, alpha=self.alpha)
 
 
+class DualTimescaleRelTransPanel:
+    """Dual-timescale RelTrans combining adapting fast dials with non-adapting slow dials.
+
+    Fast local residuals retain clamped baseline transition (`beta = 0.985`) and cross-dial
+    peer filtering, while slow cross-window residuals disable adaptation and peer cancellation
+    so sustained progressive ramps are never erased. Each branch is scaled by its 99th
+    percentile on pre-calibration `(X_sel, X_q)` before single-threshold `X_cal` calibration.
+    """
+
+    def __init__(
+        self,
+        tau_s: float = 0.5,
+        alpha: float = 0.5,
+        drift_pct: float = 95.0,
+        peer_pct: float = 95.0,
+        beta: float = 0.985,
+    ):
+        self.tau_s = float(tau_s)
+        self.alpha = float(alpha)
+        self.drift_pct = float(drift_pct)
+        self.peer_pct = float(peer_pct)
+        self.beta = float(beta)
+        self.fast_panel_: RelationalTransitionDialPanel | None = None
+        self.slow_panel_: RelationalTransitionDialPanel | None = None
+        self.scale_fast_: float = 1.0
+        self.scale_slow_: float = 1.0
+        self.slow_weight_: float = 0.0
+
+    def fit(
+        self,
+        sel_fast: np.ndarray,
+        q_fast: np.ndarray,
+        sel_slow: np.ndarray | None = None,
+        q_slow: np.ndarray | None = None,
+        slow_weight: float = 1.0,
+    ) -> "DualTimescaleRelTransPanel":
+        """Fit fast and optional slow branches strictly on pre-calibration `(X_sel, X_q)`."""
+        self.fast_panel_ = RelationalTransitionDialPanel(
+            beta=self.beta,
+            drift_pct=self.drift_pct,
+            peer_pct=self.peer_pct,
+            tau_s=self.tau_s,
+            alpha=self.alpha,
+            use_transition=True,
+            use_peer=True,
+            use_drift_damp=True,
+        ).fit(sel_fast, q_fast)
+
+        ref_fast = np.concatenate(
+            [self.fast_panel_.score_windows(sel_fast), self.fast_panel_.score_windows(q_fast)], axis=0
+        )
+        self.scale_fast_ = max(float(np.percentile(ref_fast, 99.0)), 1e-4)
+
+        w_slow = float(np.clip(slow_weight, 0.0, 1.0))
+        if sel_slow is not None and q_slow is not None and w_slow > 0.0:
+            self.slow_panel_ = RelationalTransitionDialPanel(
+                drift_pct=self.drift_pct,
+                peer_pct=self.peer_pct,
+                tau_s=self.tau_s,
+                alpha=self.alpha,
+                use_transition=False,
+                use_peer=False,
+                use_drift_damp=True,
+                include_mean_drift=False,
+            ).fit(sel_slow, q_slow)
+            ref_slow_all = np.concatenate(
+                [self.slow_panel_.score_windows(sel_slow), self.slow_panel_.score_windows(q_slow)], axis=0
+            )
+            valid_sel = np.any(np.abs(sel_slow) > 0.0, axis=(1, 2))
+            valid_q = np.any(np.abs(q_slow) > 0.0, axis=(1, 2))
+            valid_ref = np.concatenate([valid_sel, valid_q], axis=0)
+            ref_slow = ref_slow_all[valid_ref] if np.any(valid_ref) else ref_slow_all
+            self.scale_slow_ = max(float(np.percentile(ref_slow, 99.0)), 1e-4)
+            self.slow_weight_ = w_slow
+        else:
+            self.slow_panel_ = None
+            self.scale_slow_ = 1.0
+            self.slow_weight_ = 0.0
+        return self
+
+    def score_windows(
+        self,
+        ew_fast: np.ndarray,
+        ew_slow: np.ndarray | None = None,
+    ) -> np.ndarray:
+        """Score contiguous window stream `(N_win, ...)` combining normalized fast & slow branches."""
+        if self.fast_panel_ is None:
+            raise RuntimeError("DualTimescaleRelTransPanel must be fitted before scoring.")
+        sf = self.fast_panel_.score_windows(ew_fast).astype(np.float64) / self.scale_fast_
+        if self.slow_panel_ is None or ew_slow is None or self.slow_weight_ <= 0.0:
+            return sf.astype(np.float32)
+        ss = self.slow_panel_.score_windows(ew_slow).astype(np.float64) / self.scale_slow_
+        return np.maximum(sf, self.slow_weight_ * ss).astype(np.float32)
+
+
 __all__ = [
+    "DualTimescaleRelTransPanel",
     "RelationalTransitionDialPanel",
     "SelectiveSSMRelDialPanel",
     "causal_clamped_baseline_shift",

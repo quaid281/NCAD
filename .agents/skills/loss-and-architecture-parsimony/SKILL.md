@@ -1,11 +1,11 @@
 ---
 name: loss-and-architecture-parsimony
-description: Enforce strict mathematical parsimony in neural network loss functions and geometric architectures. Use this skill whenever designing, modifying, auditing, or reviewing model forward passes, geometric layers, or compute_objective / training loss functions in src/models/.
+description: Enforce strict mathematical parsimony in neural network loss functions, geometric architectures, scoring heads, regime routers, and memory modules. Use this skill whenever designing, modifying, auditing, or reviewing model forward passes, geometric layers, or compute_objective / training loss functions in src/models/, or scoring/routing/memory modules in src/scoring/.
 ---
 
-# Loss Function & Architectural Parsimony Skill
+# Loss Function, Scoring & Architectural Parsimony Skill
 
-Whenever designing, editing, or auditing models in `src/models/` (especially `ReynoldsStressJEPAModel` and geometric layers in `src/models/geometric_layers.py`), enforce the following rules without exception:
+Whenever designing, editing, or auditing models in `src/models/` or scoring/routing/memory modules in `src/scoring/` (including `ReynoldsStressJEPAModel`, geometric layers in `src/models/geometric_layers.py`, and post-hoc panels), enforce the following rules without exception:
 
 ## 1. Architectural Invariants Over Loss Penalties
 - **Never add auxiliary regularizer soup to `compute_objective`** when an invariant can be parameterized structurally inside a layer:
@@ -31,3 +31,31 @@ Whenever designing, editing, or auditing models in `src/models/` (especially `Re
 - **No Back-to-Back / Algebraically Redundant Layers:** Never stack consecutive normalizations (`nn.LayerNorm` followed immediately by `F.layer_norm` without an intervening nonlinear transformation), consecutive linear projections without a nonlinearity ($\mathbf{W}_2 \mathbf{W}_1 \equiv \mathbf{W}$), or dead identity branches.
 - **Activation-Trace Functional Necessity:** Every depth block or projection head must justify its existence in `LayerActivationTracer` by preserving or increasing effective rank ($R_{\text{stab}}$) or anomaly Fisher separation. Layers that attenuate anomaly divergence without improving representation conditioning must be bypassed via multi-depth taps or pruned.
 - **Canonical Operator Reuse (Zero Copy-Paste Boilerplate):** Shared multi-horizon whitening, envelope scoring, covariance fitting, and fast-weight rollouts must be factored into single canonical primitives rather than duplicated across model classes. Never invoke `self.forward(c, t)` twice in a lambda (`f(x)[1] - f(x)[2]`) when a single forward pass suffices.
+
+## 5. Zero Heuristic Soup, Dev-Only Freezing & Honest Naming (`[INV-ZERO-HEURISTIC-SOUP]`)
+Reviewers at IEEE TNNLS immediately reject multi-gate rule engines tuned iteratively against benchmark errors. Before adding or merging any scoring head, regime router, or memory module in `src/scoring/` or `src/models/`, pass every item below:
+
+- **Magic-Constant Cap ($\le 4$ Free Thresholds per Module):**
+  - Count every hard-coded cutoff, variance floor, settling fraction, cooldown ratio, and routing boundary in `__init__` and `fit`/`forward` (excluding standard optimizer args and `1e-6`/`1e-4` numerical stabilizers).
+  - Never stack multi-branch `if/elif` routers keyed on heuristic scalars (e.g., `ICC_tot = 0.25`, `ramp_max_drift = 0.15`, `switch_max_drift = 1.15`, `rel_settle_frac = 0.35`, `q_thresh = 0.80`, `max_top1_var = 0.80`).
+  - Replace magic cutoffs with scale-free ratios, exact empirical quantiles on nominal calibration splits, or continuous soft weights; verify every surviving free parameter stays flat across a $\pm 30\text{--}50\%$ sensitivity sweep on development streams.
+- **Strict Dev-Only Freezing (`[INV-FROZEN-DEV-ONLY]`):**
+  - **Ban post-hoc evaluation-set iteration:** Never adjust a threshold, eviction rule, settling fraction, or router boundary after inspecting failures on primary/evaluation streams (`archive118`, `act11`, `rem24`, `GECCO`, `Exathlon`, or holdout sets). Fixing an error on evaluation streams ("V1 failed on GECCO/Exathlon so V2 added Ring24 + DR_macro <= 1.15") turns the benchmark into a training set and invalidates generalization claims.
+  - Lock all hyperparameters strictly on the small development subset (`dev19`) or synthetic fault probes *before* running evaluation benchmarks.
+  - **Multi-Dataset Gate ($G \ge 2$):** Never claim regime-generalization gains from a single dataset ($G = 1$, such as GHL slow ramps alone); validate across at least two untouched, independent datasets covering that fault regime.
+- **Fair Input-Matched Classical Control:**
+  - If a proposed module inspects an input signal discarded by neural baselines (for instance, raw unnormalized channel levels bypassed by per-window `LayerNorm`), always evaluate the simplest classical statistical control on those exact same inputs (e.g., minor-subspace PCA-CUSUM or raw univariate EWMA) so raw-signal visibility is not misattributed to algorithmic complexity.
+- **Honest Mechanism Naming (`[INV-HONEST-NAMING]`):**
+  - Method names and abstractions must match implemented mathematics 1-to-1. Do **not** label PCA subspace projections, ring buffers, EMA trackers, or 1D differencing with physics or neuroscience names (*Laminar*, *Turbulence*, *BTSP*, *Synaptic Plasticity*) unless the actual physical/biological operator governs the computation.
+- **Post-Hoc Mechanism Cap (`[INV-MAX-3-POSTHOC]`):**
+  - Any new or refactored scoring pipeline in `src/scoring/` or `src/models/` may chain **at most 3 distinct post-hoc mechanisms** after the frozen neural forward pass (excluding the shared threshold rule such as `p99.5` or `SPOT`).
+  - Every post-hoc transform (covariance whitening, whitened-vs.-raw ratio blending, monitor expansion, baseline tracking, peer subtraction, drift damping, episodic memory lookup, or nonlinear pooling) counts toward the cap of 3.
+  - Every surviving post-hoc stage must independently prove statistically significant value in a drop-one development ablation; null dampers (`p^BH >= 0.05`) and defensive ratio blends must be pruned or absorbed structurally into the neural architecture.
+
+### Pre-Merge Audit Checklist
+1. How many hand-tuned scalar thresholds exist in this module (target $\le 4$)? Can any be eliminated via exact quantiles or continuous weighting?
+2. Does the post-freeze scoring pipeline contain **$\le 3$ distinct post-hoc mechanisms**, each independently justified by a drop-one ablation?
+3. Were **zero** constants modified after seeing primary or holdout stream outcomes?
+4. If the module operates across domain/regime boundaries, are there $\ge 2$ unseen datasets verifying that regime?
+5. Is there an input-matched classical baseline running on the same extracted representation?
+6. Does the module name literally describe the mathematics implemented in code?

@@ -1,0 +1,22 @@
+\begin{table*}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Controlled Architectural Component Ablations Under Shared Phase-1 Checkpoints (Pooled 35 Streams)}
+\label{tab:ablations}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=5.0] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.2] S[table-format=1.3] @{}}
+\toprule
+{Variant} & {Params} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {$\max|\mathbf{W}|$} & {Score (s) $\downarrow$} \\
+\midrule
+\textbf{Full NeuralBTSP} & 5497 & \underline{0.867} & \underline{0.666} & 0.812 & 0.128 & 1.68 & 2.18 & 0.199 \\
+w/o Plasticity ($\eta \equiv 0$) & 5497 & 0.644 & 0.511 & \bfseries 0.913 & \bfseries 0.177 & 48.40 & 0.00 & 0.147 \\
+w/o Stabilized Pop. ($\gamma_t \equiv 1$) & 5497 & 0.862 & 0.645 & 0.818 & 0.121 & \underline{1.51} & 2.16 & 0.195 \\
+w/o Plateau Gate ($g_{\mathrm{plat}} \equiv 1$) & 5497 & 0.827 & 0.631 & \underline{0.831} & 0.146 & 10.36 & \bfseries 1.82 & 0.191 \\
+w/o Milstein Bounds & 5497 & 0.858 & 0.661 & 0.806 & 0.127 & 1.64 & 6.40 & \underline{0.183} \\
+w/o Meta-BPTT (Fixed) & 5497 & 0.847 & 0.632 & 0.769 & \underline{0.150} & 2.10 & 2.08 & 0.199 \\
+Linear LOO CA3 & 23854 & \bfseries 0.884 & \bfseries 0.695 & 0.828 & 0.118 & \bfseries 1.36 & \underline{1.85} & 0.214 \\
+\bottomrule
+\end{tabular*}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Mean parameter counts and test scoring times (s) averaged per stream across seeds $\{42, 123, 456\}$. Non-finite score rates are $0.0\%$ for all variants. Paired Wilcoxon tests versus Full show significant ranking drops for w/o Plasticity ($p = 1.7 \times 10^{-5}$), w/o Meta-BPTT ($p = 0.018$), and pAUC@1\% of w/o Stabilized Pop. ($p = 0.0031$), while Linear LOO CA3 difference is non-significant ($p = 0.348$).}
+\end{table*}
