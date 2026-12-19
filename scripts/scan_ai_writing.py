@@ -6,6 +6,7 @@ formulaic transitions, copula avoidance, hedge stacking, and stylistic cadence
 across manuscript prose.
 """
 
+import argparse
 import math
 import os
 import re
@@ -15,6 +16,13 @@ from pathlib import Path
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
 SECTIONS_DIR = WORKSPACE_ROOT / "paper" / "NCAD_CS" / "sections"
 SKILL_MD_PATH = WORKSPACE_ROOT / ".agents" / "skills" / "avoid-ai-writing" / "SKILL.md"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from manuscript_source import (  # noqa: E402
+    add_manuscript_args,
+    discover_paper_dirs,
+    input_files,
+    resolve_manuscript_paths,
+)
 
 # P0: Credibility Killers (Zero tolerance)
 P0_PATTERNS = {
@@ -174,7 +182,27 @@ def compute_cadence_cv(sentence_lengths):
     cv = sigma / mu if mu > 0 else 0.0
     return cv, mu, sigma
 
-def scan_file(file_path: Path):
+def _extract_caption_text(fig_block: str) -> str | None:
+    """Extract balanced {...} content of \\caption{...} inside a figure environment."""
+    m = re.search(r"\\caption\s*(?:\[[^\]]*\])?\s*\{", fig_block)
+    if not m:
+        return None
+    pos = m.end()
+    depth = 1
+    start = pos
+    while pos < len(fig_block) and depth > 0:
+        ch = fig_block[pos]
+        if ch == "{" and fig_block[pos - 1] != "\\":
+            depth += 1
+        elif ch == "}" and fig_block[pos - 1] != "\\":
+            depth -= 1
+            if depth == 0:
+                return fig_block[start:pos]
+        pos += 1
+    return fig_block[start:]
+
+
+def scan_file(file_path: Path, active_tabs: set[str] | None = None):
     with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
         content = f.read()
 
@@ -312,19 +340,16 @@ def scan_file(file_path: Path):
                 })
 
     # P2 Readability (Rules 14-16): bloated figure captions (>65 words), bloated \tiny footnotes (>85 words), and wall-of-text bullets (>155 words)
-    active_tabs = {
-        "tab_core_benchmark.tex",
-        "tab_operating_and_horizon.tex",
-        "tab_calibrator_comparison.tex",
-        "tab_dataset_lodo_audit.tex",
-        "tab_tail_audit.tex",
-    }
-    if not file_path.name.startswith("tab_") or file_path.name in active_tabs:
-        raw_text = file_path.read_text(encoding="utf-8")
-        for fig_m in re.finditer(r"\\begin\{figure\*?\}.*?\\end\{figure\*?\}", raw_text, re.DOTALL):
-            cap_m = re.search(r"\\caption\{(.*)\}", fig_m.group(0), re.DOTALL)
-            if cap_m:
-                cap_clean = re.sub(r"\\[a-zA-Z]+\*?|\$[^$]*\$|[{}_^~]", " ", cap_m.group(1))
+    is_active_file = (
+        not file_path.name.startswith("tab_")
+        or active_tabs is None
+        or file_path.name in active_tabs
+    )
+    if is_active_file:
+        for fig_m in re.finditer(r"\\begin\{figure\*?\}.*?\\end\{figure\*?\}", prose, re.DOTALL):
+            cap_text = _extract_caption_text(fig_m.group(0))
+            if cap_text is not None:
+                cap_clean = re.sub(r"\\[a-zA-Z]+\*?|\$[^$]*\$|[{}_^~]", " ", cap_text)
                 cap_words = [w for w in cap_clean.split() if len(w) > 1]
                 if len(cap_words) > 65:
                     issues.append({
@@ -333,9 +358,9 @@ def scan_file(file_path: Path):
                         "category": "P2 Readability",
                         "label": f"Overlong figure caption ({len(cap_words)} words > 65)",
                         "match": " ".join(cap_words[:10]) + "...",
-                        "context": cap_m.group(1).strip()[:120],
+                        "context": cap_text.strip()[:120],
                     })
-        for idx_l, raw_l in enumerate(raw_text.splitlines(), start=1):
+        for idx_l, raw_l in enumerate(prose_lines, start=1):
             if "\\tiny" in raw_l:
                 fn_clean = re.sub(r"\\[a-zA-Z]+\*?|\$[^$]*\$|[{}_^~&%]", " ", raw_l)
                 fn_words = [w for w in fn_clean.split() if any(ch.isalpha() for ch in w)]
@@ -361,25 +386,117 @@ def scan_file(file_path: Path):
                         "context": raw_l.strip()[:120],
                     })
 
+    # P2 Readability (Rule 23): paragraph length (>165 words), inline-math density (>15/100 words), long sentences (>45 words)
+    if not file_path.name.startswith("tab_") and file_path.name not in ("01_preamble.tex", "02_title.tex"):
+        for s_text, s_len in sentences:
+            if s_len > 45:
+                issues.append({
+                    "file": file_path.name,
+                    "line": 1,
+                    "category": "P2 Readability",
+                    "label": f"Long sentence ({s_len} words > 45)",
+                    "match": s_text[:60] + "...",
+                    "context": s_text[:120],
+                })
+        clean_body = re.sub(
+            r"\\begin\{(?:table|figure|equation|align|gather|tabular|algorithm)\*?\}.*?\\end\{(?:table|figure|equation|align|gather|tabular|algorithm)\*?\}",
+            "\n\n",
+            prose,
+            flags=re.DOTALL,
+        )
+        for para in re.split(r"\n\s*\n", clean_body):
+            p_str = para.strip()
+            if not p_str or p_str.startswith("\\"):
+                continue
+            n_math = len(re.findall(r"\$[^$]+\$", p_str))
+            p_plain = re.sub(r"\$[^$]+\$|\\[a-zA-Z]+\*?(?:\[[^\]]*\])?(?:\{[^{}]*\})?", " ", p_str)
+            p_words = re.findall(r"\b[A-Za-z0-9_-]+\b", p_plain)
+            nw = len(p_words)
+            if nw > 165:
+                issues.append({
+                    "file": file_path.name,
+                    "line": 1,
+                    "category": "P2 Readability",
+                    "label": f"Overlong paragraph ({nw} words > 165)",
+                    "match": " ".join(p_words[:10]) + "...",
+                    "context": p_str[:120],
+                })
+            if nw >= 40 and (100.0 * n_math / nw) > 15.0:
+                issues.append({
+                    "file": file_path.name,
+                    "line": 1,
+                    "category": "P2 Readability",
+                    "label": f"Math-dense paragraph ({100.0 * n_math / nw:.1f} inline-math / 100w > 15)",
+                    "match": " ".join(p_words[:10]) + "...",
+                    "context": p_str[:120],
+                })
+
     return issues, word_count, em_dash_count, sentence_lengths
 
-def run_scan():
+def _resolve_target_files(
+    sections_dir: str | Path | None = None,
+    paper_dir: str | Path | None = None,
+    master_tex: str | Path | None = None,
+) -> tuple[str, list[Path], set[str] | None]:
+    if sections_dir is not None and paper_dir is None and master_tex is None:
+        sec_path = Path(sections_dir)
+        if not sec_path.is_absolute() and not sec_path.exists():
+            sec_path = WORKSPACE_ROOT / sec_path
+        files = sorted(sec_path.glob("*.tex")) if sec_path.exists() else []
+        return str(sec_path), files, None
+
+    paths = resolve_manuscript_paths(paper_dir=paper_dir, master_tex=master_tex)
+    if sections_dir is not None:
+        sec_path = Path(sections_dir)
+        if not sec_path.is_absolute() and not sec_path.exists():
+            sec_path = WORKSPACE_ROOT / sec_path
+        files = sorted(sec_path.glob("*.tex")) if sec_path.exists() else []
+        return str(sec_path), files, None
+
+    if paths.main_tex.exists():
+        reached = [p for p in input_files(main=paths.main_tex) if p != paths.main_tex and p.exists()]
+        active_tabs = {p.name for p in reached if p.name.startswith("tab_")}
+        return paths.paper_dir.name, sorted(reached), active_tabs
+
+    files = sorted(paths.sections_dir.glob("*.tex")) if paths.sections_dir.exists() else []
+    return paths.paper_dir.name, files, None
+
+
+def run_scan(
+    sections_dir: str | Path | None = None,
+    paper_dir: str | Path | None = None,
+    master_tex: str | Path | None = None,
+):
+    if sections_dir is None and paper_dir is None and master_tex is None and not SECTIONS_DIR.exists():
+        discovered = discover_paper_dirs()
+        if not discovered:
+            print("\n[FAILED] No manuscript directories with sections/*.tex found under paper/.")
+            return False
+        return all(run_scan(paper_dir=pdir) for pdir in discovered)
+
+    label, target_files, active_tabs = _resolve_target_files(
+        sections_dir=sections_dir,
+        paper_dir=paper_dir,
+        master_tex=master_tex,
+    )
     print("=" * 70)
-    print(" NCAD-CS Manuscript AI Writing Pattern Scanner (docs/SKILL.md)")
+    print(f" Manuscript AI Writing & Plain-English Scanner ({label})")
     print("=" * 70)
 
     if not SKILL_MD_PATH.exists():
-        print(f"[!] Warning: docs/SKILL.md not found at {SKILL_MD_PATH}")
+        print(f"[!] Warning: avoid-ai-writing SKILL.md not found at {SKILL_MD_PATH}")
 
-    target_files = sorted(list(SECTIONS_DIR.glob("*.tex")))
-    
+    if not target_files:
+        print("\n[FAILED] No .tex section files found for scanning.")
+        return False
+
     total_words = 0
     total_em_dashes = 0
     all_issues = []
     all_sentence_lengths = []
 
     for fpath in target_files:
-        issues, words, em_dashes, s_lengths = scan_file(fpath)
+        issues, words, em_dashes, s_lengths = scan_file(fpath, active_tabs=active_tabs)
         total_words += words
         total_em_dashes += em_dashes
         all_issues.extend(issues)
@@ -418,5 +535,13 @@ def run_scan():
         return True
 
 if __name__ == "__main__":
-    success = run_scan()
+    parser = argparse.ArgumentParser(description="Scan LaTeX manuscript sections for AI writing and readability issues.")
+    add_manuscript_args(parser)
+    parser.add_argument("--sections-dir", type=Path, default=None, help="Explicit sections/ directory override.")
+    args = parser.parse_args()
+    success = run_scan(
+        sections_dir=args.sections_dir,
+        paper_dir=args.paper_dir,
+        master_tex=args.master_tex,
+    )
     sys.exit(0 if success else 1)

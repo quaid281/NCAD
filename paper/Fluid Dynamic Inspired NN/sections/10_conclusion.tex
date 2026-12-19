@@ -1,0 +1,16 @@
+\section{Discussion and Conclusion}
+\label{sec:conclusion}
+
+\subsection{Discussion and Honest Limitations}
+\label{subsec:limitations}
+
+Three empirical lessons define when Galilean spectral eddy closure succeeds and where architectural trade-offs remain. First, embedding shift invariance directly inside the input decomposition outperforms post-hoc temporal damping on drifting telemetry. Subtracting each 64-step window mean removes step and seasonal baseline shifts before spectral layers run, yielding 0.640 pA@5 and 0.208 Exc.ER on Archive-118 with zero IIR parameters. In contrast, uncentered fluid peers saturate near 100\% FPR on GECCO, and full-capacity transformers collapse to 30\% to 35\% FPR on Ext-37.
+
+Second, SpectralNS operates with 11,036 to 16,756 weights and fits in 1.11~s per Archive-118 stream. It achieves statistical parity in Archive-118 pA@5 with FluidFlow-RelTrans (248,643 weights) and BrenierFlow-ShockOnly (46,027 weights), though non-inferiority is not claimed. Fixed 64-step oscillatory windows also trade off sensitivity to smooth low-frequency shifts.
+
+Third, two failure boundaries emerge candidly from the data. On sustained waveform plateaus in two-channel ECG recordings (MITDB and SVDB) and multi-second activity shifts (OPPORTUNITY), smooth anomalies stay locally predictable across eight trailing oscillatory steps, allowing 256-step relational predictors to rank faults higher (0.860 vs.\ 0.742 pA@5 on Holdout-131). On sparse 72-channel network bursts (CICIDS), neither spectral closure nor relational JEPA predictors exceed 0.249 pA@5. Extending Galilean spectral operators with multi-horizon coarse-graining or sparse channel-graph routing targets both regimes directly without surrendering drift immunity.
+
+\subsection{Conclusion}
+\label{subsec:concl}
+
+We introduced SpectralNS, a Galilean-invariant viscous spectral Navier-Stokes operator for causal multivariate anomaly detection requiring zero post-hoc temporal filters. Separating local window-mean trajectories from oscillatory dynamics and enforcing Cayley channel orthogonality with exponential wavenumber damping under a Parseval Sobolev objective suppresses non-stationary false alarms structurally using roughly 13,400 weights. Across 268 disjoint streams, SpectralNS beats published reconstructors and matched classical spectral controls on Archive-118 and Ext-37, and matches $18.6\times$ larger relational predictors in unseen ranking while improving PR-AUC and excess recall. It lowers GECCO water-quality false alarms from nearly 100\% to 2.5\%, while leaving smooth periodic ECG plateaus and sparse high-dimensional network bursts as clear targets for multi-horizon extensions.

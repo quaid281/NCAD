@@ -11,6 +11,7 @@ acronyms must be defined there too and again in the body.
 """
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from collections import OrderedDict
@@ -18,7 +19,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from manuscript_source import expanded_source  # noqa: E402
+from manuscript_source import (  # noqa: E402
+    add_manuscript_args,
+    expanded_source,
+    resolve_manuscript_paths,
+)
 
 # Universally understood in IEEE venues; no definition required.
 COMMON = {
@@ -79,10 +84,19 @@ def first_use(text: str):
     return seen
 
 
-def run_audit(verbose: bool = True) -> bool:
+def run_audit(
+    verbose: bool = True,
+    paper_dir: str | Path | None = None,
+    master_tex: str | Path | None = None,
+) -> bool:
     """Return True when every acronym is defined at first use."""
+    paths = resolve_manuscript_paths(paper_dir=paper_dir, master_tex=master_tex)
+    if not paths.main_tex.exists():
+        print(f"ERROR: Master .tex file not found: {paths.main_tex}")
+        return False
+
     # Section files inlined; nested table inputs stay out, matching the reading-order prose audit.
-    full = expanded_source(recursive=False)
+    full = expanded_source(recursive=False, main=paths.main_tex)
     abstract, body = split_regions(full)
     bad = 0
     for name, region in (("ABSTRACT", strip_tex(abstract)), ("BODY", strip_tex(body))):
@@ -99,7 +113,11 @@ def run_audit(verbose: bool = True) -> bool:
 
 
 def main() -> int:
-    return 0 if run_audit() else 1
+    parser = argparse.ArgumentParser(description="Audit IEEE acronym definitions at first use.")
+    add_manuscript_args(parser)
+    parser.add_argument("--quiet", action="store_true", help="Suppress region headers.")
+    args = parser.parse_args()
+    return 0 if run_audit(verbose=not args.quiet, paper_dir=args.paper_dir, master_tex=args.master_tex) else 1
 
 
 if __name__ == "__main__":

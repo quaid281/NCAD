@@ -1,0 +1,25 @@
+\section{Related Work}
+\label{sec:related}
+
+Three research threads intersect in non-stationary telemetry monitoring: frozen sequence detectors, statistical drift calibration, and physics-structured spectral or flow operators.
+
+\subsection{Frozen Sequence Detectors and Causal Evaluation}
+\label{subsec:rel_static}
+
+Published unsupervised detectors follow two main designs. Sequence and spectral reconstructors, such as TimesNet \cite{wu2023timesnet}, TranAD \cite{tuli2022tranad}, Anomaly Transformer \cite{xu2022anomaly}, and CATCH \cite{wu2025catch}, rebuild raw windows across temporal periods or frequency bands. Contrastive and latent-predictive models, including Neural Contextual Anomaly Detection (NCAD) \cite{carmona2021neural}, DCdetector \cite{yang2023dcdetector}, TS2Vec \cite{yue2022ts2vec}, MOMENT \cite{goswami2024moment}, DADA \cite{shentu2025dada}, and temporal JEPA frameworks \cite{ennadir2025tsjepa, he2026scjepa, dutta2026charm}, compare latent views instead. Surveys and benchmarks cover both families thoroughly \cite{chalapathy2019deep, schmidl2022anomaly, zhang2023self, liu2024tsbad, zhou2026mtsbench}.
+
+Evaluation shortcuts masked drift failures for years. Point adjustment \cite{kim2022towards, garg2022evaluation}, permissive ranking approximations \cite{paparrizos2022volume, huet2022local, sorbo2024navigating}, and flawed benchmarks \cite{wu2023flawed, lai2021revisiting} hid high false-alarm rates. Under strict causal scoring, frozen reconstructors mistake healthy shifts for faults, whereas per-window LN \cite{ba2016layernormalization} erases steady cross-channel offsets.
+
+\subsection{Statistical Drift Control and Adaptive Calibration}
+\label{subsec:rel_calib}
+
+Statistical charts track drift sequentially. Classical monitors include Hotelling's $T^2$ \cite{hotelling1947multivariate}, cumulative sum control \cite{page1954continuous}, and multivariate exponentially weighted moving averages \cite{lowry1992multivariate}. Distribution-free calibrators adapt cutoffs dynamically via extreme-value theory (EVT) in SPOT \cite{siffer2017anomaly, balkema1974residual, grimshaw1993computing} or sequential conformal methods beyond exchangeability \cite{barber2023conformal, xu2023spci, angelopoulos2023conformalpid, bates2023testing}.
+
+Downstream filters act too late. Post-hoc thresholds and IIR clamps dampen drift only after an uncentered neural score has already reacted to a mean shift. They also add decay and quantile knobs that require validation tuning and risk absorbing slow anomalies.
+
+\subsection{Spectral Neural Operators, Flows, and Physical Structure}
+\label{subsec:rel_physics}
+
+Physics-structured networks enforce conservation or geometric laws directly inside layers rather than relying on loss penalties \cite{wang2022pinns, rathore2024challenges}. Fourier neural operators \cite{li2021fourier} learn global temporal kernels in frequency space, and Cayley transforms \cite{trockman2021orthogonalizing} guarantee exact channel orthogonality. Turbulence theory motivates Reynolds mean splitting \cite{reynolds1895dynamical, chorin1993mathematical}, subgrid eddy viscosity \cite{smagorinsky1963general, pope2000turbulent}, spectral time-series forecasting \cite{wang2020towards}, and Sobolev supervision \cite{czarnecki2017sobolev, grafakos2014classical}. Related continuous-time models formulate OT flow matching \cite{benamou2000computational, brenier1991polar, lipman2023flow}, dissipative Helmholtz-Hodge ordinary differential equation (ODE) flows \cite{vanderschaft2014port, bhatia2013helmholtz, greydanus2019hamiltonian, zhong2020dissipative}, and Koopman spectra \cite{brunton2022modern}.
+
+SpectralNS bridges these lines. It benchmarks Galilean oscillatory eddy closure directly against non-Galilean OT flow matching (BrenierFlow), dissipative Helmholtz phase-space ODEs (HelmholtzFluid), and heavy relational JEPA panels (FluidFlow-RelTrans). Subtracting each window's mean level before Cayley-viscous spectral closure builds exact frame invariance directly into the operator without post-hoc IIR clamps.

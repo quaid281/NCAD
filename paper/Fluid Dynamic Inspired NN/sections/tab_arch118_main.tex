@@ -1,0 +1,50 @@
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\caption{Primary Archive-118 Unseen-Stream Benchmark Across Causal and Fixed-FPR Rules ($n=118$, Three-Seed Stream Averages)}
+\label{tab:arch118_main}
+\begin{tabular*}{\textwidth}{
+    @{\extracolsep{\fill}}
+    l
+    S[table-format=1.3,table-space-text-post={$^{\ast}$}]
+    S[table-format=1.3]
+    S[table-format=1.3,table-space-text-post={$^{\ast}$}]
+    S[table-format=1.3]
+    S[table-format=1.3,table-space-text-post={$^{\ast}$}]
+    S[table-format=1.3,table-space-text-post={$^{\ast}$}]
+    S[table-format=2.2,table-space-text-post={$^{\ast}$}]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=2.2]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    @{}
+}
+\toprule
+& \multicolumn{3}{c}{\textbf{Threshold-Free Ranking}} & \multicolumn{4}{c}{\textbf{Causal cal0.005 ($p_{99.5}$)}} & \multicolumn{3}{c}{\textbf{Causal SPOT}} & \multicolumn{2}{c}{\textbf{Post-Hoc $f_{01}$}} & \multicolumn{2}{c}{\textbf{Post-Hoc $f_{05}$}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-8} \cmidrule(lr){9-11} \cmidrule(lr){12-13} \cmidrule(lr){14-15}
+\textbf{Model} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Exc.ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} \\
+\midrule
+FluidFlow-RelTrans & \bfseries 0.703 & \bfseries 0.469 & 0.136$^{\ast}$ & 0.592 & 0.051$^{\ast}$ & 0.047$^{\ast}$ & 10.33 & 0.478 & 0.035 & 9.50 & \bfseries 0.624 & 0.052 & \bfseries 0.840 & 0.093 \\
+\textbf{SpectralNS-ShockOnly} & \underline{0.640} & 0.399 & \underline{0.254} & 0.544 & \bfseries 0.208 & 0.148 & 6.45 & 0.511 & 0.136 & 5.76 & 0.532 & 0.152 & \underline{0.770} & 0.182 \\
+BrenierFlow-ShockOnly & 0.616 & \underline{0.420} & \bfseries 0.257 & 0.568 & 0.164 & 0.145 & 16.82 & 0.537 & 0.132 & 15.62 & \underline{0.544} & \bfseries 0.196 & 0.746 & 0.187 \\
+HelmholtzFluid-ShockOnly & 0.613 & 0.396 & 0.251 & 0.634 & \underline{0.178} & 0.155 & 19.11 & 0.579 & 0.153 & 17.79 & 0.519 & \underline{0.182} & 0.731 & 0.187 \\
+NCAD & 0.597 & 0.344 & 0.131$^{\ast}$ & 0.436 & 0.056$^{\ast}$ & 0.037$^{\ast}$ & \bfseries 3.57 & 0.336 & 0.029 & \bfseries 2.95 & 0.481 & 0.045 & 0.757 & 0.083 \\
+\addlinespace[2pt]
+DCdetector & 0.437 & 0.260 & 0.158 & 0.449 & 0.066 & 0.081 & 10.23 & 0.405 & 0.073 & 9.08 & 0.359 & 0.063 & 0.568 & 0.111 \\
+PCA-LinPred-LN & 0.422 & 0.246 & 0.121 & 0.365 & 0.004 & 0.028 & \underline{5.18} & 0.301 & 0.023 & \underline{4.37} & 0.330 & 0.030 & 0.558 & 0.077 \\
+Classical-Fluid64 & 0.422 & 0.236 & 0.246 & 0.592 & 0.175 & \underline{0.170} & 19.12 & 0.562 & 0.162 & 18.46 & 0.344 & 0.164 & 0.559 & \bfseries 0.196 \\
+Classical-SpectralH1 & 0.419$^{\ast}$ & 0.242 & 0.246 & 0.602 & 0.175 & 0.169 & 19.47$^{\ast}$ & 0.574 & 0.162 & 18.64 & 0.354 & 0.163 & 0.539 & 0.193 \\
+\addlinespace[2pt]
+Anomaly Transformer & 0.353 & 0.182 & 0.168 & 0.578 & 0.123 & 0.127 & 20.32 & 0.548 & 0.123 & 18.90 & 0.247 & 0.080 & 0.485 & 0.132 \\
+TimesNet & 0.327$^{\ast}$ & 0.186 & 0.238 & \bfseries 0.663 & 0.150 & \bfseries 0.173 & 33.06$^{\ast}$ & \bfseries 0.654 & \bfseries 0.173 & 32.57 & 0.257 & 0.158 & 0.414 & 0.184 \\
+CATCH & 0.324$^{\ast}$ & 0.211 & 0.250 & 0.595 & 0.155 & 0.167 & 27.42$^{\ast}$ & 0.580 & \underline{0.168} & 26.72 & 0.263 & 0.150 & 0.438 & \underline{0.195} \\
+TranAD & 0.322 & 0.187 & 0.238 & \underline{0.642} & 0.152 & 0.158 & 29.95 & \underline{0.629} & 0.157 & 29.69 & 0.255 & 0.161 & 0.413 & 0.188 \\
+\bottomrule
+\end{tabular*}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per column in \textbf{bold}; second-best \underline{underlined}. Causal rules and test FPR (tFPR) average $n=118$ streams; threshold-free ranking (pA@5, pA@1, PR-AUC), event recall (ER), excess ER over 200 circular shifts (Exc.ER), and post-hoc $f_{01}$/$f_{05}$ average $n=117$ valid trailing streams. Markers $^{\ast}$ denote cells across the five tested metrics (pA@5, PR-AUC, and cal0.005 Exc.ER, Pt-F1, tFPR) among the six tested comparators (FluidFlow-RelTrans, BrenierFlow-ShockOnly, NCAD, Classical-SpectralH1, TimesNet, CATCH) where SpectralNS-ShockOnly achieves a significant paired advantage after Holm adjustment ($p_{\mathrm{Holm}} < 0.01$); pA@5 differences vs.\ FluidFlow-RelTrans ($p_{\mathrm{Holm}}=0.42$), NCAD ($0.42$), and BrenierFlow ($0.91$) are not statistically significant.}
+\end{table*}

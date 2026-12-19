@@ -1,0 +1,85 @@
+\section{Experimental Results}
+\label{sec:results}
+
+Galilean oscillatory eddy closure achieves competitive unseen-stream fault ranking without post-hoc temporal clamps while curbing drift false alarms. Across Archive-118, SpectralNS-ShockOnly reaches 0.640 pA@5 at 6.45\% test FPR using 13,398 mean weights. It also leads all 13 evaluated methods in circular-shift excess recall at 0.208 Exc.ER. Below we examine Archive-118 performance, nine-dataset and Ext-37 breakdowns, a real water-quality case study, Dev-19 ablations, and Holdout-131 generalization.
+
+\subsection{Primary Archive-118 Benchmark}
+\label{subsec:res_arch118}
+
+Removing frame-mean offsets inside the operator preserves low-false-alarm discrimination where frozen sequence reconstructors collapse. Fig.~\ref{fig:pareto} and Table~\ref{tab:arch118_main} compare SpectralNS-ShockOnly against published baselines, FluidFlow-RelTrans, non-Galilean fluid peers, and classical controls across Archive-118.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig2_tradeoff_pareto.pdf}
+\caption{Archive-118 ranking versus false-alarm and excess-recall trade-offs ($n=118$ causal FPR, $n=117$ valid ranking streams). (a) Fixed causal quantile frontier (cal0.005). (b) Matched 1\% test-FPR excess event recall versus pointwise F1. (c) Matched 5\% test-FPR event recall versus pointwise F1.}
+\label{fig:pareto}
+\end{figure*}
+
+\input{sections/tab_arch118_main.tex}
+
+Calibration stability separates detectors. On causal cal0.005 evaluation, SpectralNS-ShockOnly outperforms CATCH, TimesNet, and Classical-SpectralH1 by wide margins. It raises pA@5 by +0.316 over CATCH (95\% CI [0.257, 0.378], $p_{\mathrm{Holm}} = 4.63 \times 10^{-13}$). Against TimesNet, pA@5 increases by +0.312 ([0.246, 0.377], $p_{\mathrm{Holm}} = 3.13 \times 10^{-12}$). It also exceeds Classical-SpectralH1 by +0.221 pA@5 ($p_{\mathrm{Holm}} = 3.96 \times 10^{-11}$) while cutting test FPR by 13.0 to 26.6 percentage points across all three ($p_{\mathrm{Holm}} \le 1.43 \times 10^{-14}$).
+
+Differences in pA@5 relative to FluidFlow-RelTrans ($-0.063$, $[-0.128, +0.004]$, $p_{\mathrm{Holm}} = 0.42$), NCAD ($+0.043$, $p_{\mathrm{Holm}} = 0.42$), and BrenierFlow-ShockOnly ($+0.023$, $p_{\mathrm{Holm}} = 0.91$) are not statistically significant. Yet SpectralNS-ShockOnly improves PR-AUC, Pt-F1, and Exc.ER significantly over both FluidFlow-RelTrans and NCAD ($p_{\mathrm{Holm}} \le 1.9 \times 10^{-3}$) using $18.6\times$ fewer weights than FluidFlow-RelTrans.
+
+Raw event recall misleads under drift. Comparing operating rules clarifies why threshold sensitivity matters. Under cal0.005 and SPOT, TimesNet attains 0.663 and 0.654 ER only by flagging roughly 33\% of healthy test steps. TranAD behaves similarly at nearly 30\% test FPR. When matched at 1\% test FPR ($f_{01}$), their ER drops to 0.255 through 0.263. SpectralNS-ShockOnly retains 0.532 ER and attains the highest cal0.005 Exc.ER (0.208) among all 13 methods.
+
+\subsection{Per-Dataset Breakdown and Ext-37 Full-Capacity Comparison}
+\label{subsec:res_perds}
+
+Disaggregating Archive-118 across its nine datasets reveals how Galilean centering stabilizes performance under sensor drift. Table~\ref{tab:per_dataset_ext37}(a) and Fig.~\ref{fig:drift_gecco} report per-dataset pA@5 and test FPR under cal0.005, alongside Ext-37 in Table~\ref{tab:per_dataset_ext37}(b).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig3_dataset_drift_gecco.pdf}
+\caption{Archive-118 per-dataset breakdown across all nine benchmarks and their macro average ($G=9$). (a) Low-FPR event ranking pA@5 ($n=117$ valid streams). (b) Deployed test FPR under causal cal0.005 ($n=118$), showing Galilean drift suppression on GECCO relative to uncentered fluid and classical comparators.}
+\label{fig:drift_gecco}
+\end{figure*}
+
+\input{sections/tab_per_dataset_ext37.tex}
+
+Across the nine-dataset macro average, SpectralNS-ShockOnly reaches 0.596 pA@5 at 5.3\% tFPR. This ties FluidFlow-RelTrans on macro FPR while cutting false alarms more than fourfold versus BrenierFlow-ShockOnly (22.8\%) and HelmholtzFluid-ShockOnly (24.5\%). SpectralNS ranks first on GECCO (0.932), SMD (0.806), and PSM (0.653), and second on Exathlon and CreditCard. Conversely, FluidFlow-RelTrans leads on wearable activity streams Daphnet (0.873) and OPPORTUNITY (0.568), where SpectralNS scores 0.096 because multi-second posture shifts resemble smooth plateaus inside 64-step windows.
+
+On Ext-37 ($n=37$), SpectralNS-ShockOnly beats full-capacity sequence transformers by nearly twofold, leading at 0.721 pA@5 and 8.87\% tFPR with 13,505 mean weights. It surpasses FluidFlow-RelTrans (0.635 at 246,261 weights) as well as AnomalyTransformer-FullCap (0.371) and CATCH-FullCap (0.335).
+
+\subsection{Water-Quality Drift Suppression Case Study (GECCO)}
+\label{subsec:res_gecco}
+
+Industrial water-quality monitoring shows why window centering succeeds where uncentered physical flows fail. Fig.~\ref{fig:gecco_walk} zooms into a shifting segment of the 83,113-step GECCO test sequence ($K=9$, 37 anomalies).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig4_gecco_walkthrough.pdf}
+\caption{GECCO water-quality telemetry walkthrough over a chronological test segment. (a) Standardized temperature drift near $+15\sigma$ alongside a chlorine dosing fault. (b) Galilean oscillatory input $\mathbf{x}_{\mathrm{osc}}$ stripping the steady temperature carrier. (c) Causal cal0.005 score-to-cutoff ratio showing SpectralNS drift immunity versus threshold saturation in BrenierFlow and CATCH.}
+\label{fig:gecco_walk}
+\end{figure*}
+
+Seasonal turbidity shifts relative to training trigger persistent false alarms in uncentered fluid operators and frozen reconstructors. BrenierFlow-ShockOnly saturates at 99.98\% tFPR (0.134 pA@5), while HelmholtzFluid-ShockOnly, TimesNet, and Classical-SpectralH1 reach 100.0\% tFPR. FluidFlow-RelTrans suppresses tFPR to 0.14\% but detects only 0.126 ER. Removing $\mathbf{x}_{\mathrm{dc}}$ structurally isolates chemical dosing transients inside $\mathbf{x}_{\mathrm{osc}}$. SpectralNS-ShockOnly reaches 0.932 pA@5 and 1.000 ER at 2.47\% three-seed test FPR.
+
+\subsection{Controlled Dev-19 Ablations and Sensitivity Analysis}
+\label{subsec:res_ablations}
+
+Ablations over identical Dev-19 models isolate how Galilean shock scoring compares against DC-coupled variants, fluid peers, and classical controls. Table~\ref{tab:ablations} and Fig.~\ref{fig:abl_hold}(a) and (b) summarize Dev-19 outcomes ($n=19$, three seeds), parameter efficiency, and sensitivity ranges.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig5_ablations_and_holdout.pdf}
+\caption{Dev-19 controlled ablations and Holdout-131 prospective evaluation. (a) Removing DC-state contamination in ShockOnly improves Dev-19 ranking and cuts false alarms relative to clamped fusion arms ($n=19$). (b) Dev-19 ranking versus trainable parameter count. (c) Prospective Holdout-131 pA@5 across rhythmic ECG (MITDB, SVDB) and sparse network traffic (CICIDS).}
+\label{fig:abl_hold}
+\end{figure*}
+
+\input{sections/tab_ablations.tex}
+
+Mean-level state harms precision. Re-introducing mean-level state into scoring degrades ranking and inflates drift false alarms. On Dev-19, SpectralNS-ShockOnly reaches 0.578 pA@5 and 1.97\% tFPR. Clamped Max (0.456, 4.46\% tFPR) and Sum (0.448, 3.70\% tFPR) drop sharply, while NoClamp (0.393) and StateOnly (0.308) trail further behind. Under matched 1\% FPR ($f_{01}$), ShockOnly lifts ER to 0.444 versus 0.220 to 0.306 in state-coupled arms. Learning the Cayley-viscous operator also adds +0.193 pA@5 over Classical-SpectralH1 (0.385) and edges out HelmholtzFluid-ShockOnly and BrenierFlow-ShockOnly (both 0.550).
+
+Because SpectralNS-ShockOnly uses zero IIR clamps or tail-matched fusion, its scores exhibit 0.0000 sensitivity across post-hoc parameters. Even on SpectralNS-Max (Table~\ref{tab:ablations}(b)), sweeping the clamp decay and quantile cutoff over 30\% to 50\% variations shifts tFPR by less than 0.0072 and pA@5 by at most 0.0162. Sweeping the scale factor shifts pA@5 by 0.0746.
+
+\subsection{Prospective Generalization on Holdout-131}
+\label{subsec:res_holdout}
+
+Evaluating frozen operators on 131 previously unseen streams tests boundary behavior when rhythmic periodicity or high-dimensional sparsity dominates. Table~\ref{tab:holdout131} and Fig.~\ref{fig:abl_hold}(c) report overall and per-dataset Holdout-131 metrics.
+
+\input{sections/tab_holdout131.tex}
+
+On Holdout-131, SpectralNS-ShockOnly attains 0.742 pA@5 at 1.02\% cal0.005 tFPR (0.48\% SPOT tFPR). It significantly beats NCAD (+0.077 pA@5, $p_{\mathrm{Holm}} = 2.55 \times 10^{-5}$), Classical-SpectralH1 (+0.112, $p_{\mathrm{Holm}} = 1.30 \times 10^{-7}$), and CATCH (+0.188, $p_{\mathrm{Holm}} = 1.23 \times 10^{-12}$). It also cuts tFPR relative to all comparators except NCAD ($p_{\mathrm{Holm}} = 0.72$), while its pA@5 gap vs.\ BrenierFlow-ShockOnly (0.750) is non-significant ($p_{\mathrm{Holm}} = 0.33$).
+
+Periodic plateaus limit short windows. Because 125 of 131 streams are rhythmic two-channel ECG traces (MITDB and SVDB), sustained arrhythmic plateaus remain smooth across an eight-step masked tail while violating 256-step long-context predictions. FluidFlow-RelTrans leads significantly at 0.860 pA@5 ($p_{\mathrm{Holm}} = 1.00 \times 10^{-8}$) and 0.279 Exc.ER. It scores 0.950 on MITDB and 0.854 on SVDB versus 0.793 and 0.754 for SpectralNS. On the six 72-channel CICIDS flows, every evaluated method struggles with sparse packet bursts (0.065 to 0.249 pA@5).
