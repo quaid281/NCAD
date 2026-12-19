@@ -22,10 +22,11 @@ C: V1 + Per-Chan. Rate Only (ReLU) & 5525 & 0.846 & 0.649 & 0.675 & 0.830 & \bfs
 D: V1 + Per-Chan. Thresh. Only & 5525 & 0.831 & 0.644 & 0.634 & 0.810 & 0.142 & 9.22 & 2.90 & 1.75 \\
 E: V1 + Per-Chan. Comp. Only & 5497 & 0.868 & 0.671 & 0.688 & 0.778 & 0.110 & 1.31 & 0.97 & 2.17 \\
 F: V1 + Revised P2 Only (s1) & 5497 & 0.889 & \bfseries 0.728 & 0.738 & 0.822 & 0.101 & 1.20 & 0.94 & 2.24 \\
-$\text{G}_{\mathrm{s4}}$: CA Budget-Matched (s4) & 5553 & \underline{0.890} & 0.708 & \bfseries 0.745 & 0.786 & 0.082 & \underline{1.07} & \underline{0.75} & 2.23 \\
-G: \textbf{CA-NeuralBTSP} (Full, s1) & 5553 & 0.889 & 0.707 & \underline{0.743} & 0.776 & 0.080 & \bfseries 0.99 & \bfseries 0.73 & 2.27 \\
+H: V1 + Per-Chan. Comp. + Rev. P2 (s1) & 5497 & \underline{0.892} & 0.711 & \bfseries 0.748 & 0.783 & 0.085 & \underline{1.01} & 0.76 & 2.24 \\
+$\text{G}_{\mathrm{s4}}$: CA Budget-Matched (s4) & 5553 & 0.890 & 0.708 & \underline{0.745} & 0.786 & 0.082 & 1.07 & \underline{0.75} & 2.23 \\
+G: \textbf{CA-NeuralBTSP} (Full, s1) & 5553 & 0.889 & 0.707 & 0.743 & 0.776 & 0.080 & \bfseries 0.99 & \bfseries 0.73 & 2.27 \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Top block gives drop-one ablations of NeuralBTSP (Variant A); bottom block isolates CA-NeuralBTSP components and Phase-2 training budget (s4: stride 4, $L_{\mathrm{ep}}\le 128$, 93.3k episode-steps; s1: stride 1, $L_{\mathrm{ep}}\le 192$, 428.9k steps). All plastic rows share one canonical Phase-1 checkpoint per (stream, seed) across $\{42, 123, 456\}$ ($0.0\%$ non-finite), matching Table~\ref{tab:online_controls} identically; best in \textbf{bold}, second-best \underline{underlined}.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Top: drop-one ablations of NeuralBTSP (A); bottom: CA-NeuralBTSP component isolation (s4: stride 4, $L_{\mathrm{ep}}\le 128$, 93.3k steps; s1: stride 1, $L_{\mathrm{ep}}\le 192$, 428.9k steps). Plastic rows share one canonical Phase-1 checkpoint per (stream, seed) across $\{42, 123, 456\}$ ($0.0\%$ non-finite), matching Table~\ref{tab:online_controls}; best in \textbf{bold}, second-best \underline{underlined}.}
 \end{table*}
