@@ -8,11 +8,14 @@ Figures (`ieee_vector_style.py`):
   - Fig. 2: `scale_and_online_tradeoff.{svg,pdf}`
       (a) Large-scale pAUC@5% vs. Test FPR (%) frontier on Archive-118 (n=118)
           and Prospective-131 (n=131).
-      (b) Matched online-adaptive & fast-weight controls on Pooled-35 unseen
-          streams comparing pAUC@5%, Point-wise F1, and boundedness max|W|.
+      (b) Canonical matched online-adaptive & fast-weight controls on Pooled-35
+          unseen streams (8 methods) comparing pAUC@5%, Point-wise F1, and max|W|.
   - Fig. 3: `theory_phase_boundary.{svg,pdf}`
-      (a) Proposition 3 analytical vs. empirical slow-ramp absorption boundary.
-      (b) Energy-conservation readout trade-off on GHL-14 vs. active streams.
+      (a) Approximate linearized slow-ramp internal-voltage boundary vs. empirical.
+      (b) Residual-decomposition readout trade-off on GHL-14 vs. Active-11.
+  - Fig. 4: `aba_regime_switching.{svg,pdf}`
+      (a) Controlled K=8 nonlinear A->B->A->Fault normalized score traces (10-seed median).
+      (b) Return-to-A 100-step forgetting burst and post-fault recovery FPR (%).
 """
 
 from __future__ import annotations
@@ -44,7 +47,7 @@ from ieee_vector_style import (  # noqa: E402
 
 FIG_DIR = ROOT / "paper" / "BTSP Inspired NN" / "figures"
 SCRATCH_DIR = Path(
-    r"C:\Users\andre\.gemini\antigravity\brain\ce3af7b3-0886-485f-a525-dbb2418ead53\scratch"
+    r"C:\Users\andre\.gemini\antigravity\brain\088c30b8-9b0e-4bed-92b0-7de63fe58d66\scratch"
 )
 
 
@@ -130,29 +133,14 @@ def build_fig2_scale_and_online() -> None:
     pts_a.extend(_extract_scaled_ca(ROOT / "reports" / "ca_neural_btsp_v2_archive118_real.csv"))
     pts_p.extend(_extract_scaled_ca(ROOT / "reports" / "ca_neural_btsp_v2_prospective131_real.csv"))
 
-    # Load exact Pooled-35 online-adaptive controls + CA-NeuralBTSP
-    onl_df = pd.concat(
-        [
-            pd.read_csv(ROOT / "reports" / "nbtsp_online_baselines_act11_real.csv"),
-            pd.read_csv(ROOT / "reports" / "nbtsp_online_baselines_rem24_real.csv"),
-        ],
-        ignore_index=True,
-    )
-    ca35_df = pd.concat(
-        [
-            pd.read_csv(ROOT / "reports" / "ca_neural_btsp_v2_act11_real.csv"),
-            pd.read_csv(ROOT / "reports" / "ca_neural_btsp_v2_rem24_real.csv"),
-        ],
-        ignore_index=True,
-    )
-    ca35_only = ca35_df[ca35_df["arm"] == "CA_NeuralBTSP_V2"]
-    onl_all = pd.concat([onl_df, ca35_only], ignore_index=True)
-    onl_s = onl_all.groupby(["arm", "stream"], as_index=False).mean(numeric_only=True)
-    onl_m = onl_s.groupby("arm").mean(numeric_only=True)
+    # Load canonical Pooled-35 online-adaptive controls (bit-for-bit parity with Table III)
+    with open(ROOT / "reports" / "tnnls_rev_pooled35_summary.json", "r", encoding="utf-8") as fh:
+        p35_sum = json.load(fh)
+    onl_m = pd.DataFrame(p35_sum["overall_stream_mean"]).set_index("arm")
 
     apply_churkin_style(font_family="Arial", font_size=15)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.8, 6.2), gridspec_kw={"width_ratios": [1.14, 1.0]})
-    fig.subplots_adjust(left=0.068, right=0.985, top=0.735, bottom=0.135, wspace=0.38)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.2, 5.15), gridspec_kw={"width_ratios": [1.10, 1.04]})
+    fig.subplots_adjust(left=0.066, right=0.985, top=0.715, bottom=0.145, wspace=0.42)
 
     # --- Panel (a): Large-scale Test FPR vs pAUC@5% frontier ---
     style_subtle_grid(ax1, lock_square_aspect=False)
@@ -223,11 +211,11 @@ def build_fig2_scale_and_online() -> None:
         )
 
     p_pos = {
-        "NeuralBTSP": (0.40, 0.940, "left", "NeuralBTSP (P)"),
-        "CA-NeuralBTSP": (0.40, 0.752, "left", "CA-NeuralBTSP (P)"),
+        "NeuralBTSP": (0.40, 0.942, "left", "NeuralBTSP (P)"),
+        "CA-NeuralBTSP": (0.40, 0.754, "left", "CA-NeuralBTSP (P)"),
         "Online LOO NLMS": (0.40, 0.692, "left", "Online LOO NLMS (P)"),
-        "Lite-128Dial-RelTrans": (8.1, 0.665, "right", "Lite-128Dial-RelTrans (P)"),
-        "NCAD": (1.35, 0.612, "left", "NCAD (P)"),
+        "Lite-128Dial-RelTrans": (7.8, 0.655, "right", "Lite-128Dial (P)"),
+        "NCAD": (1.42, 0.602, "left", "NCAD (P)"),
         "CATCH": (14.5, 0.558, "left", "CATCH (P)"),
     }
     for lbl, x, y in pts_p:
@@ -255,34 +243,35 @@ def build_fig2_scale_and_online() -> None:
     ax1.set_xticks([0.5, 1, 2, 5, 10, 20, 40])
     ax1.set_xticklabels(["0.5%", "1%", "2%", "5%", "10%", "20%", "40%"])
     ax1.set_xlabel("Test False-Positive Rate (%, log scale, lower is better)")
-    ax1.set_ylabel("Event-Ranking pAUC@5% (higher is better)")
+    ax1.set_ylabel("Event-Ranking pAUC@5%")
     ax1.set_title("(a) Large-Scale Frontier: Archive-118 & Prospective-131", pad=56)
-    place_top_horizontal_legend(ax1, ncol=2, bbox_to_anchor=(0.5, 1.24))
+    place_top_horizontal_legend(ax1, ncol=2, bbox_to_anchor=(0.54, 1.24))
 
-    # --- Panel (b): Pooled-35 Matched Online-Adaptive Controls ---
+    # --- Panel (b): Pooled-35 Canonical Matched Online-Adaptive Controls (8 methods) ---
     style_subtle_grid(ax2, lock_square_aspect=False)
     arm_order = [
         ("OnlinePAST_PCA", "Online PAST-PCA"),
         ("OnlineLOO_RLS", "Online LOO RLS"),
+        ("BoundedRefNLMS", "BoundedRef NLMS"),
         ("OnlineLOO_NLMS", "Online LOO NLMS"),
         ("NeuralDeltaFWP", "NeuralDelta FWP"),
-        ("NeuralBTSP_Standalone", "NeuralBTSP"),
-        ("CA_NeuralBTSP_V2", "CA-NeuralBTSP"),
+        ("BoundedDeltaFWP", "BoundedDelta FWP"),
+        ("NeuralBTSP", "NeuralBTSP"),
+        ("CA_NeuralBTSP", "CA-NeuralBTSP"),
     ]
     y_pos = np.arange(len(arm_order))
     pauc_vals = [float(onl_m.loc[k, "exact_pauc_05"]) for k, _ in arm_order]
     f1_vals = [float(onl_m.loc[k, "f1"]) for k, _ in arm_order]
     maxw_vals = [float(onl_m.loc[k, "max_abs_w"]) for k, _ in arm_order]
 
-    # Plot pAUC@5% vs Point-wise F1 cleanly with boundedness callouts
-    bar_h = 0.34
+    bar_h = 0.36
     ax2.barh(
         y_pos + bar_h / 2.0,
         pauc_vals,
         height=bar_h,
         color=CHURKIN_PURPLE_TEAL_FILLS[2],
         edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2],
-        linewidth=1.2,
+        linewidth=1.15,
         label="pAUC@5%",
         zorder=3,
     )
@@ -292,26 +281,25 @@ def build_fig2_scale_and_online() -> None:
         height=bar_h,
         color=CHURKIN_PURPLE_TEAL_FILLS[0],
         edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0],
-        linewidth=1.2,
+        linewidth=1.15,
         label="Point-wise F1",
         zorder=3,
     )
 
     for idx, (pauc_v, f1_v, mw_v) in enumerate(zip(pauc_vals, f1_vals, maxw_vals)):
         is_ours = idx >= len(arm_order) - 2
-        fw_p = "bold" if idx == len(arm_order) - 1 else "normal"
-        col_p = CHURKIN_PURPLE_TEAL_EDGES[0] if idx == len(arm_order) - 1 else "#222222"
-        ax2.text(pauc_v + 0.015, idx + bar_h / 2.0, f"{pauc_v:.3f}", va="center", ha="left", fontsize=14.0, fontweight=fw_p, color=col_p, zorder=5)
-        w_note = f"{f1_v:.3f}  (max|W|={mw_v:.1f})"
-        fw = "bold" if is_ours else "normal"
+        fw_p = "bold" if is_ours else "normal"
+        col_p = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#222222"
+        ax2.text(pauc_v + 0.015, idx + bar_h / 2.0, f"{pauc_v:.3f}", va="center", ha="left", fontsize=12.6, fontweight=fw_p, color=col_p, zorder=5)
+        w_note = f"{f1_v:.3f} (max|W|={mw_v:.1f})"
         col = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#333333"
-        ax2.text(f1_v + 0.015, idx - bar_h / 2.0, w_note, va="center", ha="left", fontsize=14.0, fontweight=fw, color=col, zorder=5)
+        ax2.text(f1_v + 0.015, idx - bar_h / 2.0, w_note, va="center", ha="left", fontsize=12.2, fontweight=fw_p, color=col, zorder=5)
 
     ax2.set_yticks(y_pos)
-    ax2.set_yticklabels([lbl for _, lbl in arm_order])
+    ax2.set_yticklabels([lbl for _, lbl in arm_order], fontsize=13.2)
     ax2.set_xlim(0.0, 1.18)
     ax2.set_ylim(-0.6, len(arm_order) - 0.4)
-    ax2.set_xlabel("Score Value (Pooled-35 Streams)")
+    ax2.set_xlabel("Score Value (Canonical Pooled-35 Streams)")
     ax2.set_title("(b) Matched Online Controls (Ranking & F1)", pad=56)
     place_top_horizontal_legend(ax2, ncol=2, bbox_to_anchor=(0.5, 1.24))
 
@@ -332,10 +320,10 @@ def build_fig3_theory_and_ghl() -> None:
     ghl_m = ghl_df.groupby(["arm", "stream"], as_index=False).mean(numeric_only=True).groupby("arm").mean(numeric_only=True)
 
     apply_churkin_style(font_family="Arial", font_size=15)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.9), gridspec_kw={"width_ratios": [1.08, 1.0]})
-    fig.subplots_adjust(left=0.075, right=0.98, top=0.745, bottom=0.145, wspace=0.25)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.8, 4.55), gridspec_kw={"width_ratios": [1.08, 1.0]})
+    fig.subplots_adjust(left=0.075, right=0.98, top=0.705, bottom=0.165, wspace=0.25)
 
-    # --- Panel (a): Proposition 3 phase boundary ---
+    # --- Panel (a): Approximate linearized slow-ramp internal-voltage boundary ---
     style_subtle_grid(ax1, lock_square_aspect=False)
     abs_pts = sweep[sweep["emp_escaped"] == 0]
     esc_pts = sweep[sweep["emp_escaped"] == 1]
@@ -360,7 +348,7 @@ def build_fig3_theory_and_ghl() -> None:
         linewidth=1.1,
         alpha=0.92,
         zorder=3,
-        label="Somatic Escape",
+        label="Escape (|Vd| > theta)",
     )
     ax1.plot(
         curve["eta"],
@@ -368,7 +356,7 @@ def build_fig3_theory_and_ghl() -> None:
         color=SUNSET_LOW_PLATEAU,
         linewidth=2.6,
         zorder=4,
-        label="Analytic Boundary",
+        label="Approx. Linearized Bound",
     )
     ax1.plot(
         curve["eta"],
@@ -383,7 +371,7 @@ def build_fig3_theory_and_ghl() -> None:
     ax1.annotate(
         "Boundary r = 0.971\nRegime agree = 95.3%",
         xy=(0.14, 0.0045),
-        fontsize=14.5,
+        fontsize=14.0,
         color="#222222",
         bbox={"boxstyle": "round,pad=0.3", "facecolor": "#ffffff", "edgecolor": CHURKIN_NEUTRAL_LINE, "alpha": 0.92},
         zorder=5,
@@ -393,10 +381,10 @@ def build_fig3_theory_and_ghl() -> None:
     ax1.set_ylim(7e-5, 0.14)
     ax1.set_xlabel(r"Learned Plasticity Rate $\eta$")
     ax1.set_ylabel(r"Ramp Rate $\dot{\mu}$ (log scale)")
-    ax1.set_title("(a) Slow-Ramp Absorption-Escape Phase Boundary", pad=54)
-    place_top_horizontal_legend(ax1, ncol=2, bbox_to_anchor=(0.5, 1.24))
+    ax1.set_title(r"(a) Slow-Ramp Internal Boundary ($\theta_{\mathrm{plat}}$)", pad=52)
+    place_top_horizontal_legend(ax1, ncol=2, bbox_to_anchor=(0.5, 1.28))
 
-    # --- Panel (b): Conserved energy readout trade-off ---
+    # --- Panel (b): Residual-decomposition readout trade-off ---
     style_subtle_grid(ax2, lock_square_aspect=False)
     readouts = [
         ("Somatic_d_eff", "Somatic\n" + r"($\mathbf{d}_{\mathrm{eff}}$)"),
@@ -450,7 +438,7 @@ def build_fig3_theory_and_ghl() -> None:
                 f"{h:.2f}",
                 ha="center",
                 va="bottom",
-                fontsize=14.8,
+                fontsize=13.5,
                 color="#222222",
                 zorder=5,
             )
@@ -459,17 +447,116 @@ def build_fig3_theory_and_ghl() -> None:
     ax2.set_xticklabels([lbl for _, lbl in readouts])
     ax2.set_ylim(0.0, 0.56)
     ax2.set_ylabel("Metric / False-Positive Rate (0 to 1)")
-    ax2.set_title("(b) Slow-Ramp Recovery vs. Fast-Onset Drift FPR", pad=54)
-    place_top_horizontal_legend(ax2, ncol=2, bbox_to_anchor=(0.5, 1.24))
+    ax2.set_title("(b) Decomposed Readouts: GHL-14 vs. Active-11", pad=52)
+    place_top_horizontal_legend(ax2, ncol=2, bbox_to_anchor=(0.5, 1.28))
 
     _save_fig_bundle(fig, "theory_phase_boundary")
+    plt.close(fig)
+
+
+def build_fig4_aba_regime_switching() -> None:
+    """Create Fig. 4: Controlled A->B->A->Fault trajectories and forgetting-burst FPR."""
+    traj = pd.read_csv(ROOT / "reports" / "tnnls_rev_aba_trajectories.csv")
+    with open(ROOT / "reports" / "tnnls_rev_mechanism_probes.json", "r", encoding="utf-8") as fh:
+        probes = json.load(fh)
+    agg = pd.DataFrame(probes["part2_aba_stability_plasticity"]["aggregate_stats"]).set_index("model")
+
+    apply_churkin_style(font_family="Arial", font_size=14.5)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.0, 4.25), gridspec_kw={"width_ratios": [1.32, 1.0]})
+    fig.subplots_adjust(left=0.068, right=0.985, top=0.680, bottom=0.175, wspace=0.40)
+
+    # --- Panel (a): 10-seed median normalized anomaly score trajectories ---
+    style_subtle_grid(ax1, lock_square_aspect=False)
+    t = traj["step"].to_numpy()
+    # Mild 5-step rolling max strictly for crisp visual peak envelope
+    def _smooth(col: str) -> np.ndarray:
+        return traj[col].rolling(5, center=True, min_periods=1).max().to_numpy()
+
+    ax1.axvspan(800, 1999, color="#e8f1f2", alpha=0.65, zorder=0)
+    ax1.axvspan(2000, 2999, color="#f4eff8", alpha=0.55, zorder=0)
+    ax1.axvspan(3100, 3349, color="#fdebe8", alpha=0.80, zorder=0)
+    ax1.axvspan(3550, 3749, color="#fdebe8", alpha=0.80, zorder=0)
+
+    ax1.axhline(1.0, color="#333333", linestyle=":", linewidth=1.6, zorder=2, label=r"Cutoff ($\tau_{99.5}$)")
+    ax1.plot(t, _smooth("NoPlast_median"), color="#8a8a8a", linestyle="--", linewidth=1.6, zorder=2, label="No Plast.")
+    ax1.plot(t, _smooth("BoundedDeltaFWP_median"), color=SUNSET_RAMP[2], linewidth=1.7, alpha=0.90, zorder=3, label="BoundedDelta FWP")
+    ax1.plot(t, _smooth("TrueSinglePop_median"), color=CHURKIN_PURPLE_TEAL_EDGES[2], linewidth=1.8, alpha=0.95, zorder=4, label="True Single-Pop.")
+    ax1.plot(t, _smooth("CA_NeuralBTSP_median"), color=CHURKIN_PURPLE_TEAL_EDGES[0], linewidth=2.2, zorder=5, label="CA-NeuralBTSP")
+
+    lbl_box = {"boxstyle": "round,pad=0.18", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.85}
+    ax1.text(400, 8.95, "Regime A", ha="center", va="top", fontsize=12.0, color="#333333", bbox=lbl_box, zorder=6)
+    ax1.text(1400, 8.95, "Regime B\n(benign shift)", ha="center", va="top", fontsize=11.8, color="#235c61", bbox=lbl_box, zorder=6)
+    ax1.text(2500, 8.95, "Return A\n(retention)", ha="center", va="top", fontsize=11.8, color="#4e2e6b", bbox=lbl_box, zorder=6)
+    ax1.text(3450, 8.95, "Faults +\nRecovery", ha="center", va="top", fontsize=11.4, color="#8f2424", bbox=lbl_box, zorder=6)
+
+    ax1.set_xlim(0, 3999)
+    ax1.set_ylim(0.0, 9.35)
+    ax1.set_yticks([0, 2, 4, 6, 8])
+    ax1.set_xlabel("Streaming Step t")
+    ax1.set_ylabel(r"Score $s_t / \tau_{99.5}$ (10-seed med.)")
+    ax1.set_title(r"(a) Controlled $A \rightarrow B \rightarrow A \rightarrow$ Fault Trajectories", pad=54)
+    place_top_horizontal_legend(ax1, ncol=3, bbox_to_anchor=(0.53, 1.33))
+
+    # --- Panel (b): Return-to-A 100-step burst FPR & Post-fault recovery FPR ---
+    style_subtle_grid(ax2, lock_square_aspect=False)
+    bar_models = [
+        ("TrueSinglePop", "True Single-Pop."),
+        ("BoundedDeltaFWP", "BoundedDelta FWP"),
+        ("NoCompetition", "No Competition"),
+        ("OnlineLOO_NLMS", "Online LOO NLMS"),
+        ("BoundedRefNLMS", "BoundedRef NLMS"),
+        ("NeuralBTSP", "NeuralBTSP"),
+        ("CA_NeuralBTSP", "CA-NeuralBTSP"),
+    ]
+    yp = np.arange(len(bar_models))
+    ret_burst = [100.0 * float(agg.loc[m, "return_a_burst100_fpr_mean"]) for m, _ in bar_models]
+    post_fpr = [100.0 * float(agg.loc[m, "post_fault_recovery_fpr_mean"]) for m, _ in bar_models]
+    bh = 0.36
+
+    ax2.barh(
+        yp + bh / 2.0,
+        ret_burst,
+        height=bh,
+        color=CHURKIN_PURPLE_TEAL_FILLS[0],
+        edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0],
+        linewidth=1.15,
+        label="Return-A Burst (100 steps)",
+        zorder=3,
+    )
+    ax2.barh(
+        yp - bh / 2.0,
+        post_fpr,
+        height=bh,
+        color=CHURKIN_PURPLE_TEAL_FILLS[2],
+        edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2],
+        linewidth=1.15,
+        label="Post-Fault Recovery FPR",
+        zorder=3,
+    )
+    for i, (rb, pf) in enumerate(zip(ret_burst, post_fpr)):
+        is_ours = i >= len(bar_models) - 2
+        fw = "bold" if is_ours else "normal"
+        col = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#222222"
+        ax2.text(rb + 0.3, i + bh * 0.60, f"{rb:.1f}%", va="center", ha="left", fontsize=10.8, fontweight=fw, color=col, zorder=5)
+        ax2.text(pf + 0.3, i - bh * 0.60, f"{pf:.1f}%", va="center", ha="left", fontsize=10.8, fontweight=fw, color=col, zorder=5)
+
+    ax2.set_yticks(yp)
+    ax2.set_yticklabels([lbl for _, lbl in bar_models], fontsize=12.5)
+    ax2.set_xlim(0.0, 18.2)
+    ax2.set_ylim(-0.6, len(bar_models) - 0.4)
+    ax2.set_xlabel("False-Positive Rate (%, lower is better)")
+    ax2.set_title("(b) Forgetting Burst & Post-Fault Hangover", pad=54)
+    place_top_horizontal_legend(ax2, ncol=1, bbox_to_anchor=(0.5, 1.33))
+
+    _save_fig_bundle(fig, "aba_regime_switching")
     plt.close(fig)
 
 
 def main() -> None:
     build_fig2_scale_and_online()
     build_fig3_theory_and_ghl()
-    print("Exported Fig. 2 and Fig. 3 (.svg, .pdf, scratch .png) successfully.")
+    build_fig4_aba_regime_switching()
+    print("Exported Fig. 2, Fig. 3, and Fig. 4 (.svg, .pdf, scratch .png) successfully.")
 
 
 if __name__ == "__main__":

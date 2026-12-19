@@ -118,6 +118,11 @@ from src.models.online_adaptive_baselines import (
     OnlineLOO_RLS,
     OnlinePAST_PCA,
 )
+from src.models.tnnls_revision_controls import (
+    BoundedDeltaFWP,
+    BoundedRefNLMS,
+    SinglePopPlasticBTSP,
+)
 from src.models.losses import (
     AnomalyInjectionConfig,
     ContextualAnomalyInjector,
@@ -141,6 +146,9 @@ __all__ = [
     "OnlineLOO_NLMS",
     "OnlineLOO_RLS",
     "OnlinePAST_PCA",
+    "BoundedDeltaFWP",
+    "BoundedRefNLMS",
+    "SinglePopPlasticBTSP",
     # Encoders
     "HybridTCNEncoder",
     "MultiScaleTCNEncoder",

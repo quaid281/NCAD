@@ -1,23 +1,25 @@
 \begin{table*}[!t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\caption{Comparison Against Matched Online-Adaptive Linear and Fast-Weight Controls (Pooled-35 and GHL-14)}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\caption{Canonical Comparison Against Matched Online-Adaptive Linear and Fast-Weight Controls (Pooled-35 and GHL-14)}
 \label{tab:online_controls}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.2] S[table-format=3.1] S[table-format=2.2] S[table-format=1.3] @{}}
 \toprule
-& \multicolumn{7}{c}{Pooled-35 ($n=35$ streams, 3 seeds)} & {GHL-14 ($n=14$)} \\
+& \multicolumn{7}{c}{Pooled-35 ($n=35$ streams, 3 seeds, canonical Phase-1)} & {GHL-14 ($n=14$)} \\
 \cmidrule(lr){2-8} \cmidrule(lr){9-9}
 {Adaptive Method} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Delay (pts) $\downarrow$} & {$\max|\mathbf{W}|$} & {pAUC@5\% $\uparrow$} \\
 \midrule
-\textbf{CA-NeuralBTSP} & \bfseries 0.898 & \bfseries 0.729 & 0.803 & 0.085 & 0.98 & \underline{98.4} & 2.26 & 0.016 \\
-\textbf{NeuralBTSP} & 0.882 & 0.690 & \bfseries 0.837 & \bfseries 0.140 & 1.80 & \bfseries 92.5 & 2.18 & 0.000 \\
-NeuralDelta FWP & \underline{0.894} & 0.709 & \underline{0.835} & \underline{0.102} & 1.16 & 109.5 & 5.14 & 0.000 \\
-Online LOO NLMS & 0.889 & \underline{0.717} & 0.828 & 0.093 & 1.02 & 163.1 & \underline{1.88} & 0.000 \\
-Online LOO RLS & 0.857 & 0.670 & 0.733 & 0.075 & \underline{0.87} & 276.8 & 10.23 & 0.000 \\
-Online PAST-PCA & 0.846 & 0.702 & 0.713 & 0.047 & \bfseries 0.48 & 110.5 & \bfseries 0.82 & 0.000 \\
+\textbf{CA-NeuralBTSP} & 0.889 & 0.707 & 0.776 & 0.080 & 0.99 & \underline{103.9} & 2.27 & 0.016 \\
+\textbf{NeuralBTSP} & 0.867 & 0.666 & 0.812 & \bfseries 0.128 & 1.68 & 110.1 & 2.18 & 0.000 \\
+BoundedDelta FWP & \bfseries 0.891 & 0.697 & \underline{0.824} & \underline{0.104} & 1.16 & \bfseries 84.9 & 2.38 & 0.000 \\
+NeuralDelta FWP & \underline{0.890} & 0.696 & 0.823 & 0.103 & 1.16 & 124.2 & 5.25 & 0.000 \\
+BoundedRef NLMS & 0.883 & \underline{0.709} & 0.818 & 0.091 & 1.03 & 167.7 & \underline{1.42} & 0.000 \\
+Online LOO NLMS & 0.889 & \bfseries 0.717 & \bfseries 0.828 & 0.093 & 1.02 & 163.1 & 1.96 & 0.000 \\
+Online LOO RLS & 0.857 & 0.670 & 0.733 & 0.075 & \underline{0.87} & 276.8 & 10.92 & 0.000 \\
+Online PAST-PCA & 0.840 & 0.699 & 0.717 & 0.046 & \bfseries 0.46 & 122.7 & \bfseries 0.89 & 0.000 \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best on Pooled-35 in \textbf{bold}; second-best \underline{underlined}. All methods share $\operatorname{asinh}$-compressed LOO inputs and causal $\mathcal{X}_{\mathrm{cal}}$ $99.5$th-percentile thresholds. On GHL-14, every online method records $0.000$ calibrated event recall (CA-NeuralBTSP uses seed $42$). Paired Wilcoxon $p$-values appear in Section~\ref{subsec:res_online}.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best on Pooled-35 in \textbf{bold}; second-best \underline{underlined}. All neural arms share one canonical Phase-1 checkpoint per (stream, seed), ensuring exact parity with Table~\ref{tab:ablations}. All methods read identical $\operatorname{asinh}$-compressed LOO inputs under causal $\mathcal{X}_{\mathrm{cal}}$ $99.5$th-percentile cutoffs. On GHL-14 (seed 42), every evaluated online predictor records $0.000$ calibrated event recall; Holm-Bonferroni tests and 6-dataset benchmark-macro summaries appear in Section~\ref{subsec:res_online}.}
 \end{table*}
