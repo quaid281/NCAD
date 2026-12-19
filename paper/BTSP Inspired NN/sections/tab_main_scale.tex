@@ -36,5 +36,5 @@
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best value per suite and metric in \textbf{bold}; second-best \underline{underlined}. All thresholds calibrate causally at empirical $99.5$th percentile on $\mathcal{X}_{\mathrm{cal}}$ without point adjustment. Rows marked $^\dagger$ report single-seed ($42$) full-suite runs on identical splits; all other neural rows average three seeds $\{42, 123, 456\}$ (seed-$42$ NeuralBTSP matches its three-seed mean within $0.003$ $\mathrm{pAUC}@5\%$). NeuralBTSP and CA-NeuralBTSP use ${\sim}5{,}481$ and ${\sim}5{,}536$ mean weights on Archive-118 (${\sim}3{,}808$ and ${\sim}3{,}816$ on Prospective-131) versus $>400{,}000$ weights for full-capacity transformers.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per suite in \textbf{bold}; second-best \underline{underlined}. All methods use causal $99.5$th-percentile thresholds on $\mathcal{X}_{\mathrm{cal}}$ without point adjustment. Rows marked $^\dagger$ report seed-$42$ runs; all other neural rows average three seeds. NeuralBTSP/CA-NeuralBTSP average $5{,}481$/$5{,}536$ weights on Archive-118 and $3{,}808$/$3{,}816$ on Prospective-131.}
 \end{table*}

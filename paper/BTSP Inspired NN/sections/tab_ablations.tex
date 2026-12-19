@@ -2,13 +2,13 @@
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Controlled Architectural Component Ablations Under Shared Phase-1 Checkpoints (Pooled 35 Streams)}
+\caption{Controlled Architectural Component Ablations Under Shared Phase-1 Weights (Pooled-35)}
 \label{tab:ablations}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=5.0] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.2] S[table-format=1.3] @{}}
 \toprule
 {Variant} & {Params} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {$\max|\mathbf{W}|$} & {Score (s) $\downarrow$} \\
 \midrule
-\textbf{Full NeuralBTSP} & 5497 & 0.867 & 0.666 & 0.812 & 0.128 & 1.68 & 2.18 & 0.199 \\
+\textbf{NeuralBTSP} & 5497 & 0.867 & 0.666 & 0.812 & 0.128 & 1.68 & 2.18 & 0.199 \\
 w/o Plasticity ($\eta \equiv 0$) & 5497 & 0.644 & 0.511 & \bfseries 0.913 & \bfseries 0.177 & 48.40 & 0.00 & 0.147 \\
 w/o Stabilized Pop. ($\gamma_t \equiv 1$) & 5497 & 0.862 & 0.645 & 0.818 & 0.121 & 1.51 & 2.16 & 0.195 \\
 w/o Plateau Gate ($g_{\mathrm{plat}} \equiv 1$) & 5497 & 0.827 & 0.631 & \underline{0.831} & 0.146 & 10.36 & \bfseries 1.82 & 0.191 \\
@@ -20,5 +20,5 @@ Linear LOO CA3 & 23854 & \underline{0.884} & \underline{0.695} & 0.828 & 0.118 &
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Mean parameter counts and test scoring times (s) averaged per stream across seeds $\{42, 123, 456\}$. Non-finite score rates are $0.0\%$ for all variants. Paired Wilcoxon tests versus Full NeuralBTSP show significant ranking drops for w/o Plasticity ($p = 1.7 \times 10^{-5}$), w/o Meta-BPTT ($p = 0.018$), and pAUC@1\% of w/o Stabilized Pop. ($p = 0.0031$), while Linear LOO CA3 is non-significant ($p = 0.348$). Row $^\dagger$ upgrades only the scalar gate and rate parameterization (+56 scalars) on the same 35-stream 3-seed splits, cutting test FPR from $1.80\%$ to $0.98\%$ ($p=1.6\times 10^{-6}$ vs.\ matched NeuralBTSP).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Mean parameters and test scoring times (s) averaged across seeds $\{42, 123, 456\}$ with $0.0\%$ non-finite scores across all rows. Row $^\dagger$ upgrades only the scalar gate and rate parameterization ($+56$ scalars) on the same 3-seed splits; paired Wilcoxon tests appear in Section~\ref{subsec:res_ablations}.}
 \end{table*}

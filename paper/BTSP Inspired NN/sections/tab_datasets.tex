@@ -8,7 +8,7 @@
 \toprule
 {Role / Suite} & {Dataset} & {Streams} & {$K$} & {Train (pts)} & {Test (pts)} & {Events} & {Anom. (\%)} \\
 \midrule
-\multirow{6}{*}{Dev \& Freeze ($n=19$)}
+\multirow{6}{*}{Dev-19 ($n=19$)}
  & Daphnet & 6 & 9 & 7201 & 36352 & 72 & 15.9 \\
  & Genesis & 1 & 18 & 3244 & 9332 & 2 & 0.3 \\
  & MSL & 4 & 55 & 2184 & 2271 & 6 & 21.7 \\
@@ -27,8 +27,8 @@
  & SMD & 18 & 38 & 23697 & 14716 & 196 & 4.4 \\
  & CreditCard & 1 & 29 & 56804 & 170885 & 229 & 0.1 \\
 \addlinespace[3pt]
-{Slow Industrial ($n=14$)}
- & GHL (unseen plant) & 14 & 16 & 120000 & 80001 & 26 & 0.6 \\
+{GHL-14 ($n=14$)}
+ & GHL (chemical plant) & 14 & 16 & 120000 & 80001 & 26 & 0.6 \\
 \addlinespace[3pt]
 \multirow{3}{*}{Prospective-131 ($n=131$)}
  & MITDB (ECG) & 47 & 2 & 125025 & 520000 & 6840 & 5.2 \\
@@ -37,5 +37,5 @@
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Train and test lengths and anomaly rates (Anom.) report per-dataset medians; Events lists total contiguous anomaly intervals. All four cohorts have zero stream overlap. Matched online controls and ablations run on the 35-stream intensive cohort inside Archive-118 (Daphnet 1, Exathlon 13, GECCO 1, OPPORTUNITY 2, PSM 1, SMD 17).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Train/test lengths and anomaly rates (Anom.) report per-dataset medians; Events lists total contiguous intervals across disjoint cohorts. Pooled-35 is a 35-stream subset of Archive-118 (Daphnet 1, Exathlon 13, GECCO 1, OPPORTUNITY 2, PSM 1, SMD 17).}
 \end{table*}

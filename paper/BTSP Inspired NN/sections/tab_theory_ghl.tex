@@ -2,11 +2,11 @@
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Proposition 3 Conservation Readout Trade-Off Across Fast-Onset Suites and Ultra-Slow Plant Ramps}
+\caption{Energy-Conservation Readout Trade-Off Across Fast-Onset Suites and GHL-14}
 \label{tab:theory_ghl}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.3] S[table-format=1.2] @{}}
 \toprule
-& \multicolumn{3}{c}{Dev \& Freeze ($n=19$)} & \multicolumn{3}{c}{Active Eval ($n=11$)} & \multicolumn{3}{c}{Slow Industrial GHL ($n=14$)} \\
+& \multicolumn{3}{c}{Dev-19 ($n=19$)} & \multicolumn{3}{c}{Active-11 ($n=11$)} & \multicolumn{3}{c}{GHL-14 ($n=14$)} \\
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
 {Conserved Signal Readout} & {pAUC@5\%} & {ER} & {FPR (\%)} & {pAUC@5\%} & {ER} & {FPR (\%)} & {pAUC@5\%} & {ER} & {FPR (\%)} \\
 \midrule
@@ -17,5 +17,5 @@ Fusion (Somatic + PlasticCorr) & \underline{0.671} & \bfseries 0.660 & 10.83 & \
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best value per cohort in \textbf{bold}; second-best \underline{underlined}. Every readout uses the exact same frozen NeuralBTSP forward rollout and empirical $\mathcal{X}_{\mathrm{cal}}$ $99.5$th percentile threshold. ER denotes event recall and FPR denotes nominal test false-positive rate.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per cohort in \textbf{bold}; second-best \underline{underlined}. Every readout uses the same frozen NeuralBTSP forward pass and causal $\mathcal{X}_{\mathrm{cal}}$ $99.5$th-percentile threshold. ER denotes event recall and FPR denotes test false-positive rate.}
 \end{table*}

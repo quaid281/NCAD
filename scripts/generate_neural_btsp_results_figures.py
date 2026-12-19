@@ -93,8 +93,8 @@ def build_fig2_scale_and_online() -> None:
         "Lite_RelTrans": "Lite-RelTrans",
         "NCAD": "NCAD",
         "DCdetector": "DCdetector",
-        "PCA-LinPred-LN": "PCA-LinPred",
-        "AnomalyTransformer": "AnomalyTrans.",
+        "PCA-LinPred-LN": "PCA-LinPred-LN",
+        "AnomalyTransformer": "Anomaly Transformer",
         "TimesNet": "TimesNet",
         "CATCH": "CATCH",
         "TranAD": "TranAD",
@@ -105,7 +105,7 @@ def build_fig2_scale_and_online() -> None:
         "Lite_128Dial_RelTrans": "Lite-128Dial-RelTrans",
         "NCAD": "NCAD",
         "CATCH": "CATCH",
-        "PCA-LinPred-LN": "PCA-LinPred",
+        "PCA-LinPred-LN": "PCA-LinPred-LN",
     }
     pts_a = _extract_rows("archive118", a118_keep)
     pts_p = _extract_rows("prospective131", p131_keep)
@@ -171,8 +171,8 @@ def build_fig2_scale_and_online() -> None:
     # Separate legend proxies for suite marker and method family color
     ax1.scatter([], [], s=105, marker="o", facecolor="#ffffff", edgecolor="#4e4e4e", linewidth=1.6, label="Archive-118 (n=118)")
     ax1.scatter([], [], s=110, marker="D", facecolor="#ffffff", edgecolor="#4e4e4e", linewidth=1.6, label="Prospective-131 (n=131)")
-    ax1.scatter([], [], s=115, marker="o", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], linewidth=1.6, label="NeuralBTSP / CA-BTSP")
-    ax1.scatter([], [], s=110, marker="o", facecolor=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, linewidth=1.6, label="Online NLMS / FWP")
+    ax1.scatter([], [], s=115, marker="o", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], linewidth=1.6, label="NeuralBTSP / CA-NeuralBTSP")
+    ax1.scatter([], [], s=110, marker="o", facecolor=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, linewidth=1.6, label="Online LOO NLMS / FWP")
 
     for lbl, x, y in pts_a:
         fc, ec = _color_pair(lbl)
@@ -193,14 +193,14 @@ def build_fig2_scale_and_online() -> None:
         "CA-NeuralBTSP": (6.8, 0.915, "left"),
         "NeuralBTSP": (6.8, 0.842, "left"),
         "NeuralDelta FWP": (2.35, 0.942, "left"),
-        "Online LOO NLMS": (1.55, 0.758, "left"),
-        "NeuralBTSP (No Plast.)": (60.0, 0.785, "right"),
-        "Lite-RelTrans": (10.5, 0.665, "left"),
+        "Online LOO NLMS": (1.85, 0.758, "left"),
+        "NeuralBTSP (No Plast.)": (62.0, 0.785, "right"),
+        "Lite-RelTrans": (10.5, 0.655, "left"),
         "NCAD": (4.5, 0.590, "left"),
         "DCdetector": (11.5, 0.418, "left"),
-        "PCA-LinPred": (1.6, 0.450, "left"),
-        "AnomalyTrans.": (14.5, 0.352, "right"),
-        "TimesNet": (61.0, 0.405, "right"),
+        "PCA-LinPred-LN": (1.15, 0.445, "left"),
+        "Anomaly Transformer": (14.5, 0.352, "right"),
+        "TimesNet": (62.0, 0.405, "right"),
         "CATCH": (20.0, 0.258, "right"),
         "TranAD": (56.0, 0.485, "right"),
     }
@@ -215,7 +215,7 @@ def build_fig2_scale_and_online() -> None:
             textcoords="data",
             ha=ha,
             va="center",
-            fontsize=12.4,
+            fontsize=11.6,
             fontweight=fw,
             color=col,
             arrowprops={"arrowstyle": "-", "color": "#888888", "lw": 0.85, "shrinkA": 2, "shrinkB": 4},
@@ -223,11 +223,11 @@ def build_fig2_scale_and_online() -> None:
         )
 
     p_pos = {
-        "NeuralBTSP": (0.41, 0.940, "left", "NeuralBTSP (P)"),
-        "CA-NeuralBTSP": (0.41, 0.748, "left", "CA-BTSP (P)"),
-        "Online LOO NLMS": (0.41, 0.680, "left", "NLMS (P)"),
-        "Lite-128Dial-RelTrans": (2.35, 0.692, "left", "Lite-128Dial (P)"),
-        "NCAD": (1.35, 0.615, "left", "NCAD (P)"),
+        "NeuralBTSP": (0.40, 0.940, "left", "NeuralBTSP (P)"),
+        "CA-NeuralBTSP": (0.40, 0.752, "left", "CA-NeuralBTSP (P)"),
+        "Online LOO NLMS": (0.40, 0.692, "left", "Online LOO NLMS (P)"),
+        "Lite-128Dial-RelTrans": (8.1, 0.665, "right", "Lite-128Dial-RelTrans (P)"),
+        "NCAD": (1.35, 0.612, "left", "NCAD (P)"),
         "CATCH": (14.5, 0.558, "left", "CATCH (P)"),
     }
     for lbl, x, y in pts_p:
@@ -242,7 +242,7 @@ def build_fig2_scale_and_online() -> None:
                 textcoords="data",
                 ha=ha,
                 va="center",
-                fontsize=12.4,
+                fontsize=11.6,
                 fontweight=fw,
                 color=col,
                 arrowprops={"arrowstyle": "-", "color": "#888888", "lw": 0.85, "shrinkA": 2, "shrinkB": 4},
@@ -311,7 +311,7 @@ def build_fig2_scale_and_online() -> None:
     ax2.set_yticklabels([lbl for _, lbl in arm_order])
     ax2.set_xlim(0.0, 1.18)
     ax2.set_ylim(-0.6, len(arm_order) - 0.4)
-    ax2.set_xlabel("Score Value (Pooled 35 Unseen Streams)")
+    ax2.set_xlabel("Score Value (Pooled-35 Streams)")
     ax2.set_title("(b) Matched Online Controls (Ranking & F1)", pad=56)
     place_top_horizontal_legend(ax2, ncol=2, bbox_to_anchor=(0.5, 1.24))
 
@@ -368,7 +368,7 @@ def build_fig3_theory_and_ghl() -> None:
         color=SUNSET_LOW_PLATEAU,
         linewidth=2.6,
         zorder=4,
-        label="Prop. 3 Analytic",
+        label="Analytic Boundary",
     )
     ax1.plot(
         curve["eta"],
@@ -393,7 +393,7 @@ def build_fig3_theory_and_ghl() -> None:
     ax1.set_ylim(7e-5, 0.14)
     ax1.set_xlabel(r"Learned Plasticity Rate $\eta$")
     ax1.set_ylabel(r"Ramp Rate $\dot{\mu}$ (log scale)")
-    ax1.set_title("(a) Proposition 3 Absorption-Escape Phase Boundary", pad=54)
+    ax1.set_title("(a) Slow-Ramp Absorption-Escape Phase Boundary", pad=54)
     place_top_horizontal_legend(ax1, ncol=2, bbox_to_anchor=(0.5, 1.24))
 
     # --- Panel (b): Conserved energy readout trade-off ---
