@@ -1,11 +1,13 @@
 \begin{table*}[!t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\caption{Summary of All 268 Disjoint Multivariate Telemetry Streams Across Three Evaluation Suites}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Summary of All 268 Disjoint Multivariate Telemetry Streams and Evaluation Metric Definitions}
 \label{tab:datasets}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} ll S[table-format=2.0] S[table-format=2.0] S[table-format=7.0] S[table-format=7.0] S[table-format=8.0] S[table-format=5.0] S[table-format=2.2] S[table-format=2.2] @{}}
 \toprule
+\multicolumn{10}{@{}l}{\textbf{(a) Evaluation Suites and Dataset Statistics ($n = 268$ Disjoint Streams Across 15 Benchmarks)}} \\
+\midrule
 {Suite} & {Dataset} & {Streams} & {$K$} & {Train (pts)} & {Cal. (pts)} & {Test (pts)} & {Events} & {Pool (\%)} & {Med. (\%)} \\
 \midrule
 \multirow{6}{*}{Dev-19 ($n=19$)}
@@ -15,7 +17,7 @@
  & SMAP & 6 & 25 & 17022 & 2019 & 50834 & 7 & 15.18 & 10.85 \\
  & Metro & 1 & 5 & 24072 & 4053 & 24102 & 25 & 0.13 & 0.13 \\
  & SWAN & 1 & 38 & 19672 & 3283 & 72000 & 6615 & 27.92 & 27.92 \\
-\addlinespace[3pt]
+\addlinespace[2pt]
 \multirow{9}{*}{Archive-118 ($n=118$)}
  & Daphnet & 15 & 9 & 80443 & 11677 & 334746 & 92 & 11.76 & 9.85 \\
  & Exathlon$^\dagger$ & 17 & 20 & 153799 & 24195 & 625580 & 63 & 10.23 & 9.67 \\
@@ -26,7 +28,7 @@
  & SMAP & 40 & 25 & 110561 & 12949 & 322746 & 52 & 10.54 & 3.63 \\
  & SMD$^\dagger$ & 18 & 38 & 436573 & 73519 & 256589 & 196 & 5.67 & 4.42 \\
  & CreditCard$^\dagger$ & 1 & 29 & 56804 & 9781 & 170885 & 229 & 0.15 & 0.15 \\
-\addlinespace[3pt]
+\addlinespace[2pt]
 \multirow{3}{*}{Holdout-131 ($n=131$)}
  & MITDB & 47 & 2 & 5415890 & 940265 & 24440000 & 6840 & 13.13 & 5.18 \\
  & SVDB & 78 & 2 & 3102197 & 530406 & 14330880 & 14629 & 13.43 & 7.15 \\
@@ -34,5 +36,20 @@
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Train, Cal. (calibration split $\mathcal{X}_{\mathrm{cal}}$), Test, and Events report cumulative totals across each dataset's streams; Pool and Med. report pooled and per-stream median anomaly percentages. Datasets marked $^\dagger$ form the 37-stream Ext-37 subset used for full-capacity transformer comparisons. On Archive-118, Daphnet stream S09R01E4 has no anomalies after the 320-step causal prefix, yielding $n=117$ streams for event-ranking metrics.}
+\begin{tabularx}{\textwidth}{@{} l X @{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{(b) Evaluation Metrics and Causal Operating-Rule Definitions (Point Adjustment Strictly Prohibited)}} \\
+\midrule
+\textbf{Metric / Rule} & \textbf{Operational Definition} \\
+\midrule
+pA@5, pA@1 & Normalized trapezoidal area of ER vs.\ test FPR over the 11-point grid $\{0, 0.001, 0.0025, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05\}$ ($\div 0.05$, max $0.990$) and its 6-point prefix to $0.01$ ($\div 0.01$, max $0.950$). \\
+PR-AUC, Pt-F1 & Step-level average precision over raw test scores (PR-AUC) and pointwise F1 on raw binary predictions without retroactive segment crediting (Pt-F1). \\
+ER, Exc.ER & Fraction of ground-truth anomaly segments hit by $\ge 1$ alarm (ER), and ER minus mean ER across 200 random circular shifts of the binary alarm sequence (Exc.ER). \\
+hFPR, tFPR & False-positive rate on nominal holdout split $\mathcal{X}_{\mathrm{hold}}$ (hFPR) and nominal test steps $y_t = 0$ in $\mathcal{X}_{\mathrm{te}}$ (tFPR) under a frozen cutoff $\tau$. \\
+cal0.005, SPOT & Static thresholds fit once on $\mathcal{X}_{\mathrm{cal}}$ with zero test updates: strict exceedance above $p_{99.5}$ (cal0.005) and frozen POT EVT at $u = p_{98}$, $q = 10^{-3}$ (SPOT). \\
+$f_{01}$, $f_{05}$ & Post-hoc reference cutoffs set on nominal test scores at exact 1\% and 5\% test FPR to separate ranking from calibration drift. \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Train, Cal.\ ($\mathcal{X}_{\mathrm{cal}}$), Test, and Events report totals per dataset; Pool and Med.\ report pooled and per-stream median anomaly percentages. Per-stream $n_{\mathrm{cal}}$ spans $203$--$4{,}053$ (median $408$) on Dev-19, $176$--$23{,}024$ (median $494$) on Archive-118, and $3{,}547$--$22{,}590$ (median $7{,}752$) on Holdout-131. Datasets marked $^\dagger$ form Ext-37. Daphnet S09R01E4 has no anomalies after the 320-step causal prefix ($n=117$ ranking streams).}
 \end{table*}

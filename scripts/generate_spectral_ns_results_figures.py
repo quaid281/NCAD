@@ -70,8 +70,8 @@ def _st(
 
 MODEL_STYLES: dict[str, dict[str, Any]] = {
     "SpectralNS_ShockOnly": _st("SpectralNS (ShockOnly, ours)", "SpectralNS", "#1d8a8e", "#0b4f52", "*", 280, 6),
-    "BrenierFlow_ShockOnly": _st("BrenierFlow (non-Galilean)", "BrenierFlow", CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0], "s", 120, 5),
-    "HelmholtzFluid_ShockOnly": _st("HelmholtzFluid (non-Galilean)", "HelmholtzFluid", "#b79fd3", "#523a75", "^", 120, 5),
+    "BrenierFlow_ShockOnly": _st("BrenierFlow (uncentered)", "BrenierFlow", CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0], "s", 120, 5),
+    "HelmholtzFluid_ShockOnly": _st("HelmholtzFluid (uncentered)", "HelmholtzFluid", "#b79fd3", "#523a75", "^", 120, 5),
     "FluidFlow_RelTrans": _st("FluidFlow-RelTrans (int. JEPA)", "FluidFlow-RT", "#d96b27", "#85380a", "D", 115, 5),
     "Classical_SpectralH1_Max": _st("Classical Spectral H1 (0p ctrl)", "Class. H1", "#686868", "#2f2f2f", "X", 130, 4),
     "Classical_Fluid64_Max": _st("Classical Fluid64 (0p ctrl)", "Class. F64", "#a4a4a4", "#454545", "8", 115, 4),
@@ -263,7 +263,7 @@ def build_fig2_tradeoff_pareto(render_png: bool, scratch_dir: Path) -> dict[str,
         "SpectralNS_ShockOnly": (0.242, 0.123, "center"), "Classical_SpectralH1_Max": (0.180, 0.132, "center"),
         "TimesNet": (0.088, 0.175, "right"), "TranAD": (0.065, 0.148, "right"),
         "CATCH": (0.128, 0.114, "center"), "AnomalyTransformer": (0.078, 0.092, "left"),
-        "FluidFlow_RelTrans": (0.125, 0.068, "left"), "DCdetector": (0.036, 0.068, "right"),
+        "FluidFlow_RelTrans": (0.125, 0.068, "left"), "DCdetector": (0.004, 0.112, "left"),
         "NCAD": (0.095, 0.025, "left"), "PCA-LinPred-LN": (0.015, 0.024, "left"),
     }
     _plot_scatter_panel(
@@ -281,9 +281,9 @@ def build_fig2_tradeoff_pareto(render_png: bool, scratch_dir: Path) -> dict[str,
         "FluidFlow_RelTrans": (0.960, 0.122, "right"), "NCAD": (0.720, 0.068, "right"),
         "SpectralNS_ShockOnly": (0.865, 0.155, "center"), "BrenierFlow_ShockOnly": (0.768, 0.206, "left"),
         "HelmholtzFluid_ShockOnly": (0.665, 0.226, "center"), "Classical_Fluid64_Max": (0.555, 0.168, "center"),
-        "CATCH": (0.385, 0.225, "center"), "TranAD": (0.372, 0.198, "right"),
+        "CATCH": (0.385, 0.225, "center"), "TranAD": (0.274, 0.198, "left"),
         "TimesNet": (0.310, 0.152, "left"), "AnomalyTransformer": (0.475, 0.098, "center"),
-        "DCdetector": (0.585, 0.136, "center"), "PCA-LinPred-LN": (0.555, 0.062, "center"),
+        "DCdetector": (0.585, 0.136, "center"), "PCA-LinPred-LN": (0.480, 0.062, "center"),
     }
     _plot_scatter_panel(
         ax_c, f05_tbl, order, "event_recall", "f1", pos_c,
@@ -548,13 +548,13 @@ def build_fig4_gecco_walkthrough(
     ax_a.set_ylabel(r"Std. Units ($\sigma$)")
     ax_a.set_title(r"(a) Real GECCO Telemetry: Sustained $+15\sigma$ Drift vs. Fault", pad=11)
 
-    # Panel (b): Galilean-separated oscillatory components
+    # Panel (b): Finite-window centered oscillatory components (Galilean-inspired)
     ax_b.axhline(0.0, color="#8a8a8a", linestyle=":", linewidth=1.1, zorder=1)
     ax_b.plot(ts, data["ch0_osc"][t0:t1], color="#1d8a8e", linewidth=1.0, zorder=2, label=r"Temp. $x_{\mathrm{osc}}$")
     ax_b.plot(ts, data["ch6_osc"][t0:t1], color="#b85c6a", linewidth=1.1, alpha=0.90, zorder=3, label=r"Cl$_2$ $x_{\mathrm{osc}}$")
     ax_b.set_ylim(-26.0, 23.0)
     ax_b.set_ylabel(r"$x_{\mathrm{osc}}$ ($\sigma$)")
-    ax_b.set_title("(b) Galilean-Separated Oscillatory Input: x_osc = x_norm - x_bar_dc", pad=11)
+    ax_b.set_title(r"(b) Centered Oscillatory Input (Galilean-Inspired): $x_{\mathrm{osc}} = x_{\mathrm{norm}} - \bar{x}_{\mathrm{dc}}$", pad=11)
 
     # Panel (c): Score / Cutoff trajectories
     spec_cpu_fpr, spec_cpu_er = 100.0 * float(data["spec_stats"][0]), 100.0 * float(data["spec_stats"][1])
@@ -601,134 +601,168 @@ def build_fig4_gecco_walkthrough(
 
 
 # ============================================================================
-# FIGURE 5: Dev-19 Diagnostic Ablations, Parameter Efficiency & Holdout-131
+# FIGURE 5: Dev-19 Ablations, Step Settling, 3-Fault Envelope & Holdout-131
 # ============================================================================
 def build_fig5_ablations_and_holdout(render_png: bool, scratch_dir: Path) -> dict[str, str]:
-    """Generate Fig. 5: Dev-19 scoring/drift ablations, param efficiency, and Holdout-131."""
-    _configure_ieee_style(base_pt=16.0)
-    dev_df = pd.read_csv(ROOT / "reports" / "fluid_ad_v4_dev19_ablation.csv")
-    dev_sum = _load_json("fluid_ad_dev19_summary.json")
-    dev_cal = pd.DataFrame(dev_sum["rules"]["cal0.005"]).set_index("model")
-
+    """Generate Fig. 5: (a) Dev-19 ablations, (b) +15s step recovery, (c) 3-fault envelope, (d) Holdout-131."""
+    _configure_ieee_style(base_pt=15.8)
+    abl_df = pd.read_csv(ROOT / "reports" / "spectralns_reviewer_ablations_dev19.csv")
+    env_json = _load_json("spectralns_envelope_probes.json")
     hold_avg = _load_holdout131_stream_avg("cal0.005")
     hold_ds = hold_avg.groupby(["dataset", "model"])["pauc_er_05"].mean().unstack()
     hold_pool = hold_avg.groupby("model")[["pauc_er_05", "test_fpr"]].mean()
 
-    fig, (ax_a, ax_b, ax_c) = plt.subplots(1, 3, figsize=(13.0, 5.75), gridspec_kw={"width_ratios": [1.18, 0.94, 1.08]})
-    fig.subplots_adjust(left=0.165, right=0.985, top=0.675, bottom=0.140, wspace=0.36)
+    fig, axes = plt.subplots(2, 2, figsize=(12.8, 8.75), gridspec_kw={"width_ratios": [1.12, 1.0], "height_ratios": [1.06, 1.0]})
+    ax_a, ax_b, ax_c, ax_d = axes[0, 0], axes[0, 1], axes[1, 0], axes[1, 1]
+    fig.subplots_adjust(left=0.165, right=0.985, top=0.835, bottom=0.075, wspace=0.25, hspace=0.36)
 
-    # --- Panel (a): Dev-19 Scoring-Head & Classical Ablations (n=19, cal0.005) ---
+    # --- Panel (a): Dev-19 Component Isolation & Masked-Loss Ablations (n=19, cal0.005) ---
     _clean_axes(ax_a)
+    abl_cal = abl_df[abl_df["rule"] == "cal0.005"].groupby(["dataset", "channel", "model"], as_index=False).mean(numeric_only=True)
+    abl_m = abl_cal.groupby("model")[["pauc_er_05", "event_recall"]].mean()
     abl_rows = [
-        ("SpectralNS_ShockOnly", "ShockOnly (ours)", "#1d8a8e", "#0b4f52"),
-        ("HelmholtzFluid_ShockOnly", "Helmholtz Shock", "#b79fd3", "#523a75"),
-        ("BrenierFlow_ShockOnly", "Brenier Shock", CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0]),
-        ("SpectralNS_Max", "Max (+Clamp)", "#6f9fa2", "#2f5f63"),
-        ("SpectralNS_Sum", "Sum (+Clamp)", "#8eb5b8", "#3e6b6f"),
-        ("SpectralNS_NoClamp", "NoClamp Union", "#a8a8a8", "#505050"),
-        ("Classical_SpectralH1_Max", "Classical H1 (0p)", "#686868", "#2f2f2f"),
-        ("SpectralNS_StateOnly", "StateOnly (no shock)", SUNSET_RAMP[2], "#7d1c2f"),
+        ("FullWindow_Baseline", "Full SpectralNS", "#1d8a8e", "#0b4f52"),
+        ("Combined_lam025", "Combined (\u03bb=0.25)", "#6eb3b4", "#286669"),
+        ("MaskedOnly_L2_H1", "MaskedOnly (L2+H1)", "#6eb3b4", "#286669"),
+        ("MeanSub_PlainSpectral", "PlainSpectral", "#7e9aa5", "#35515c"),
+        ("MeanSub_NoViscous", "NoViscous", "#7e9aa5", "#35515c"),
+        ("MeanSub_QROrthogonal", "QROrthogonal", "#7e9aa5", "#35515c"),
+        ("MeanSub_Linear", "MeanSub + Linear", "#8eb3a5", "#3c6356"),
+        ("MeanSub_L2ScoreOnly", "L2 Score Only", "#7e9aa5", "#35515c"),
+        ("NoMeanSub_SpectralNS", "NoMeanSub (uncent.)", "#c85a4a", "#7e2519"),
     ]
     y_pos = np.arange(len(abl_rows))[::-1]
-    dev_sub = dev_df[dev_df["rule"] == "cal0.005"].groupby(["dataset", "channel", "model"], as_index=False).mean(numeric_only=True)
-    dev_m = dev_sub.groupby("model")[["pauc_er_05", "test_fpr"]].mean()
-
-    fpr_scale = 0.05  # 1% Test FPR = 0.05 bar units (12% = 0.60)
+    base_pa5 = float(abl_m.loc["FullWindow_Baseline", "pauc_er_05"])
+    ax_a.axvline(base_pa5, color="#0b4f52", linestyle=":", linewidth=1.2, zorder=2)
     for y_i, (m_key, _, fc, ec) in zip(y_pos, abl_rows):
-        pa5 = float(dev_m.loc[m_key, "pauc_er_05"])
-        tfpr = 100.0 * float(dev_m.loc[m_key, "test_fpr"])
-        ax_a.barh(y_i + 0.19, pa5, height=0.31, color=fc, edgecolor=ec, linewidth=1.0, zorder=3)
-        ax_a.barh(
-            y_i - 0.17, tfpr * fpr_scale, height=0.25,
-            color="#e8e8e8", edgecolor="#555555", hatch="///", linewidth=0.8, zorder=3,
-        )
-        fw = "bold" if m_key == "SpectralNS_ShockOnly" else "normal"
-        col = "#0b4f52" if m_key == "SpectralNS_ShockOnly" else "#222222"
-        ax_a.text(pa5 + 0.015, y_i + 0.19, f"{pa5:.3f}", va="center", ha="left", fontsize=15.0, fontweight=fw, color=col, zorder=5)
-        ax_a.text(tfpr * fpr_scale + 0.018, y_i - 0.17, f"{tfpr:.1f}%", va="center", ha="left", fontsize=15.0, color="#444444", zorder=5)
-
+        pa5 = float(abl_m.loc[m_key, "pauc_er_05"])
+        er = float(abl_m.loc[m_key, "event_recall"])
+        ax_a.barh(y_i + 0.17, pa5, height=0.33, color=fc, edgecolor=ec, linewidth=0.95, zorder=3)
+        ax_a.barh(y_i - 0.17, er, height=0.27, color="#ececec", edgecolor="#555555", hatch="///", linewidth=0.75, zorder=3)
+        is_key = m_key in ("FullWindow_Baseline", "NoMeanSub_SpectralNS")
+        txt_col = "#7e2519" if m_key == "NoMeanSub_SpectralNS" else ("#0b4f52" if m_key == "FullWindow_Baseline" else "#222222")
+        lbl_pa5 = f"{pa5:.3f} (-5.7pp)" if m_key == "NoMeanSub_SpectralNS" else f"{pa5:.3f}"
+        txt_kw: dict[str, Any] = {"bbox": {"facecolor": "white", "edgecolor": "none", "pad": 0.4}} if m_key == "NoMeanSub_SpectralNS" else {}
+        ax_a.text(pa5 + 0.012, y_i + 0.17, lbl_pa5, va="center", ha="left", fontsize=14.8, fontweight="bold" if is_key else "normal", color=txt_col, zorder=5, **txt_kw)
+        if m_key == "MeanSub_L2ScoreOnly":
+            ax_a.text(er + 0.012, y_i - 0.19, f"{er:.3f}", va="center", ha="left", fontsize=14.8, fontweight="bold", color="#35515c", zorder=5)
     ax_a.set_yticks(y_pos)
     ax_a.set_yticklabels([r[1] for r in abl_rows])
-    ax_a.set_xlim(0.0, 0.72)
-    ax_a.set_xlabel("pA@5 (solid) / Test FPR (%) x 0.05 (hatched)")
-    ax_a.set_title("(a) Scoring Ablations (n=19)", pad=10)
+    ax_a.set_xlim(0.0, 0.80)
+    ax_a.set_xlabel("Dev-19 pA@5 (solid) / Calibrated ER (hatched)")
+    ax_a.set_title("(a) Component & Masked-Loss Ablations (n=19)", pad=8)
 
-    # --- Panel (b): Parameter Efficiency on Dev-19 (Verified Manuscript Models, n=19) ---
+    # --- Panel (b): Benign +15 sigma In-Window Step Transition Recovery (Probe B, 5 seeds) ---
     _clean_axes(ax_b)
-    eff_models = [
-        ("HelmholtzFluid_ShockOnly", (6200, 0.435, "left")),
-        ("SpectralNS_ShockOnly", (14000, 0.652, "center")),
-        ("SpectralNS_StateOnly", (6400, 0.270, "left")),
-        ("BrenierFlow_ShockOnly", (52000, 0.475, "center")),
-        ("CATCH", (72000, 0.272, "left")),
-        ("FluidFlow_RelTrans", (185000, 0.708, "right")),
-        ("TimesNet", (780000, 0.425, "right")),
+    step15 = {r["model"]: r for r in env_json["probe_b_steps"] if abs(float(r["step_sigma"]) - 15.0) < 1e-6}
+    tau_cols = [(60, 3), (56, 7), (48, 15), (32, 31), (16, 47), (8, 55), (0, 63)]
+    lags = np.array([lag for _, lag in tau_cols], dtype=float)
+    ax_b.axvspan(0.0, 63.0, color="#dff0ef", alpha=0.38, zorder=1)
+    ax_b.axvline(63.0, color="#0b4f52", linestyle=":", linewidth=1.2, zorder=2)
+    ax_b.axhline(1.0, color="#222222", linestyle="--", linewidth=1.4, zorder=2)
+    probe_styles = [
+        ("SpectralNS_ShockOnly", "#0b4f52", "-", "*", 9.5, 2.4, 6),
+        ("MeanSub_Linear", "#3c6356", ":", "o", 5.8, 1.9, 5),
+        ("SpectralNS_Max", "#2d6065", "--", "D", 5.8, 1.8, 4),
+        ("BrenierFlow_ShockOnly", CHURKIN_PURPLE_TEAL_EDGES[0], "-.", "s", 6.0, 1.8, 4),
+        ("HelmholtzFluid_ShockOnly", "#7a5ca8", "-", "^", 6.2, 1.7, 4),
+        ("Classical_SpectralH1_Max", "#444444", "--", "X", 6.5, 1.6, 3),
     ]
-    eff_extras = {
-        "SpectralNS_StateOnly": _st("StateOnly (no-shock abl.)", "StateOnly", SUNSET_RAMP[2], "#7d1c2f", "o", 115, 4)
-    }
-    for m_key, (tx, ty, ha) in eff_models:
-        st = MODEL_STYLES.get(m_key, eff_extras.get(m_key, {}))
-        np_val, pa5_val = float(dev_cal.loc[m_key, "n_params"]), float(dev_cal.loc[m_key, "pA@5"])
-        ax_b.scatter([np_val], [pa5_val], s=st["size"], marker=st["marker"], facecolor=st["fc"], edgecolor=st["ec"], linewidth=1.5, zorder=st["zorder"], label="_nolegend_")
-        is_ours = m_key == "SpectralNS_ShockOnly"
-        ax_b.annotate(
-            st["short"], xy=(np_val, pa5_val), xytext=(tx, ty), textcoords="data", ha=ha, va="center",
-            fontsize=15.0, fontweight="bold" if is_ours else "normal", color="#0b4f52" if is_ours else "#222222",
-            arrowprops={"arrowstyle": "-", "color": "#7d7d7d", "lw": 0.9, "shrinkA": 2, "shrinkB": 5}, zorder=7,
-        )
+    for m_key, col, ls, mk, ms, lw, zo in probe_styles:
+        vals = [float(step15[m_key][f"ratio_tau0_{t0:02d}"]) for t0, _ in tau_cols]
+        ax_b.plot(lags, vals, color=col, linestyle=ls, marker=mk, markersize=ms, linewidth=lw, markeredgecolor="#ffffff", markeredgewidth=0.5, zorder=zo)
+    ax_b.set_yscale("symlog", linthresh=1.5, linscale=0.9)
+    ax_b.set_ylim(-0.15, 760.0)
+    ax_b.set_yticks([0.0, 1.0, 5.0, 20.0, 100.0])
+    ax_b.set_yticklabels(["0", "1", "5", "20", "100"])
+    ax_b.set_xlim(0.0, 68.0)
+    ax_b.set_xticks([3, 15, 31, 47, 63])
+    ax_b.set_xlabel("Steps Since +15\u03c3 Step Onset (S=64 exit at 63)")
+    ax_b.set_ylabel("Score / Cutoff Ratio")
+    ax_b.set_title("(b) +15\u03c3 Step Settling vs. Saturation (5 seeds)", pad=8)
+    ax_b.text(32.0, 390.0, "Uncentered / Max: saturated >400 steps (5/5)", ha="center", va="center", fontsize=14.8, color="#333333",
+              bbox={"boxstyle": "round,pad=0.20", "facecolor": "#faf7fc", "edgecolor": CHURKIN_PURPLE_TEAL_FILLS[0], "lw": 0.9}, zorder=7)
+    ax_b.annotate("SpectralNS: settles 61.6 \u2264 64\n(0/5 saturated; 0.03x)", xy=(63.0, 0.031), xytext=(33.0, 0.36),
+                  ha="center", va="center", fontsize=14.8, fontweight="bold", color="#0b4f52",
+                  bbox={"boxstyle": "round,pad=0.18", "facecolor": "#f2faf9", "edgecolor": "#378d94", "lw": 0.9},
+                  arrowprops={"arrowstyle": "->", "color": "#0b4f52", "lw": 1.2, "shrinkA": 2, "shrinkB": 4}, zorder=7)
 
-    ax_b.set_xscale("log")
-    ax_b.set_xlim(5.5e3, 1.15e6)
-    ax_b.set_ylim(0.24, 0.76)
-    ax_b.set_xticks([1e4, 1e5, 5e5])
-    ax_b.set_xticklabels(["10k", "100k", "500k"])
-    ax_b.set_xlabel("Trainable Parameters (log)")
-    ax_b.set_ylabel("Dev-19 Ranking pA@5 (higher better)")
-    ax_b.set_title("(b) Parameter Efficiency (n=19)", pad=10)
-
-    # --- Panel (c): Prospective Holdout-131 Generalization (SVDB / MITDB / CICIDS / Pooled) ---
+    # --- Panel (c): 3-Fault Operating Envelope (Probe A, 5 seeds, cal0.005) ---
     _clean_axes(ax_c)
+    pa_df = pd.DataFrame(env_json["probe_a"]["cal0.005"])
+    env_models = [
+        ("SpectralNS_ShockOnly", "#1d8a8e", "#0b4f52"),
+        ("SpectralNS_Max", "#6d9ca0", "#2d6065"),
+        ("BrenierFlow_ShockOnly", CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0]),
+        ("HelmholtzFluid_ShockOnly", "#b79fd3", "#523a75"),
+        ("Classical_SpectralH1_Max", "#686868", "#2f2f2f"),
+    ]
+    env_groups = [
+        ("A1_TransientShock", "f1", "Transient\nShock (Pt-F1)"),
+        ("A2_OscillatoryCoupling", "f1", "Oscillatory\n0-DC (Pt-F1)"),
+        ("A4_DCShift_10sigma", "onset_er_cal005", "DC +10\u03c3\nOnset (ER)"),
+        ("A4_DCShift_10sigma", "f1", "DC +10\u03c3\nPlateau (Pt-F1)"),
+    ]
+    xe = np.arange(len(env_groups), dtype=float)
+    w_e = 0.150
+    for idx_m, (m_key, fc, ec) in enumerate(env_models):
+        off = (idx_m - (len(env_models) - 1) / 2.0) * w_e
+        vals = [float(pa_df[(pa_df["scenario"] == sc) & (pa_df["model"] == m_key)][col].iloc[0]) for sc, col, _ in env_groups]
+        ax_c.bar(xe + off, vals, width=w_e * 0.92, color=fc, edgecolor=ec, linewidth=0.95, zorder=3)
+        if m_key == "SpectralNS_ShockOnly":
+            for gi, v in enumerate(vals):
+                ax_c.text(xe[gi] + off, v + 0.025, f"{v:.2f}", ha="center", va="bottom", fontsize=14.8, fontweight="bold", color="#0b4f52", zorder=5)
+        elif m_key == "SpectralNS_Max":
+            ax_c.text(xe[3] + off + 0.01, vals[3] + 0.03, f"{vals[3]:.2f}", ha="right", va="bottom", fontsize=14.8, fontweight="bold", color="#2d6065", zorder=5)
+    ax_c.axvline(1.5, color=CHURKIN_NEUTRAL_LINE, linestyle="--", linewidth=1.1, zorder=2)
+    ax_c.set_xticks(xe)
+    ax_c.set_xticklabels([lbl for _, _, lbl in env_groups])
+    ax_c.set_xlim(-0.52, 3.55)
+    ax_c.set_ylim(0.0, 1.15)
+    ax_c.set_ylabel("Score (higher better)")
+    ax_c.set_title("(c) 3-Fault Operating Envelope (5 seeds, p99.5)", pad=8)
+
+    # --- Panel (d): Prospective Holdout-131 Generalization (n=131, cal0.005) ---
+    _clean_axes(ax_d)
     hold_models = ["SpectralNS_ShockOnly", "BrenierFlow_ShockOnly", "NCAD", "CATCH", "FluidFlow_RelTrans"]
     cohorts = [("MITDB", "MITDB\n(47)"), ("SVDB", "SVDB\n(78)"), ("cicids", "CICIDS\n(6)"), ("POOLED", "Pooled\n(131)")]
-    xh = np.array([0.0, 1.0, 2.15, 3.30], dtype=float)
-    w_h = 0.145
+    xh = np.array([0.0, 1.0, 2.05, 3.15], dtype=float)
+    w_h = 0.148
     for idx_m, m in enumerate(hold_models):
         st = MODEL_STYLES[m]
         off = (idx_m - (len(hold_models) - 1) / 2.0) * w_h
         vals = [float(hold_pool.loc[m, "pauc_er_05"]) if d == "POOLED" else float(hold_ds.loc[d, m]) for d, _ in cohorts]
-        ax_c.bar(xh + off, vals, width=w_h * 0.94, color=st["fc"], edgecolor=st["ec"], linewidth=1.0, zorder=3, label=st["label"])
+        ax_d.bar(xh + off, vals, width=w_h * 0.92, color=st["fc"], edgecolor=st["ec"], linewidth=0.95, zorder=3)
         if m == "SpectralNS_ShockOnly":
-            ax_c.text(xh[1] + off - 0.05, vals[1] + 0.025, f"{vals[1]:.2f}", ha="center", va="bottom", fontsize=15.0, fontweight="bold", color="#0b4f52", zorder=5)
-
+            ax_d.text(xh[1] + off - 0.04, vals[1] + 0.025, f"{vals[1]:.2f}", ha="center", va="bottom", fontsize=14.8, fontweight="bold", color="#0b4f52", zorder=5)
+            ax_d.text(xh[3] + off - 0.04, vals[3] + 0.025, f"{vals[3]:.2f}", ha="center", va="bottom", fontsize=14.8, fontweight="bold", color="#0b4f52", zorder=5)
     spec_cic, bren_cic, cat_cic = float(hold_ds.loc["cicids", "SpectralNS_ShockOnly"]), float(hold_ds.loc["cicids", "BrenierFlow_ShockOnly"]), float(hold_ds.loc["cicids", "CATCH"])
-    ax_c.text(
-        xh[2], 0.34, f"CICIDS\nSpec {spec_cic:.2f}\nBren {bren_cic:.2f}\nCAT {cat_cic:.2f}",
-        ha="center", va="bottom", fontsize=15.0, color="#222222", zorder=5,
-    )
-    ax_c.axvline(2.73, color=CHURKIN_NEUTRAL_LINE, linestyle="--", linewidth=1.1, zorder=2)
-    ax_c.set_xticks(xh)
-    ax_c.set_xticklabels([lbl for _, lbl in cohorts])
-    ax_c.set_xlim(-0.52, 3.85)
-    ax_c.set_ylim(0.0, 1.05)
-    ax_c.set_ylabel("Ranking pA@5 (higher better)")
-    ax_c.set_title("(c) Holdout-131 (n=131)", pad=10)
+    ax_d.text(xh[2], 0.34, f"CICIDS\nSpec {spec_cic:.2f}\nBren {bren_cic:.2f}\nCAT {cat_cic:.2f}", ha="center", va="bottom", fontsize=14.8, color="#222222", zorder=5)
+    ax_d.axvline(2.60, color=CHURKIN_NEUTRAL_LINE, linestyle="--", linewidth=1.1, zorder=2)
+    ax_d.set_xticks(xh)
+    ax_d.set_xticklabels([lbl for _, lbl in cohorts])
+    ax_d.set_xlim(-0.52, 3.70)
+    ax_d.set_ylim(0.0, 1.06)
+    ax_d.set_ylabel("Ranking pA@5 (higher better)")
+    ax_d.set_title("(d) Prospective Holdout-131 (n=131)", pad=8)
 
-    h_c, l_c = ax_c.get_legend_handles_labels()
-    tn_st, hh_st, ch1_st = MODEL_STYLES["TimesNet"], MODEL_STYLES["HelmholtzFluid_ShockOnly"], MODEL_STYLES["Classical_SpectralH1_Max"]
-    extra_handles = [
-        Patch(facecolor=hh_st["fc"], edgecolor=hh_st["ec"], label=hh_st["label"]),
-        Patch(facecolor=ch1_st["fc"], edgecolor=ch1_st["ec"], label="Classical H1 (0p ctrl)"),
-        Line2D([0], [0], marker=tn_st["marker"], linestyle="None", markersize=9.5, markerfacecolor=tn_st["fc"], markeredgecolor=tn_st["ec"], markeredgewidth=1.2, label="TimesNet (Dev-19)"),
-        Patch(facecolor=SUNSET_RAMP[2], edgecolor="#7d1c2f", label="StateOnly (no-shock abl.)"),
-        Patch(facecolor="#555555", edgecolor="#222222", label="Solid (a): pA@5"),
-        Patch(facecolor="#e8e8e8", edgecolor="#555555", hatch="///", label="Hatched (a): Test FPR %"),
+    # Strictly external shared horizontal legend strictly above all 4 panels
+    leg_handles = [
+        Patch(facecolor="#1d8a8e", edgecolor="#0b4f52", label="SpectralNS (ShockOnly, ours)"),
+        Patch(facecolor="#6d9ca0", edgecolor="#2d6065", label="SpectralNS (Max)"),
+        Patch(facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], label="BrenierFlow (uncentered)"),
+        Patch(facecolor="#b79fd3", edgecolor="#523a75", label="HelmholtzFluid (uncentered)"),
+        Patch(facecolor="#8eb3a5", edgecolor="#3c6356", label="MeanSub + Linear (5.9k)"),
+        Patch(facecolor="#686868", edgecolor="#2f2f2f", label="Classical H1 (0p ctrl)"),
+        Patch(facecolor="#d96b27", edgecolor="#85380a", label="FluidFlow-RelTrans (JEPA)"),
+        Patch(facecolor="#4f6d7a", edgecolor="#283d47", label="NCAD"),
+        Patch(facecolor="#c8a265", edgecolor="#6e5120", label="CATCH"),
+        Patch(facecolor="#ececec", edgecolor="#555555", hatch="///", label="Hatched (a): Calibrated ER"),
     ]
     leg = fig.legend(
-        h_c + extra_handles,
-        l_c + [e.get_label() for e in extra_handles],
-        loc="upper center", bbox_to_anchor=(0.5, 0.985),
-        ncol=4, frameon=False, columnspacing=1.0, handletextpad=0.4,
+        leg_handles, [h.get_label() for h in leg_handles],
+        loc="upper center", bbox_to_anchor=(0.5, 0.990),
+        ncol=4, frameon=False, columnspacing=1.0, handletextpad=0.38, fontsize=15.0,
     )
     leg._outside_anchor = (0.5, 1.05)  # type: ignore[attr-defined]
     return _save_bundle(fig, "fig5_ablations_and_holdout", render_png, scratch_dir)
