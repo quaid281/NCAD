@@ -34,7 +34,7 @@ Load **only** the reference playbook needed for the section under review, and ha
 | :--- | :--- | :--- |
 | **Title, Footnote, Keywords, Introduction** | [01-frontmatter-and-intro.md](./references/01-frontmatter-and-intro.md) | Frontmatter, 4-move intro funnel, teaser `Fig. 1`, enumerated contributions |
 | **Related Work & Preliminaries** | [02-related-work-and-preliminaries.md](./references/02-related-work-and-preliminaries.md) | Thematic grouping, gap bridge, threat/graph preliminaries, nomenclature |
-| **Methodology / Proposed Framework** | [03-methodology.md](./references/03-methodology.md) | Formulation, overview figure, modules, objective, algorithms, proofs, complexity |
+| **Methodology / Proposed Framework** | [03-methodology.md](./references/03-methodology.md) | Formulation, overview figure, modules, objective, algorithms, design properties, complexity |
 | **Experiments, Results, Discussion** | [04-experiments-results-discussion.md](./references/04-experiments-results-discussion.md) | Setup quartet, RQ framing, tables/commentary, ablations, sensitivity, limits |
 | **House Style & Corpus Benchmarks** | [05-tnnls-house-style-and-benchmarks.md](./references/05-tnnls-house-style-and-benchmarks.md) | Nov–Dec 2026 metrics (`n=29`), corpus roster, IEEEtran refs, author-habit vs. hygiene rules |
 | **Abstract & Conclusions** | `abstract-and-conclusions` | Standalone abstract, keywords, 4-move conclusion, 5-point alignment check |
@@ -69,6 +69,9 @@ Adopt **structural, organizational, and IEEEtran house-style patterns** from the
 4. **Local resource caps win:** If your project sets a stricter page ceiling (e.g., $\le 13$ pages vs. the TNNLS `15`-page overlength cap) or table cap (e.g., $\le 5$ tables), obey the project cap and consolidate secondary breakdowns in prose or multi-panel tables.
 5. **Plain-English mechanism first:** State the physical or statistical intuition in plain English before equations or raw table numbers.
 6. **No monospace (`\texttt{...}`) in prose:** Typeset datasets, model/method names, metrics, and `RQ` labels in regular upright Roman body text (`0/13` deep-audited Dec 2026 TNNLS papers use `\texttt` for these); reserve math italics (`$...$`) strictly for mathematical variables.
+7. **Target-audience ML vocabulary:** When borrowing terminology from another discipline (e.g., neuroscience or physics), map each borrowed term to its plain ML/engineering equivalent at first mention and use the plain ML phrasing in subsequent prose so a general TNNLS reader never has to decode specialist jargon.
+8. **Concrete data-flow walkthrough before equations:** Open multi-stage Methodology sections with a short plain-English walkthrough of one input example (naming tensor shapes and explicitly separating offline-trained modules, online-adaptive loops, and post-hoc scoring) before presenting detailed equations.
+9. **No formal proofs or theorem blocks (`[INV-NO-PROOFS]`):** Even though `9/27` corpus papers include `Theorem`/`Proposition`/`Proof` blocks, **never** include `\begin{proof}`, `\begin{theorem}`, `\begin{proposition}`, `\begin{lemma}`, `\begin{corollary}`, `\newtheorem`, or disguised step-by-step prose proof derivations in our manuscripts (see `avoid-ai-writing` Rule 26). State built-in design properties and operational blind spots concisely in plain English with key equations, and validate them with empirical stress probes.
 
 See [05-tnnls-house-style-and-benchmarks.md](./references/05-tnnls-house-style-and-benchmarks.md) for the full **Adopt vs. Reject** matrix.
 

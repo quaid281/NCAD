@@ -35,12 +35,9 @@ Dedicate one lettered subsection per major architectural or algorithmic componen
 - Explicitly separate **training-time operations** from **inference-time operations** (critical for causal streaming models, teacher-student frameworks, or calibration pipelines).
 - **Algorithm Pseudocode (`5/11` regular papers):** Include a compact `Algorithm 1` (`algorithm`/`algorithmic`) block with `Require:`/`Ensure:` and numbered steps whenever training or inference involves iterative updates, multi-stage calibration, or alternating optimization.
 
-### Stage 5 — Theoretical Properties & Complexity Analysis (`10/11` include complexity; `2/11` + appendices include formal proofs)
-- **Asymptotic Complexity:** Provide Big-$O$ time and space complexity with respect to sequence length $T$, dimension $K$, latent width $d$, or batch size, either as the closing subsection of Section III (`III-F`) or paired with empirical runtime in Experiments.
-- **Formal Propositions / Theorems / Stability Proofs:** Follow a strict 3-part presentation:
-  1. *Plain-English intuition:* `1–2` sentences explaining what the result guarantees operationally.
-  2. *Formal statement:* Clean `Theorem`/`Proposition`/`Lemma` environment with exact hypotheses.
-  3. *Proof placement:* Concise inline `Proof` when short (`≤ 15` lines), or structured derivation in an `Appendix` before References when algebra-heavy (remembering local self-containment rules: never defer core proofs to an external supplement).
+### Stage 5 — Design Properties & Complexity Analysis (`10/11` include complexity; **No Formal Proofs**)
+- **Asymptotic Complexity:** Provide Big-$O$ time and space complexity (distinguishing dynamic recurrent state from total deployment memory) with respect to sequence length $T$, dimension $K$, latent width $d$, or batch size, either as the closing subsection of Section III or paired with empirical runtime in Experiments.
+- **No Formal Proofs or Theorem Environments (`[INV-NO-PROOFS]`):** Do **not** include `\begin{proof}`, `\begin{theorem}`, `\begin{proposition}`, `\begin{lemma}`, `\begin{corollary}`, `\newtheorem`, or step-by-step prose derivations (induction, Cauchy--Schwarz, Jacobian differentiation proofs). Instead, summarize built-in design properties and operational blind spots in `2–4` plain-English sentences with the key governing equations, and verify them empirically via controlled stress tests in Experiments/Results.
 
 ---
 
@@ -49,7 +46,7 @@ Dedicate one lettered subsection per major architectural or algorithmic componen
 1. Does `Section III` open with a crisp `Problem Formulation` defining all core symbols and operational constraints (e.g., causality)?
 2. Does an **Overview Figure** anchor the section, and does the narrative follow its exact left-to-right order?
 3. Do module subsection names (`C.`, `D.`, `E.`) match the Overview Figure labels and Section I's contribution list 1-to-1?
-4. Does every module subsection and formal proposition open with **plain-English motivation** before equations?
+4. Does every module subsection and design-property block open with **plain-English motivation** before equations, with **zero formal proof/theorem/proposition environments**?
 5. Are all display equations numbered `(1)`, `(2)`, integrated into sentences, wrapped cleanly for two-column width, and immediately followed by symbol definitions (`where ...`)?
 6. Are training-time and inference-time workflows unambiguously distinguished (with an `Algorithm` block if multi-stage)?
 7. Is Big-$O$ time/memory complexity explicitly derived and matched to empirical runtime measurements later in the paper?

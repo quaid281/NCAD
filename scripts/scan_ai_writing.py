@@ -129,6 +129,11 @@ P1_EM_DASH = {
     "em-dash": EM_DASH_PATTERN,
 }
 
+# P1: No Proofs Policy ([INV-NO-PROOFS], avoid-ai-writing Rule 26)
+P1_NO_PROOFS = {
+    "formal proof/theorem environment": r"\\begin\{(?:proof|theorem|proposition|lemma|corollary)\*?\}|\\newtheorem\b|\\usepackage(?:\[[^\]]*\])?\{amsthm\}",
+}
+
 def extract_clean_sentences(text: str):
     """Segment prose into sentences, handling standard academic abbreviations."""
     # Remove LaTeX comments
@@ -257,6 +262,7 @@ def scan_file(file_path: Path, active_tabs: set[str] | None = None):
         check_category("P1 Copula Avoidance", P1_COPULA)
         check_category("P1 Hedge Stacking", P1_HEDGES)
         check_category("P1 Em-Dash", P1_EM_DASH)
+        check_category("P1 No Proofs Policy", P1_NO_PROOFS)
 
         # Check P2 Readability: slash-compressed metric pairs (e.g. 3.2%/17.0% or median/mean)
         for m in re.finditer(r"\b(?:\d+(?:\.\d+)?\\?%\s*/\s*\d+(?:\.\d+)?\\?%|median/mean|mean/median)\b", line, re.IGNORECASE):

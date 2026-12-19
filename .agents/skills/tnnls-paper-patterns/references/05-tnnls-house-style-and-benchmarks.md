@@ -116,3 +116,4 @@ Follow **structure** from published TNNLS authors, while obeying **prose hygiene
 | **Table Count & Layout** | Up to `14` tables in vision/security papers | **DEFER TO LOCAL CAP** — obey `≤ 5` tables (`[INV-MAX-5-TABLES]`) and `booktabs` (`beautiful-research-tables`) |
 | **SOTA / Equivalence Claims** | Some authors generalize gains broadly | **REJECT** — report exact scope, ties, null results, and $95\%$ CIs honestly |
 | **Monospace (`\texttt`) in Prose** | `0/13` issue papers use monospace for datasets/models/metrics/RQs | **ADOPT (No `\texttt`)** — use plain upright Roman text; reserve math italics for symbols |
+| **Formal Proofs / Theorems** | `9/27` (`33%`) include formal `Theorem`/`Proposition`/`Proof` blocks | **REJECT (`[INV-NO-PROOFS]`)** — omit `\begin{proof}`, `Theorem`/`Proposition`/`Lemma`/`Corollary`, and step-by-step prose proofs; state concise operational design properties and verify empirically |

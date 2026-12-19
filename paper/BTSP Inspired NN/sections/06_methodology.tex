@@ -133,7 +133,7 @@ Each channel updates~\eqref{eq:milstein_update} identically with $\eta_k$ and $g
 Jointly optimizing the CA3 encoder and online fast weights on short training windows allows plasticity to absorb nominal patterns that belong inside frozen $\mathbf{W}_{\mathrm{base}}$. Separating fitting into two phases locks offline geometry first and reserves plasticity strictly for cross-block drift.
 
 \subsubsection{Phase 1 (Offline Static Encoder)}
-Using $\mathcal{X}_{\mathrm{tr}}$ exclusively, Phase 1 trains the CA3 encoder and $(\mathbf{W}_{\mathrm{base}}, \mathbf{b}_{\mathrm{base}})$ by minimizing static prediction mean squared error (MSE) $\mathbb{E}[\|\mathbf{y}_t - \hat{\mathbf{y}}_t^{\mathrm{base}}\|_2^2]$ for 30 AdamW epochs at learning rate $5 \times 10^{-3}$. We keep the model state with minimal MSE on $\mathcal{X}_{\mathrm{sel}}$ and freeze all Phase 1 parameters permanently.
+Using $\mathcal{X}_{\mathrm{tr}}$ exclusively, Phase 1 trains the CA3 encoder and $(\mathbf{W}_{\mathrm{base}}, \mathbf{b}_{\mathrm{base}})$ by minimizing static prediction mean squared error (MSE) $\mathbb{E}[\|\mathbf{y}_t - \hat{\mathbf{y}}_t^{\mathrm{base}}\|_2^2]$ for 30 AdamW \cite{loshchilov2017decoupled} epochs at learning rate $5 \times 10^{-3}$. We keep the model state with minimal MSE on $\mathcal{X}_{\mathrm{sel}}$ and freeze all Phase 1 parameters permanently.
 
 \subsubsection{Phase 2 (Scale-Free Biophysical BPTT)}
 Frozen CA3 features and stabilized residuals over $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ are sliced at stride 4 into contiguous episodes of length $L_{\mathrm{ep}} \le 128$. Over 45 AdamW BPTT epochs at learning rate $2 \times 10^{-2}$, we unroll~\eqref{eq:plastic_res}--\eqref{eq:milstein_update} to meta-learn six adaptation parameter groups. Sigmoid maps bound decays $(\boldsymbol{\lambda}_d, \lambda_p, \boldsymbol{\lambda}_e) \in (0, 1)$ and leak $\rho \in (0, 0.02)$. Threshold $\theta_{\mathrm{plat}} = \operatorname{softplus}(\alpha_\theta)$ stays positive, and $\eta = \operatorname{ReLU}(\alpha_\eta)$ permits exact zero plasticity. To stay invariant to channel scale across domains, Phase 2 minimizes the dimensionless relative MSE plus sparse plasticity penalty ($\lambda_\eta = 0.05$):
@@ -170,59 +170,39 @@ Alarm cutoff $\tau_{99.5}$ equals the empirical $99.5$th percentile of $\{s_t\}_
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Structural Properties and Complexity Analysis}
+\subsection{Design Properties and Complexity Analysis}
 \label{subsec:complexity}
 
-Three structural properties characterize the causal forward pass without auxiliary loss penalties or post-hoc clipping. Each expression extends per channel $k$ for CA-NeuralBTSP using local gain $\kappa_k = W_{\max}\eta_k g_k^*$ and threshold $\theta_k$.
+Three built-in design properties govern the causal forward pass without auxiliary loss penalties or post-hoc clipping. Each extends per channel $k$ for CA-NeuralBTSP using local gain $\kappa_k = W_{\max}\eta_k g_k^*$ and threshold $\theta_k$.
 
-\subsubsection{Synaptic Forward-Invariance and Bounded Parameters}
-Unbounded online weights can diverge after repeated sensor spikes and corrupt later alerts. In~\eqref{eq:milstein_update}, let $w = W_{\mathrm{btsp},k,d}(t)$ satisfy $|w| < W_{\max}$ with decayed value $\bar{w} = (1 - \rho)w$ and drive $z = \Delta_{t,k,d}$. Because $a_+(z)a_-(z) = 0$ identically, setting $\alpha_0 = (1 + |z|)^{-1} > 0$ rewrites each update as a strict convex combination:
-\begin{equation}
-\mathbf{w}_{\mathrm{btsp},k}(t+1)_{d} = \alpha_0 \bar{w} + a_+(z) W_{\max} + a_-(z)(-W_{\max}).
-\label{eq:prop1_convex}
-\end{equation}
-Starting from zero plastic weights, induction in exact real arithmetic guarantees strict interior bounds $|W_{\mathrm{btsp},k,d}(t)| < W_{\max}$ and $|b_{\mathrm{btsp},k}(t)| < W_{\max}$ for any input trajectory $\{\mathbf{x}_t\}_{t \ge 0} \subset \mathbb{R}^K$. Under finite-precision IEEE-754 floating-point arithmetic, rounding at extreme drive magnitudes $|z|$ can attain the boundary, yielding guaranteed closed-interval bounds:
+\subsubsection{Bounded Plastic Parameters}
+Unbounded online weights can diverge after repeated sensor spikes and corrupt later alerts. Because each update in~\eqref{eq:milstein_update} blends the decayed weight fractionally toward $+W_{\max}$ or $-W_{\max}$ via saturating weights $a_+, a_- \in [0, 1)$, zero-initialized plastic weights remain bounded on any finite input sequence:
 \begin{equation}
 |W_{\mathrm{btsp},k,d}(t)| \le W_{\max}, \qquad |b_{\mathrm{btsp},k}(t)| \le W_{\max}.
 \label{eq:prop1_wbound}
 \end{equation}
-Because RMS damping in~\eqref{eq:ca3_norm} bounds $\|\boldsymbol{\phi}_{t,k}\|_2 < \sqrt{d_{\mathrm{ca3}}}$ and per-dimension exponential averaging bounds $\|\mathbf{e}_{t,k}\|_2 < d_{\mathrm{ca3}}$, this mechanism guarantees bounded plastic parameters and bounded internal traces whenever inputs remain finite.
+Strict interior containment ($< W_{\max}$) holds in exact arithmetic, while extreme drives can round to the closed boundary ($\le W_{\max}$) in IEEE-754 floating point. Together with RMS feature damping in~\eqref{eq:ca3_norm}, this keeps both plastic parameters and recurrent traces bounded without external clipping.
 
-\subsubsection{Compartment-Level Zero-Self-Leakage and Blind Spots}
-An encoder reading a sensor's current value to predict that same sensor can learn an identity shortcut and mask slow decoupling faults. Zeroing the diagonal $M_{kk} = 0$ in~\eqref{eq:peer_mix} removes channel $k$ structurally for $K \ge 2$, giving $\partial \boldsymbol{\phi}_{t,k}/\partial x_{\tau,k} \equiv \mathbf{0}$ for all $t, \tau$. For $K = 1$, the one-step lag in~\eqref{eq:uni_ema} enforces $\partial \boldsymbol{\phi}_t/\partial x_\tau \equiv \mathbf{0}$ for $\tau \ge t$. Plastic weights $(\mathbf{W}_{\mathrm{btsp}}(t), \mathbf{b}_{\mathrm{btsp}}(t))$ depend only on strictly past steps $\tau < t$, while the plastic prediction $\Delta y_{t,k}^{\mathrm{pl}}$ reads current peer features $\boldsymbol{\phi}_{t,k}$. Prior to competition gating, both individual compartment residuals therefore retain strictly positive instantaneous self-sensitivity:
-\begin{equation}
-\frac{\partial d_{t,k}^{\mathrm{st}}}{\partial \tilde{x}_{t,k}} = \frac{\partial d_{t,k}^{\mathrm{pl}}}{\partial \tilde{x}_{t,k}} = \frac{1}{\sqrt{1 + \tilde{x}_{t,k}^2}} > 0.
-\label{eq:prop2_sens}
-\end{equation}
-Two structural boundaries qualify~\eqref{eq:prop2_sens}. First, differentiating the competition-gated residual~\eqref{eq:somatic_mix} introduces a gate-coupling term,
-\begin{equation}
-\frac{\partial d_{t,k}^{\mathrm{eff}}}{\partial \tilde{x}_{t,k}} = \frac{1}{\sqrt{1 + \tilde{x}_{t,k}^2}} + (d_{t,k}^{\mathrm{pl}} - d_{t,k}^{\mathrm{st}})\frac{\partial \gamma_t}{\partial \tilde{x}_{t,k}},
-\label{eq:prop2_gate_sens}
-\end{equation}
-(with $\gamma_{t,k}$ in CA-NeuralBTSP), so strict positivity holds for the individual compartments rather than unconditionally for $d_{t,k}^{\mathrm{eff}}$ when compartments oppose in sign. Second, because $\boldsymbol{\phi}_{t,k}$ reads current peer sensors $\{x_{t,j}\}_{j \neq k}$, a coordinated multichannel anomaly that shifts channel $k$ and its peers jointly along the learned nominal cross-channel relationship can cancel inside both $d_{t,k}^{\mathrm{st}}$ and $d_{t,k}^{\mathrm{pl}}$.
+\subsubsection{Leave-One-Out Isolation and Operational Blind Spots}
+Reading a sensor's current value to predict itself allows identity shortcuts that hide gradual decoupling. Zeroing the diagonal $M_{kk} = 0$ in~\eqref{eq:peer_mix} (and lagging~\eqref{eq:uni_ema} by one step for $K = 1$) excludes $x_{t,k}$ structurally from the peer vector $\boldsymbol{\phi}_{t,k}$. Because plastic weights depend only on past steps while $\Delta y_{t,k}^{\mathrm{pl}}$ reads current peer features, neither individual compartment can copy $x_{t,k}$ directly. Two operational blind spots qualify this design. First, when frozen and plastic residuals oppose in sign, the signed competition gate~\eqref{eq:somatic_mix} can still attenuate $d_{t,k}^{\mathrm{eff}}$ (audited empirically against nonnegative energy scoring in Section~\ref{subsec:res_theory}). Second, coordinated multichannel anomalies that shift peers jointly along learned nominal correlations can remain hidden from peer prediction.
 
-\subsubsection{Residual Decomposition Identity and Slow-Ramp Absorption Boundary}
-When fast plasticity tracks a gradual fault, somatic errors stay small and the displaced anomaly signal shifts into the plastic prediction $\Delta \mathbf{y}_t^{\mathrm{pl}} = \mathbf{d}_t^{\mathrm{st}} - \mathbf{d}_t^{\mathrm{pl}}$. We separate this behavior into three distinct regimes:
-\begin{enumerate}[label=\roman*), leftmargin=*, nosep, itemsep=1pt]
-    \item \emph{Exact residual decomposition identity:} Rearranging~\eqref{eq:plastic_res} yields the pointwise vector identity $\mathbf{d}_t^{\mathrm{st}} \equiv \mathbf{d}_t^{\mathrm{pl}} + \Delta \mathbf{y}_t^{\mathrm{pl}}$. Squaring gives $\|\mathbf{d}_t^{\mathrm{st}}\|_2^2 = \|\mathbf{d}_t^{\mathrm{pl}}\|_2^2 + \|\Delta \mathbf{y}_t^{\mathrm{pl}}\|_2^2 + 2\langle \mathbf{d}_t^{\mathrm{pl}}, \Delta \mathbf{y}_t^{\mathrm{pl}} \rangle$. Because the inner-product cross-term $2\langle \mathbf{d}_t^{\mathrm{pl}}, \Delta \mathbf{y}_t^{\mathrm{pl}} \rangle$ is generally nonzero, this is a vector residual decomposition identity rather than a quadratic energy conservation law. Combining Cauchy--Schwarz with $\|\boldsymbol{\phi}_{t,k}\|_2 < \sqrt{d_{\mathrm{ca3}}}$ and the reverse triangle inequality gives the exact displacement envelope:
-    \begin{equation}
-    \begin{aligned}
-    \|\Delta \mathbf{y}_t^{\mathrm{pl}}\|_2 &\le \sqrt{d_{\mathrm{ca3}}}\,\|\mathbf{W}_{\mathrm{btsp}}(t)\|_F + \|\mathbf{b}_{\mathrm{btsp}}(t)\|_2, \\
-    \|\Delta \mathbf{y}_t^{\mathrm{pl}}\|_2 &\ge \|\mathbf{d}_t^{\mathrm{st}}\|_2 - \|\mathbf{d}_t^{\mathrm{pl}}\|_2.
-    \end{aligned}
-    \label{eq:prop3_disp}
-    \end{equation}
-    \item \emph{Local pre-saturation linearized approximation:} Consider a linear ramp $d_{t,k}^{\mathrm{st}} = \dot{\mu}t$ ($\dot{\mu} > 0$) across fraction $\gamma^2 = K_{\mathrm{aff}}/K$ of channels over horizon $T$. Assume locally that plastic residuals dominate competition ($\gamma_t \approx 1$), weights stay far below saturation with small drives ($|\mathbf{W}_{\mathrm{btsp}}|, |\mathbf{b}_{\mathrm{btsp}}| \ll W_{\max}$, $|\boldsymbol{\Delta}_{t,k}| \ll 1$), peer features remain nearly constant ($\bar{\boldsymbol{\phi}}_k$), and the plateau gate stays near $g^*$, defining linearized gain $\kappa = W_{\max}\eta g^*$. Linearizing~\eqref{eq:milstein_update} cancels $(1 + \|\bar{\boldsymbol{\phi}}_k\|_2^2)$ between weights and biases, giving $\Delta y_{t+1}^{\mathrm{pl}} \approx (1 - \rho)\Delta y_t^{\mathrm{pl}} + W_{\max}\eta q_t$. Matching powers of $t$ in the coupled $(q_t, \Delta y_t^{\mathrm{pl}})$ recurrence at the internal voltage crossing $\gamma |V_d(T)| = \theta_{\mathrm{plat}}$ yields the approximate boundary $\dot{\mu}_{\mathrm{crit,lin}}$ in~\eqref{eq:prop3_mucrit}. Note that $\dot{\mu}_{\mathrm{crit,lin}}$ characterizes this approximate internal dendritic voltage threshold ($\theta_{\mathrm{plat}}$), not an exact whitened alarm threshold ($s_t > \tau_{99.5}$), because whitening $\mathbf{W}_d$, centering $\boldsymbol{\mu}_d$, competition gating $\gamma_t$, and finite-sample calibration $\tau_{99.5}$ act outside the linearized loop.
-    \item \emph{Finite-horizon nonlinear capacity bound:} Because~\eqref{eq:prop1_wbound} caps every plastic parameter at $W_{\max}$, the plastic prediction cannot exceed $|\Delta y_{t,k}^{\mathrm{pl}}| \le W_{\max}(1 + \|\bar{\boldsymbol{\phi}}_k\|_1)$, yielding the finite-horizon capacity rate $\dot{\mu}_{\mathrm{cap}}$ and composite estimate $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$:
-    \begin{equation}
-    \begin{aligned}
-    \dot{\mu}_{\mathrm{crit,lin}} &= \frac{\theta_{\mathrm{plat}} / \gamma}{\frac{\rho}{\rho + \kappa}\bigl(T - \frac{\lambda_d}{1 - \lambda_d}\bigr) + \frac{\kappa}{(\rho + \kappa)^2}\bigl(1 + \frac{\rho\lambda_p}{1 - \lambda_p}\bigr)}, \\
-    \dot{\mu}_{\mathrm{cap}} &= \frac{1}{T}\Bigl(W_{\max}(1 + \|\bar{\boldsymbol{\phi}}_k\|_1) + \frac{\theta_{\mathrm{plat}}}{\gamma}\Bigr).
-    \end{aligned}
-    \label{eq:prop3_mucrit}
-    \end{equation}
-    For an unbounded linear ramp as $t \to \infty$, bounded plastic weights inevitably saturate beyond a finite time $T_{\mathrm{sat}}$, so absorption cannot hold indefinitely and $\lim_{t \to \infty} d_{t,k}^{\mathrm{pl}} / t = \dot{\mu}$.
-\end{enumerate}
+\subsubsection{Residual Displacement and Slow-Ramp Scaling}
+When fast plasticity tracks a gradual fault, somatic errors stay small and the displaced fault signal moves directly into the plastic prediction $\Delta \mathbf{y}_t^{\mathrm{pl}}$. Rearranging~\eqref{eq:plastic_res} gives the direct vector split
+\begin{equation}
+\mathbf{d}_t^{\mathrm{st}} = \mathbf{d}_t^{\mathrm{pl}} + \Delta \mathbf{y}_t^{\mathrm{pl}}.
+\label{eq:prop3_disp}
+\end{equation}
+Because squaring~\eqref{eq:prop3_disp} leaves a nonzero cross-term $2\langle \mathbf{d}_t^{\mathrm{pl}}, \Delta \mathbf{y}_t^{\mathrm{pl}} \rangle$, this is an algebraic residual split rather than quadratic energy conservation.
+
+To estimate when a slow ramp of rate $\dot{\mu} > 0$ across a fraction $\gamma^2$ of channels crosses the internal voltage threshold over horizon $T$, we evaluate two engineering bounds. Under local pre-saturation dynamics with steady peer features $\bar{\boldsymbol{\phi}}_k$ and effective gain $\kappa = W_{\max}\eta g^*$, a linearized rate estimate balances forgetting against adaptation; once plastic weights saturate against their magnitude ceiling, a finite-horizon capacity ceiling takes over:
+\begin{equation}
+\begin{aligned}
+\dot{\mu}_{\mathrm{crit,lin}} &= \frac{\theta_{\mathrm{plat}} / \gamma}{\frac{\rho}{\rho + \kappa}\bigl(T - \frac{\lambda_d}{1 - \lambda_d}\bigr) + \frac{\kappa}{(\rho + \kappa)^2}\bigl(1 + \frac{\rho\lambda_p}{1 - \lambda_p}\bigr)}, \\
+\dot{\mu}_{\mathrm{cap}} &= \frac{1}{T}\Bigl(W_{\max}(1 + \|\bar{\boldsymbol{\phi}}_k\|_1) + \frac{\theta_{\mathrm{plat}}}{\gamma}\Bigr),
+\end{aligned}
+\label{eq:prop3_mucrit}
+\end{equation}
+taking the composite estimate $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$. Equation~\eqref{eq:prop3_mucrit} tracks the internal dendritic voltage threshold rather than the calibrated whitened alarm, and bounded weights eventually saturate on indefinitely growing ramps. Both regimes are measured directly in Section~\ref{subsec:res_theory}.
 
 \subsubsection{Computational Complexity}
 For multivariate streams at default hidden widths, exact trainable parameter counts follow closed-form quadratics.

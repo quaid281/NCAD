@@ -1,7 +1,7 @@
 \section{Datasets and Telemetry Suites}
 \label{sec:datasets}
 
-We evaluate across 282 disjoint multivariate telemetry streams from 16 public benchmarks spanning aerospace, industrial plants, compute clusters, physiology, and network security \cite{zhou2026mtsbench, Hundman2018b, su2019robust, abdulaal2021practical, bachlin2010wearable, jacob2021exathlon, roggen2010collecting, angryk2020multivariate, dalpozzolo2015calibrating, goldberger2000physiobank, moody2001impact, greenwald1990improved, sharafaldin2018cicids}. Channel dimensionality spans $K=2$ to $K=72$, and test sequences run from $2{,}271$ to $520{,}000$ samples.
+We evaluate across 282 disjoint multivariate telemetry streams from 16 public benchmarks spanning aerospace, industrial plants, compute clusters, physiology, and network security \cite{zhou2026mtsbench, Hundman2018b, su2019robust, abdulaal2021practical, bachlin2010wearable, jacob2021exathlon, roggen2010collecting, angryk2020multivariate, dalpozzolo2015calibrating, filonov2016multivariate, goldberger2000physiobank, moody2001impact, greenwald1990improved, sharafaldin2018cicids}. Channel dimensionality spans $K=2$ to $K=72$, and test sequences run from $2{,}271$ to $520{,}000$ samples.
 
 All 282 streams partition into four disjoint cohorts (Table~\ref{tab:datasets}). Dev-19 (19 streams) governs architecture design and hyperparameter freezing before unseen testing. Models fit per stream under shared frozen hyperparameters, so unseen suites test generalization of the architecture and training procedure rather than zero-shot cross-domain transfer. Archive-118 spans 118 streams across 9 benchmarks and contains two diagnostic subsets: Pooled-35 (online controls and ablations) and Active-11 (residual-decomposition readouts).
 

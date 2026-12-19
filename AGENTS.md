@@ -19,7 +19,7 @@
   S-sections). Reviewers evaluate the main paper alone; central claims, causal
   vs. buffered evaluation tables, drift analyses, baseline comparisons
   (including NCAD), and core ablations must never depend on an external
-  supplement. All claims, evidence, methodology, and proofs must be addressed
+  supplement. All claims, evidence, and methodology must be addressed
   directly within the main manuscript (`paper/NCAD_CS/NCAD_CS.tex`
   built from `sections/`) while targeting the final 13-page TNNLS ceiling prior to submission. Never
   defer reviewer-facing findings to a supplement. Non-manuscript artifacts and
@@ -44,8 +44,9 @@
   facing diagnostics whitelisted in `.gitignore` (`stream_manifest.csv`,
   `evt_tail_diagnostics.csv`, `lp_filterbank_*.csv`,
   `heldout_reynolds_covmodes.csv`).
+- **No Proofs Policy (`[INV-NO-PROOFS]`):** Never include formal `\begin{proof}`, `\begin{theorem}`, `\begin{proposition}`, `\begin{lemma}`, `\begin{corollary}`, `\newtheorem`, `\usepackage{amsthm}`, or step-by-step prose proof derivations (induction, Cauchy--Schwarz/triangle-inequality proofs, Jacobian differentiation proofs) in any manuscript. Present architectural design properties and operational blind spots in concise plain English with key equations, and validate them via controlled empirical stress probes (enforced automatically by `scripts/scan_ai_writing.py` and `.agents/skills/avoid-ai-writing/SKILL.md` Rule 26).
 - **Readability, Plain-English Motivation, Anti-Clutter & Zero Formula/Margin Spills Invariant:** Readability is a top-tier priority whenever writing or editing the manuscript. The paper must be easy to read, digest, and follow from start to finish:
-  1. *Plain-English mechanism first:* Every mathematical proposition, proof, table analysis, and architectural subsection must first state its plain-English physical or statistical intuition ("what is happening and why") before introducing equations or raw numbers.
+  1. *Plain-English mechanism first:* Every design property, equation, table analysis, and architectural subsection must first state its plain-English physical or statistical intuition ("what is happening and why") before introducing equations or raw numbers.
   2. *No parenthetical number-piling or defensive table clutter:* Never stuff three or more parenthetical metric comparisons into a single clause, and never bloat tables with redundant threshold variants, legacy ablations, or pooled sub-tables when a concise 1–2 sentence summary in prose is clearer. Keep tables focused on the core scientific comparisons.
   3. *Equation layout:* Never cram three or more multi-term formulas (`\sum`, `\frac`, `\int`) inline into a single run-on paragraph. Multi-term display equations must be broken cleanly across lines (`aligned`) so that the compiled PDF has **zero `Overfull \hbox` margin spills** (enforced automatically by `scripts/build_and_verify_manuscript.py` and `scripts/scan_ai_writing.py`).
 - **Always scan the manuscript with `.agents/skills/avoid-ai-writing/SKILL.md`:** Before committing any
