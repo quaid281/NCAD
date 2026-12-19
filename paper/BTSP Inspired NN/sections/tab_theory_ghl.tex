@@ -10,12 +10,12 @@
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
 {Decomposed Signal Readout} & {pAUC@5\%} & {ER} & {FPR (\%)} & {pAUC@5\%} & {ER} & {FPR (\%)} & {pAUC@5\%} & {ER} & {FPR (\%)} \\
 \midrule
-\textbf{Somatic ($\mathbf{d}_t^{\mathrm{eff}}$)} & \bfseries 0.732 & 0.632 & \bfseries 2.50 & \bfseries 0.877 & 0.816 & \bfseries 1.22 & 0.000 & 0.000 & \bfseries 0.58 \\
+\textbf{Somatic ($\mathbf{d}_t^{\mathrm{eff}}$)} & \bfseries 0.732 & \underline{0.632} & \bfseries 2.50 & \bfseries 0.877 & \bfseries 0.816 & \bfseries 1.22 & 0.000 & 0.000 & \bfseries 0.58 \\
 Plastic correction ($\|\Delta \mathbf{y}_t^{\mathrm{pl}}\|_2$) & 0.175 & 0.191 & \underline{8.81} & 0.299 & 0.624 & 46.60 & \bfseries 0.391 & \bfseries 0.421 & 7.90 \\
 Synaptic displacement ($\|\mathbf{W}_{\mathrm{btsp}}\|_F$) & 0.113 & 0.177 & 9.86 & 0.137 & 0.521 & 45.46 & 0.114 & 0.137 & \underline{4.01} \\
-Fusion (somatic + plastic) & \underline{0.671} & \bfseries 0.660 & 10.83 & \underline{0.626} & \underline{0.816} & \underline{39.82} & \underline{0.351} & \underline{0.264} & 6.41 \\
+Fusion (somatic + plastic) & \underline{0.671} & \bfseries 0.660 & 10.83 & \underline{0.626} & \bfseries 0.816 & \underline{39.82} & \underline{0.351} & \underline{0.264} & 6.41 \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per cohort in \textbf{bold}; second-best \underline{underlined}. Every readout uses the same frozen NeuralBTSP forward pass and causal $\mathcal{X}_{\mathrm{cal}}$ $99.5$th-percentile threshold. ER denotes event recall and FPR denotes test false-positive rate.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per cohort in \textbf{bold} (ties both bolded); second-best \underline{underlined}. Every readout uses the same frozen NeuralBTSP forward pass and causal $\mathcal{X}_{\mathrm{cal}}$ $99.5$th-percentile threshold. ER denotes event recall and FPR denotes test false-positive rate.}
 \end{table*}

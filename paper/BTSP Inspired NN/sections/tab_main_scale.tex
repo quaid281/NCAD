@@ -9,10 +9,10 @@
 {Suite} & {Model} & {pAUC@5\% $\uparrow$} & {Mac.@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Hold FPR (\%) $\downarrow$} \\
 \midrule
 \multirow{13}{*}{Archive-118 ($n=118$)}
- & \textbf{CA-NeuralBTSP}$^\dagger$ & \underline{0.852} & 0.817 & \bfseries 0.665 & 0.698 & 0.052 & 3.83 & \underline{1.63} \\
+ & \textbf{CA-NeuralBTSP} & \underline{0.851} & 0.818 & \bfseries 0.662 & 0.700 & 0.053 & 3.73 & \underline{1.63} \\
  & \textbf{NeuralBTSP} & 0.825 & 0.804 & 0.626 & 0.695 & 0.082 & 3.72 & \bfseries 1.56 \\
- & NeuralDelta FWP$^\dagger$ & \bfseries 0.865 & \bfseries 0.839 & \underline{0.662} & \underline{0.733} & 0.059 & \underline{2.15} & 2.09 \\
- & Online LOO NLMS$^\dagger$ & 0.846 & \underline{0.838} & 0.660 & 0.708 & 0.048 & \bfseries 2.02 & 1.79 \\
+ & NeuralDelta FWP & \bfseries 0.862 & \underline{0.832} & \bfseries 0.662 & \underline{0.736} & 0.060 & \underline{2.14} & 2.12 \\
+ & Online LOO NLMS & 0.846 & \bfseries 0.838 & 0.660 & 0.708 & 0.048 & \bfseries 2.02 & 1.79 \\
  & NeuralBTSP (No Plast.) & 0.727 & 0.658 & 0.564 & \bfseries 0.765 & 0.104 & 22.77 & 8.18 \\
  & Lite-RelTrans & 0.724 & 0.636 & 0.495 & 0.646 & 0.062 & 9.42 & 6.65 \\
  & NCAD & 0.597 & 0.464 & 0.344 & 0.436 & 0.037 & 3.57 & 3.83 \\
@@ -25,16 +25,16 @@
 \addlinespace[2pt]
 \multirow{9}{*}{Prospective-131 ($n=131$)}
  & \textbf{NeuralBTSP} & \bfseries 0.855 & 0.637 & \underline{0.631} & 0.685 & 0.061 & 0.82 & 0.62 \\
- & \textbf{CA-NeuralBTSP}$^\dagger$ & 0.842 & \underline{0.657} & 0.564 & 0.604 & 0.016 & \bfseries 0.60 & \bfseries 0.54 \\
- & NeuralDelta FWP$^\dagger$ & \underline{0.845} & 0.655 & 0.598 & 0.655 & 0.033 & 0.73 & 0.57 \\
- & Online LOO NLMS$^\dagger$ & 0.798 & 0.634 & 0.508 & 0.581 & 0.020 & \underline{0.69} & \underline{0.55} \\
+ & \textbf{CA-NeuralBTSP} & 0.842 & \underline{0.648} & 0.566 & 0.605 & 0.016 & \bfseries 0.60 & \bfseries 0.55 \\
+ & NeuralDelta FWP & 0.843 & 0.641 & 0.597 & 0.664 & 0.033 & 0.74 & 0.58 \\
+ & Online LOO NLMS & 0.798 & 0.634 & 0.508 & 0.581 & 0.020 & \underline{0.69} & \bfseries 0.55 \\
  & NeuralBTSP (No Plast.) & 0.820 & 0.610 & 0.592 & \underline{0.693} & 0.086 & 1.44 & 0.85 \\
- & Lite-128Dial-RelTrans & 0.844 & \bfseries 0.675 & \bfseries 0.639 & \bfseries 0.810 & \underline{0.170} & 2.53 & 0.91 \\
+ & Lite-128Dial-RelTrans & \underline{0.844} & \bfseries 0.675 & \bfseries 0.639 & \bfseries 0.810 & \underline{0.170} & 2.53 & 0.91 \\
  & NCAD & 0.665 & 0.522 & 0.382 & 0.474 & 0.036 & 0.96 & 0.70 \\
  & CATCH & 0.554 & 0.426 & 0.352 & 0.668 & \bfseries 0.205 & 10.67 & 2.34 \\
  & PCA-LinPred-LN & 0.513 & 0.419 & 0.259 & 0.447 & 0.057 & 2.56 & 0.83 \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per suite in \textbf{bold}; second-best \underline{underlined}. Mac.@5\% reports equal-weight benchmark-macro pAUC@5\% (9 datasets on Archive-118; 3 on Prospective-131). All methods use causal $99.5$th-percentile cutoffs on $\mathcal{X}_{\mathrm{cal}}$ without point adjustment. Rows marked $^\dagger$ report seed-$42$ runs; other neural rows average three seeds. NeuralBTSP/CA-NeuralBTSP average $5{,}481$/$5{,}536$ weights on Archive-118 and $3{,}808$/$3{,}816$ on Prospective-131.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per suite in \textbf{bold} (ties both bolded); second-best \underline{underlined}. Every row averages three seeds $\{42, 123, 456\}$ (deterministic Online LOO NLMS is seed-invariant) under causal $\mathcal{X}_{\mathrm{cal}}$ $99.5$th-percentile cutoffs without point adjustment. Mac.@5\% reports equal-weight benchmark-macro pAUC@5\% (9 Archive-118 datasets; 3 Prospective-131 datasets). NeuralBTSP/CA-NeuralBTSP average $5{,}481$/$5{,}536$ weights on Archive-118 and $3{,}808$/$3{,}816$ on Prospective-131.}
 \end{table*}

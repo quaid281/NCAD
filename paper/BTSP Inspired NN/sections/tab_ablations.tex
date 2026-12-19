@@ -1,25 +1,31 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3.0pt}
-\caption{Controlled Architectural Component Ablations Under Shared Canonical Phase-1 Weights (Pooled-35)}
+\setlength{\tabcolsep}{2.4pt}
+\caption{Controlled Component Ablations and CA-NeuralBTSP Component Isolation Under Shared Canonical Phase-1 Weights (Pooled-35)}
 \label{tab:ablations}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=5.0] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.2] S[table-format=1.3] @{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=5.0] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=2.2] S[table-format=1.2] @{}}
 \toprule
-{Variant} & {Params} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {$\max|\mathbf{W}|$} & {Score (s) $\downarrow$} \\
+{Variant} & {Params} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Early-64 $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Hold FPR (\%) $\downarrow$} & {$\max|\mathbf{W}|$} \\
 \midrule
-\textbf{NeuralBTSP} & 5497 & 0.867 & 0.666 & 0.812 & 0.128 & 1.68 & 2.18 & 0.211 \\
-w/o Plasticity ($\eta \equiv 0$) & 5497 & 0.644 & 0.511 & \bfseries 0.913 & \bfseries 0.177 & 48.40 & 0.00 & \bfseries 0.155 \\
-w/o Residual Competition ($\gamma_t \equiv 1$) & 5497 & 0.862 & 0.645 & 0.818 & 0.121 & 1.51 & 2.16 & 0.199 \\
-True Single-Pop. (In-Place) & 5497 & \bfseries 0.899 & \bfseries 0.726 & \underline{0.886} & 0.129 & 1.66 & 2.18 & 0.211 \\
-w/o Plateau Gate ($g_{\mathrm{plat}} \equiv 1$) & 5497 & 0.827 & 0.631 & 0.831 & 0.146 & 10.36 & \bfseries 1.82 & 0.200 \\
-w/o Milstein Bounds & 5497 & 0.858 & 0.661 & 0.806 & 0.127 & 1.64 & 6.40 & \underline{0.192} \\
-w/o Meta-BPTT (Fixed) & 5497 & 0.847 & 0.632 & 0.769 & \underline{0.150} & 2.10 & 2.08 & 0.207 \\
-Linear LOO CA3 & 23854 & 0.884 & 0.695 & 0.828 & 0.118 & \underline{1.36} & \underline{1.85} & 0.207 \\
+\textbf{NeuralBTSP} (A: V1 Base) & 5497 & 0.867 & 0.666 & 0.673 & 0.812 & 0.128 & 1.68 & 1.34 & 2.18 \\
+w/o Plasticity ($\eta \equiv 0$) & 5497 & 0.644 & 0.511 & 0.475 & \bfseries 0.913 & \underline{0.177} & 48.40 & 15.30 & 0.00 \\
+w/o Residual Competition ($\gamma_t \equiv 1$) & 5497 & 0.862 & 0.645 & 0.677 & 0.818 & 0.121 & 1.51 & 1.17 & 2.16 \\
+True Single-Pop. (In-Place) & 5497 & \bfseries 0.899 & \underline{0.726} & 0.717 & \underline{0.886} & 0.129 & 1.66 & 1.21 & 2.18 \\
+w/o Plateau Gate ($g_{\mathrm{plat}} \equiv 1$) & 5497 & 0.827 & 0.631 & 0.648 & 0.831 & 0.146 & 10.36 & 4.07 & 1.82 \\
+w/o Milstein Bounds & 5497 & 0.858 & 0.661 & 0.663 & 0.806 & 0.127 & 1.64 & 1.56 & 6.40 \\
+w/o Meta-BPTT (Fixed) & 5497 & 0.847 & 0.632 & 0.664 & 0.769 & 0.150 & 2.10 & 1.51 & 2.08 \\
+Linear LOO CA3 & 23854 & 0.884 & 0.695 & 0.692 & 0.828 & 0.118 & 1.36 & 1.26 & 1.85 \\
 \addlinespace[2pt]
-\textbf{CA-NeuralBTSP} (Cell-Auton.)$^\dagger$ & 5553 & \underline{0.889} & \underline{0.707} & 0.776 & 0.080 & \bfseries 0.99 & 2.27 & 0.204 \\
+B: V1 + Sigmoid Rate Only & 5497 & 0.861 & 0.655 & 0.662 & 0.796 & 0.128 & 1.66 & 1.37 & 2.16 \\
+C: V1 + Per-Chan. Rate Only (ReLU) & 5525 & 0.846 & 0.649 & 0.675 & 0.830 & \bfseries 0.188 & 5.48 & 2.35 & 2.17 \\
+D: V1 + Per-Chan. Thresh. Only & 5525 & 0.831 & 0.644 & 0.634 & 0.810 & 0.142 & 9.22 & 2.90 & 1.75 \\
+E: V1 + Per-Chan. Comp. Only & 5497 & 0.868 & 0.671 & 0.688 & 0.778 & 0.110 & 1.31 & 0.97 & 2.17 \\
+F: V1 + Revised P2 Only (s1) & 5497 & 0.889 & \bfseries 0.728 & 0.738 & 0.822 & 0.101 & 1.20 & 0.94 & 2.24 \\
+$\text{G}_{\mathrm{s4}}$: CA Budget-Matched (s4) & 5553 & \underline{0.890} & 0.708 & \bfseries 0.745 & 0.786 & 0.082 & \underline{1.07} & \underline{0.75} & 2.23 \\
+G: \textbf{CA-NeuralBTSP} (Full, s1) & 5553 & 0.889 & 0.707 & \underline{0.743} & 0.776 & 0.080 & \bfseries 0.99 & \bfseries 0.73 & 2.27 \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Mean parameters and CUDA-synchronized test-split scoring time (s) after Numba JIT warmup across seeds $\{42, 123, 456\}$ with $0.0\%$ non-finite scores across all rows. All plastic variants share one canonical Phase-1 checkpoint per (stream, seed), matching Table~\ref{tab:online_controls} identically; bold $\max|\mathbf{W}|$ compares plastic variants only. Row $^\dagger$ upgrades only the scalar gate and rate parameterization ($+56$ scalars).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Top block gives drop-one ablations of NeuralBTSP (Variant A); bottom block isolates CA-NeuralBTSP components and Phase-2 training budget (s4: stride 4, $L_{\mathrm{ep}}\le 128$, 93.3k episode-steps; s1: stride 1, $L_{\mathrm{ep}}\le 192$, 428.9k steps). All plastic rows share one canonical Phase-1 checkpoint per (stream, seed) across $\{42, 123, 456\}$ ($0.0\%$ non-finite), matching Table~\ref{tab:online_controls} identically; best in \textbf{bold}, second-best \underline{underlined}.}
 \end{table*}
