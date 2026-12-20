@@ -17,5 +17,5 @@ Fusion (somatic + plastic) & \underline{0.671} & \bfseries 0.660 & 10.83 & \unde
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per cohort in \textbf{bold} (ties both bolded); second-best \underline{underlined}. Every readout uses the same frozen NeuralBTSP forward pass and causal $\mathcal{X}_{\mathrm{cal}}$ $99.5$th-percentile threshold. ER denotes event recall and FPR denotes test false-positive rate.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per cohort \textbf{bold} (ties bolded); second-best \underline{underlined}. All readouts share one frozen NeuralBTSP forward pass and each fits its own independent causal $\mathcal{X}_{\mathrm{cal}}$ $99.5$th-percentile threshold $\tau_{99.5}$ (Fusion takes the pointwise maximum of cutoff-normalized somatic and plastic streams before fitting its own $\tau_{99.5}$). ER denotes event recall; FPR denotes test false-positive rate.}
 \end{table*}

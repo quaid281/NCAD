@@ -28,5 +28,5 @@ G: \textbf{CA-NeuralBTSP} (Full, s1) & 5553 & 0.889 & 0.707 & 0.743 & 0.776 & 0.
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Top: drop-one ablations of NeuralBTSP (A); bottom: CA-NeuralBTSP component isolation (s4: stride 4, $L_{\mathrm{ep}}\le 128$, 93.3k steps; s1: stride 1, $L_{\mathrm{ep}}\le 192$, 428.9k steps). Plastic rows share one canonical Phase-1 checkpoint per (stream, seed) across $\{42, 123, 456\}$ ($0.0\%$ non-finite), matching Table~\ref{tab:online_controls}; best in \textbf{bold}, second-best \underline{underlined}.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Top: drop-one ablations of NeuralBTSP (A); bottom: CA-NeuralBTSP isolation (s4: stride 4, $L_{\mathrm{ep}}\le 128$, 93.3k steps; s1: stride 1, $L_{\mathrm{ep}}\le 192$, 428.9k steps). Plastic rows share one Phase-1 checkpoint per (stream, seed) across $\{42, 123, 456\}$ ($0.0\%$ non-finite), matching Table~\ref{tab:online_controls}; $\max|\mathbf{W}|$ reports stream-means of per-run peak magnitudes (global max $\le 2.500$ for bounded BTSP). Best \textbf{bold}; second-best \underline{underlined}.}
 \end{table*}

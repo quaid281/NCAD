@@ -21,5 +21,5 @@ Online PAST-PCA & 0.840 & 0.699 & 0.717 & 0.046 & \bfseries 0.46 & 122.7 & \bfse
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best on Pooled-35 \textbf{bold}; second-best \underline{underlined}. Neural models share one Phase-1 checkpoint per (stream, seed), matching Table~\ref{tab:ablations}. All methods read identical $\operatorname{asinh}$-compressed LOO inputs under causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs. On GHL-14 (seed 42), every online predictor yields $0.000$ calibrated ER; Holm tests and macro means appear in Section~\ref{subsec:res_online}.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best on Pooled-35 \textbf{bold}; second-best \underline{underlined}. Neural models share one Phase-1 checkpoint per (stream, seed), matching Table~\ref{tab:ablations}. All methods read identical $\operatorname{asinh}$-compressed LOO inputs under causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs. $\max|\mathbf{W}|$ reports stream-means of per-run peak magnitudes (global max $\le 2.500$ for bounded BTSP vs.\ $21.43$ for NeuralDelta FWP and $40.64$ for RLS). On GHL-14 (seed 42), every online predictor yields $0.000$ calibrated ER.}
 \end{table*}
