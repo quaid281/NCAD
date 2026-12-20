@@ -1,183 +1,163 @@
 \section{Methodology}
 \label{sec:method}
 
-This section traces SpectralNS from left to right (Fig.~\ref{fig:arch}), pairing plain-English intuition with finite-window mathematical guarantees and contrasting SpectralNS against uncentered fluid peers.
+Before writing equations, we trace one causal window through Galilean-LJEPA (Fig.~\ref{fig:arch}) to separate offline training from frozen deployment. At timestamp $t$, the monitor receives a standardized causal window $\mathbf{X}_t \in \mathbb{R}^{320 \times K}$ containing 256 context steps and 64 suspect target steps. In Box~1, double-precision centering computes the channel mean strictly over the 256 context steps and subtracts it from both slices, removing constant offsets with zero target leakage. In Box~2, a multiscale causal encoder maps the centered context into one 32-dimensional unit-scale latent vector, while a stop-gradient EMA copy summarizes three nested target prefixes of lengths 16, 32, and 64. In Box~3, a two-layer residual MLP predicts all three target summaries from the context vector.
 
-\subsection{Problem Formulation and Causal Windowing}
-\label{subsec:problem}
-
-An unsupervised streaming monitor observes $K$-channel telemetry sequentially. Given a strictly causal trailing window $\mathbf{X}_t = [\mathbf{x}_{t-S+1}, \dots, \mathbf{x}_t]^\top \in \mathbb{R}^{S \times K}$ of fixed length $S = 64$, the detector emits a scalar anomaly score without future lookahead and alerts when the score exceeds a frozen cutoff $\tau$. Against 320-step baselines (256 context plus 64 trailing steps), SpectralNS reads only the final 64 steps.
-
-Each nominal training sequence splits chronologically across 64-step isolation gaps into five disjoint intervals: offline fitting ($\mathcal{X}_{\mathrm{tr}}$), checkpoint selection ($\mathcal{X}_{\mathrm{sel}}$), reference holdout ($\mathcal{X}_q$), static alarm calibration ($\mathcal{X}_{\mathrm{cal}}$), and nominal verification ($\mathcal{X}_{\mathrm{hold}}$), leaving test data ($\mathcal{X}_{\mathrm{te}}$) untouched.
-
-\subsection{Overall Framework and Concrete Data Flow}
-\label{subsec:overview}
+Offline training and frozen deployment stay cleanly separated. Backpropagation updates only the online encoder and residual MLP on the training split under a two-term objective, while the EMA encoder tracks weights smoothly without gradients. After training freezes, one training-only pass fits a $96 \times 96$ resolvent ZCA whitening matrix, one disjoint nominal pass freezes per-coordinate variance-stabilization weights, and one calibration pass freezes a scalar threshold. Deployment executes a single causal forward pass per step with zero weight updates, zero relational transition panels, and zero online threshold adaptation.
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.94\textwidth]{figures/fig1_spectralns_architecture.pdf}
-\caption{Signal-flow architecture of SpectralNS (Zones A through E plus the dashed training-only lane). Trailing 64-step windows undergo train-only safe standardization and a Galilean-inspired finite-window translation split into mean level $\mathbf{x}_{\mathrm{dc}}$ and zero-mean fluctuations $\mathbf{x}_{\mathrm{osc}}$. Dashed training blocks fit an auxiliary DC MLP under Parseval loss, while solid causal ShockOnly inference scores the masked eight-step tail via RMS and $H^1$ enstrophy.}
+\includegraphics[width=\textwidth]{figures/fig1_galilean_ljepa_arch.pdf}
+\caption{Three-box architecture of Galilean-LJEPA separating offline training (dashed) from frozen causal deployment (solid). Box~1 enforces exact finite-window additive shift invariance with zero target leakage; Box~2 extracts multiscale causal macrostates via online and EMA encoders; Box~3 predicts three nested target horizons and computes stabilized resolvent ZCA saliency under a frozen scalar cutoff.}
 \label{fig:arch}
 \end{figure*}
 
-Tracing one window $\mathbf{X}_t \in \mathbb{R}^{64 \times K}$ separates offline training from frozen deployment (Fig.~\ref{fig:arch}). First, two-stage standardization fit on $\mathcal{X}_{\mathrm{tr}}$ rescales each channel without reading calibration or test data. Second, an orthogonal finite-window translation split extracts window mean $\mathbf{x}_{\mathrm{dc}} \in \mathbb{R}^K$ and zero-mean fluctuations $\mathbf{x}_{\mathrm{osc}} \in \mathbb{R}^{64 \times K}$. Third, contiguous masking hides eight oscillatory steps behind a learnable token and appends a binary observation mask. Fourth, two spectral blocks lift inputs to width $d = 32$, mix channels via orthogonal Cayley matrices in the real Fourier domain, and damp high wavenumbers exponentially. Offline training updates both the oscillatory blocks and a training-only DC equilibrium MLP via backpropagation. At deployment, SpectralNS-ShockOnly freezes all weights, discards the DC branch, runs one deterministic trailing-mask pass, and thresholds the scalar score against a static cutoff fit on $\mathcal{X}_{\mathrm{cal}}$ with zero online adaptation.
+\subsection{Problem Formulation and Notation}
+\label{subsec:problem}
 
-\subsection{Safe Standardization, Translation Split, and Subgrid Masking}
-\label{subsec:galilean}
-
-Standardizing constant sensors by raw variance amplifies numerical noise, while subtracting only a global mean leaves slow baseline shifts exposed inside residuals. SpectralNS resolves both issues before spectral encoding.
-
-\subsubsection{Two-Stage Train-Only Standardization}
-Each nominal stream first undergoes stream-level standardization fit strictly on $\mathcal{X}_{\mathrm{tr}}$ (mapping standard deviations below $10^{-8}$ to $1.0$ with a $0.01$ floor). Over the resulting trailing 64-step windows of $\mathcal{X}_{\mathrm{tr}}$, we estimate channel means $\boldsymbol{\mu}_{\mathrm{tr}} \in \mathbb{R}^K$ and standard deviations $\mathbf{s}_{\mathrm{tr}} \in \mathbb{R}^K$, applying the floored scale vector
+Consider a multivariate telemetry stream $\{\mathbf{x}_t\}_{t=1}^{T}$ with $\mathbf{x}_t \in \mathbb{R}^K$. At each step $t \ge W$, a strictly causal detector observes only the trailing window
 \begin{equation}
-\sigma_{\mathrm{tr},k} =
-\begin{cases}
-1.0, & s_{\mathrm{tr},k} < 10^{-6}, \\
-\max(s_{\mathrm{tr},k}, 0.05), & s_{\mathrm{tr},k} \ge 10^{-6},
-\end{cases}
-\label{eq:safe_scaler}
+\mathbf{X}_t = \bigl[\mathbf{x}_{t-W+1},\, \dots,\, \mathbf{x}_t\bigr]^\top \in \mathbb{R}^{W \times K},
+\label{eq:window_def}
 \end{equation}
-to form $\tilde{\mathbf{X}}_t = (\mathbf{X}_t - \mathbf{1}_S \boldsymbol{\mu}_{\mathrm{tr}}^\top) \oslash (\mathbf{1}_S \boldsymbol{\sigma}_{\mathrm{tr}}^\top)$. Both scaling stages fit on $\mathcal{X}_{\mathrm{tr}}$ exclusively with zero leakage.
+and emits a scalar score $s_t \in \mathbb{R}$ and binary decision $a_t = \mathbb{I}(s_t > \tau)$ using a frozen threshold $\tau$, with zero future lookahead. We fix window length $W = C + S = 320$, splitting $\mathbf{X}_t$ chronologically into context $\mathbf{X}_{\mathrm{ctx}} \in \mathbb{R}^{C \times K}$ ($C = 256$) and suspect target $\mathbf{X}_{\mathrm{tgt}} \in \mathbb{R}^{S \times K}$ ($S = 64$).
 
-\subsubsection{Galilean-Inspired Finite-Window Translation Split}
-Inspired conceptually by mean-fluctuation splitting in fluid mechanics rather than solving a Navier-Stokes PDE, we project each standardized window orthogonally onto constant and zero-mean subspaces via $\mathbf{P}_\perp = \mathbf{I}_S - \frac{1}{S}\mathbf{1}_S \mathbf{1}_S^\top$:
+Each nominal training sequence partitions chronologically across 64-step isolation gaps into five strictly disjoint intervals: training ($\mathcal{X}_{\mathrm{tr}}$), early-stopping selection ($\mathcal{X}_{\mathrm{sel}}$), variance-stabilization holdout ($\mathcal{X}_q$), static calibration ($\mathcal{X}_{\mathrm{cal}}$), and nominal verification ($\mathcal{X}_{\mathrm{hold}}$). The labeled test stream remains completely unseen until deployment. Prior to windowing, each channel is standardized once in float64 using training-block mean and standard deviation from $\mathcal{X}_{\mathrm{tr}}$ alone, setting scale 1.0 when standard deviation falls below $10^{-8}$ and flooring at 0.01 otherwise so constant channels stay bounded.
+
+\subsection{Box 1: Finite-Window Galilean Prefix Frame}
+\label{subsec:box1}
+
+Subtracting only the global training mean leaves non-stationary baseline shifts inside test inputs, whereas subtracting the full $W$-step window mean leaks suspect target shifts back into the context representation. Box~1 eliminates constant offsets causally using the context prefix alone.
+
+For each window $(\mathbf{X}_{\mathrm{ctx}}, \mathbf{X}_{\mathrm{tgt}})$, we compute the context-prefix mean strictly in float64 and subtract it from both slices before casting back to float32:
 \begin{equation}
 \begin{aligned}
-\mathbf{x}_{\mathrm{dc}} &= \frac{1}{S}\tilde{\mathbf{X}}_t^\top \mathbf{1}_S \in \mathbb{R}^K, \\
-\mathbf{x}_{\mathrm{osc}} &= \mathbf{P}_\perp \tilde{\mathbf{X}}_t = \tilde{\mathbf{X}}_t - \mathbf{1}_S \mathbf{x}_{\mathrm{dc}}^\top \in \mathbb{R}^{S \times K}.
+\boldsymbol{\mu}_{\mathrm{ctx}} &= \frac{1}{C} \sum_{i=1}^{C} \mathbf{X}_{\mathrm{ctx}, i} \in \mathbb{R}^{K}, \\
+\tilde{\mathbf{X}}_{\mathrm{ctx}} &= \mathbf{X}_{\mathrm{ctx}} - \mathbf{1}_C \boldsymbol{\mu}_{\mathrm{ctx}}^\top, \qquad
+\tilde{\mathbf{X}}_{\mathrm{tgt}} = \mathbf{X}_{\mathrm{tgt}} - \mathbf{1}_S \boldsymbol{\mu}_{\mathrm{ctx}}^\top.
 \end{aligned}
-\label{eq:galilean_split}
+\label{eq:galilean_prefix}
 \end{equation}
-This additive centering removes any constant shift $\mathbf{c} \in \mathbb{R}^K$ before encoding, differing mathematically from physical Galilean boosts $(t, x) \mapsto (t, x - vt)$.
+Evaluating~\eqref{eq:galilean_prefix} in float64 prevents catastrophic cancellation when large offsets (such as $+15\sigma$) sit atop small nominal fluctuations.
 
-\subsubsection{Contiguous Subgrid Eddy Masking}
-Masking isolated timestamps allows local filters to interpolate trivially from neighbors. SpectralNS instead masks a contiguous block of $E = 8$ steps. During training, each window draws a uniform start $a \sim \mathcal{U}\{0, \dots, S-E\}$ and sets binary mask $\mathbf{M} \in \{0, 1\}^{S \times 1}$ to zero on $[a, a+E)$ and one elsewhere.
+Two built-in operational properties follow directly from~\eqref{eq:galilean_prefix}. First, consider the additive shift group $G_{\mathbf{c}}(\mathbf{X}) = \mathbf{X} + \mathbf{1}_W \mathbf{c}^\top$ for any constant channel offset $\mathbf{c} \in \mathbb{R}^K$. Because $\boldsymbol{\mu}_{\mathrm{ctx}}$ shifts identically by $\mathbf{c}$, both centered slices stay exactly unchanged under $G_{\mathbf{c}}$, guaranteeing constant-offset invariance across the downstream encoder, predictor, and score with zero target leakage. Second, this invariance defines an explicit identifiability boundary. Whenever a sudden level shift enters $\mathbf{X}_{\mathrm{tgt}}$ while $\mathbf{X}_{\mathrm{ctx}}$ reflects the pre-shift regime, $\tilde{\mathbf{X}}_{\mathrm{tgt}}$ retains the full step jump relative to $\boldsymbol{\mu}_{\mathrm{ctx}}$ and triggers strong onset detection. Once a sustained plateau outlasts $W = 320$ steps, however, both slices share the new level, making the post-window plateau algebraically indistinguishable from nominal operation. Section~\ref{sec:results} tests both properties empirically.
 
-Visible steps receive Gaussian perturbation $\boldsymbol{\epsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I})$ before blending with learned mask token $\mathbf{m}_{\mathrm{mask}} \in \mathbb{R}^K$:
+\subsection{Box 2: Multiscale Causal Macrostate Encoder and EMA Branch}
+\label{subsec:box2}
+
+Detecting faults across heterogeneous telemetry requires capturing rapid local transitions alongside slower multi-period rhythms without collapsing latent variance. Box~2 encodes centered sequences of arbitrary length $L$ into a $D = 32$ hyperspherical macrostate $\mathbf{z} \in \mathbb{R}^{D}$ using a hook-free causal backbone $\psi_\theta$.
+
+\subsubsection{Causal Front-End and Horizon-Adaptive TCN}
+For multivariate streams ($K > 1$), a gated depthwise causal convolution (kernel size 3, GELU activation, unit-floored RMS scaling) preprocesses each channel before a $1 \times 1$ projection lifts $K$ channels to width $F = 48$. For high-dimensional streams ($K \ge 25$), a pre-norm depthwise four-shell real fast Fourier transform (rFFT) dyadic block splits the spectrum into four smooth frequency shells forming an exact amplitude partition of unity. Per-shell causal depthwise convolutions process each band, and an energy-conditioned softmax router blends them through a residual gate.
+
+Four residual causal dilated TCN blocks follow with kernel size $k = 5$, nominal dilations $d \in \{1, 2, 4, 8\}$, GELU activations, time-first LN, and zero dropout. Because the target encoder evaluates short prefixes ($L \in \{16, 32, 64\}$) using shared weights, each block caps its effective dilation automatically at
 \begin{equation}
-\mathbf{X}_{\mathrm{in}} = \mathbf{M} \odot (\mathbf{x}_{\mathrm{osc}} + 0.25\,\boldsymbol{\epsilon}) + (\mathbf{1} - \mathbf{M}) \odot (\mathbf{1}_S \mathbf{m}_{\mathrm{mask}}^\top).
-\label{eq:eddy_mask}
+d_{\mathrm{eff}}(L) = \min\!\Bigl(d,\; \max\!\bigl(1,\, \lfloor L / (2k - 2) \rfloor\bigr)\Bigr),
+\label{eq:eff_dilation}
 \end{equation}
-At inference, the mask freezes to $\mathbf{M}_{\mathrm{tail}}$, hiding the final eight steps with zero random noise. Concatenating masked inputs and mask indicators passes through a linear lift with sigmoid linear unit (SiLU) activation into width $d = 32$, yielding $\mathbf{H}^{(0)} \in \mathbb{R}^{S \times d}$.
+keeping the causal receptive span inside $L$ without padding distortion.
 
-\subsection{Cayley-Orthogonal Viscous Spectral Block}
-\label{subsec:spectral_block}
+\subsubsection{Dual Macrostate Pooling and Running Centroid}
+To retain fine local shocks alongside deep temporal summaries, $\psi_\theta$ merges two readouts into $D = 32$ dimensions. The deep readout extracts three temporal pools on final TCN activations $\mathbf{t}_2$ (final step, max, mean) and three statistical descriptors (standard deviation, log mean-squared energy, mean first-order total variation). Two Linear-GELU-LN branches map those vectors before a linear bottleneck and LN emit $\mathbf{z}_{\mathrm{deep}}$. A parallel multi-depth tap readout gathers centered final-step and centered RMS statistics from shallow ($\mathbf{t}_0$), intermediate ($\mathbf{t}_1$), and final ($\mathbf{t}_2$) feature maps, mapping them through a bias-free two-layer MLP and LN into $\mathbf{z}_{\mathrm{tap}}$. A learnable gate $g = 0.5\,\sigma(\alpha_{\mathrm{tap}})$ merges both views as $\mathbf{u} = (1 - g)\mathbf{z}_{\mathrm{deep}} + g\mathbf{z}_{\mathrm{tap}}$.
 
-Unconstrained frequency weights can amplify high-wavenumber noise across stacked layers. SpectralNS bounds spectral channel mixing structurally inside each block without singular-value or Lyapunov loss penalties.
-
-Each of the two residual blocks maps $\mathbf{H}^{(\ell-1)} \in \mathbb{R}^{S \times d}$ to the real Fourier domain via $\hat{\mathbf{H}} = \operatorname{rFFT}(\mathbf{H}^{(\ell-1)}) \in \mathbb{C}^{F \times d}$, where $F = \lfloor S/2 \rfloor + 1 = 33$ and $\omega_f = (f - 1)/(F - 1) \in [0, 1]$. An unconstrained matrix $\mathbf{A} \in \mathbb{R}^{d \times d}$ defines skew-symmetric generator $\mathbf{S}_{\mathrm{skew}} = \frac{1}{2}(\mathbf{A} - \mathbf{A}^\top)$ and its Cayley transform:
+During training, an EMA running centroid $\bar{\mathbf{c}} \in \mathbb{R}^D$ (decay $0.95$) tracks the batch mean of $\mathbf{u}$ and freezes at evaluation. Centering and terminal LN then project onto the zero-mean sphere of radius $\sqrt{D}$:
 \begin{equation}
-\mathbf{U} = (\mathbf{I}_d + \mathbf{S}_{\mathrm{skew}})^{-1}(\mathbf{I}_d - \mathbf{S}_{\mathrm{skew}}) \in \mathrm{SO}(d).
-\label{eq:cayley}
+\mathbf{z} = \operatorname{LN}(\mathbf{u} - \bar{\mathbf{c}}).
+\label{eq:sphere_proj}
 \end{equation}
-Rotating real and imaginary spectral components by $\mathbf{U}^\top$ preserves channel energy at every frequency bin.
+In the zero-epoch knockout (Galilean-LJEPA-Rand), one gradient-free pass over $\mathcal{X}_{\mathrm{tr}}$ populates $\bar{\mathbf{c}}$ before freezing. Evaluation therefore never applies batch-mean centering across neighboring test windows, preserving strict row-wise causality.
 
-To damp high-frequency jitter while permitting phase dispersion, each block learns phase slopes $\boldsymbol{\phi} \in \mathbb{R}^d$ and strictly positive viscosity $\boldsymbol{\nu} = \operatorname{softplus}(\boldsymbol{\nu}_0) + 10^{-3} \in \mathbb{R}_+^d$. Every frequency bin applies phase rotation and quadratic damping:
+\subsubsection{EMA Target Branch and Nested Target Prefixes}
+The target encoder $\psi_{\bar{\theta}}$ initializes as an exact frozen copy of $\psi_\theta$ in evaluation mode with stop-gradient ($\operatorname{sg}$). After each optimizer step, $\psi_{\bar{\theta}}$ updates via $\bar{\theta} \leftarrow \tau_{\mathrm{ema}}\bar{\theta} + (1 - \tau_{\mathrm{ema}})\theta$ ($\tau_{\mathrm{ema}} = 0.996$) with exact buffer synchronization for $\bar{\mathbf{c}}$. Given centered context $\tilde{\mathbf{X}}_{\mathrm{ctx}}$, the online encoder emits $\mathbf{z}_{\mathrm{ctx}} = \psi_\theta(\tilde{\mathbf{X}}_{\mathrm{ctx}})$. Meanwhile, the target encoder summarizes $M = 3$ nested target prefixes of lengths $S_m \in \{16, 32, 64\}$. Prefix slicing was frozen on Dev-19 over trailing slices by a pre-registered rule:
 \begin{equation}
-\tilde{\mathbf{H}}_f = (\hat{\mathbf{H}}_f \mathbf{U}^\top) \odot \exp\bigl(i\,\boldsymbol{\phi}\,\omega_f - \boldsymbol{\nu}\,\omega_f^2\bigr).
-\label{eq:visc_filter}
+\mathbf{z}_{\mathrm{tgt}}^{(m)} = \operatorname{sg}\!\Bigl(\psi_{\bar{\theta}}\bigl(\tilde{\mathbf{X}}_{\mathrm{tgt}, 1:S_m}\bigr)\Bigr), \quad m \in \{1, 2, 3\}.
+\label{eq:target_prefixes}
 \end{equation}
-At the real Nyquist bin ($\omega_F = 1$), $\operatorname{irFFT}$ discards the imaginary part, leaving the real contractive multiplier $\cos(\phi_j)\exp(-\nu_j)$ bounded by $\exp(-10^{-3}) < 1$. Returning via $\mathbf{H}_{\mathrm{spec}} = \operatorname{irFFT}(\tilde{\mathbf{H}})$, a pre-normalized multilayer perceptron (MLP) residual branch of width 64 with SiLU activation updates the state via
+
+\subsection{Box 3: Plain-MLP Predictor and Two-Term Objective}
+\label{subsec:box3}
+
+Rather than integrating a parameterized fluid ODE or Koopman semigroup, Box~3 predicts all three target horizons in parallel with a compact two-layer residual MLP $g_\phi$. Given learned horizon embeddings $\mathbf{e}_m \in \mathbb{R}^D$ ($m \in \{1, 2, 3\}$), the predictor maps $\mathbf{h}_m = \mathbf{z}_{\mathrm{ctx}} + \mathbf{e}_m$ via hidden width $H = 64$:
 \begin{equation}
-\mathbf{H}^{(\ell)} = \mathbf{H}^{(\ell-1)} + \mathbf{H}_{\mathrm{spec}} + \operatorname{MLP}\bigl(\operatorname{LN}(\mathbf{H}^{(\ell-1)})\bigr).
-\label{eq:block_update}
+\hat{\mathbf{z}}_{\mathrm{tgt}}^{(m)} = \operatorname{LN}\!\Bigl(\mathbf{h}_m + \mathbf{W}_2 \operatorname{LN}\bigl(\operatorname{GELU}(\mathbf{W}_1 \mathbf{h}_m + \mathbf{b}_1)\bigr) + \mathbf{b}_2\Bigr).
+\label{eq:mlp_pred}
 \end{equation}
-After two blocks, LN and a bottleneck readout of width $d_{\mathrm{bot}} = \min(16, \max(4, K))$ with SiLU map back to $K$ channels. Centering $\hat{\mathbf{x}}_{\mathrm{osc}} = \mathbf{P}_\perp \mathbf{O}$ keeps predictions orthogonal to constants.
+In the zero-epoch knockout Galilean-LJEPA-Rand, $g_\phi$ reduces to the parameter-free identity broadcast $\hat{\mathbf{z}}_{\mathrm{tgt}}^{(m)} = \mathbf{z}_{\mathrm{ctx}}$.
 
-\subsection{Parseval Sobolev Objective, ShockOnly Scoring, and Peer Models}
-\label{subsec:loss_scoring}
-
-Pointwise MSE treats smooth errors and abrupt discontinuities equally. Adding a wavenumber-weighted Fourier term targets high-frequency discrepancies while keeping the loss strictly two-term.
-
-\subsubsection{Two-Term Parseval Sobolev Objective}
-During training only, an auxiliary MLP $f_{\mathrm{dc}}: \mathbb{R}^K \to \mathbb{R}^{d_{\mathrm{dc}}} \to \mathbb{R}^K$ with $d_{\mathrm{dc}} = \max(2, \min(12, \lfloor (K+1)/2 \rfloor))$ maps perturbed means $\mathbf{x}_{\mathrm{dc}} + 0.15\,\boldsymbol{\epsilon}_{\mathrm{dc}}$ to predictions $\hat{\mathbf{x}}_{\mathrm{dc}}$. With $\hat{\mathcal{F}}(\mathbf{R}) = S^{-1}\operatorname{rFFT}(\mathbf{R})$, SpectralNS minimizes
+Training minimizes a strictly two-term objective weighted by $(w_1, w_2, w_3) = (0.25, 0.25, 0.50)$ across the three horizons:
+\begin{equation}
+\mathcal{L} = \sum_{m=1}^{3} w_m \Bigl(\mathcal{L}_{\mathrm{MSE}}\bigl(\hat{\mathbf{z}}_{\mathrm{tgt}}^{(m)},\, \mathbf{z}_{\mathrm{tgt}}^{(m)}\bigr) + \mathcal{L}_{\mathrm{orth}}\bigl(\hat{\mathbf{z}}_{\mathrm{tgt}}^{(m)}\bigr)\Bigr),
+\label{eq:objective}
+\end{equation}
+where $\mathcal{L}_{\mathrm{MSE}}$ is mean-squared latent prediction error and $\mathcal{L}_{\mathrm{orth}}$ is the non-contrastive variance-covariance anti-collapse defect computed over a minibatch $\mathbf{Z} \in \mathbb{R}^{B \times D}$:
 \begin{equation}
 \begin{aligned}
-\mathcal{L} &= \operatorname{MSE}\bigl(\mathbf{1}_S \hat{\mathbf{x}}_{\mathrm{dc}}^\top + \hat{\mathbf{x}}_{\mathrm{osc}},\, \tilde{\mathbf{X}}_t\bigr) \\
-&\quad + \frac{1}{2}\, \mathbb{E}_{f,k}\!\Bigl[\omega_f^2\,\bigl|\hat{\mathcal{F}}(\hat{\mathbf{x}}_{\mathrm{osc}} - \mathbf{x}_{\mathrm{osc}})_{f,k}\bigr|^2\Bigr].
+\mathcal{L}_{\mathrm{orth}}(\mathbf{Z}) &= \frac{1}{D}\sum_{j=1}^{D}\max\!\Bigl(0,\; \gamma - \sqrt{\operatorname{Var}(\mathbf{Z}_{:,j}) + \epsilon}\Bigr) \\
+&\quad + \frac{0.5}{D}\sum_{i \neq j} \operatorname{Cov}(\mathbf{Z})_{ij}^2,
 \end{aligned}
-\label{eq:parseval_loss}
+\label{eq:orth_loss}
 \end{equation}
-Checkpoint selection on $\mathcal{X}_{\mathrm{sel}}$ minimizes a fixed deterministic loss combining trailing-8 MSE, antithetic full-window denoising MSE ($\mathbf{x}_{\mathrm{osc}} \pm 0.25\,\boldsymbol{\epsilon}_{\mathrm{eval}}$, seed 0), DC MSE, and full-window $H^1$ enstrophy with weights $(0.5, 0.5, 1.0, 0.5)$.
+with $\gamma = 0.75$ and $\epsilon = 10^{-4}$. No singular-value, Lyapunov, Sobolev, or physical regularizers enter~\eqref{eq:objective}.
 
-\subsubsection{Zero-Post-Hoc ShockOnly Scoring}
-At deployment, SpectralNS-ShockOnly runs one deterministic pass with $\mathbf{M}_{\mathrm{tail}}$ and extracts trailing residual $\mathbf{E}_{\mathrm{tail}} = (\hat{\mathbf{x}}_{\mathrm{osc}} - \mathbf{x}_{\mathrm{osc}})_{-E:} \in \mathbb{R}^{E \times K}$. With $\hat{\mathbf{E}} = E^{-1}\operatorname{rFFT}(\mathbf{E}_{\mathrm{tail}})$ over $F_E = 5$ bins, the shock score averages temporal RMS and spectral $H^1$ enstrophy:
+\subsection{Stabilized Resolvent ZCA Saliency, Calibration, and Complexity}
+\label{subsec:box4_complexity}
+
+Raw Euclidean prediction error treats correlated and noisy latent coordinates identically, while naive covariance inversion amplifies near-zero training eigenvalues under drift. Galilean-LJEPA chains strictly three frozen post-hoc transforms after the neural forward pass (Algorithm~\ref{alg:gljepa}), with zero relational transition dials and zero test-time updates.
+
+\subsubsection{Resolvent ZCA Precision Whitening}
+Flattening signed multi-horizon residuals $\mathbf{r}_t = \operatorname{vec}(\mathbf{z}_{\mathrm{tgt}}^{(1:3)} - \hat{\mathbf{z}}_{\mathrm{tgt}}^{(1:3)}) \in \mathbb{R}^{P}$ ($P = MD = 96$), we estimate empirical mean $\bar{\mathbf{r}}$ and covariance $\hat{\boldsymbol{\Sigma}} = \mathbf{V}\operatorname{diag}(\lambda_i)\mathbf{V}^\top$ strictly on $\mathcal{X}_{\mathrm{tr}}$. Instead of ridge inversion $(\hat{\boldsymbol{\Sigma}} + u\mathbf{I})^{-1}$, which amplifies noise modes up to $1/u$, we form the resolvent-purified precision matrix ($u = 10^{-3}$):
+\begin{equation}
+\boldsymbol{\Omega} = \mathbf{V}\operatorname{diag}\!\left(\frac{\lambda_i}{(\lambda_i + u)^2}\right)\mathbf{V}^\top, \qquad
+\mathbf{e}_t^{\mathrm{w}} = \boldsymbol{\Omega}^{1/2}(\mathbf{r}_t - \bar{\mathbf{r}}).
+\label{eq:resolvent_zca}
+\end{equation}
+Strong nominal modes ($\lambda_i \gg u$) whiten as $\lambda_i^{-1}$, whereas near-null modes ($\lambda_i \ll u$) attenuate toward $\lambda_i / u^2 \to 0$.
+
+\subsubsection{Nominal Variance Stabilization}
+On the disjoint adaptation split $\mathcal{X}_q$, we compute per-coordinate nominal RMS $\rho_{\mathrm{w},j}$ of clipped whitened residuals $\mathbf{e}^{\mathrm{w}}$ and $\rho_{\mathrm{r},j}$ of raw residuals $\mathbf{r}$ (clipped to $[-100, 100]$ with floor $10^{-4}$). Well-conditioned coordinates keep full whitening. Coordinates whose out-of-sample whitened RMS exceeds 1.10 blend smoothly toward RMS-normalized raw residuals:
 \begin{equation}
 \begin{aligned}
-S_{\mathrm{shock}}(\mathbf{X}_t) &= \frac{1}{2E}\sum_{\tau=1}^{E}\sqrt{\frac{1}{K}\sum_{k=1}^{K} E_{\mathrm{tail},\tau,k}^2 + \varepsilon} \\
-&\quad + \frac{1}{2}\sqrt{\frac{1}{F_E K}\sum_{f=1}^{F_E}\sum_{k=1}^{K} \omega_f^2 |\hat{E}_{f,k}|^2 + \varepsilon},
+\omega_j &= \Bigl(1 + 2\max\bigl(0,\, \rho_{\mathrm{w},j} - 1.10\bigr)^2\Bigr)^{-1}, \\
+\tilde{e}_{t,j} &= \omega_j e_{t,j}^{\mathrm{w}} + (1 - \omega_j)\frac{r_{t,j}}{\rho_{\mathrm{r},j}}, \quad j = 1, \dots, P.
 \end{aligned}
-\label{eq:shock_score}
+\label{eq:stabilizer}
 \end{equation}
-with $\varepsilon = 10^{-8}$. For cross-model comparability, we apply only a fixed affine map $(S_{\mathrm{shock}} - m_{\mathrm{val}}) / \max(q_{95,\mathrm{val}} - m_{\mathrm{val}}, 10^{-4})$ fit on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$, preserving rank order, quantiles, and EVT cutoffs identically with zero IIR smoothing.
+Both $\boldsymbol{\omega}$ and $\boldsymbol{\rho}_{\mathrm{r}}$ freeze after $\mathcal{X}_q$.
 
-\subsubsection{Scoring-Head Ablations and Uncentered Fluid Peers}
-Over identical trained weights, we also evaluate four DC-coupled scoring heads using state score $S_{\mathrm{state}}$ (combining full-window denoised RMS and DC error $\sqrt{\mathrm{MSE}(\mathbf{e}_{\mathrm{dc}}) + 0.25\|\mathbf{x}_{\mathrm{dc}}\|_2^2/K}$). SpectralNS-Max and SpectralNS-Sum apply a causal clamped IIR baseline ($\beta = 0.985$, $q_{\mathrm{pct}} = 95$, $q_{\mathrm{scale}} = 95$) to $S_{\mathrm{state}}$ before taking $\max(z_{\mathrm{shock}}, z_{\mathrm{state}})$ or $0.5(z_{\mathrm{shock}} + z_{\mathrm{state}})$. Dropping the clamp defines the unclamped variant (NoClamp), SpectralNS-NoClamp, while scoring $z_{\mathrm{state}}$ alone defines the state-only variant (StateOnly), SpectralNS-StateOnly.
+\subsubsection{Softmax-RMS Coordinate Saliency and Static Cutoffs}
+To catch localized faults concentrated on a few latent coordinates without losing global energy sensitivity, we pool $\tilde{\mathbf{e}}_t \in \mathbb{R}^P$ via fixed-parameter softmax-RMS saliency ($\tau_{\mathrm{sal}} = 0.5$, $\alpha = 0.5$, $\epsilon_{\mathrm{s}} = 10^{-6}$):
+\begin{equation}
+\begin{aligned}
+p_{t,j} &= \operatorname{softmax}_j\!\left(\frac{|\tilde{e}_{t,j}|}{\tau_{\mathrm{sal}}\bigl(\|\tilde{\mathbf{e}}_t\|_2 / \sqrt{P} + \epsilon_{\mathrm{s}}\bigr)}\right), \\
+s_t &= (1 - \alpha)\|\tilde{\mathbf{e}}_t\|_2 + \alpha\sqrt{P \sum_{j=1}^{P} p_{t,j}\tilde{e}_{t,j}^2}.
+\end{aligned}
+\label{eq:saliency}
+\end{equation}
+Each window score $s_t$ maps causally to its trailing timestamp $t$ with zero future smearing. Static threshold calibration fits once on $\mathcal{X}_{\mathrm{cal}}$ using either empirical 99.5th-quantile exceedance (cal0.005) or static SPOT \cite{siffer2017anomaly} initialized at $u = p_{98}$ and risk $q = 10^{-3}$ with adaptive updates disabled (Section~\ref{sec:exp}).
 
-Two uncentered fluid peers train identically on 64-step windows (Algorithm~\ref{alg:spectralns}). BrenierFlow ($46{,}027$ Archive-118 mean weights) \cite{benamou2000computational, brenier1991polar, lipman2023flow} trains a depthwise-separable convolutional OT velocity field along linear interpolants and scores via two-point antithetic quadrature ($\tau \in \{0.20, 0.50\}$). HelmholtzFluid ($8{,}912$ mean weights) \cite{vanderschaft2014port, bhatia2013helmholtz, vincent2011connection} embeds windows into a 24-dimensional latent ODE with structural symmetric positive definite (SPD) damping ($\mathbf{D}_\theta \succeq 0.05\mathbf{I}$) and skew-symmetric circulation ($\mathbf{J}_\theta = -\mathbf{J}_\theta^\top$), scoring multi-lag ($\Delta \in \{1, 4, 16\}$) forcing residuals without centering.
+\subsubsection{Complexity and Parameter Budget}
+Each forward pass scales as $O(W F^2 + W K F + P^2)$ per window with $O(W F)$ activation memory, independent of stream length $T$, where $W = 320$, $F = 48$, and $P = 96$. Mean trainable weight counts remain compact: $245{,}260$ on Dev-19, $247{,}489$ on Archive-118, and $235{,}771$ on Holdout-131 (reflecting the $K \ge 25$ dyadic shell block). Mean end-to-end runtime per seed on one RTX 5090 GPU is $3.78$~s on Dev-19, $5.96$~s on Archive-118, and $31.74$~s on Holdout-131 (where recordings exceed $300{,}000$ steps on average). Removing backpropagation in Galilean-LJEPA-Rand cuts runtime to $0.83$~s, $1.38$~s, and $12.17$~s per seed.
 
 \begin{algorithm}[t]
-\caption{SpectralNS Training and Causal ShockOnly Inference}
-\label{alg:spectralns}
+\caption{Galilean-LJEPA Training and Frozen Causal Deployment}
+\label{alg:gljepa}
 \footnotesize
 \begin{algorithmic}[1]
-\Require Nominal splits $\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q, \mathcal{X}_{\mathrm{cal}}$; test stream $\{\mathbf{x}_t\}$
-\Ensure Strictly causal anomaly decisions $\{a_t\}$
-\State Fit two-stage train-only scaler via~\eqref{eq:safe_scaler} on trailing 64-step windows of $\mathcal{X}_{\mathrm{tr}}$ (capped at $2{,}048$ strided windows).
-\For{epoch $= 1, \dots, 12$}
-    \State Draw contiguous $E=8$ masks~\eqref{eq:eddy_mask} on $\mathbf{x}_{\mathrm{osc}}$ and update weights via AdamW under~\eqref{eq:parseval_loss}.
-    \State Snapshot host-CPU weights minimizing deterministic validation loss on $\mathcal{X}_{\mathrm{sel}}$.
+\Require Disjoint nominal splits $\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q, \mathcal{X}_{\mathrm{cal}}$; test stream $\{\mathbf{x}_t\}$
+\Ensure Strictly causal scalar scores $\{s_t\}$ and binary alarms $\{a_t\}$
+\State Fit train-only float64 safe scaler on $\mathcal{X}_{\mathrm{tr}}$; form 320-step windows.
+\For{epoch $= 1, \dots, 12$ (skip for 0-epoch knockout)}
+    \State Center $(\mathbf{X}_{\mathrm{ctx}}, \mathbf{X}_{\mathrm{tgt}})$ in float64 via~\eqref{eq:galilean_prefix} using $\mathbf{X}_{\mathrm{ctx}}$ alone.
+    \State Compute $\mathbf{z}_{\mathrm{ctx}}$, EMA prefixes~\eqref{eq:target_prefixes}, predictions~\eqref{eq:mlp_pred}, and loss~\eqref{eq:objective}.
+    \State Step AdamW ($\operatorname{lr}=10^{-3}$, clip $1.0$); update $\psi_{\bar{\theta}}$ ($\tau_{\mathrm{ema}}=0.996$).
+    \State Snapshot host-CPU weights minimizing $\mathcal{X}_{\mathrm{sel}}$ cosine-plus-loss score; early-stop after epoch 6 (patience 4).
 \EndFor
-\State Restore best checkpoint; fit affine scale $(m_{\mathrm{val}}, q_{95,\mathrm{val}})$ on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ and static cutoff $\tau$ on $\mathcal{X}_{\mathrm{cal}}$.
-\For{each trailing window $\mathbf{X}_t \in \mathbb{R}^{64 \times K}$ at deployment}
-    \State Standardize via~\eqref{eq:safe_scaler} and project to $\mathbf{x}_{\mathrm{osc}}$ via~\eqref{eq:galilean_split}.
-    \State Apply $\mathbf{M}_{\mathrm{tail}}$, evaluate~\eqref{eq:cayley}--\eqref{eq:block_update}, compute $S_{\mathrm{shock}}(\mathbf{X}_t)$ via~\eqref{eq:shock_score}, and alert $a_t = \mathbb{I}(s_t > \tau)$.
+\State Restore best checkpoint (or populate $\bar{\mathbf{c}}$ on $\mathcal{X}_{\mathrm{tr}}$ for 0-epoch knockout).
+\State Fit resolvent precision $\boldsymbol{\Omega}$~\eqref{eq:resolvent_zca} on $\mathcal{X}_{\mathrm{tr}}$; fit stabilizer $\boldsymbol{\omega}$~\eqref{eq:stabilizer} on $\mathcal{X}_q$; freeze scalar threshold $\tau$ (cal0.005 or SPOT) on $\mathcal{X}_{\mathrm{cal}}$.
+\For{each trailing window $\mathbf{X}_t \in \mathbb{R}^{320 \times K}$ at deployment}
+    \State Standardize via $\mathcal{X}_{\mathrm{tr}}$ scaler; apply causal prefix frame~\eqref{eq:galilean_prefix}.
+    \State Run frozen $\psi_\theta, \psi_{\bar{\theta}}, g_\phi$; whiten~\eqref{eq:resolvent_zca}, stabilize~\eqref{eq:stabilizer}, pool $s_t$~\eqref{eq:saliency}.
+    \State Emit trailing alarm $a_t = \mathbb{I}(s_t > \tau)$ with zero online updates.
 \EndFor
 \end{algorithmic}
 \end{algorithm}
-
-\subsection{Finite-Window Guarantees, Spectral Scaling, and Complexity}
-\label{subsec:complexity}
-
-Five algebraic identities govern SpectralNS without auxiliary loss regularizers.
-
-\subsubsection{Additive Translation Invariance and Ramp Residual}
-Under the additive window-translation group $G_{\mathbf{c}}(\mathbf{X}) = \mathbf{X} + \mathbf{1}_S \mathbf{c}^\top$ ($\mathbf{c} \in \mathbb{R}^K$), standardized windows shift by $\tilde{\mathbf{c}} = \mathbf{c} \oslash \boldsymbol{\sigma}_{\mathrm{tr}}$. Because $\mathbf{P}_\perp = \mathbf{I}_S - \frac{1}{S}\mathbf{1}_S \mathbf{1}_S^\top$ is symmetric, idempotent, and satisfies $\mathbf{P}_\perp \mathbf{1}_S = \mathbf{0}$, oscillatory inputs and shock scores stay invariant identically:
-\begin{equation}
-\begin{aligned}
-\operatorname{Osc}\bigl(G_{\mathbf{c}}(\mathbf{X}_t)\bigr) &= \mathbf{P}_\perp(\tilde{\mathbf{X}}_t + \mathbf{1}_S \tilde{\mathbf{c}}^\top) = \operatorname{Osc}(\mathbf{X}_t), \\
-S_{\mathrm{shock}}\bigl(G_{\mathbf{c}}(\mathbf{X}_t)\bigr) &= S_{\mathrm{shock}}(\mathbf{X}_t),
-\end{aligned}
-\label{eq:trans_inv}
-\end{equation}
-verified to $5.96 \times 10^{-7}$ in float32. Centering is not ramp-invariant: a slope-$\alpha$ linear ramp leaves centered RMS $|\alpha|\sqrt{(S^2 - 1)/12} \approx 18.47|\alpha|$ at $S = 64$, or $0.27\sigma$ for a $+15\sigma$ drift across $1{,}024$ steps.
-
-\subsubsection{Exact In-Window Step Transient and Finite Support}
-When a benign step $\tilde{\mathbf{x}}_\tau = \mathbf{a} + \mathbf{c}\,\mathbb{I}(\tau \ge t_0)$ enters causal window $\tilde{\mathbf{X}}_t$ with $k = t - t_0 + 1 \in \{1, \dots, S-1\}$ post-step samples inside the window, subtracting mean $\mathbf{a} + \frac{k}{S}\mathbf{c}$ produces exact transient entries
-\begin{equation}
-\mathbf{x}_{\mathrm{osc},j}(k) =
-\begin{cases}
--\frac{k}{S}\mathbf{c}, & 0 \le j < S - k, \\
-+\frac{S - k}{S}\mathbf{c}, & S - k \le j \le S - 1,
-\end{cases}
-\label{eq:step_transient}
-\end{equation}
-preserving jump height $\mathbf{c}$ with Frobenius energy $\frac{k(S-k)}{S}\|\mathbf{c}\|_2^2$. This response has exact finite support over $t \in [t_0, t_0 + S - 2]$ ($S - 1 = 63$ steps). For all $t \ge t_0 + S - 1$, $\mathbf{x}_{\mathrm{osc}}$ returns identically to the unshifted nominal signal with zero permanent saturation.
-
-\subsubsection{Unconditional Cayley Invertibility and Viscous Contractivity}
-Every real skew-symmetric $\mathbf{S}_{\mathrm{skew}} = -\mathbf{S}_{\mathrm{skew}}^\top$ has purely imaginary spectrum ($\operatorname{spec}(\mathbf{S}_{\mathrm{skew}}) \subset i\mathbb{R}$), yielding $\det(\mathbf{I}_d + \mathbf{S}_{\mathrm{skew}}) = \prod_{\beta_j > 0}(1 + \beta_j^2) \ge 1$ and unconditional invertibility. Commutativity of $\mathbf{I}_d \pm \mathbf{S}_{\mathrm{skew}}$ gives $\mathbf{U}^\top \mathbf{U} = \mathbf{I}_d$ and $\det(\mathbf{U}) = +1$ ($\mathbf{U} \in \mathrm{SO}(d)$, omitting only eigenvalues at $-1$), preserving spectral norm $\|\hat{\mathbf{H}}_f \mathbf{U}^\top\|_2 = \|\hat{\mathbf{H}}_f\|_2$. Phase rotation and viscosity bound every frequency multiplier in~\eqref{eq:visc_filter} above by $\exp(-10^{-3}\omega_f^2) \le 1$.
-
-\subsubsection{Discrete Parseval Scaling and Pythagorean Loss Decoupling}
-Under PyTorch backward $\operatorname{rFFT}$ on even length $L$ ($F = L/2 + 1$), exact one-sided Parseval energy weights interior bins by $c_f = 2$ and endpoints by $c_1 = c_F = 1$, while the periodic discrete $\dot{H}^1$ seminorm scales by $\pi^2 c_f \omega_f^2$. Because~\eqref{eq:parseval_loss} and~\eqref{eq:shock_score} average unweighted bins over $F$, interior bins carry scaling $1/(2\pi^2 F)$ relative to $\dot{H}^1$ (doubling Nyquist weight with periodic wrap-around). On unit Gaussian residuals, $0.5\,\mathcal{L}_{H^1}$ is roughly $0.26\%$ of MSE at $S = 64$ (matching our null training-$H^1$ ablation), while the square-root $H^1$ term forms roughly $18\%$ of $S_{\mathrm{shock}}$ at $E = 8$. Because $\hat{\mathbf{x}}_{\mathrm{osc}}$ and $\mathbf{x}_{\mathrm{osc}}$ are zero-mean,~\eqref{eq:parseval_loss} decouples orthogonally:
-\begin{equation}
-\begin{aligned}
-\operatorname{MSE}\bigl(\mathbf{1}_S \hat{\mathbf{x}}_{\mathrm{dc}}^\top + \hat{\mathbf{x}}_{\mathrm{osc}},\, \tilde{\mathbf{X}}_t\bigr)
-&= \operatorname{MSE}(\hat{\mathbf{x}}_{\mathrm{dc}}, \mathbf{x}_{\mathrm{dc}}) \\
-&\quad + \operatorname{MSE}(\hat{\mathbf{x}}_{\mathrm{osc}}, \mathbf{x}_{\mathrm{osc}}).
-\end{aligned}
-\label{eq:pythag_loss}
-\end{equation}
-The auxiliary DC MLP and oscillatory blocks therefore share zero training gradients, while oscillatory MSE spans all 64 steps (56 noisy visible plus 8 masked).
-
-\subsubsection{Complexity and Parameter Budget}
-At fixed $d = 32$ and $S = 64$, SpectralNS runs one $\operatorname{rFFT}$/$\operatorname{irFFT}$ pair per block (two pairs total) in $O(S d \log S + S d^2 + S K d)$ operations and $O(S d)$ activation memory, independent of stream length $T$. Total weights scale gently with $K$: $11{,}036$ at $K = 2$ (ECG), $13{,}231$ at $K = 25$ (SMAP), and $16{,}756$ at $K = 72$ (CICIDS), averaging $13{,}398$ on Archive-118 versus $248{,}643$ for FluidFlow-RelTrans. These counts include the training-only DC MLP ($12$ to $1{,}812$ weights); ShockOnly inference runs $11{,}024$ to $14{,}944$ oscillatory weights, while our benchmark pipeline batches three passes solely to score ablation heads together.

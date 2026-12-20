@@ -1,45 +1,50 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.4pt}
-\caption{Prospective Holdout-131 Evaluation ($n=131$: MITDB, SVDB, CICIDS; Three-Seed Stream Averages)}
+\setlength{\tabcolsep}{2.2pt}
+\caption{Prospective Holdout-131 Evaluation ($n=131$: 47 MITDB, 78 SVDB, 6 CICIDS; Three-Seed Stream Means)}
 \label{tab:holdout131}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
     l
-    S[table-format=1.3,table-space-text-post={$^{\dagger}$}]
-    S[table-format=1.3]
-    S[table-format=1.3,table-space-text-post={$^{\dagger}$}]
-    S[table-format=1.3]
-    S[table-format=1.3,table-space-text-post={$^{\dagger}$}]
-    S[table-format=1.3,table-space-text-post={$^{\dagger}$}]
-    S[table-format=2.2,table-space-text-post={$^{\ast}$}]
-    S[table-format=1.3]
-    S[table-format=2.2,table-space-text-post={$^{\ast}$}]
     S[table-format=1.3]
     S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=2.2]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=2.2]
     S[table-format=1.3]
     S[table-format=1.3]
     S[table-format=1.3]
     @{}
 }
 \toprule
-& \multicolumn{3}{c}{\textbf{Overall Ranking ($n=131$)}} & \multicolumn{4}{c}{\textbf{Causal cal0.005 ($n=131$)}} & \multicolumn{2}{c}{\textbf{Causal SPOT}} & \multicolumn{3}{c}{\textbf{Per-Dataset pA@5 $\uparrow$}} & \multicolumn{2}{c}{\textbf{f01 / f05 ER}} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-8} \cmidrule(lr){9-10} \cmidrule(lr){11-13} \cmidrule(lr){14-15}
-\textbf{Model} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Exc.ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{MITDB}} & {\textbf{SVDB}} & {\textbf{CICIDS}} & {\textbf{f01 $\uparrow$}} & {\textbf{f05 $\uparrow$}} \\
+& \multicolumn{7}{c}{\textbf{Overall ($n=131$, Causal cal0.005)}} & \multicolumn{3}{c}{\textbf{ECG ($n=125$)}} & \multicolumn{1}{c}{\textbf{CICIDS}} & \multicolumn{2}{c}{\textbf{Causal SPOT}} \\
+\cmidrule(lr){2-8} \cmidrule(lr){9-11} \cmidrule(lr){12-12} \cmidrule(lr){13-14}
+\textbf{Model} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Exc.ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Exc.ER $\uparrow$}} \\
 \midrule
-FluidFlow-RelTrans & \bfseries 0.860$^{\dagger}$ & \bfseries 0.678 & 0.254$^{\dagger}$ & \bfseries 0.827 & \bfseries 0.279$^{\dagger}$ & 0.133$^{\dagger}$ & 1.89$^{\ast}$ & \bfseries 0.669 & 0.70$^{\ast}$ & \bfseries 0.950 & \bfseries 0.854 & 0.236 & \bfseries 0.818 & \bfseries 0.946 \\
-BrenierFlow-ShockOnly & \underline{0.750} & \underline{0.550} & 0.206$^{\ast}$ & 0.661 & 0.229$^{\dagger}$ & 0.106$^{\dagger}$ & 1.51$^{\ast}$ & 0.575 & 0.82$^{\ast}$ & \underline{0.860} & 0.723 & \bfseries 0.249 & \underline{0.659} & \underline{0.893} \\
-\textbf{SpectralNS-ShockOnly} & 0.742 & 0.531 & 0.218 & 0.610 & 0.138 & 0.088 & \underline{1.02} & 0.513 & \underline{0.48} & 0.793 & \underline{0.754} & 0.197 & 0.651 & 0.882 \\
-HelmholtzFluid-ShockOnly & 0.727 & 0.465 & 0.207 & 0.609 & 0.147 & 0.081 & 1.33 & 0.474 & 0.73 & 0.760 & 0.745 & \underline{0.246} & 0.625 & 0.884 \\
+\textbf{Galilean-LJEPA} & 0.826 & 0.617 & \bfseries 0.288 & \bfseries 0.829 & \bfseries 0.294 & \underline{0.193} & 3.91 & 0.852 & \bfseries 0.291 & 4.07 & \bfseries 0.286 & \bfseries 0.691 & \bfseries 0.363 \\
+Galilean-LJEPA-Rand (0-ep.) & \bfseries 0.862 & \underline{0.663} & 0.240 & 0.825 & 0.248 & 0.114 & 2.40 & \bfseries 0.892 & 0.242 & 2.48 & 0.229 & 0.645 & 0.314 \\
 \addlinespace[2pt]
-NCAD & 0.665$^{\ast}$ & 0.382 & 0.166$^{\ast}$ & 0.474 & 0.114 & 0.036$^{\ast}$ & \bfseries 0.96 & 0.264 & \bfseries 0.32 & 0.719 & 0.670 & 0.176 & 0.545 & 0.836 \\
-Classical-SpectralH1 & 0.630$^{\ast}$ & 0.382 & \underline{0.262}$^{\dagger}$ & 0.630 & 0.208$^{\dagger}$ & \underline{0.183}$^{\dagger}$ & 3.01$^{\ast}$ & 0.525 & 2.17$^{\ast}$ & 0.722 & 0.604 & 0.241 & 0.522 & 0.797 \\
-Classical-Fluid64 & 0.557 & 0.336 & 0.259 & 0.535 & 0.206 & 0.182 & 3.14 & 0.467 & 2.30 & 0.666 & 0.517 & 0.225 & 0.475 & 0.703 \\
-CATCH & 0.554$^{\ast}$ & 0.352 & \bfseries 0.287$^{\dagger}$ & \underline{0.668} & \underline{0.277}$^{\dagger}$ & \bfseries 0.205$^{\dagger}$ & 10.67$^{\ast}$ & \underline{0.594} & 8.46$^{\ast}$ & 0.724 & 0.490 & 0.065 & 0.467 & 0.690 \\
-PCA-LinPred-LN & 0.513 & 0.259 & 0.168 & 0.447 & 0.134 & 0.057 & 2.56 & 0.316 & 1.38 & 0.647 & 0.461 & 0.149 & 0.387 & 0.696 \\
+Centered-MultiLag (0-param) & 0.751 & 0.525 & 0.178 & 0.601 & 0.078 & 0.037 & \bfseries 0.89 & 0.778 & 0.175 & \bfseries 0.89 & 0.181 & 0.439 & 0.172 \\
+Unwhitened-MultiLag (0-param) & 0.742 & 0.499 & 0.176 & 0.575 & 0.038 & 0.035 & \bfseries 0.89 & 0.767 & 0.173 & \underline{0.90} & 0.225 & 0.416 & 0.149 \\
+\addlinespace[2pt]
+FluidFlow-RelTrans & \underline{0.860} & \bfseries 0.678 & 0.254 & \underline{0.827} & 0.279 & 0.133 & 1.89 & \underline{0.890} & 0.257 & 1.96 & 0.236 & \underline{0.669} & \underline{0.362} \\
+FluidFlow-ZCA & 0.845 & 0.651 & 0.266 & 0.823 & \underline{0.282} & 0.147 & 2.19 & 0.874 & 0.268 & 2.27 & \underline{0.250} & 0.658 & 0.353 \\
+Centered-AE & 0.820 & 0.635 & 0.255 & 0.738 & 0.242 & 0.152 & 1.53 & 0.853 & 0.256 & 1.55 & 0.131 & 0.649 & 0.349 \\
+Centered-Helmholtz & 0.771 & 0.561 & 0.218 & 0.641 & 0.107 & 0.083 & \underline{0.94} & 0.797 & 0.217 & 0.94 & 0.236 & 0.510 & 0.227 \\
+Centered-Brenier & 0.749 & 0.578 & 0.220 & 0.676 & 0.172 & 0.118 & 1.58 & 0.773 & 0.219 & 1.62 & 0.247 & 0.599 & 0.287 \\
+SpectralNS & 0.742 & 0.531 & 0.218 & 0.610 & 0.138 & 0.088 & 1.02 & 0.768 & 0.216 & 1.01 & 0.197 & 0.513 & 0.252 \\
+\addlinespace[2pt]
+NCAD & 0.665 & 0.382 & 0.166 & 0.474 & 0.114 & 0.036 & 0.96 & 0.689 & 0.165 & 0.97 & 0.176 & 0.264 & 0.121 \\
+CATCH & 0.554 & 0.352 & \underline{0.287} & 0.668 & 0.277 & \bfseries 0.205 & 10.67 & 0.578 & \underline{0.290} & 11.05 & 0.065 & 0.594 & 0.291 \\
+PCA-LinPred-LN & 0.513 & 0.259 & 0.168 & 0.447 & 0.134 & 0.057 & 2.56 & 0.531 & 0.165 & 2.65 & 0.149 & 0.316 & 0.124 \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per column in \textbf{bold}; second-best \underline{underlined}. Holdout-131 comprises 125 two-channel ECG streams (MITDB 47, SVDB 78) and 6 sparse 72-channel CICIDS flows; Anomaly Transformer, TimesNet, TranAD, and DCdetector were not evaluated here. Markers $^{\ast}$ / $^{\dagger}$ denote cells across the six tested columns (pA@5, PR-AUC, cal0.005 Exc.ER, Pt-F1, tFPR, and SPOT tFPR) among the five tested comparators (FluidFlow-RelTrans, BrenierFlow-ShockOnly, NCAD, Classical-SpectralH1, CATCH) where SpectralNS-ShockOnly significantly beats ($^{\ast}$) or trails ($^{\dagger}$) at $p_{\mathrm{Holm}} < 0.05$; pA@5 vs.\ BrenierFlow ($p_{\mathrm{Holm}}=0.33$) is non-significant.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per column in \textbf{bold}; second-best \underline{underlined}. ECG pools 47 MITDB and 78 SVDB two-channel recordings ($n=125$); CICIDS spans 6 sparse 72-channel network flows ($n=6$). Anomaly Transformer, DCdetector, TimesNet, and TranAD were not evaluated on Holdout-131.}
 \end{table*}

@@ -1,0 +1,70 @@
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\caption{Synthetic Physical Stress Probes ($K=9$, Three Seeds) and Paired Statistical Contrasts for Galilean-LJEPA (cal0.005)}
+\label{tab:probes_stats}
+\begin{tabular*}{\textwidth}{
+    @{\extracolsep{\fill}}
+    l
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.2]
+    S[table-format=1.2]
+    S[table-format=3.1]
+    S[table-format=3.1]
+    @{}
+}
+\toprule
+\multicolumn{11}{@{}l}{\textbf{(a) Synthetic Stress Probes: 3-Fault Envelope (Probe A) and $+15\sigma$ Offset / In-Window Step Recovery (Probe B; cal0.005)}} \\
+\midrule
+& \multicolumn{2}{c}{\textbf{A1: 12-Step Impulse}} & \multicolumn{2}{c}{\textbf{A2: $+5\sigma$ Level Shift}} & \multicolumn{2}{c}{\textbf{A3: $2\times$ Freq.\ Shift}} & \multicolumn{2}{c}{\textbf{B1: $+15\sigma$ Offset}} & \multicolumn{2}{c}{\textbf{B2: Step Recov.\ (steps)}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
+\textbf{Model} & {\textbf{ER $\uparrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{Onset $\uparrow$}} & {\textbf{Plat.}} & {\textbf{Onset $\uparrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{Nom.\ (\%)}} & {\textbf{Shift (\%)}} & {\textbf{$+5\sigma$ $\downarrow$}} & {\textbf{$+10\sigma$ $\downarrow$}} \\
+\midrule
+\textbf{Galilean-LJEPA} & 0.333 & 0.405 & 1.000 & 0.009 & 0.867 & 0.969 & 0.93 & 0.93 & 45.3 & 264.0 \\
+Galilean-LJEPA-Rand & 0.133 & 0.256 & 0.333 & 0.006 & 0.467 & 0.963 & 0.93 & 0.93 & 0.0 & 0.0 \\
+Unwhitened-MultiLag & 1.000 & 0.988 & 1.000 & 0.006 & 1.000 & 0.982 & 1.45 & 1.45 & 18.3 & 19.0 \\
+\bottomrule
+\end{tabular*}
+\vspace{4pt}
+\begin{tabular*}{\textwidth}{
+    @{\extracolsep{\fill}}
+    l l l r c r r S[table-format=1.3]
+    @{}
+}
+\toprule
+\multicolumn{8}{@{}l}{\textbf{(b) Paired Statistical Contrasts: Galilean-LJEPA Minus Comparator (4,000-Resample Bootstrap 95\% CI, cal0.005)}} \\
+\midrule
+\textbf{Cohort} & \textbf{Comparator} & \textbf{Metric} & \textbf{Mean $\Delta$} & \textbf{95\% Bootstrap CI} & \textbf{Wilcoxon $p$} & \textbf{Holm $p$} & {\textbf{Cluster $p$}} \\
+\midrule
+\multirow{9}{*}{Archive-118}
+ & vs.\ Galilean-LJEPA-Rand & pA@5 & $-0.002$ & $[-0.033,\, +0.028]$ & 0.927 & 1.000 & 0.668 \\
+ & vs.\ Galilean-LJEPA-Rand & PR-AUC & $+0.022$ & $[+0.011,\, +0.035]$ & $2.8\!\times\!10^{-6}$ & $5.0\!\times\!10^{-5}$ & 0.008 \\
+ & vs.\ Galilean-LJEPA-Rand & Exc.ER & $+0.050$ & $[+0.008,\, +0.090]$ & 0.0063 & 0.063 & 0.035 \\
+ & vs.\ Centered-MultiLag & pA@5 & $-0.033$ & $[-0.099,\, +0.036]$ & 0.131 & 0.916 & 0.523 \\
+ & vs.\ FluidFlow-RelTrans & pA@5 & $+0.015$ & $[-0.018,\, +0.050]$ & 0.951 & 1.000 & 0.973 \\
+ & vs.\ NCAD & pA@5 & $+0.120$ & $[+0.071,\, +0.172]$ & $1.8\!\times\!10^{-6}$ & $2.2\!\times\!10^{-5}$ & 0.027 \\
+ & vs.\ TimesNet & pA@5 & $+0.390$ & $[+0.321,\, +0.460]$ & $5.6\!\times\!10^{-15}$ & $8.4\!\times\!10^{-14}$ & 0.004 \\
+ & vs.\ TimesNet & tFPR (pp) & $-26.06$ & $[-32.20,\, -19.91]$ & $3.6\!\times\!10^{-16}$ & $6.6\!\times\!10^{-15}$ & 0.016 \\
+ & vs.\ CATCH & pA@5 & $+0.394$ & $[+0.332,\, +0.456]$ & $1.0\!\times\!10^{-16}$ & $1.7\!\times\!10^{-15}$ & 0.008 \\
+\addlinespace[2pt]
+\multirow{9}{*}{Holdout-131}
+ & vs.\ Galilean-LJEPA-Rand & pA@5 & $-0.036$ & $[-0.051,\, -0.022]$ & $4.7\!\times\!10^{-7}$ & $4.7\!\times\!10^{-6}$ & 1.000 \\
+ & vs.\ Galilean-LJEPA-Rand & PR-AUC & $+0.048$ & $[+0.038,\, +0.060]$ & $2.4\!\times\!10^{-15}$ & $2.4\!\times\!10^{-14}$ & 0.250 \\
+ & vs.\ Galilean-LJEPA-Rand & Exc.ER & $+0.047$ & $[+0.030,\, +0.064]$ & $4.4\!\times\!10^{-7}$ & $3.1\!\times\!10^{-6}$ & 0.250 \\
+ & vs.\ Centered-MultiLag & pA@5 & $+0.075$ & $[+0.037,\, +0.115]$ & 0.0010 & 0.0041 & 0.250 \\
+ & vs.\ Centered-MultiLag & PR-AUC & $+0.111$ & $[+0.089,\, +0.135]$ & $1.5\!\times\!10^{-18}$ & $1.7\!\times\!10^{-17}$ & 0.250 \\
+ & vs.\ FluidFlow-RelTrans & PR-AUC & $+0.034$ & $[+0.024,\, +0.045]$ & $1.1\!\times\!10^{-9}$ & $4.2\!\times\!10^{-9}$ & 0.250 \\
+ & vs.\ NCAD & pA@5 & $+0.161$ & $[+0.132,\, +0.190]$ & $6.5\!\times\!10^{-17}$ & $7.8\!\times\!10^{-16}$ & 0.250 \\
+ & vs.\ CATCH & pA@5 & $+0.272$ & $[+0.234,\, +0.310]$ & $1.6\!\times\!10^{-21}$ & $2.2\!\times\!10^{-20}$ & 0.250 \\
+ & vs.\ CATCH & tFPR (pp) & $-6.76$ & $[-9.17,\, -4.59]$ & $5.5\!\times\!10^{-11}$ & $1.7\!\times\!10^{-10}$ & 0.250 \\
+\bottomrule
+\end{tabular*}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Panel (a): Plat.\ is post-window ($>W=320$) plateau recall on A2 (near zero by exact translation invariance); B1 reports nominal and post-$+15\sigma$-shift FPR (\%) showing exact parity ($\Delta=0.00$, relative score error $\le 3.1\!\times\!10^{-6}$); B2 reports recovery steps to settle below $\tau$ ($0.0$ for Galilean-LJEPA-Rand reflects sub-threshold onset with $0.3$ in-window alarm steps). Panel (b): Positive $\Delta$ favors Galilean-LJEPA on ranking/recall metrics; negative $\Delta$ favors Galilean-LJEPA on tFPR (percentage points, pp). Cluster $p$ uses exact dataset sign-flip permutations ($G=9$ on Archive-118, floor $2/2^9\approx 0.004$; $G=3$ on Holdout-131, floor $2/2^3=0.250$).}
+\end{table*}

@@ -1,93 +1,97 @@
 \section{Experimental Results}
 \label{sec:results}
+\input{sections/tab_arch118_main.tex}
 
-Finite-window translation separation maintains unseen-stream ranking while curbing drift false alarms without post-hoc clamps. Across Archive-118, SpectralNS-ShockOnly reaches 0.640 pA@5 and leads all 13 detectors at 0.208 Exc.ER (6.45\% tFPR). Below we examine Archive-118 calibration stability, multi-stream per-dataset drift and Ext-37, GECCO, Dev-19 ablations, synthetic probes, and Holdout-131.
+Across 249 unseen streams, Galilean-LJEPA beats all seven published deep and linear baselines on Archive-118 and ranks first on Holdout-131 in PR-AUC, ER, Exc.ER, causal SPOT recall, and CICIDS ranking, while zero-parameter MultiLag leads full Archive-118 and the zero-epoch random knockout matches low-FPR ranking. We present primary unseen benchmarks first (Archive-118 and Holdout-131), dissect component knockouts and the 12-architecture Dev-19 physics audit next, verify shift invariance and failure boundaries via synthetic probes, and finish with per-dataset regimes and calibration tails.
 
-\subsection{Primary Archive-118 Benchmark and Calibration Stability}
+\subsection{Primary Unseen Results on Archive-118}
 \label{subsec:res_arch118}
-
-Removing per-window mean offsets preserves low-FPR discrimination where frozen reconstructors collapse (Fig.~\ref{fig:pareto} and Table~\ref{tab:arch118_main}). Calibration stability separates detectors. Under cal0.005, SpectralNS-ShockOnly beats CATCH by +0.316 pA@5 (95\% CI [0.257, 0.378], $p_{\mathrm{Holm}} = 4.63 \times 10^{-13}$). It likewise beats TimesNet by +0.312 ([0.246, 0.377], $p_{\mathrm{Holm}} = 3.13 \times 10^{-12}$) and Classical-SpectralH1 by +0.221 ($p_{\mathrm{Holm}} = 3.96 \times 10^{-11}$). Across all three, tFPR drops by 13.0 to 26.6 percentage points ($p_{\mathrm{Holm}} \le 1.43 \times 10^{-14}$). All 12 paired advantages in Table~\ref{tab:arch118_main} remain significant under global 30-test Holm adjustment ($p \le 7.37 \times 10^{-3}$) and stay bounded away from zero under nine-dataset cluster-bootstrap CIs (e.g., pA@5 over CATCH [+0.218, +0.428]).
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.90\textwidth]{figures/fig2_tradeoff_pareto.pdf}
-\caption{Archive-118 ranking versus false-alarm and excess-recall trade-offs ($n=118$ causal FPR, $n=117$ valid ranking streams). (a) Fixed causal quantile frontier (cal0.005). (b) Matched 1\% test-FPR excess event recall versus pointwise F1. (c) Matched 5\% test-FPR event recall versus pointwise F1.}
+\includegraphics[width=0.96\textwidth]{figures/fig2_regime_pareto.pdf}
+\caption{Primary unseen performance trade-offs across 249 streams under frozen causal cal0.005. (a) Archive-118 ($n=118$): low-FPR event ranking (pA@5) versus test nominal FPR (tFPR), separating drift-collapsed reconstructors from shift-invariant detectors. (b) Holdout-131 ($n=131$): pA@5 versus PR-AUC, showing Galilean-LJEPA and Galilean-LJEPA-Rand occupying the upper-right Pareto frontier.}
 \label{fig:pareto}
 \end{figure*}
 
-\input{sections/tab_arch118_main.tex}
+Galilean-LJEPA decisively beats every published deep and linear baseline on Archive-118 while slashing drift false alarms (Table~\ref{tab:arch118}, Fig.~\ref{fig:pareto}(a)). Under frozen cal0.005, Galilean-LJEPA reaches 0.717 pA@5 and 7.00\% tFPR, while leading all 17 models in ER (0.679). Published sequence reconstructors collapse under baseline shifts instead. TimesNet, CATCH, TranAD, and Anomaly Transformer fall to 0.322 through 0.353 pA@5 with 20.32\% through 33.06\% tFPR. On the drifting GECCO stream, TimesNet and TranAD saturate at 100.00\% tFPR versus 0.65\% for Galilean-LJEPA. Paired contrasts in Table~\ref{tab:probes_stats}(b) verify strong, dataset-clustered gains over TimesNet ($+0.390$ pA@5, cluster $p = 0.004$; $-26.06$~pp tFPR), CATCH ($+0.394$ pA@5, cluster $p = 0.008$), and NCAD ($+0.120$ pA@5, Holm $p = 2.2 \times 10^{-5}$).
 
-Differences in pA@5 relative to FluidFlow-RelTrans ($-0.063$, $[-0.128, +0.004]$, $p_{\mathrm{Holm}} = 0.42$), NCAD ($+0.043$, $p_{\mathrm{Holm}} = 0.42$), and BrenierFlow-ShockOnly ($+0.023$, $p_{\mathrm{Holm}} = 0.91$) are non-significant, without implying equivalence. Yet SpectralNS-ShockOnly improves PR-AUC, Pt-F1, and Exc.ER over FluidFlow-RelTrans and NCAD ($p_{\mathrm{Holm}} \le 1.94 \times 10^{-3}$) using $18.6\times$ fewer weights than FluidFlow-RelTrans.
+Comparing Galilean-LJEPA against uncentered FluidFlow peers isolates the value of causal prefix centering and mechanism parsimony. Replacing the uncentered encoder and 128-dial relational panel of FluidFlow-RelTrans with causal prefix centering and our ZCA head lifts pA@5 from 0.703 to 0.717. Event recall jumps from 0.592 to 0.679 ($+0.087$, Holm $p = 0.025$), and mean tFPR drops from 10.33\% to 7.00\%. Against identically headed uncentered FluidFlow-ZCA (0.683 pA@5, 10.62\% tFPR), prefix centering alone adds $+0.034$ pA@5 and cuts tFPR by $3.62$~pp.
 
-Comparing held-out hFPR against test tFPR separates drift suppression from threshold overshoot. Under cal0.005, SpectralNS-ShockOnly drifts by only +1.14 percentage points from 5.31\% mean hFPR (median 1.29\%) to 6.45\% tFPR (median 0.94\%). Static SPOT behaves similarly, moving from 4.43\% hFPR (median 0.31\%) to 5.76\% tFPR (median 0.82\%). Uncentered peers jump far higher: BrenierFlow surges by +9.53 points (7.29\% to 16.82\%) and HelmholtzFluid by +10.13 points (8.98\% to 19.11\%). Frozen reconstructors already span 13.42\% to 26.45\% hFPR and reach 20.32\% to 33.06\% tFPR, inflating raw ER solely through alarm flooding. At matched 1\% FPR ($f_{01}$), their ER collapses to 0.247--0.263 while SpectralNS retains 0.532 ER.
+Evaluating against zero-parameter controls exposes a clear regime split on Archive-118. Centered-MultiLag leads full Archive-118 in pA@5 (0.750) and Macro9 (0.686), though its $+0.033$ pA@5 lead over Galilean-LJEPA is non-significant (95\% CI $[-0.036, +0.099]$, Wilcoxon $p = 0.131$, cluster $p = 0.523$). LODO analysis explains why: SMAP contributes 40 of 118 streams and strongly favors short-lag differences (0.875 versus 0.735 pA@5). Excluding SMAP ($n = 78$, Table~\ref{tab:arch118}), the Galilean family takes the top two spots. Galilean-LJEPA-Rand ranks first at 0.715 pA@5, and Galilean-LJEPA ranks second at 0.708 pA@5 with 3.82\% tFPR. Both sit ahead of Centered-Brenier (0.695) and Centered-MultiLag (0.685, 7.95\% tFPR). Under causal SPOT, ranking stays unchanged while Galilean-LJEPA lowers mean tFPR to 5.97\% at 0.522 ER.
 
-\subsection{Per-Dataset Multi-Stream Drift and Ext-37 Comparison}
-\label{subsec:res_perds}
-
-Disaggregating Archive-118 across all nine datasets shows that drift suppression holds across multi-stream cohorts rather than a single sequence (Table~\ref{tab:per_dataset_ext37} and Fig.~\ref{fig:drift_gecco}). Across the nine-dataset macro average, SpectralNS-ShockOnly attains 0.596 pA@5 at 5.3\% tFPR, cutting macro false alarms more than fourfold versus BrenierFlow-ShockOnly (22.8\%) and HelmholtzFluid-ShockOnly (24.5\%).
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.83\textwidth]{figures/fig3_dataset_drift_gecco.pdf}
-\caption{Archive-118 per-dataset breakdown across all nine benchmarks and their macro average ($G=9$). (a) Low-FPR event ranking pA@5 ($n=117$ valid streams). (b) Deployed test FPR under causal cal0.005 ($n=118$), showing finite-window drift suppression across Exathlon, SMAP, SMD, and GECCO relative to uncentered comparators.}
-\label{fig:drift_gecco}
-\end{figure*}
-
-\input{sections/tab_per_dataset_ext37.tex}
-
-Multi-stream cohorts confirm broad drift control. On Exathlon ($n=17$), SpectralNS cuts tFPR to 13.7\% versus 51.8\% in BrenierFlow and 80.4\% in TimesNet while ranking second (0.667 pA@5). On SMAP ($n=40$), it achieves the lowest tFPR at 2.6\% versus 8.1\% in BrenierFlow and 19.5\% in FluidFlow-RelTrans. On SMD ($n=18$), it leads in ranking (0.806 pA@5) at 5.3\% tFPR versus 12.2\% in BrenierFlow and 28.1\% in TimesNet, while also ranking first on GECCO and PSM. Conversely, FluidFlow-RelTrans leads on Daphnet (0.873) and OPPORTUNITY (0.568), where SpectralNS scores 0.096 because multi-second posture transitions look smooth across 64-step windows. On Ext-37 ($n=37$), SpectralNS leads at 0.721 pA@5 and 8.87\% tFPR. It surpasses FluidFlow-RelTrans (0.635) and beats full-capacity Anomaly Transformer (0.371) and CATCH (0.335) nearly twofold.
-
-\subsection{Water-Quality Drift Case Study (GECCO)}
-\label{subsec:res_gecco}
-
-Fig.~\ref{fig:gecco_walk} inspects a shifting segment of the 83,113-step GECCO sequence ($K=9$, 37 events) to show why finite-window centering avoids saturation. Seasonal temperature and turbidity shifts push uncentered peers and reconstructors to 99.98\%--100.0\% tFPR, while FluidFlow-RelTrans suppresses tFPR to 0.14\% at only 0.126 ER. Stripping $\mathbf{x}_{\mathrm{dc}}$ inside SpectralNS isolates chlorine dosing transients directly, yielding 0.932 pA@5 and 1.000 ER at 2.47\% three-seed tFPR.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.83\textwidth]{figures/fig4_gecco_walkthrough.pdf}
-\caption{GECCO water-quality telemetry walkthrough over a chronological test segment. (a) Standardized temperature drift near $+15\sigma$ alongside a chlorine dosing fault. (b) Centered oscillatory input $\mathbf{x}_{\mathrm{osc}}$ stripping the steady carrier. (c) Causal cal0.005 score-to-cutoff ratio showing SpectralNS drift immunity versus threshold saturation in BrenierFlow and CATCH.}
-\label{fig:gecco_walk}
-\end{figure*}
-
-\subsection{Dev-19 Masked-Loss, Component, and Scoring-Head Ablations}
-\label{subsec:res_ablations}
-
-Controlled Dev-19 ablations ($n=19$, three seeds) isolate masked-loss weighting, architectural components, and DC-coupled scoring heads under identical training budgets (Table~\ref{tab:ablations}(a), (b) and Fig.~\ref{fig:abl_hold}(a)).
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.88\textwidth]{figures/fig5_ablations_and_holdout.pdf}
-\caption{Dev-19 ablations, synthetic operating probes, and Holdout-131 generalization. (a) Dev-19 component and masked-loss ablations ($n=19$, cal0.005). (b) Benign $+15\sigma$ step settling within 64 steps versus permanent saturation in uncentered peers (five seeds). (c) Synthetic three-fault envelope across transient shocks, oscillatory coupling, and persistent $+10\sigma$ DC shifts. (d) Prospective Holdout-131 pA@5 across ECG (MITDB, SVDB) and network traffic (CICIDS).}
-\label{fig:abl_hold}
-\end{figure*}
-
-\input{sections/tab_ablations.tex}
-
-\subsubsection{Masked Reconstruction Objective}
-Full-window training, masked-only losses ($L_2$ and $L_2 + H^1$ over the eight masked steps), and combined objectives ($\lambda \in \{0.25, 0.50\}$) achieve statistically indistinguishable Dev-19 detection (Table~\ref{tab:ablations}(a)). Across all five objectives, pA@5 spans 0.577 to 0.578 and PR-AUC stays within 0.265 to 0.266 (all Benjamini-Hochberg adjusted $p_{\mathrm{BH}} \ge 0.80$). On $\mathcal{X}_{\mathrm{hold}}$ (zero-predictor median MSE 0.651), full-window training gives lower masked-tail MSE (0.643 vs.\ 0.650) and visible MSE (0.427 vs.\ 0.561). Near-zero masked-tail $R^2$ (+0.008 vs.\ +0.001) confirms ShockOnly acts as a centered tail-discrepancy detector rather than a deep extrapolator.
-
-\subsubsection{Component Isolation}
-Centering drives the Dev-19 gain. Removing window centering drops pA@5 by 5.67 percentage points (0.578 to 0.521). Both pA@1 ($-3.29$ points) and PR-AUC ($-2.34$ points) fall in tandem. By contrast, every spectral-block variation shows null aggregate differences on Dev-19. The 5,909-weight mean-centered linear control (0.573, $p = 0.68$), unconstrained spectral mixing (0.579), and removing viscous damping (0.579) stay within noise. Substituting QR orthogonality (0.576) or dropping training $H^1$ loss (0.578, reflecting its 0.26\% weight) likewise shows no aggregate gain. We therefore treat Cayley mixing and viscous damping as norm-bounded stability parameterizations. Keeping inference $H^1$ enstrophy in~\eqref{eq:shock_score} introduces a real recall-precision trade-off. It lifts cal0.005 ER by +10.53 points (0.526 vs.\ 0.421) and SPOT ER by +3.98 points (Table~\ref{tab:ablations}(a)). The cost is lower pA@1 ($-2.07$ points) and $f_{01}$ ER ($-4.68$ points).
-
-\subsubsection{Scoring-Head Isolation and Sensitivity}
-DC-coupled state hurts precision. Clamped Max (0.456 pA@5, 4.46\% tFPR) and Sum (0.448, 3.70\% tFPR) trail ShockOnly cleanly (Table~\ref{tab:ablations}(b)). Unclamped NoClamp (0.393) and StateOnly (0.308, 7.38\% tFPR) drop further, while $f_{01}$ ER climbs to 0.444 under ShockOnly. Because ShockOnly omits IIR clamps, its sensitivity is 0.0000 across post-hoc knobs, whereas 30\%--50\% sweeps on SpectralNS-Max shift tFPR by up to 0.0072 and pA@5 by up to 0.0746.
-
-\subsection{Synthetic Operating Envelope and Benign Step Settling}
-\label{subsec:res_probes}
-
-Controlled nine-channel synthetic probes ($K = 9$, five seeds, cal0.005) validate the three-category fault envelope and finite-window settling predicted in Section~\ref{subsec:complexity} (Table~\ref{tab:ablations}(c) and Fig.~\ref{fig:abl_hold}(b), (c)).
-
-\subsubsection{Three-Category Fault Operating Envelope}
-On eight-step transient shocks (Probe A1), SpectralNS-ShockOnly leads localization at 0.621 Pt-F1 (1.000 ER, 0.20-step delay), ahead of the mean-centered linear control (0.585) and BrenierFlow (0.601). On 128-step zero-DC oscillatory coupling faults (Probe A2), ShockOnly maintains 1.000 plateau recall and 0.960 Pt-F1 with zero suppression, beating BrenierFlow (0.877 plateau recall) and HelmholtzFluid (0.730). On 300-step persistent DC-offset faults ($+5\sigma$ and $+10\sigma$, Probes A3 and A4), ShockOnly catches 100\% of onsets at zero delay (1.000 ER). As expected from centering, it suppresses post-64 interior plateaus (0.8\% and 1.1\% recall; 0.270 and 0.291 Pt-F1). Enabling DC fusion via SpectralNS-Max restores 1.000 plateau recall (0.899 and 0.897 Pt-F1), quantifying the exact trade-off when sustained level offsets are genuine faults.
-
-\subsubsection{Benign Step and Gradual Ramp Settling}
-Benign steps from $+1\sigma$ to $+15\sigma$ confirm the $S - 1 = 63$-step finite support of~\eqref{eq:step_transient} (Fig.~\ref{fig:abl_hold}(b)). At $+15\sigma$, SpectralNS-ShockOnly settles in 61.6 mean steps ($\le 64$, zero of five seeds saturated, 0.4\% post-64 FPR, and $5.9 \times 10^{-6}$ post-64 shift error), matching the mean-centered linear control (64.4 steps). Every uncentered peer (SpectralNS-Max, BrenierFlow, HelmholtzFluid, Classical-SpectralH1) permanently saturates on all five seeds (99\%--100\% post-64 FPR, settling $> 400$ steps) for every step $\ge 2\sigma$. On gradual $+15\sigma$ ramps up to length $L = 1{,}024$, ShockOnly's in-ramp false-alarm rate falls smoothly to 9.7\% and settles in 0.8 steps post-ramp (zero saturated). Every uncentered peer triggers 92.1\%--94.1\% in-ramp false alarms and stays 100\% saturated post-ramp.
-
-\subsection{Prospective Generalization on Holdout-131}
-\label{subsec:res_holdout}
-
-Evaluating frozen operators on 131 unseen streams tests boundaries under strong periodicity and high-dimensional sparsity (Table~\ref{tab:holdout131} and Fig.~\ref{fig:abl_hold}(d)). On Holdout-131, SpectralNS-ShockOnly reaches 0.742 pA@5 at 1.02\% cal0.005 tFPR and 0.48\% SPOT tFPR. With ample calibration data ($n_{\mathrm{cal}} \ge 3{,}547$), cal0.005 shifts only from 0.71\% mean hFPR (median 0.49\%) to 1.02\% tFPR (median 0.70\%). Static SPOT moves from 0.19\% hFPR (median 0.08\%) to 0.48\% tFPR (median 0.19\%), tracking the 0.50\% and 0.10\% targets closely. SpectralNS significantly beats NCAD (+0.077 pA@5, $p_{\mathrm{Holm}} = 2.55 \times 10^{-5}$), Classical-SpectralH1 (+0.112, $p_{\mathrm{Holm}} = 1.30 \times 10^{-7}$), and CATCH (+0.188, $p_{\mathrm{Holm}} = 1.23 \times 10^{-12}$), while differing non-significantly from BrenierFlow (0.750, $p_{\mathrm{Holm}} = 0.33$).
+\subsection{Prospective Unseen Results on Holdout-131}
+\label{subsec:res_holdout131}
 
 \input{sections/tab_holdout131.tex}
 
-Periodic plateaus remain a short-window limit. Because 125 of 131 streams are rhythmic two-channel ECG traces (MITDB and SVDB), smooth arrhythmic plateaus stay locally predictable across an eight-step masked tail while violating 256-step context. FluidFlow-RelTrans leads significantly at 0.860 pA@5 ($p_{\mathrm{Holm}} = 1.00 \times 10^{-8}$) and 0.279 Exc.ER. It reaches 0.950 on MITDB and 0.854 on SVDB versus 0.793 and 0.754 for SpectralNS. On the six sparse 72-channel CICIDS flows, no method exceeds 0.249 pA@5.
+On prospective Holdout-131 ($n = 131$), 320-step multiscale latent modeling pulls well ahead of short-lag differencing (Table~\ref{tab:holdout131}, Fig.~\ref{fig:pareto}(b)). Galilean-LJEPA ranks first across all 13 detectors in PR-AUC (0.288), cal0.005 ER (0.829), and cal0.005 Exc.ER (0.294). It also ranks first in causal SPOT recall (0.691 ER, 0.363 Exc.ER) and CICIDS pA@5 (0.286). In Pt-F1 it places second (0.193), trailing only CATCH (0.205), which incurs 10.67\% tFPR versus 3.91\%. Against Centered-MultiLag, Galilean-LJEPA gains $+0.075$ pA@5 (Holm $p = 0.0041$), $+0.111$ PR-AUC (Holm $p = 1.7 \times 10^{-17}$), and $+0.216$ Exc.ER. It also beats CATCH by $+0.272$ pA@5 with $-6.76$~pp lower tFPR and beats NCAD by $+0.161$ pA@5 (Table~\ref{tab:probes_stats}(b)).
+
+Holdout-131 also clarifies the trade-off between trained and zero-epoch weights. Galilean-LJEPA-Rand attains the highest overall pA@5 (0.862, led by 0.892 on ECG) at lower tFPR (2.40\% versus 3.91\%), outranking trained Galilean-LJEPA by $+0.036$ pA@5 (Holm $p = 4.7 \times 10^{-6}$). Conversely, predictive training surpasses Galilean-LJEPA-Rand sharply on pointwise precision and non-periodic traffic: $+0.048$ PR-AUC (Holm $p = 2.4 \times 10^{-14}$), $+0.047$ Exc.ER (Holm $p = 3.1 \times 10^{-6}$), $+0.080$ Pt-F1, and $+0.057$ pA@5 on CICIDS (0.286 versus 0.229). Because MITDB and SVDB form 125 of 131 streams ($G = 3$ datasets), dataset-cluster sign-flip $p$-values bottom out at 0.250; Table~\ref{tab:holdout131} therefore reports ECG and CICIDS separately.
+
+\subsection{What Actually Matters: Random-Projection Knockout and Physics-Operator Audit}
+\label{subsec:res_ablations}
+
+\input{sections/tab_dev19_ablations.tex}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig3_training_vs_random.pdf}
+\caption{Component attribution and Dev-19 physics audit. (a) Paired contribution of predictive training (Galilean-LJEPA minus zero-epoch Galilean-LJEPA-Rand) with 95\% bootstrap CIs across Dev-19, Archive-118, and Holdout-131. (b) Controlled Dev-19 pA@5 ranking across 12 tested architectures against parameter-free MultiLag and frozen Galilean-LJEPA baselines.}
+\label{fig:ablations}
+\end{figure*}
+
+Paired knockouts on Dev-19 isolate what each architectural module contributes (Table~\ref{tab:ablations}(a), Fig.~\ref{fig:ablations}(a)). First, the pre-registered Dev-19 gate freezes prefix slicing (0.702 pA@5, 0.532 pA@1) over trailing slicing (0.685). Trailing slicing fails the $+0.010$ switch threshold despite lower 1.39\% tFPR. Second, removing Box~1 prefix centering (FluidFlow-ZCA) drops pA@5 by $-0.017$ and PR-AUC by $-0.037$ while raising tFPR from 1.89\% to 2.84\%. Third, replacing the plain residual MLP with a dissipative fluid ODE predictor (Galilean-FluidFlow) trims Dev-19 pA@5 to 0.693 ($-0.009$), confirming that the plain MLP suffices once prefix invariance holds.
+
+The leak-free zero-epoch knockout separates architectural geometry from backpropagation across all three suites (Fig.~\ref{fig:ablations}(a)). Because Galilean-LJEPA-Rand freezes its running centroid on $\mathcal{X}_{\mathrm{tr}}$ alone, its low-FPR ranking is strictly leak-free. It reaches 0.693 pA@5 on Dev-19 and 0.719 on Archive-118. On Holdout-131 it climbs to 0.862. Prefix-centered random multiscale convolutions plus stabilized resolvent ZCA whitening already separate coarse anomalous windows from nominal neighborhoods. Backpropagation adds a distinct benefit: it compresses nominal latent spread so anomalous steps rise sharply above background noise, boosting PR-AUC on Dev-19 ($+0.029$, $p = 0.0024$), Archive-118 ($+0.022$, Holm $p = 5.0 \times 10^{-5}$, cluster $p = 0.008$), and Holdout-131 ($+0.048$, Holm $p = 2.4 \times 10^{-14}$), alongside Exc.ER gains of $+0.050$ and $+0.047$ on the two unseen suites.
+
+A controlled Dev-19 audit across 11 additional physics-inspired and contemporary operators confirms architectural parsimony (Table~\ref{tab:ablations}(b), Fig.~\ref{fig:ablations}(b)). Five continuum fluid-mechanics models with exact prefix centering fail to beat their own parameter-matched plain-MLP or identity-flow controls (all paired Wilcoxon $p \ge 0.27$). Using implicit-explicit (IMEX) integration, KoopmanIMEX (a Koopman semigroup, 0.585 pA@5) gains only $+0.017$; MoriZwanzigGLE (a generalized Langevin memory operator, 0.580) gains $+0.002$; and GenericFlowAD (a metriplectic reversible-irreversible flow, 0.509) trails its zero-predictor control by $-0.062$. Likewise, GalileanLESClosure (a subgrid closure network, 0.454) and GalileanVAMPKoopman (a variational Koopman semigroup, 0.582) drop by $-0.001$ and $-0.043$.
+
+Testing recent 2024--2026 mechanisms on a controlled 49k-parameter backbone (Base-MSE-MLP, 0.629 pA@5) yields the same conclusion. Swapping the plain predictor for Longhorn-SSM \cite{liu2025longhorn} drops pA@5 to 0.614 ($-0.015$), while heteroscedastic spherical (HeteroSpherical) von Mises-Fisher (vMF) scoring (HeteroSpherical-vMF \cite{decao2020powerspherical}) falls to 0.588 ($-0.041$). Spontaneous stochasticity (SpontStoch) energy score (ES) training (SpontStoch-ES \cite{bandak2024spontaneous}) drops to 0.561 ($-0.068$), and non-normal contractive (NonNormal) evolution (Crouzeix-NonNormal \cite{crouzeix2017numerical}) ties its unstabilized baseline at 0.527 ($-0.003$). Across all 12 audited architectures, causal prefix centering and multiscale macrostate pooling drive performance; specialized continuum-physics and probabilistic heads add complexity without beating a plain residual MLP.
+
+\subsection{Physical Stress Probes and Operating Envelope}
+\label{subsec:res_probes}
+
+\input{sections/tab_probes_and_stats.tex}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig4_probes_and_gecco.pdf}
+\caption{Controlled synthetic stress probes ($K=9$, three seeds) and GECCO drift resilience. (a) Probe A fault envelope (impulse, level-shift onset and post-window plateau, $2\times$ frequency shift) paired with GECCO drift suppression ($1 - \mathrm{tFPR}$). (b) Probe B constant $+15\sigma$ offset FPR parity and in-window $+5\sigma$ / $+10\sigma$ step recovery behavior.}
+\label{fig:probes}
+\end{figure*}
+
+Synthetic $K = 9$ multi-frequency telemetry probes verify both exact shift invariance and built-in blind spots (Table~\ref{tab:probes_stats}(a), Fig.~\ref{fig:probes}). Under Probe~B1, adding a $+15\sigma$ constant offset across all channels gives exact float64 centering parity (0.0 centering error) and relative score discrepancy at most $3.1 \times 10^{-6}$ (with reduced-precision tensor-core rounding disabled). Nominal and post-shift FPR match identically at 0.93\% versus 0.93\% for both Galilean-LJEPA and Galilean-LJEPA-Rand. Under Probe~B2, sudden $+5\sigma$ and $+10\sigma$ benign step shifts excite a bounded in-window transient that settles below $\tau$ in 45.3 and 264.0 steps, respectively, with zero permanent saturation and post-window alarms returning below nominal reference (2.0 versus 4.7 steps).
+
+Probe~A maps the three-fault detection envelope and clarifies why trained weights help dynamically. On 800-step $+5\sigma$ level shifts (A2), Galilean-LJEPA catches every onset (1.000 onset ER, versus 0.333 for Galilean-LJEPA-Rand) and sustains 53.4\% in-window recall. Recall then falls to 0.009 on the post-window ($> 320$-step) plateau, verifying the identifiability boundary from Section~\ref{subsec:box1}. On 256-step $2\times$ frequency shifts (A3), Galilean-LJEPA reaches 0.867 onset ER and 0.969 pA@5 (versus 0.467 onset ER for Galilean-LJEPA-Rand). Conversely, on brief 12-step impulses (A1), multiscale pooling over 64-step targets dilutes Galilean-LJEPA to 0.333 ER and 0.405 pA@5. Direct Unwhitened-MultiLag captures every short impulse (1.000 ER, 0.988 pA@5).
+
+\subsection{Cross-Dataset Regime Structure and Calibration Tails}
+\label{subsec:res_regimes_calib}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig5_dataset_calibration.pdf}
+\caption{Per-dataset regime behavior and calibration tail distributions across all 249 unseen streams (frozen cal0.005). (a) Per-dataset pA@5 across the 12 unseen benchmarks separating short-impulse industrial streams from long-horizon activity, ECG, and traffic regimes. (b) Stream-level tFPR quantile distributions (25th, 50th, 75th, 90th, and 95th percentiles) relative to the nominal 0.5\% calibration target.}
+\label{fig:regimes_calib}
+\end{figure*}
+
+Disaggregating all 12 unseen benchmarks confirms that no single detector family dominates every signal morphology (Fig.~\ref{fig:regimes_calib}(a)). On multi-second behavioral and physiological streams, Galilean-LJEPA and Galilean-LJEPA-Rand lead strongly over Centered-MultiLag. OPPORTUNITY reaches 0.766 and 0.818 versus 0.166 pA@5. Daphnet likewise reaches 0.859 and 0.851 versus 0.684. They hold the same edge on ECG (0.852 and 0.892 versus 0.778). Trained Galilean-LJEPA also beats Centered-MultiLag on Exathlon (0.787 versus 0.765) and CICIDS (0.286 versus 0.181). Conversely, parameter-free Centered-MultiLag excels on short-impulse server and sensor streams such as SMD (0.890 versus 0.552), GECCO (0.960 versus 0.404), and SMAP (0.875 versus 0.735). It also leads PSM (0.796 versus 0.633) and CreditCard (0.260 versus 0.108), mirroring Probe~A.
+
+Stream-level tFPR quantiles show that static causal calibration remains right-skewed even without additive drift (Fig.~\ref{fig:regimes_calib}(b)). Under cal0.005 (0.50\% nominal target), Galilean-LJEPA holds modest medians of 1.04\% on Archive-118 and 1.79\% on Holdout-131. Mean tFPR nonetheless climbs to 7.00\% and 3.91\% because non-constant variance and regime shifts stretch the upper tail. Specifically, 17 of 118 Archive-118 streams exceed 5\% tFPR (95th percentile 43.41\%, led by SMAP and Exathlon). On Holdout-131, 28 of 131 streams exceed 5\% tFPR (95th percentile 15.08\%).
+
+Simpler and untrained baselines exhibit tighter upper tails. Unwhitened-MultiLag holds medians of 0.74\% on Archive-118 and 0.61\% on Holdout-131, with zero Holdout-131 streams exceeding 5\% tFPR. Galilean-LJEPA-Rand also trims upper-tail exceedances below trained Galilean-LJEPA (13 of 118 and 16 of 131 streams above 5\%). Static SPOT reduces mean tFPR to 5.97\% on Archive-118 and 1.82\% on Holdout-131 (versus 0.10\% design risk), confirming that non-additive non-stationarity remains an open calibration gap.
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+Five empirical findings define the operational scope and limitations of Galilean-LJEPA.
+
+\emph{1) No universal single-family winner:} Neither 320-step latent prediction nor parameter-free lag differencing dominates every fault type. Short-impulse streams (SMD, GECCO, SMAP) reward high-frequency lag differences (Centered-MultiLag), whereas multi-period rhythmic and behavioral streams (OPPORTUNITY, Daphnet, Exathlon, ECG, CICIDS) require 320-step multiscale latent summaries. Practitioners should match temporal context width to fault duration rather than seeking one universal detector.
+
+\emph{2) Architecture versus backpropagation:} Our leak-free zero-epoch control exposes a division of labor that standard benchmarks overlook. Random multiscale causal convolutions with prefix centering and frozen ZCA whitening already yield competitive or leading low-FPR event ranking (pA@5) at $3\times$ to $4\times$ lower runtime ($1.38$~s versus $5.96$~s on Archive-118; $12.17$~s versus $31.74$~s on Holdout-131). Predictive training is warranted when pointwise PR-AUC, circular-shift excess recall, or onset sensitivity under sustained shift matters, because training suppresses nominal latent spread rather than merely shifting global rank order.
+
+\emph{3) Persistent plateau blindness and prefix-lag impulse dilution:} Exact finite-window additive invariance guarantees immunity to benign constant offsets (Probe~B1), yet algebraically blinds the detector to persistent constant-offset faults once they outlast $W = 320$ steps (0.009 plateau recall on Probe~A2). Operators requiring sustained alarms throughout multi-hour offset plateaus must pair Galilean-LJEPA with an explicit slowly updated level monitor. Simultaneously, prefix target horizons of $\{16, 32, 64\}$ steps dilute sub-15-step impulses (0.333 ER on Probe~A1), explaining the gap against Centered-MultiLag on SMD and GECCO.
+
+\emph{4) Residual false-alarm exceedance above nominal targets:} Eliminating additive level shifts prevents catastrophic 20\% to 100\% reconstructor drift collapse, yet static thresholds still overshoot nominal rates. Under cal0.005 (0.50\% target), mean tFPR reaches 7.00\% on Archive-118 and 3.91\% on Holdout-131. Under static SPOT (0.10\% target), mean tFPR remains 5.97\% and 1.82\%. Variance shifts, seasonal regime changes, and short calibration blocks ($n_{\mathrm{cal}} < 500$ on half of Archive-118) break exchangeability between $\mathcal{X}_{\mathrm{cal}}$ and $\mathcal{X}_{\mathrm{te}}$, driving right-skewed per-stream FPR tails.
+
+\emph{5) Holdout domain skew and training cost:} Two-channel ECG recordings comprise 125 of 131 Holdout-131 streams, leaving six CICIDS flows ($G = 3$ datasets, cluster permutation floor $p = 0.250$). Per-stream fitting at 247k parameters takes $5.96$~s per seed on Archive-118 and $31.74$~s on Holdout-131, versus $0.04$~s to $0.32$~s for zero-parameter MultiLag and $0.52$~s to $1.35$~s for 13k-weight Centered-AE.
