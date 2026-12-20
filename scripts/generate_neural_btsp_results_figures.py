@@ -124,7 +124,7 @@ def _save_tight_fig_bundle(fig: plt.Figure, name: str, preview_dir: Path | None 
         fig.savefig(
             FIG_DIR / f"{name}.{ext}",
             bbox_inches="tight",
-            pad_inches=0.02,
+            pad_inches=0.01,
             facecolor=facecolor,
         )
     if preview_dir is not None:
@@ -133,7 +133,7 @@ def _save_tight_fig_bundle(fig: plt.Figure, name: str, preview_dir: Path | None 
             preview_dir / f"{name}.png",
             dpi=220,
             bbox_inches="tight",
-            pad_inches=0.02,
+            pad_inches=0.01,
             facecolor=facecolor,
         )
 
@@ -213,6 +213,17 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
         "PCA-LinPred-LN": "PCA-LinPred-LN",
     }
     pts_a = _extract_rows("archive118", a118_keep) + _extract_scaled_ca_points("archive118")
+    tn_causal_csv = ROOT / "reports" / "tnnls_r5_timesnet_causal_archive118.csv"
+    if tn_causal_csv.exists():
+        tn_df = pd.read_csv(tn_causal_csv)
+        if not tn_df.empty and tn_df["stream"].nunique() == 118:
+            tn_s = tn_df.groupby("stream", as_index=False).mean(numeric_only=True)
+            pts_a = [
+                ("TimesNet", 100.0 * float(tn_s["test_fpr"].mean()), float(tn_s["exact_pauc_05"].mean()))
+                if lbl == "TimesNet"
+                else (lbl, x, y)
+                for lbl, x, y in pts_a
+            ]
     pts_p = _extract_rows("prospective131", p131_keep) + _extract_scaled_ca_points("prospective131")
 
     with open(ROOT / "reports" / "tnnls_rev_pooled35_summary.json", "r", encoding="utf-8") as fh:
@@ -223,10 +234,10 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
     fig, (ax1, ax2) = plt.subplots(
         1,
         2,
-        figsize=(7.16, 2.48),
-        gridspec_kw={"width_ratios": [1.24, 1.00]},
+        figsize=(7.16, 2.08),
+        gridspec_kw={"width_ratios": [1.26, 1.00]},
     )
-    fig.subplots_adjust(left=0.068, right=0.992, top=0.79, bottom=0.145, wspace=0.36)
+    fig.subplots_adjust(left=0.062, right=0.994, top=0.75, bottom=0.155, wspace=0.355)
 
     # --- Panel (a): Large-scale Test FPR vs pAUC@5% frontier ---
     style_subtle_grid(ax1, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
@@ -262,12 +273,12 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
         ax1.scatter([x], [y], s=sz, marker=mk, facecolor=fc, edgecolor=ec, lw=0.85, zorder=zo, label="_nolegend_")
 
     a_pos = {
-        "CA-NeuralBTSP": (8.0, 0.905, "left"),
-        "NeuralBTSP": (8.0, 0.822, "left"),
-        "NeuralDelta FWP": (2.8, 0.946, "left"),
+        "CA-NeuralBTSP": (7.5, 0.905, "left"),
+        "NeuralBTSP": (7.5, 0.825, "left"),
+        "NeuralDelta FWP": (2.8, 0.948, "left"),
         "Online LOO NLMS": (1.68, 0.742, "left"),
-        "NeuralBTSP (No Plast.)": (65.0, 0.785, "right"),
-        "Lite-RelTrans": (11.5, 0.655, "left"),
+        "NeuralBTSP (No Plast.)": (41.0, 0.780, "center"),
+        "Lite-RelTrans": (11.5, 0.650, "left"),
         "NCAD": (4.8, 0.595, "left"),
         "DCdetector": (13.0, 0.435, "left"),
         "PCA-LinPred-LN": (1.05, 0.430, "left"),
@@ -278,10 +289,11 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
     }
     for lbl, x, y in pts_a:
         tx, ty, ha = a_pos[lbl]
+        disp_lbl = "NeuralBTSP\n(No Plast.)" if lbl == "NeuralBTSP (No Plast.)" else lbl
         fw = "bold" if lbl in {"CA-NeuralBTSP", "NeuralBTSP"} else "normal"
         col = CHURKIN_PURPLE_TEAL_EDGES[0] if lbl == "CA-NeuralBTSP" else "#222222"
         ax1.annotate(
-            lbl,
+            disp_lbl,
             xy=(x, y),
             xytext=(tx, ty),
             textcoords="data",
@@ -296,8 +308,8 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
 
     p_pos = {
         "NeuralBTSP": (0.40, 0.946, "left", "NeuralBTSP (P)"),
-        "CA-NeuralBTSP": (0.40, 0.754, "left", "CA-NeuralBTSP (P)"),
-        "Online LOO NLMS": (0.40, 0.668, "left", "Online LOO\nNLMS (P)"),
+        "CA-NeuralBTSP": (0.40, 0.748, "left", "CA-NeuralBTSP (P)"),
+        "Online LOO NLMS": (0.40, 0.628, "left", "Online LOO\nNLMS (P)"),
         "Lite-128Dial-RelTrans": (8.8, 0.668, "right", "Lite-128Dial (P)"),
         "NCAD": (1.42, 0.598, "left", "NCAD (P)"),
         "CATCH": (14.8, 0.556, "left", "CATCH (P)"),
@@ -348,7 +360,7 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
     f1_vals = [float(onl_m.loc[k, "f1"]) for k, _ in arm_order]
     maxw_vals = [float(onl_m.loc[k, "max_abs_w"]) for k, _ in arm_order]
 
-    bar_h = 0.37
+    bar_h = 0.36
     ax2.barh(
         y_pos + bar_h / 2.0,
         pauc_vals,
@@ -380,7 +392,7 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
             f"{pauc_v:.3f}",
             va="center",
             ha="left",
-            fontsize=6.9,
+            fontsize=6.4,
             fontweight=fw_p,
             color=col_p,
             zorder=5,
@@ -393,7 +405,7 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
             w_note,
             va="center",
             ha="left",
-            fontsize=6.7,
+            fontsize=6.1,
             fontweight=fw_p,
             color=col,
             zorder=5,
@@ -406,8 +418,8 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
     ax2.set_xticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax2.set_ylim(-0.58, len(arm_order) - 0.42)
     ax2.set_xlabel("Score Value (Canonical Pooled-35 Streams)")
-    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.055, columnspacing=1.0, handletextpad=0.35)
-    ax2.set_title("(b) Matched Online Controls (Ranking & F1)", pad=23)
+    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.04, columnspacing=1.0, handletextpad=0.35)
+    ax2.set_title("(b) Matched Online Controls (Ranking & F1)", pad=20)
 
     _save_tight_fig_bundle(fig, "scale_and_online_tradeoff", preview_dir=preview_dir)
     plt.close(fig)
@@ -429,10 +441,10 @@ def build_fig3_theory_and_ghl(preview_dir: Path | None = None) -> None:
     fig, (ax1, ax2) = plt.subplots(
         1,
         2,
-        figsize=(7.16, 2.15),
+        figsize=(7.16, 1.58),
         gridspec_kw={"width_ratios": [1.14, 1.00]},
     )
-    fig.subplots_adjust(left=0.075, right=0.992, top=0.76, bottom=0.175, wspace=0.22)
+    fig.subplots_adjust(left=0.072, right=0.994, top=0.72, bottom=0.215, wspace=0.20)
 
     # --- Panel (a): Approximate linearized slow-ramp internal-voltage boundary ---
     style_subtle_grid(ax1, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
@@ -493,7 +505,7 @@ def build_fig3_theory_and_ghl(preview_dir: Path | None = None) -> None:
     ax1.set_xlabel(r"Learned Plasticity Rate $\eta$")
     ax1.set_ylabel(r"Ramp Rate $\dot{\mu}$ (log scale)")
     _place_tight_top_legend(ax1, ncol=2, y_anchor=1.015, columnspacing=0.65, handletextpad=0.30)
-    ax1.set_title(r"(a) Slow-Ramp Internal Boundary ($\theta_{\mathrm{plat}}$)", pad=24)
+    ax1.set_title(r"(a) Slow-Ramp Internal Boundary ($\theta_{\mathrm{plat}}$)", pad=23)
 
     # --- Panel (b): Residual-decomposition readout trade-off ---
     style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
@@ -559,9 +571,9 @@ def build_fig3_theory_and_ghl(preview_dir: Path | None = None) -> None:
     ax2.xaxis.set_minor_locator(plt.NullLocator())
     ax2.set_ylim(0.0, 0.55)
     ax2.set_yticks([0.0, 0.2, 0.4])
-    ax2.set_ylabel("Metric / False-Positive Rate (0 to 1)")
-    _place_tight_top_legend(ax2, ncol=3, y_anchor=1.06, columnspacing=0.60, handletextpad=0.25, handlelength=1.1)
-    ax2.set_title("(b) Decomposed Readouts: GHL-14 vs. Active-11", pad=24)
+    ax2.set_ylabel("Metric / FPR (0 to 1)")
+    _place_tight_top_legend(ax2, ncol=3, y_anchor=1.04, columnspacing=0.55, handletextpad=0.25, handlelength=1.1)
+    ax2.set_title("(b) Decomposed Readouts: GHL-14 vs. Active-11", pad=19)
 
     _save_tight_fig_bundle(fig, "theory_phase_boundary", preview_dir=preview_dir)
     plt.close(fig)
@@ -584,11 +596,11 @@ def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
         return s.rolling(3, center=True, min_periods=1).max().to_numpy()
 
     _apply_ieee_style()
-    fig = plt.figure(figsize=(7.16, 2.24))
+    fig = plt.figure(figsize=(7.16, 2.02))
     # Custom positions: wide y-label gutter between (a) and (b), tight shared-y gap between (b) and (c)
-    ax1 = fig.add_axes([0.060, 0.165, 0.388, 0.595])
+    ax1 = fig.add_axes([0.058, 0.165, 0.376, 0.595])
     ax2 = fig.add_axes([0.584, 0.165, 0.194, 0.595])
-    ax3 = fig.add_axes([0.798, 0.165, 0.196, 0.595], sharey=ax2)
+    ax3 = fig.add_axes([0.796, 0.165, 0.198, 0.595], sharey=ax2)
 
     # --- Panel (a): Extended A->B->C->A->B->Fault 10-seed median trajectories ---
     style_subtle_grid(ax1, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
@@ -621,7 +633,7 @@ def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ax1.set_xlabel("Streaming Step t")
     ax1.set_ylabel(r"Score $s_t / \tau_{99.5}$ (10-seed med.)")
     _place_tight_top_legend(ax1, ncol=3, y_anchor=1.015, columnspacing=0.45, handletextpad=0.22, handlelength=1.1)
-    ax1.set_title(r"(a) Extended $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B\!\to\!\mathrm{Fault}$", pad=24)
+    ax1.set_title(r"(a) Extended $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B\!\to\!\mathrm{Fault}$", pad=23)
 
     bar_models = [
         ("TrueSinglePop", "True Single-Pop."),
@@ -633,7 +645,7 @@ def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
         ("CA_NeuralBTSP", "CA-NeuralBTSP"),
     ]
     yp = np.arange(len(bar_models))
-    bh = 0.37
+    bh = 0.36
 
     # --- Panel (b): Original A->B->A->Fault forgetting burst & post-fault recovery ---
     style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
@@ -664,8 +676,8 @@ def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
         is_ours = i >= len(bar_models) - 2
         fw = "bold" if is_ours else "normal"
         col = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#222222"
-        ax2.text(ra + 0.32, i + bh * 0.56, f"{ra:.1f}%", va="center", ha="left", fontsize=6.4, fontweight=fw, color=col, zorder=5)
-        ax2.text(pf + 0.32, i - bh * 0.56, f"{pf:.1f}%", va="center", ha="left", fontsize=6.4, fontweight=fw, color=col, zorder=5)
+        ax2.text(ra + 0.32, i + bh * 0.54, f"{ra:.1f}%", va="center", ha="left", fontsize=5.8, fontweight=fw, color=col, zorder=5)
+        ax2.text(pf + 0.32, i - bh * 0.54, f"{pf:.1f}%", va="center", ha="left", fontsize=5.8, fontweight=fw, color=col, zorder=5)
 
     ax2.set_yticks(yp)
     ax2.set_yticklabels([lbl for _, lbl in bar_models], fontsize=7.2)
@@ -674,8 +686,8 @@ def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ax2.set_xticks([0, 5, 10, 15])
     ax2.set_ylim(-0.58, len(bar_models) - 0.42)
     ax2.set_xlabel("FPR (%, lower better)")
-    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.055, columnspacing=0.45, handletextpad=0.25, handlelength=0.95)
-    ax2.set_title(r"(b) $A\!\to\!B\!\to\!A$ Bursts", pad=24)
+    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.04, columnspacing=0.45, handletextpad=0.25, handlelength=0.95)
+    ax2.set_title(r"(b) $A\!\to\!B\!\to\!A$ Bursts", pad=19)
 
     # --- Panel (c): Extended A->B->C->A->B Reference A vs Overwritten B contrast ---
     style_subtle_grid(ax3, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
@@ -707,8 +719,8 @@ def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
         fw = "bold" if is_ours else "normal"
         col_a = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#222222"
         col_b = SUNSET_LOW_PLATEAU if is_ours else "#333333"
-        ax3.text(ra + 0.55, i + bh * 0.56, f"{ra:.1f}%", va="center", ha="left", fontsize=6.4, fontweight=fw, color=col_a, zorder=5)
-        ax3.text(rb + 0.55, i - bh * 0.56, f"{rb:.1f}%", va="center", ha="left", fontsize=6.4, fontweight=fw, color=col_b, zorder=5)
+        ax3.text(ra + 0.55, i + bh * 0.54, f"{ra:.1f}%", va="center", ha="left", fontsize=5.8, fontweight=fw, color=col_a, zorder=5)
+        ax3.text(rb + 0.55, i - bh * 0.54, f"{rb:.1f}%", va="center", ha="left", fontsize=5.8, fontweight=fw, color=col_b, zorder=5)
 
     plt.setp(ax3.get_yticklabels(), visible=False)
     ax3.yaxis.set_minor_locator(plt.NullLocator())
@@ -716,8 +728,8 @@ def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ax3.set_xlim(0.0, 35.5)
     ax3.set_xticks([0, 10, 20, 30])
     ax3.set_xlabel("100-Step Burst FPR (%)")
-    _place_tight_top_legend(ax3, ncol=2, x_anchor=0.47, y_anchor=1.055, columnspacing=0.28, handletextpad=0.20, handlelength=0.80)
-    ax3.set_title(r"(c) $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B$", pad=24)
+    _place_tight_top_legend(ax3, ncol=2, x_anchor=0.47, y_anchor=1.04, columnspacing=0.28, handletextpad=0.20, handlelength=0.80)
+    ax3.set_title(r"(c) $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B$", pad=19)
 
     _save_tight_fig_bundle(fig, "aba_regime_switching", preview_dir=preview_dir)
     plt.close(fig)

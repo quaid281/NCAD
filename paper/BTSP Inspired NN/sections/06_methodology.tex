@@ -8,12 +8,12 @@ An unsupervised monitor observes snapshots $\mathbf{x}_t \in \mathbb{R}^K$ seque
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.71\textwidth]{figures/neural_btsp_architecture.pdf}
+\includegraphics[width=0.98\textwidth]{figures/neural_btsp_architecture.pdf}
 \caption{NeuralBTSP architecture and CA-NeuralBTSP extension. (a) Compressed targets $\mathbf{y}_t$ feed a zero-diagonal peer encoder ($\mathbf{M}_{kk}=0$) and competing frozen ($\mathbf{W}_{\mathrm{base}}$) and plastic ($\mathbf{W}_{\mathrm{btsp}}(t)$) readouts, with an isolated apical loop gating bounded updates. (b) Per-channel CA-NeuralBTSP extensions.}
 \label{fig:neural_btsp_arch}
 \end{figure*}
 
-As shown in Fig.~\ref{fig:neural_btsp_arch}, each snapshot $\mathbf{x}_t \in \mathbb{R}^K$ passes through three stages. First, the offline peer encoder (CA3) and frozen reference readout $\mathbf{W}_{\mathrm{base}}$ lock after Phase 1, outputting peer features $\boldsymbol{\Phi}_t \in \mathbb{R}^{K \times d_{\mathrm{ca3}}}$ and frozen residual $\mathbf{d}_t^{\mathrm{st}} \in \mathbb{R}^K$. Second, a Phase-2 meta-learned fast-weight loop runs forward-only online over four buffers ($\mathbf{e}_t, \mathbf{V}_d(t), \mathbf{q}_t$, and bounded online plastic state $(\mathbf{W}_{\mathrm{btsp}}(t), \mathbf{b}_{\mathrm{btsp}}(t))$, bound $W_{\max} = 2.5$). Competing frozen and plastic readouts (CA1) emit effective residual $\mathbf{d}_t^{\mathrm{eff}}$ on the scoring branch (somatic path), while the slow-error gate (apical loop) updates fast weights strictly after scoring $s_t$. Third, post-hoc scoring applies covariance filter $\mathbf{W}_d$ and cutoff $\tau_{99.5}$ solely to $\mathbf{d}_t^{\mathrm{eff}}$.
+As shown in Fig.~\ref{fig:neural_btsp_arch}, each snapshot $\mathbf{x}_t \in \mathbb{R}^K$ passes through three stages. First, the offline peer encoder (CA3) and frozen readout $\mathbf{W}_{\mathrm{base}}$ lock after Phase 1, emitting peer features $\boldsymbol{\Phi}_t \in \mathbb{R}^{K \times d_{\mathrm{ca3}}}$ and frozen residual $\mathbf{d}_t^{\mathrm{st}} \in \mathbb{R}^K$. Second, a Phase-2 meta-learned fast-weight loop runs forward-only online over four buffers ($\mathbf{e}_t, \mathbf{V}_d(t), \mathbf{q}_t$, and bounded plastic state $(\mathbf{W}_{\mathrm{btsp}}(t), \mathbf{b}_{\mathrm{btsp}}(t))$, bound $W_{\max} = 2.5$). Competing frozen and plastic readouts (CA1) emit $\mathbf{d}_t^{\mathrm{eff}}$ on the scoring branch (somatic path), while the slow-error gate (apical loop) updates fast weights strictly after scoring $s_t$. Third, post-hoc scoring applies covariance filter $\mathbf{W}_d$ and cutoff $\tau_{99.5}$ solely to $\mathbf{d}_t^{\mathrm{eff}}$.
 
 \subsection{Leave-One-Out Peer Encoder (CA3) and Compressed Targets}
 \label{subsec:ca3_encoder}
@@ -25,7 +25,7 @@ Predicting a sensor from its own past invites identity shortcuts, whereas per-wi
 \mathbf{y}_t = \operatorname{asinh}(\tilde{\mathbf{x}}_t) \in \mathbb{R}^K,
 \label{eq:ec3_target}
 \end{equation}
-preserving steady offsets linearly while compressing extreme spikes logarithmically.
+which is approximately linear near zero and monotonic elsewhere, compressing extreme spikes logarithmically.
 
 \noindent\emph{Zero-Self-Leakage Cross-Channel Mixing ($K \ge 2$):} Each sensor $k$ passes $[y_{t,k}, \mathbf{c}_k]$ ($\mathbf{c}_k \in \mathbb{R}^{d_{\mathrm{node}}}$) through a shared two-layer multilayer perceptron (MLP) with Gaussian error linear unit (GELU) activation to form $\mathbf{h}_{t,k}$. A zero-diagonal matrix $\mathbf{M} \in \mathbb{R}^{K \times K}$ forms peer context $\mathbf{p}_t \in \mathbb{R}^{K \times d_{\mathrm{node}}}$:
 \begin{equation}
@@ -69,9 +69,9 @@ g_{\mathrm{plat}}(t) &= \sigma\!\left(4\Bigl(\sqrt{\tfrac{1}{K}\|\mathbf{V}_d(t)
 \end{aligned}
 \label{eq:plateau_gate}
 \end{equation}
-Because the sigmoid stays strictly positive, the slow-error gate softly attenuates updates (resting leakage about 0.100 at threshold 0.55) instead of imposing a hard cutoff. This design separates three regimes. \emph{Brief spikes} alert on the scoring branch without charging the slow-error integrator. \emph{Sustained healthy shifts} open the gate so online fast weights adapt. \emph{Sustained anomalies} alert at onset before adapting, and the frozen reference restores tracking once faults clear. For calibration stability, the slow-error voltage never enters the anomaly score.
+Because the sigmoid stays strictly positive, the slow-error gate softly attenuates updates (resting leakage about 0.100 at threshold 0.55) instead of imposing a hard cutoff. This design separates three regimes. \emph{Brief spikes} are attenuated by the leaky slow-error integrator, reducing fast-weight corruption. \emph{Sustained healthy shifts} open the gate so online fast weights adapt. \emph{Sustained anomalies} alert at onset before adapting, and the frozen reference restores tracking once faults clear. For calibration stability, the slow-error voltage never enters the anomaly score.
 
-\noindent\emph{Algebraically Bounded Bidirectional Updates:} Unbounded online gradient or recursive least-squares rules diverge under outliers unless clipped externally. Following Milstein et al. \cite{milstein2021bidirectional}, we form step-normalized drive $\boldsymbol{\Delta}_{t,k}$ from $q_{t,k}$ and $\mathbf{e}_{t,k}$, map it to saturating fractions $\mathbf{a}_{t,k}^+, \mathbf{a}_{t,k}^- \in [0, 1)$, and move decayed fast weights fractionally toward $\pm W_{\max}$:
+\noindent\emph{Algebraically Bounded Bidirectional Updates:} Unbounded online gradient or recursive least-squares rules can exhibit excessive weight growth under persistent mismatch unless clipped externally. Following Milstein et al. \cite{milstein2021bidirectional}, we form step-normalized drive $\boldsymbol{\Delta}_{t,k}$ from $q_{t,k}$ and $\mathbf{e}_{t,k}$, map it to saturating fractions $\mathbf{a}_{t,k}^+, \mathbf{a}_{t,k}^- \in [0, 1)$, and move decayed fast weights fractionally toward $\pm W_{\max}$:
 \begin{equation}
 \begin{aligned}
 \boldsymbol{\Delta}_{t,k} &= \eta \frac{q_{t,k}\, \mathbf{e}_{t,k}}{1 + \|\mathbf{e}_{t,k}\|_2^2},\;
@@ -91,7 +91,7 @@ Each channel's gate threshold scales with validation RMS $\sigma_{\mathrm{nom},k
 g_{\mathrm{plat},k}(t) = \sigma\!\left(4\Bigl(\sqrt{V_{d,k}(t)^2 + 10^{-6}} - \theta_k\Bigr)\right).
 \label{eq:ca_plateau_gate}
 \end{equation}
-Because~\eqref{eq:ca_plateau_gate} subtracts $\theta_k$ in raw voltage units rather than dividing $V_{d,k}(t)$ by $\sigma_{\mathrm{nom},k}$, it adapts the cutoff without making the sigmoid slope strictly scale-invariant. Smaller channel thresholds (mean 0.084 vs.\ 0.378) yield higher resting activation (0.425 vs.\ 0.184 on Pooled-35, Section~\ref{subsec:res_theory}). Each channel applies~\eqref{eq:milstein_update} locally, adding $2(K - 1)$ trainable scalars.
+Because~\eqref{eq:ca_plateau_gate} subtracts $\theta_k$ in raw voltage units instead of dividing $V_{d,k}(t)$ by $\sigma_{\mathrm{nom},k}$, it adapts cutoffs without strict slope invariance. Smaller channel thresholds (mean 0.084 vs.\ 0.378) raise resting activation (0.425 vs.\ 0.184 on Pooled-35, Section~\ref{subsec:res_theory}). Localizing~\eqref{eq:milstein_update} adds $2(K - 1)$ trainable scalars.
 
 \subsection{Two-Phase Relative-Loss Meta-Learning and Calibration}
 \label{subsec:training_scoring}
@@ -107,7 +107,7 @@ Jointly fitting the encoder and fast weights allows online plasticity to absorb 
 \end{equation}
 where stop-gradient $\mathrm{sg}(\cdot)$ blocks denominator gradients, $\bar{\eta} = \eta$ for NeuralBTSP, and $\bar{\eta} = \frac{1}{K}\sum_{k=1}^{K} \eta_k$ for CA-NeuralBTSP.
 
-Warmup skips $w_0 = \min(8, \lfloor L_{\mathrm{ep}}/4 \rfloor)$ steps ($\min(12, \lfloor L_{\mathrm{ep}}/4 \rfloor)$ for CA-NeuralBTSP), with zero-reset buffers per episode and block. NeuralBTSP initializes decays at 0.92, 0.93, and 0.83, leak 0.00022, rate 0.08, and threshold 0.55. CA-NeuralBTSP starts at decays 0.60, 0.50, and 0.50 and leak 0.00022. Its per-channel rates initialize at 0.22 and thresholds at 0.47 times validation RMS, trained with $\lambda_\eta = 0.01$ on unit-stride episodes ($L_{\mathrm{ep}} \le 192$, learning rate 0.03).
+Warmup skips $w_0 = \min(8, \lfloor L_{\mathrm{ep}}/4 \rfloor)$ steps ($\min(12, \lfloor L_{\mathrm{ep}}/4 \rfloor)$ for CA-NeuralBTSP), zero-resetting buffers per episode and block. NeuralBTSP starts at decays 0.92, 0.93, and 0.83, leak 0.00022, rate 0.08, and threshold 0.55. CA-NeuralBTSP starts at decays 0.60, 0.50, and 0.50 with leak 0.00022. Its channel rates start at 0.22 and thresholds at 0.47 times validation RMS ($\lambda_\eta = 0.01$, stride 1, $L_{\mathrm{ep}} \le 192$, learning rate 0.03).
 
 \noindent\emph{Post-Hoc Covariance Spectral Filter and Thresholding:} Scoring should weight residual directions by nominal reliability without amplifying poorly estimated low-variance noise. After Phase 2 locks all six groups, one causal pass over $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ collects nominal effective residuals $\mathbf{d}_t^{\mathrm{eff}}$ (skipping warmup) with mean $\boldsymbol{\mu}_d$ and covariance $\hat{\boldsymbol{\Sigma}}_d = \mathbf{Q}\operatorname{diag}(\lambda_i)\mathbf{Q}^\top$, forming the damped resolvent filter:
 \begin{equation}
@@ -116,12 +116,7 @@ Warmup skips $w_0 = \min(8, \lfloor L_{\mathrm{ep}}/4 \rfloor)$ steps ($\min(12,
 \end{equation}
 with $\delta = \max\bigl(0.02,\, 0.05(\operatorname{median}_i \lambda_i + 10^{-4})\bigr)$ and filter gain $f(\lambda) = \sqrt{\lambda}/(\lambda + \delta)$.
 
-Filtered nominal residuals have eigenvalues $\lambda_i^2/(\lambda_i + \delta)^2$, nearly whitening high-variance modes ($\lambda_i \gg \delta$) while damping low-variance noise ($\lambda_i \to 0$), unlike regularized whitening ($1/\sqrt{\lambda_i + \delta}$), which amplifies low-variance modes most. The cost is a covariance null-space blind spot: $f(0) = 0$ masks faults confined to zero-variance nominal directions. At deployment, the causal score is:
-\begin{equation}
-s_t = \bigl\|(\mathbf{d}_t^{\mathrm{eff}} - \boldsymbol{\mu}_d)\mathbf{W}_d\bigr\|_2.
-\label{eq:somatic_score}
-\end{equation}
-Cutoff $\tau_{99.5}$ equals the empirical $99.5$th percentile of $\{s_t\}_{t \in \mathcal{X}_{\mathrm{cal}}}$, unifying calibration across all baselines (Algorithm~\ref{alg:neural_btsp}).
+Filtered nominal residuals have eigenvalues $\lambda_i^2/(\lambda_i + \delta)^2$, nearly whitening high-variance modes ($\lambda_i \gg \delta$) while damping low-variance noise ($\lambda_i \to 0$), unlike regularized whitening ($1/\sqrt{\lambda_i + \delta}$). The trade-off is a covariance null-space blind spot: $f(0) = 0$ masks faults confined to zero-variance directions. Deployment scores $s_t = \|(\mathbf{d}_t^{\mathrm{eff}} - \boldsymbol{\mu}_d)\mathbf{W}_d\|_2$ against $\mathcal{X}_{\mathrm{cal}}$ cutoff $\tau_{99.5}$ (Algorithm~\ref{alg:neural_btsp}).
 
 \begin{algorithm}[t]
 \caption{NeuralBTSP and CA-NeuralBTSP Fitting and Inference}
@@ -130,7 +125,7 @@ Cutoff $\tau_{99.5}$ equals the empirical $99.5$th percentile of $\{s_t\}_{t \in
 \begin{algorithmic}[1]
 \Require Nominal splits $\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q, \mathcal{X}_{\mathrm{cal}}$; stream $\{\mathbf{x}_t\}_{t \ge 1}$
 \Ensure Strictly causal calibrated alarms $\{a_t\}$
-\State \textbf{Phase 1:} Fit $(\boldsymbol{\mu}_{\mathrm{tr}}, \boldsymbol{\sigma}_{\mathrm{tr}})$, CA3, $(\mathbf{W}_{\mathrm{base}}, \mathbf{b}_{\mathrm{base}})$ on $\mathcal{X}_{\mathrm{tr}}$ (stop on $\mathcal{X}_{\mathrm{sel}}$); freeze. For CA, log $\sigma_{\mathrm{nom},k}$ on $\mathcal{X}_{\mathrm{sel}}$.
+\State \textbf{Phase 1:} Fit $(\boldsymbol{\mu}_{\mathrm{tr}}, \boldsymbol{\sigma}_{\mathrm{tr}})$, CA3, $(\mathbf{W}_{\mathrm{base}}, \mathbf{b}_{\mathrm{base}})$ on $\mathcal{X}_{\mathrm{tr}}$ (stop on $\mathcal{X}_{\mathrm{sel}}$); freeze. Log $\sigma_{\mathrm{nom},k}$ on $\mathcal{X}_{\mathrm{sel}}$ for CA.
 \State \textbf{Phase 2:} Meta-learn gating via BPTT under~\eqref{eq:p2_loss} on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$.
 \State \textbf{Scoring:} Fit $(\boldsymbol{\mu}_d, \mathbf{W}_d)$ on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$; set $\tau_{99.5}$ on $\mathcal{X}_{\mathrm{cal}}$. Zero-init buffers.
 \For{$t = 1, 2, \dots$ (causal deployment)}
@@ -146,28 +141,31 @@ Cutoff $\tau_{99.5}$ equals the empirical $99.5$th percentile of $\{s_t\}_{t \in
 
 Three built-in design properties govern the causal forward pass without auxiliary loss penalties or post-hoc clipping, extending per channel $k$ for CA-NeuralBTSP via local gain $\kappa_k = W_{\max}\eta_k g_k^*$ and threshold $\theta_k$.
 
-\noindent\emph{Bounded Plastic Parameters and Finite Correction Capacity:} Because~\eqref{eq:milstein_update} blends each decayed weight fractionally toward $\pm W_{\max}$ via $a_+, a_- \in [0, 1)$, zero-initialized online plastic weights and biases stay inside $|W_{\mathrm{btsp},k,d}(t)|, |b_{\mathrm{btsp},k}(t)| \le W_{\max}$ for any finite drive (strict interior containment in exact arithmetic; extreme drives can round to $\pm W_{\max}$ in IEEE-754 arithmetic). RMS normalization independently bounds peer features and eligibility traces, whereas uniform boundedness of $\mathbf{V}_d(t)$ and $\mathbf{q}_t$ requires bounded inputs because $\operatorname{asinh}$ grows logarithmically.
+\noindent\emph{Bounded Plastic Parameters and Finite Correction Capacity:} Because~\eqref{eq:milstein_update} blends each decayed weight fractionally toward $\pm W_{\max}$ via $a_+, a_- \in [0, 1)$, zero-initialized fast weights stay inside $|W_{\mathrm{btsp},k,d}(t)|, |b_{\mathrm{btsp},k}(t)| \le W_{\max}$ for any finite drive (strict interior in exact arithmetic; extreme drives can round to $\pm W_{\max}$ in IEEE-754). RMS normalization bounds peer features and eligibility traces, whereas uniform boundedness of $\mathbf{V}_d(t)$ and $\mathbf{q}_t$ requires bounded inputs because $\operatorname{asinh}$ grows logarithmically.
 
-Bounded plastic parameters also cap each channel's maximum shift compensation. Because online weights and biases stay within $[-W_{\max}, +W_{\max}]$ and RMS-bounded peer features satisfy $\|\boldsymbol{\phi}_{t,k}\|_1 < d_{\mathrm{ca3}}$, each channel obeys the finite capacity ceiling:
+Bounded weights also cap shift compensation. Since weights stay within $[-W_{\max}, +W_{\max}]$ and RMS-bounded features satisfy $\|\boldsymbol{\phi}_{t,k}\|_1 < d_{\mathrm{ca3}}$, each channel obeys:
 \begin{equation}
 \begin{aligned}
-|\Delta y_{t,k}^{\mathrm{pl}}| &\le W_{\max}\bigl(1 + \|\boldsymbol{\phi}_{t,k}\|_1\bigr) \\
-&\le W_{\max}(1 + d_{\mathrm{ca3}}) = 62.5.
+|\Delta y_{t,k}^{\mathrm{pl}}| &\le C_{t,k} = W_{\max}\bigl(1 + \|\boldsymbol{\phi}_{t,k}\|_1\bigr) \le 62.5,\\
+|d_{t,k}^{\mathrm{pl}}| &\ge \max\bigl(0,\, |d_{t,k}^{\mathrm{st}}| - C_{t,k}\bigr),\\
+|d_{t,k}^{\mathrm{eff}}| &\ge \max\bigl(0,\, |d_{t,k}^{\mathrm{st}}| - \gamma_{t,k} C_{t,k}\bigr).
 \end{aligned}
 \label{eq:capacity_bound}
 \end{equation}
-When a benign shift exceeds a channel's feature-dependent ceiling, bounded fast weights saturate and leave residual drift uncompensated (Section~\ref{subsec:res_discussion}).
+Global NeuralBTSP uses scalar $\gamma_t$. When a shift exceeds $C_{t,k}$, bounded weights leave uncompensated pre-filter residuals (Section~\ref{subsec:res_discussion}); because $f(0) = 0$ in~\eqref{eq:spectral_filter},~\eqref{eq:capacity_bound} bounds $s_t$ only if $\mathbf{W}_d$ has a positive minimum singular value.
 
 \noindent\emph{Leave-One-Out Isolation and Operational Blind Spots:} Zeroing $M_{kk} = 0$ in~\eqref{eq:peer_mix} (and lagging EMA traces for $K = 1$) removes $x_{t,k}$ structurally from $\boldsymbol{\phi}_{t,k}$. Because plastic weights depend only on past steps while $\Delta y_{t,k}^{\mathrm{pl}}$ reads current peers, neither branch copies $x_{t,k}$ directly. Three operational blind spots qualify this design: opposite-sign residuals can attenuate $d_{t,k}^{\mathrm{eff}}$ under~\eqref{eq:somatic_mix} (audited under matched FPR in Section~\ref{subsec:res_theory}), coordinated multichannel shifts along nominal correlations can evade peer prediction, and covariance null-space suppression in~\eqref{eq:spectral_filter} ($f(0) = 0$) masks faults confined to directions with zero nominal variance.
 
 \noindent\emph{Residual Displacement and Slow-Ramp Scaling:} When online fast weights track a gradual fault, effective residuals stay small and the displaced signal moves directly into the plastic prediction $\Delta \mathbf{y}_t^{\mathrm{pl}}$. Rearranging~\eqref{eq:plastic_res} gives the exact vector split $\mathbf{d}_t^{\mathrm{st}} = \mathbf{d}_t^{\mathrm{pl}} + \Delta \mathbf{y}_t^{\mathrm{pl}}$ (an algebraic identity rather than quadratic energy conservation because squaring leaves $2\langle \mathbf{d}_t^{\mathrm{pl}}, \Delta \mathbf{y}_t^{\mathrm{pl}} \rangle$).
 
-To estimate when a slow ramp of rate $\dot{\mu} > 0$ across channel fraction $\gamma^2$ crosses the internal voltage threshold over horizon $T$, we use two engineering approximations rather than rigorous finite-horizon bounds. Under pre-saturation dynamics with steady peer features $\bar{\boldsymbol{\phi}}_k$ and effective gain $\kappa = W_{\max}\eta g^*$, the simplified two-state linearized recursion for plastic weight and error trace evolves under:
+To estimate when a slow ramp of rate $\dot{\mu} > 0$ across channel fraction $\gamma^2$ crosses the internal voltage threshold over horizon $T$, we use two engineering approximations rather than rigorous finite-horizon bounds. Assuming small update drives, plastic weights far from saturation so $W_{\max} \pm \bar{\mathbf{w}}_{t,k} \approx W_{\max}$, steady peer features $\bar{\boldsymbol{\phi}}_k$, and constant gate $g^*$, the simplified two-state linearized recursion with effective gain $\kappa = W_{\max}\eta g^*$ evolves under:
 \begin{equation}
 \mathbf{A} = \begin{bmatrix} 1 - \rho - \kappa(1 - \lambda_p) & W_{\max}\eta\lambda_p \\ -g^*(1 - \lambda_p) & \lambda_p \end{bmatrix}.
 \label{eq:lin_matrix}
 \end{equation}
-Its determinant is $\det(\mathbf{A}) = (1 - \rho)\lambda_p$ and its trace is $\operatorname{tr}(\mathbf{A}) = 1 - \rho + \lambda_p - \kappa(1 - \lambda_p)$, so the Schur condition $\rho_{\mathrm{spec}}(\mathbf{A}) < 1$ reduces to $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$. This condition characterizes local stability of the simplified linearized approximation, not global nonlinear convergence. We audit it across 2,571 runs (using $\lambda_p = 0$ where unlogged and learned $\lambda_p$ on Variant H). Under data-free worst-case $g^* = 1$, 99.57\% comply (100.0\% for CA-NeuralBTSP and Pooled-35 NeuralBTSP vs.\ 99.80\% for scaled NeuralBTSP at $\lambda_p = 0$). Using empirical mean gate activation $g^*$ averaged across channels and $t > 4$ on $\mathcal{X}_{\mathrm{te}}$, 100.0\% of all 2,571 runs comply.
+Its determinant $\det(\mathbf{A}) = (1 - \rho)\lambda_p$ and trace $\operatorname{tr}(\mathbf{A}) = 1 - \rho + \lambda_p - \kappa(1 - \lambda_p)$ reduce local Schur stability to $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$, checked per channel via the worst-channel ratio in CA-NeuralBTSP. This condition governs only local constant-gate linearized stability, not full time-varying nonlinear convergence.
+
+Across 2,571 logged runs (worst-case $\lambda_p = 0$ where unlogged; learned $\lambda_p$ on Variant H), 99.57\% comply at $g^* = 1$ and 100.0\% at test-block mean gate activation. Auditing all 3,042 CA-NeuralBTSP channels on Pooled-35 (105 runs, exact $\lambda_p$) confirms 100.0\% compliance at $g_k^* = 1$ (worst ratio 0.420). Maximum rate stays at 0.553 with minimum decay 0.218, and per-channel test-block mean gate activation cuts the worst ratio to 0.229 (median run max 0.185; 0.691 at zero decay). Because every sigmoid rate stays below 0.95, any error decay above 0.091 guarantees this linearized bound on every channel.
 
 In this stable, negligible-transient, positive-denominator regime ($T > \lambda_d / (1 - \lambda_d)$), a linearized rate approximation balances forgetting against adaptation; once plastic weights saturate against~\eqref{eq:capacity_bound}, a finite-horizon capacity approximation takes over:
 \begin{equation}
@@ -179,4 +177,4 @@ In this stable, negligible-transient, positive-denominator regime ($T > \lambda_
 \end{equation}
 with composite estimate $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$. Because $\mathbf{V}_d(t)$ lags instantaneous residuals by roughly $\lambda_d/(1-\lambda_d)$ steps, $\dot{\mu}_{\mathrm{cap}}$ is a first-order scale estimate tracking the internal gate threshold rather than calibrated alarm $\tau_{99.5}$. Both regimes are measured directly in Section~\ref{subsec:res_theory}.
 
-\noindent\emph{Computational Complexity:} Offline- and meta-learned trainable parameters follow $P_{\mathrm{V1}}(K) = K^2 + 42K + 3{,}348$ and $P_{\mathrm{CA}}(K) = K^2 + 44K + 3{,}346$, averaging roughly 3,800--5,500 across the main cohorts. Multivariate counts span 3,436--11,698 across $K = 2$ to $72$ channels. Univariate streams use 3,441 parameters (2,880 active). Separately, online plastic state $(\mathbf{W}_{\mathrm{btsp}}(t), \mathbf{b}_{\mathrm{btsp}}(t))$ holds $25K$ scalars bounded by $W_{\max} = 2.5$ plus $26K$ trace floats ($51K$ floats total). Step cost is $O(K^2 d_{\mathrm{node}} + K d_{\mathrm{node}} d_{\mathrm{ca3}} + K^2)$ and memory is $O(K^2 + K d_{\mathrm{ca3}})$.
+\noindent\emph{Computational Complexity:} Trainable counts follow $P_{\mathrm{V1}}(K) = K^2 + 42K + 3{,}348$ and $P_{\mathrm{CA}}(K) = K^2 + 44K + 3{,}346$, averaging 3,800--5,500 on the main cohorts. Across $K = 2$ to $72$, counts span 3,436--11,698. Univariate streams use 3,441 parameters (2,880 active). Online plastic state $(\mathbf{W}_{\mathrm{btsp}}(t), \mathbf{b}_{\mathrm{btsp}}(t))$ holds $25K$ bounded scalars ($W_{\max} = 2.5$) plus $26K$ trace floats ($51K$ total). Step cost is $O(K^2 d_{\mathrm{node}} + K d_{\mathrm{node}} d_{\mathrm{ca3}} + K^2)$ and memory is $O(K^2 + K d_{\mathrm{ca3}})$.

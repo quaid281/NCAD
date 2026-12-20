@@ -280,10 +280,10 @@ def _draw_score_plot(ax: plt.Axes, x: float, y: float, w: float, h: float) -> No
 
 def _draw_panel_b_ca_strip(ax: plt.Axes) -> None:
     """Draw a sleek, airy Panel (b) contrasting Global vs. Scale-Adaptive CA-NeuralBTSP."""
-    _rbox(ax, 0.06, 0.05, 14.20, 1.46, "#FAF8FC", C_PLUM_MID, lw=0.85, r=0.10, ls="-", zorder=1)
+    _rbox(ax, 0.06, 0.04, 14.20, 1.24, "#FAF8FC", C_PLUM_MID, lw=0.85, r=0.10, ls="-", zorder=1)
     ax.text(
         0.22,
-        1.43,
+        1.22,
         "(b) Cell-Autonomous Scale-Adaptive Extension (CA-NeuralBTSP)",
         fontsize=8.0,
         color=C_PLUM,
@@ -294,7 +294,7 @@ def _draw_panel_b_ca_strip(ax: plt.Axes) -> None:
     )
     ax.text(
         14.10,
-        1.43,
+        1.22,
         r"Same CA3, $\mathbf{W}_{\mathrm{base}}$, bounds, $\mathbf{W}_d$; 3 controls localized per channel $k$",
         fontsize=7.3,
         color=C_SUB,
@@ -305,57 +305,57 @@ def _draw_panel_b_ca_strip(ax: plt.Axes) -> None:
 
     # Subtle vertical dividers separating 3 airy columns (no nested box-inside-box clutter)
     for dx in (4.86, 9.72):
-        ax.plot([dx, dx], [0.16, 1.08], color=C_DIVIDER, lw=0.85, zorder=2)
+        ax.plot([dx, dx], [0.12, 0.94], color=C_DIVIDER, lw=0.85, zorder=2)
 
     # --- Column 1: Somatic Competition (scalar gamma_t -> per-channel gamma_{t,k}) ---
     for k in range(3):
-        ky = 0.89 - k * 0.09
-        ax.plot([0.26, 0.56], [ky, 0.80], color=C_SLATE, lw=0.75, zorder=4)
-    _op_node(ax, 0.70, 0.80, r"$\gamma_t$", radius=0.13, fc=C_SLATE_LT, ec=C_SLATE, txt_color=C_SLATE, fontsize=7.0)
-    _arrow(ax, (0.83, 0.80), (1.06, 0.80), C_SLATE, lw=0.75)
+        ky = 0.77 - k * 0.085
+        ax.plot([0.26, 0.56], [ky, 0.685], color=C_SLATE, lw=0.75, zorder=4)
+    _op_node(ax, 0.70, 0.685, r"$\gamma_t$", radius=0.125, fc=C_SLATE_LT, ec=C_SLATE, txt_color=C_SLATE, fontsize=7.0)
+    _arrow(ax, (0.825, 0.685), (1.06, 0.685), C_SLATE, lw=0.75)
 
-    _rbox(ax, 0.52, 0.21, 0.36, 0.32, C_PLUM_LT, C_PLUM, lw=0.75, r=0.05, zorder=5)
-    ax.text(0.70, 0.37, r"$\gamma_{t,k}$", fontsize=7.1, color=C_PLUM, fontweight="bold", ha="center", va="center", zorder=6)
+    _rbox(ax, 0.52, 0.16, 0.36, 0.30, C_PLUM_LT, C_PLUM, lw=0.75, r=0.05, zorder=5)
+    ax.text(0.70, 0.31, r"$\gamma_{t,k}$", fontsize=7.1, color=C_PLUM, fontweight="bold", ha="center", va="center", zorder=6)
     for k in range(3):
-        ky = 0.46 - k * 0.095
+        ky = 0.39 - k * 0.085
         ax.plot([0.26, 0.52], [ky, ky], color=C_PLUM, lw=0.75, zorder=4)
         _arrow(ax, (0.88, ky), (1.08, ky), C_PLUM, lw=0.75)
 
-    ax.text(1.22, 1.08, "1. Somatic Competition", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
-    ax.text(1.22, 0.70, r"Global: scalar $\gamma_t$ across all channels", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
-    ax.text(1.22, 0.34, r"CA: decoupled $\gamma_{t,k}$ per channel $k$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
+    ax.text(1.22, 0.95, "1. Somatic Competition", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
+    ax.text(1.22, 0.61, r"Global: scalar $\gamma_t$ across all channels", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
+    ax.text(1.22, 0.28, r"CA: decoupled $\gamma_{t,k}$ per channel $k$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
 
     # --- Column 2: Scale-Adaptive Apical Threshold (theta_plat -> theta_k) ---
-    bx0, by0, bw, bh = 5.04, 0.20, 0.96, 0.76
+    bx0, by0, bw, bh = 5.04, 0.15, 0.96, 0.68
     _rbox(ax, bx0, by0, bw, bh, "#FFFFFF", C_DIVIDER, lw=0.65, r=0.04, zorder=3)
-    bar_hs = [0.17, 0.56, 0.34]
+    bar_hs = [0.15, 0.50, 0.30]
     bar_xs = [bx0 + 0.10, bx0 + 0.39, bx0 + 0.68]
     bar_w = 0.18
     for bx, h_val in zip(bar_xs, bar_hs):
         ax.add_patch(Rectangle((bx, by0 + 0.05), bar_w, h_val, facecolor=C_TEAL_MID, edgecolor=C_TEAL, lw=0.55, zorder=4))
         th_y = by0 + 0.05 + h_val * 0.82
         ax.plot([bx - 0.025, bx + bar_w + 0.025], [th_y, th_y], color=C_PLUM, lw=1.35, zorder=6)
-    ax.plot([bx0 + 0.05, bx0 + bw - 0.05], [by0 + 0.42, by0 + 0.42], color=C_CORAL, ls="--", lw=0.95, zorder=5)
+    ax.plot([bx0 + 0.05, bx0 + bw - 0.05], [by0 + 0.37, by0 + 0.37], color=C_CORAL, ls="--", lw=0.95, zorder=5)
 
-    ax.text(6.14, 1.08, "2. Apical Plateau Threshold", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
-    ax.text(6.14, 0.70, r"Global: single $\theta_{\mathrm{plat}}$ on RMS $\|\mathbf{V}_d\|_2$", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
-    ax.text(6.14, 0.34, r"CA: scale-adaptive $\theta_k \propto \sigma_{\mathrm{nom},k}$ on $|V_{d,k}|$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
+    ax.text(6.14, 0.95, "2. Apical Plateau Threshold", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
+    ax.text(6.14, 0.61, r"Global: single $\theta_{\mathrm{plat}}$ on $(1/\sqrt{K})\|\mathbf{V}_d\|_2$", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
+    ax.text(6.14, 0.28, r"CA: scale-adaptive $\theta_k \propto \sigma_{\mathrm{nom},k}$ on $|V_{d,k}|$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
 
     # --- Column 3: Plasticity Rate Activation (scalar ReLU -> per-channel sigmoid) ---
-    px0, py0, pw, ph = 9.90, 0.20, 0.92, 0.76
+    px0, py0, pw, ph = 9.90, 0.15, 0.92, 0.68
     _rbox(ax, px0, py0, pw, ph, "#FFFFFF", C_DIVIDER, lw=0.65, r=0.04, zorder=3)
-    ax.plot([px0 + 0.05, px0 + pw - 0.05], [py0 + 0.14, py0 + 0.14], color="#CBD5E1", lw=0.5, zorder=4)
-    ax.plot([px0 + pw * 0.34, px0 + pw * 0.34], [py0 + 0.06, py0 + ph - 0.06], color="#CBD5E1", lw=0.5, zorder=4)
+    ax.plot([px0 + 0.05, px0 + pw - 0.05], [py0 + 0.12, py0 + 0.12], color="#CBD5E1", lw=0.5, zorder=4)
+    ax.plot([px0 + pw * 0.34, px0 + pw * 0.34], [py0 + 0.05, py0 + ph - 0.05], color="#CBD5E1", lw=0.5, zorder=4)
     u = np.linspace(-1.7, 3.3, 80)
     ux = px0 + 0.06 + ((u + 1.7) / 5.0) * (pw - 0.12)
     y_relu = np.minimum(0.92, np.maximum(0.0, u / 1.55))
     y_sig = 0.92 / (1.0 + np.exp(-2.1 * u))
-    ax.plot(ux, py0 + 0.14 + y_relu * (ph - 0.22), color=C_SLATE, ls="--", lw=1.1, zorder=5)
-    ax.plot(ux, py0 + 0.14 + y_sig * (ph - 0.22), color=C_PLUM, lw=1.35, zorder=6)
+    ax.plot(ux, py0 + 0.12 + y_relu * (ph - 0.19), color=C_SLATE, ls="--", lw=1.1, zorder=5)
+    ax.plot(ux, py0 + 0.12 + y_sig * (ph - 0.19), color=C_PLUM, lw=1.35, zorder=6)
 
-    ax.text(10.96, 1.08, "3. Plasticity Rate Activation", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
-    ax.text(10.96, 0.70, r"Global: scalar $\mathrm{ReLU}(\alpha_\eta)$ (zero-stop)", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
-    ax.text(10.96, 0.34, r"CA: per-channel $\eta_k = 0.95\,\sigma(\alpha_{\eta,k}) > 0$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
+    ax.text(10.96, 0.95, "3. Plasticity Rate Activation", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
+    ax.text(10.96, 0.61, r"Global: scalar $\mathrm{ReLU}(\alpha_\eta)$ (zero-stop)", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
+    ax.text(10.96, 0.28, r"CA: per-channel $\eta_k = 0.95\,\sigma(\alpha_{\eta,k}) > 0$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
 
 
 def build_figure(preview_png: Path | None = None) -> None:
@@ -370,21 +370,19 @@ def build_figure(preview_png: Path | None = None) -> None:
         }
     )
 
-    # Native IEEE two-column width (7.16 in), airy balanced height (3.16 in)
-    fig, ax = plt.subplots(figsize=(7.16, 3.16))
+    # Native IEEE two-column width (7.16 in), compact balanced height (2.56 in)
+    fig, ax = plt.subplots(figsize=(7.16, 2.56))
     fig.subplots_adjust(left=0.0, right=1.0, top=1.0, bottom=0.0)
     ax.set_xlim(0.0, 14.32)
-    ax.set_ylim(0.0, 6.32)
+    ax.set_ylim(0.0, 5.56)
     ax.axis("off")
-
-    dy = 0.24  # vertical lift for Panel (a) above airy Panel (b)
 
     # =====================================================================
     # EXTERNAL TOP LEGEND STRIP (FRAMELESS — ZERO INTERIOR BOX CLUTTER)
     # =====================================================================
     ax.text(
         0.08,
-        6.26,
+        5.52,
         "(a) Two-Population NeuralBTSP Signal-Flow Circuit",
         fontsize=8.2,
         color=C_INK,
@@ -393,48 +391,47 @@ def build_figure(preview_png: Path | None = None) -> None:
         va="top",
         zorder=6,
     )
-    # Compact right-aligned external legend keys on the title row
-    ax.plot([6.24, 6.60], [6.16, 6.16], color=C_SLATE, lw=1.45, zorder=6)
-    ax.text(6.68, 6.16, r"Phase 1: offline fit ($X_{\mathrm{tr}}$)", fontsize=7.3, color=C_INK, ha="left", va="center", zorder=6)
-    ax.plot([9.26, 9.62], [6.16, 6.16], color=C_CORAL, lw=1.45, ls="--", zorder=6)
-    ax.text(9.70, 6.16, r"Phase 2: BPTT ($X_{\mathrm{sel}}, X_q$)", fontsize=7.3, color=C_INK, ha="left", va="center", zorder=6)
-    ax.plot([12.22, 12.56], [6.16, 6.16], color=C_TEAL, lw=1.35, ls=":", zorder=6)
-    ax.text(12.64, 6.16, r"Eligibility $\mathbf{e}_t$", fontsize=7.3, color=C_SUB, ha="left", va="center", zorder=6)
+    ax.plot([6.24, 6.60], [5.43, 5.43], color=C_SLATE, lw=1.45, zorder=6)
+    ax.text(6.68, 5.43, r"Phase 1: offline fit ($X_{\mathrm{tr}}$)", fontsize=7.3, color=C_INK, ha="left", va="center", zorder=6)
+    ax.plot([9.26, 9.62], [5.43, 5.43], color=C_CORAL, lw=1.45, ls="--", zorder=6)
+    ax.text(9.70, 5.43, r"Phase 2: BPTT ($X_{\mathrm{sel}}, X_q$)", fontsize=7.3, color=C_INK, ha="left", va="center", zorder=6)
+    ax.plot([12.22, 12.56], [5.43, 5.43], color=C_TEAL, lw=1.35, ls=":", zorder=6)
+    ax.text(12.64, 5.43, r"Eligibility $\mathbf{e}_t$", fontsize=7.3, color=C_SUB, ha="left", va="center", zorder=6)
 
     # =====================================================================
-    # PANEL (a) MODULE ENCLOSURES (AIRY SPACING LIKE ORIGINAL DIAGRAM)
+    # PANEL (a) MODULE ENCLOSURES (SLEEK FULL-WIDTH PROPORTIONS)
     # =====================================================================
-    _rbox(ax, 2.02, 3.06 + dy, 3.54, 2.24, "#F8FAFC", C_ZONE_EDGE, lw=0.75, r=0.10, ls="--", zorder=1)
-    ax.text(2.14, 5.21 + dy, "Leave-One-Out Encoder (CA3)", fontsize=7.8, color=C_SLATE, fontweight="bold", ha="left", va="top", zorder=3)
+    _rbox(ax, 2.02, 2.86, 3.54, 1.94, "#F8FAFC", C_ZONE_EDGE, lw=0.75, r=0.10, ls="--", zorder=1)
+    ax.text(2.14, 4.74, "Leave-One-Out Encoder (CA3)", fontsize=7.8, color=C_SLATE, fontweight="bold", ha="left", va="top", zorder=3)
 
-    _rbox(ax, 5.78, 3.06 + dy, 4.58, 2.24, "#F8FBFD", C_ZONE_EDGE, lw=0.75, r=0.10, ls="--", zorder=1)
-    ax.text(5.88, 5.21 + dy, "Two-Population Readout (CA1)", fontsize=7.8, color=C_TEAL, fontweight="bold", ha="left", va="top", zorder=3)
+    _rbox(ax, 5.78, 2.86, 4.58, 1.94, "#F8FBFD", C_ZONE_EDGE, lw=0.75, r=0.10, ls="--", zorder=1)
+    ax.text(5.88, 4.74, "Two-Population Readout (CA1)", fontsize=7.8, color=C_TEAL, fontweight="bold", ha="left", va="top", zorder=3)
 
-    _rbox(ax, 10.64, 3.06 + dy, 3.62, 2.24, "#FBFBFD", C_ZONE_EDGE, lw=0.75, r=0.10, ls="--", zorder=1)
-    ax.text(10.76, 5.21 + dy, "Causal Somatic Score", fontsize=7.8, color=C_INK, fontweight="bold", ha="left", va="top", zorder=3)
+    _rbox(ax, 10.64, 2.86, 3.62, 1.94, "#FBFBFD", C_ZONE_EDGE, lw=0.75, r=0.10, ls="--", zorder=1)
+    ax.text(10.76, 4.74, "Causal Somatic Score", fontsize=7.8, color=C_INK, fontweight="bold", ha="left", va="top", zorder=3)
 
-    _rbox(ax, 4.24, 1.46 + dy, 10.02, 1.38, "#FCF9FE", C_PLUM_MID, lw=0.8, r=0.10, ls="--", zorder=1)
-    ax.text(4.42, 2.75 + dy, "Internal Apical Gate & Bounded Fast-Weight Loop (not scored)", fontsize=7.6, color=C_PLUM, fontweight="bold", ha="left", va="top", zorder=3)
+    _rbox(ax, 4.24, 1.40, 10.02, 1.22, "#FCF9FE", C_PLUM_MID, lw=0.8, r=0.10, ls="--", zorder=1)
+    ax.text(4.42, 2.55, "Internal Apical Gate & Bounded Fast-Weight Loop (not scored)", fontsize=7.6, color=C_PLUM, fontweight="bold", ha="left", va="top", zorder=3)
 
     # =====================================================================
     # FAR LEFT: MULTI-CHANNEL WAVEFORMS & ASINH COMPRESSION
     # =====================================================================
-    _draw_mini_waveforms(ax, 0.08, 4.10 + dy, 1.44, 0.94)
-    ax.text(0.80, 5.10 + dy, r"Telemetry $\mathbf{x}_t$", fontsize=7.8, color=C_INK, fontweight="bold", ha="center", va="bottom", zorder=6)
-    ax.text(0.56, 3.90 + dy, r"$\mathbb{R}^K$", fontsize=7.5, color=C_SUB, ha="right", va="center", zorder=6)
+    _draw_mini_waveforms(ax, 0.08, 3.74, 1.44, 0.86)
+    ax.text(0.80, 4.65, r"Telemetry $\mathbf{x}_t$", fontsize=7.8, color=C_INK, fontweight="bold", ha="center", va="bottom", zorder=6)
+    ax.text(0.56, 3.58, r"$\mathbb{R}^K$", fontsize=7.5, color=C_SUB, ha="right", va="center", zorder=6)
 
-    _draw_asinh_icon(ax, 0.80, 3.44 + dy, size=0.52)
-    ax.text(0.80, 3.12 + dy, r"$\operatorname{asinh}(\tilde{\mathbf{x}}_t)$", fontsize=7.6, color=C_SLATE, ha="center", va="top", zorder=6)
-    _arrow(ax, (0.80, 4.10 + dy), (0.80, 3.70 + dy), C_SLATE, lw=0.95)
+    _draw_asinh_icon(ax, 0.80, 3.20, size=0.48)
+    ax.text(0.80, 2.91, r"$\operatorname{asinh}(\tilde{\mathbf{x}}_t)$", fontsize=7.6, color=C_SLATE, ha="center", va="top", zorder=6)
+    _arrow(ax, (0.80, 3.74), (0.80, 3.44), C_SLATE, lw=0.95)
 
-    # Target y_t splits into Node MLP and cleanly up-and-over along y = 5.47 + dy
-    _wire(ax, [(1.06, 3.44 + dy), (1.74, 3.44 + dy), (1.74, 4.08 + dy), (2.18, 4.08 + dy)], C_SLATE, lw=1.0)
-    ax.scatter([1.74], [4.08 + dy], s=14, facecolor=C_SLATE, edgecolor="none", zorder=9)
-    ax.text(1.42, 3.52 + dy, r"$\mathbf{y}_t$", fontsize=7.8, color=C_SLATE, fontweight="bold", ha="center", va="bottom", zorder=7)
-    _wire(ax, [(1.74, 4.08 + dy), (1.74, 5.48 + dy), (8.48, 5.48 + dy), (8.48, 4.76 + dy)], C_SLATE, lw=0.95)
+    # Target y_t splits into Node MLP and cleanly up-and-over along y = 4.92
+    _wire(ax, [(1.04, 3.20), (1.74, 3.20), (1.74, 3.76), (2.18, 3.76)], C_SLATE, lw=1.0)
+    ax.scatter([1.74], [3.76], s=14, facecolor=C_SLATE, edgecolor="none", zorder=9)
+    ax.text(1.42, 3.27, r"$\mathbf{y}_t$", fontsize=7.8, color=C_SLATE, fontweight="bold", ha="center", va="bottom", zorder=7)
+    _wire(ax, [(1.74, 3.76), (1.74, 4.93), (8.48, 4.93), (8.48, 4.35)], C_SLATE, lw=0.95)
     ax.text(
         5.12,
-        5.53 + dy,
+        4.96,
         r"compressed sensory target $\mathbf{y}_t \in \mathbb{R}^K$ (EC3)",
         fontsize=7.5,
         color=C_SLATE,
@@ -446,99 +443,99 @@ def build_figure(preview_png: Path | None = None) -> None:
     # =====================================================================
     # MODULE A: LEAVE-ONE-OUT CA3 ENCODER
     # =====================================================================
-    x_after_node = _draw_mlp_stack(ax, 2.20, 4.08 + dy, (0.94, 0.76, 0.64), bar_w=0.14, gap=0.05)
-    ax.text(2.46, 3.54 + dy, "Node\nMLP", fontsize=7.5, color=C_SLATE, ha="center", va="top", zorder=6)
+    x_after_node = _draw_mlp_stack(ax, 2.20, 3.76, (0.84, 0.68, 0.56), bar_w=0.14, gap=0.05)
+    ax.text(2.46, 3.28, "Node\nMLP", fontsize=7.4, color=C_SLATE, ha="center", va="top", zorder=6)
 
-    _arrow(ax, (x_after_node, 4.08 + dy), (3.10, 4.08 + dy), C_SLATE, lw=0.95)
-    _draw_matrix_slab(ax, 3.12, 3.64 + dy, 0.88, 0.88, rows=5, cols=5, fc_hi=C_SLATE_MID, fc_lo=C_SLATE_LT, ec=C_SLATE, zero_diag=True)
-    ax.text(3.56, 4.58 + dy, r"$\mathbf{M}_{kk}\!=\!0$", fontsize=7.7, color=C_CORAL, fontweight="bold", ha="center", va="bottom", zorder=7)
-    ax.text(3.56, 3.56 + dy, "LOO Mix", fontsize=7.5, color=C_INK, ha="center", va="top", zorder=6)
-    ax.text(3.58, 3.30 + dy, r"($K\!=\!1$: lag EMA)", fontsize=7.3, color=C_SUB, ha="center", va="top", zorder=6)
+    _arrow(ax, (x_after_node, 3.76), (3.10, 3.76), C_SLATE, lw=0.95)
+    _draw_matrix_slab(ax, 3.12, 3.36, 0.84, 0.80, rows=5, cols=5, fc_hi=C_SLATE_MID, fc_lo=C_SLATE_LT, ec=C_SLATE, zero_diag=True)
+    ax.text(3.54, 4.21, r"$\mathbf{M}_{kk}\!=\!0$", fontsize=7.6, color=C_CORAL, fontweight="bold", ha="center", va="bottom", zorder=7)
+    ax.text(3.54, 3.30, "LOO Mix", fontsize=7.4, color=C_INK, ha="center", va="top", zorder=6)
+    ax.text(3.56, 3.06, r"($K\!=\!1$: lag EMA)", fontsize=7.1, color=C_SUB, ha="center", va="top", zorder=6)
 
-    _arrow(ax, (4.00, 4.08 + dy), (4.26, 4.08 + dy), C_SLATE, lw=0.95)
-    x_after_ca3 = _draw_mlp_stack(ax, 4.28, 4.08 + dy, (0.68, 0.86), bar_w=0.14, gap=0.05, fc=C_TEAL_MID, ec=C_TEAL)
-    ax.text(4.45, 3.56 + dy, "CA3", fontsize=7.5, color=C_TEAL, ha="center", va="top", zorder=6)
-    _arrow(ax, (x_after_ca3, 4.08 + dy), (4.86, 4.08 + dy), C_TEAL, lw=0.95)
-    _op_node(ax, 5.07, 4.08 + dy, r"$\mathrm{N}$", radius=0.20, fc=C_TEAL_LT, ec=C_TEAL, txt_color=C_TEAL, fontsize=8.0)
-    ax.text(5.07, 3.80 + dy, "RMS", fontsize=7.5, color=C_TEAL, ha="center", va="top", zorder=6)
+    _arrow(ax, (3.96, 3.76), (4.26, 3.76), C_SLATE, lw=0.95)
+    x_after_ca3 = _draw_mlp_stack(ax, 4.28, 3.76, (0.62, 0.78), bar_w=0.14, gap=0.05, fc=C_TEAL_MID, ec=C_TEAL)
+    ax.text(4.45, 3.28, "CA3", fontsize=7.4, color=C_TEAL, ha="center", va="top", zorder=6)
+    _arrow(ax, (x_after_ca3, 3.76), (4.86, 3.76), C_TEAL, lw=0.95)
+    _op_node(ax, 5.06, 3.76, r"$\mathrm{N}$", radius=0.19, fc=C_TEAL_LT, ec=C_TEAL, txt_color=C_TEAL, fontsize=8.0)
+    ax.text(5.06, 3.50, "RMS", fontsize=7.4, color=C_TEAL, ha="center", va="top", zorder=6)
 
     # Feature bus Phi_t -> Dual CA1 + down to eligibility trace
-    _wire(ax, [(5.27, 4.08 + dy), (6.08, 4.08 + dy)], C_TEAL, lw=1.05)
-    ax.text(5.66, 4.20 + dy, r"$\boldsymbol{\Phi}_t$", fontsize=8.0, color=C_TEAL, fontweight="bold", ha="center", va="bottom", zorder=7)
-    _wire(ax, [(6.08, 4.08 + dy), (6.08, 4.56 + dy), (6.40, 4.56 + dy)], C_SLATE, lw=1.0)
-    _wire(ax, [(6.08, 4.08 + dy), (6.08, 3.66 + dy), (6.40, 3.66 + dy)], C_PLUM, lw=1.0)
-    ax.scatter([6.08], [4.08 + dy], s=16, facecolor=C_TEAL, edgecolor="none", zorder=9)
+    _wire(ax, [(5.25, 3.76), (6.08, 3.76)], C_TEAL, lw=1.05)
+    ax.text(5.66, 3.87, r"$\boldsymbol{\Phi}_t$", fontsize=8.0, color=C_TEAL, fontweight="bold", ha="center", va="bottom", zorder=7)
+    _wire(ax, [(6.08, 3.76), (6.08, 4.18), (6.40, 4.18)], C_SLATE, lw=1.0)
+    _wire(ax, [(6.08, 3.76), (6.08, 3.38), (6.40, 3.38)], C_PLUM, lw=1.0)
+    ax.scatter([6.08], [3.76], s=16, facecolor=C_TEAL, edgecolor="none", zorder=9)
 
     # =====================================================================
     # MODULE B: TWO-POPULATION READOUT & SOMA COMPETITION
     # =====================================================================
-    _draw_matrix_slab(ax, 6.42, 4.27 + dy, 0.94, 0.58, rows=4, cols=5, fc_hi=C_SLATE_MID, fc_lo=C_SLATE_LT, ec=C_SLATE)
-    _draw_padlock(ax, 7.31, 4.85 + dy, color=C_SLATE)
-    ax.text(6.89, 4.21 + dy, r"$\mathbf{W}_{\mathrm{base}}$ (frozen)", fontsize=7.4, color=C_SLATE, fontweight="bold", ha="center", va="top", zorder=7)
+    _draw_matrix_slab(ax, 6.42, 3.92, 0.94, 0.52, rows=4, cols=5, fc_hi=C_SLATE_MID, fc_lo=C_SLATE_LT, ec=C_SLATE)
+    _draw_padlock(ax, 7.31, 4.44, color=C_SLATE)
+    ax.text(6.89, 3.87, r"$\mathbf{W}_{\mathrm{base}}$ (frozen)", fontsize=7.3, color=C_SLATE, fontweight="bold", ha="center", va="top", zorder=7)
 
-    _arrow(ax, (7.36, 4.56 + dy), (8.28, 4.56 + dy), C_SLATE, lw=0.95)
-    _op_node(ax, 8.48, 4.56 + dy, r"$-$", radius=0.19, fc="#FFFFFF", ec=C_SLATE, txt_color=C_SLATE, fontsize=9.0)
-    ax.text(8.70, 4.75 + dy, "+", fontsize=7.6, color=C_SLATE, fontweight="bold", ha="left", va="center", zorder=8)
+    _arrow(ax, (7.36, 4.18), (8.30, 4.18), C_SLATE, lw=0.95)
+    _op_node(ax, 8.48, 4.18, r"$-$", radius=0.175, fc="#FFFFFF", ec=C_SLATE, txt_color=C_SLATE, fontsize=8.8)
+    ax.text(8.68, 4.35, "+", fontsize=7.5, color=C_SLATE, fontweight="bold", ha="left", va="center", zorder=8)
 
-    _draw_matrix_slab(ax, 6.42, 3.36 + dy, 0.94, 0.58, rows=4, cols=5, fc_hi=C_PLUM_MID, fc_lo=C_PLUM_LT, ec=C_PLUM)
-    ax.text(6.89, 3.30 + dy, r"$\mathbf{W}_{\mathrm{btsp}}(t)$", fontsize=7.5, color=C_PLUM, fontweight="bold", ha="center", va="top", zorder=7)
+    _draw_matrix_slab(ax, 6.42, 3.12, 0.94, 0.52, rows=4, cols=5, fc_hi=C_PLUM_MID, fc_lo=C_PLUM_LT, ec=C_PLUM)
+    ax.text(6.89, 3.07, r"$\mathbf{W}_{\mathrm{btsp}}(t)$", fontsize=7.4, color=C_PLUM, fontweight="bold", ha="center", va="top", zorder=7)
 
-    _arrow(ax, (7.36, 3.66 + dy), (8.28, 3.66 + dy), C_PLUM, lw=0.95)
-    _op_node(ax, 8.48, 3.66 + dy, r"$-$", radius=0.19, fc="#FFFFFF", ec=C_PLUM, txt_color=C_PLUM, fontsize=9.0)
-    _arrow(ax, (8.48, 4.37 + dy), (8.48, 3.85 + dy), C_SLATE, lw=0.95)
-    ax.text(8.34, 4.11 + dy, r"$\mathbf{d}_t^{\mathrm{st}}$", fontsize=7.8, color=C_SLATE, fontweight="bold", ha="right", va="center", zorder=7)
+    _arrow(ax, (7.36, 3.38), (8.30, 3.38), C_PLUM, lw=0.95)
+    _op_node(ax, 8.48, 3.38, r"$-$", radius=0.175, fc="#FFFFFF", ec=C_PLUM, txt_color=C_PLUM, fontsize=8.8)
+    _arrow(ax, (8.48, 4.005), (8.48, 3.555), C_SLATE, lw=0.95)
+    ax.text(8.34, 3.78, r"$\mathbf{d}_t^{\mathrm{st}}$", fontsize=7.8, color=C_SLATE, fontweight="bold", ha="right", va="center", zorder=7)
 
     # Soma competition gate & convex mixer
-    _op_node(ax, 9.26, 4.11 + dy, r"$\sigma$", radius=0.19, fc=C_TEAL_LT, ec=C_TEAL, txt_color=C_TEAL, fontsize=8.8)
-    ax.text(9.60, 4.26 + dy, r"$\gamma_t$", fontsize=7.8, color=C_TEAL, fontweight="bold", ha="center", va="bottom", zorder=8)
-    _op_node(ax, 9.98, 4.11 + dy, r"$\oplus$", radius=0.20, fc=C_TEAL_LT, ec=C_TEAL, txt_color=C_TEAL, fontsize=9.2)
-    ax.text(9.98, 3.40 + dy, "Soma", fontsize=7.5, color=C_TEAL, fontweight="bold", ha="center", va="top", zorder=7)
+    _op_node(ax, 9.26, 3.78, r"$\sigma$", radius=0.18, fc=C_TEAL_LT, ec=C_TEAL, txt_color=C_TEAL, fontsize=8.6)
+    ax.text(9.60, 3.92, r"$\gamma_t$", fontsize=7.8, color=C_TEAL, fontweight="bold", ha="center", va="bottom", zorder=8)
+    _op_node(ax, 9.98, 3.78, r"$\oplus$", radius=0.19, fc=C_TEAL_LT, ec=C_TEAL, txt_color=C_TEAL, fontsize=9.0)
+    ax.text(9.98, 3.14, "Soma", fontsize=7.4, color=C_TEAL, fontweight="bold", ha="center", va="top", zorder=7)
 
-    _wire(ax, [(8.67, 4.56 + dy), (9.98, 4.56 + dy), (9.98, 4.31 + dy)], C_SLATE, lw=0.95)
-    _wire(ax, [(9.26, 4.56 + dy), (9.26, 4.30 + dy)], C_SLATE, lw=0.85)
-    _wire(ax, [(8.67, 3.66 + dy), (9.98, 3.66 + dy), (9.98, 3.91 + dy)], C_PLUM, lw=0.95)
-    _wire(ax, [(9.26, 3.66 + dy), (9.26, 3.92 + dy)], C_PLUM, lw=0.85)
-    _arrow(ax, (9.45, 4.11 + dy), (9.78, 4.11 + dy), C_TEAL, lw=0.95)
-    ax.text(8.92, 3.52 + dy, r"$\mathbf{d}_t^{\mathrm{pl}}$", fontsize=7.8, color=C_PLUM, fontweight="bold", ha="center", va="top", zorder=7)
+    _wire(ax, [(8.655, 4.18), (9.98, 4.18), (9.98, 3.97)], C_SLATE, lw=0.95)
+    _wire(ax, [(9.26, 4.18), (9.26, 3.96)], C_SLATE, lw=0.85)
+    _wire(ax, [(8.655, 3.38), (9.98, 3.38), (9.98, 3.59)], C_PLUM, lw=0.95)
+    _wire(ax, [(9.26, 3.38), (9.26, 3.60)], C_PLUM, lw=0.85)
+    _arrow(ax, (9.44, 3.78), (9.79, 3.78), C_TEAL, lw=0.95)
+    ax.text(8.92, 3.25, r"$\mathbf{d}_t^{\mathrm{pl}}$", fontsize=7.8, color=C_PLUM, fontweight="bold", ha="center", va="top", zorder=7)
 
     # =====================================================================
     # MODULE D: CAUSAL SOMATIC SCORE (RIGHT)
     # =====================================================================
-    _arrow(ax, (10.18, 4.11 + dy), (10.86, 4.11 + dy), C_TEAL, lw=1.15)
-    ax.text(10.52, 4.25 + dy, r"$\mathbf{d}_t^{\mathrm{eff}}$", fontsize=7.9, color=C_TEAL, fontweight="bold", ha="center", va="bottom", zorder=7)
+    _arrow(ax, (10.17, 3.78), (10.86, 3.78), C_TEAL, lw=1.15)
+    ax.text(10.52, 3.91, r"$\mathbf{d}_t^{\mathrm{eff}}$", fontsize=7.9, color=C_TEAL, fontweight="bold", ha="center", va="bottom", zorder=7)
 
-    _draw_matrix_slab(ax, 10.88, 3.77 + dy, 0.68, 0.68, rows=4, cols=4, fc_hi=C_TEAL_MID, fc_lo=C_TEAL_LT, ec=C_TEAL)
-    ax.text(11.22, 3.66 + dy, r"$\mathbf{W}_d$", fontsize=7.8, color=C_TEAL, fontweight="bold", ha="center", va="top", zorder=7)
+    _draw_matrix_slab(ax, 10.88, 3.46, 0.66, 0.64, rows=4, cols=4, fc_hi=C_TEAL_MID, fc_lo=C_TEAL_LT, ec=C_TEAL)
+    ax.text(11.21, 3.37, r"$\mathbf{W}_d$", fontsize=7.8, color=C_TEAL, fontweight="bold", ha="center", va="top", zorder=7)
 
-    _arrow(ax, (11.56, 4.11 + dy), (11.86, 4.11 + dy), C_INK, lw=1.0)
-    _op_node(ax, 12.08, 4.11 + dy, r"$\|\cdot\|$", radius=0.20, fc="#FFFFFF", ec=C_INK, txt_color=C_INK, fontsize=7.8)
+    _arrow(ax, (11.54, 3.78), (11.86, 3.78), C_INK, lw=1.0)
+    _op_node(ax, 12.07, 3.78, r"$\|\cdot\|$", radius=0.19, fc="#FFFFFF", ec=C_INK, txt_color=C_INK, fontsize=7.8)
 
-    _arrow(ax, (12.28, 4.11 + dy), (12.56, 4.11 + dy), C_INK, lw=1.0)
-    _draw_score_plot(ax, 12.58, 3.54 + dy, 1.48, 1.12)
-    ax.text(13.32, 4.72 + dy, "Alert Score", fontsize=7.7, color=C_CORAL, fontweight="bold", ha="center", va="bottom", zorder=7)
-    ax.text(13.32, 3.44 + dy, r"$X_{\mathrm{cal}}$ cutoff", fontsize=7.4, color=C_SUB, ha="center", va="top", zorder=6)
+    _arrow(ax, (12.26, 3.78), (12.56, 3.78), C_INK, lw=1.0)
+    _draw_score_plot(ax, 12.58, 3.28, 1.48, 0.98)
+    ax.text(13.32, 4.30, "Alert Score", fontsize=7.6, color=C_CORAL, fontweight="bold", ha="center", va="bottom", zorder=7)
+    ax.text(13.32, 3.20, r"$X_{\mathrm{cal}}$ cutoff", fontsize=7.3, color=C_SUB, ha="center", va="top", zorder=6)
 
     # =====================================================================
     # MODULE C: RIGHT-TO-LEFT APICAL GATE & BOUNDED FEEDBACK LOOP
     # =====================================================================
-    ax.scatter([10.52], [4.11 + dy], s=18, facecolor=C_TEAL, edgecolor="none", zorder=9)
-    _wire(ax, [(10.52, 4.11 + dy), (10.52, 2.95 + dy), (12.96, 2.95 + dy), (12.96, 2.46 + dy)], C_AMBER, lw=1.0, ls="--")
+    ax.scatter([10.52], [3.78], s=18, facecolor=C_TEAL, edgecolor="none", zorder=9)
+    _wire(ax, [(10.52, 3.78), (10.52, 2.74), (12.96, 2.74), (12.96, 2.28)], C_AMBER, lw=1.0, ls="--")
 
     # 1. Apical Voltage Integrator + Plateau Gate Waveform
-    _draw_plateau_waveform(ax, 11.86, 1.58 + dy, 2.22, 0.88)
-    ax.text(11.66, 2.08 + dy, r"$g_{\mathrm{plat}}$", fontsize=7.7, color=C_AMBER, fontweight="bold", ha="right", va="bottom", zorder=7)
+    _draw_plateau_waveform(ax, 11.86, 1.50, 2.22, 0.78)
+    ax.text(11.66, 1.95, r"$g_{\mathrm{plat}}$", fontsize=7.7, color=C_AMBER, fontweight="bold", ha="right", va="bottom", zorder=7)
 
     # 2. Three-Factor Trace Product (e_t x q_t)
-    _arrow(ax, (11.86, 2.02 + dy), (10.74, 2.02 + dy), C_AMBER, lw=1.0, ls="--")
-    _op_node(ax, 10.52, 2.02 + dy, r"$\otimes$", radius=0.20, fc=C_PLUM_LT, ec=C_PLUM, txt_color=C_PLUM, fontsize=9.2)
-    ax.text(10.52, 1.76 + dy, r"$\eta \mathbf{q}_t \mathbf{e}_t^\top$", fontsize=7.6, color=C_PLUM, fontweight="bold", ha="center", va="top", zorder=7)
+    _arrow(ax, (11.86, 1.89), (10.72, 1.89), C_AMBER, lw=1.0, ls="--")
+    _op_node(ax, 10.52, 1.89, r"$\otimes$", radius=0.19, fc=C_PLUM_LT, ec=C_PLUM, txt_color=C_PLUM, fontsize=9.0)
+    ax.text(10.52, 1.65, r"$\eta \mathbf{q}_t \mathbf{e}_t^\top$", fontsize=7.5, color=C_PLUM, fontweight="bold", ha="center", va="top", zorder=7)
 
-    # Tap Phi_t cleanly down at x=6.08 -> y=2.92+dy -> x=10.22 -> cleanly onto perimeter of (x)
-    ax.plot([6.08, 6.08], [3.66 + dy, 2.92 + dy], color=C_TEAL, lw=0.95, ls=":", zorder=6)
-    _wire(ax, [(6.08, 2.92 + dy), (10.20, 2.92 + dy), (10.20, 2.24 + dy), (10.37, 2.15 + dy)], C_TEAL, lw=0.95, ls=":")
+    # Tap Phi_t cleanly down at x=6.08 -> y=2.72 -> x=10.20 -> cleanly onto perimeter of (x)
+    ax.plot([6.08, 6.08], [3.38, 2.72], color=C_TEAL, lw=0.95, ls=":", zorder=6)
+    _wire(ax, [(6.08, 2.72), (10.20, 2.72), (10.20, 2.11), (10.37, 2.02)], C_TEAL, lw=0.95, ls=":")
     ax.text(
         8.25,
-        2.96 + dy,
+        2.74,
         r"$\mathbf{e}_t(\boldsymbol{\Phi})$",
         fontsize=7.5,
         color=C_TEAL,
@@ -548,15 +545,15 @@ def build_figure(preview_png: Path | None = None) -> None:
     )
 
     # 3. Milstein-Magee Bounded Saturation Curve
-    _arrow(ax, (10.32, 2.02 + dy), (9.46, 2.02 + dy), C_PLUM, lw=1.0, ls="--")
-    _draw_milstein_curve(ax, 7.30, 1.58 + dy, 2.14, 0.88)
+    _arrow(ax, (10.33, 1.89), (9.46, 1.89), C_PLUM, lw=1.0, ls="--")
+    _draw_milstein_curve(ax, 7.30, 1.50, 2.14, 0.78)
 
     # 4. Unit-Delay Register z^{-1} -> feedback UP in clean gutter at x=5.68
-    _arrow(ax, (7.30, 2.02 + dy), (6.08, 2.02 + dy), C_CORAL, lw=1.05, ls="--")
-    _rbox(ax, 5.28, 1.76 + dy, 0.80, 0.52, C_CORAL_LT, C_CORAL, lw=0.95, r=0.06, zorder=6)
-    ax.text(5.68, 2.02 + dy, r"$z^{-1}$", fontsize=8.2, color=C_CORAL, fontweight="bold", ha="center", va="center", zorder=8)
-    ax.text(5.16, 2.02 + dy, r"$t\!\to\!t\!+\!1$", fontsize=7.6, color=C_CORAL, fontweight="bold", ha="right", va="center", zorder=7)
-    _wire(ax, [(5.68, 2.28 + dy), (5.68, 3.46 + dy), (6.42, 3.46 + dy)], C_CORAL, lw=1.05, ls="--")
+    _arrow(ax, (7.30, 1.89), (6.08, 1.89), C_CORAL, lw=1.05, ls="--")
+    _rbox(ax, 5.28, 1.65, 0.80, 0.48, C_CORAL_LT, C_CORAL, lw=0.95, r=0.06, zorder=6)
+    ax.text(5.68, 1.89, r"$z^{-1}$", fontsize=8.2, color=C_CORAL, fontweight="bold", ha="center", va="center", zorder=8)
+    ax.text(5.16, 1.89, r"$t\!\to\!t\!+\!1$", fontsize=7.5, color=C_CORAL, fontweight="bold", ha="right", va="center", zorder=7)
+    _wire(ax, [(5.68, 2.13), (5.68, 3.24), (6.42, 3.24)], C_CORAL, lw=1.05, ls="--")
 
     # =====================================================================
     # PANEL (b): SLEEK VISUAL STRIP FOR CELL-AUTONOMOUS CA-NEURALBTSP
@@ -564,11 +561,11 @@ def build_figure(preview_png: Path | None = None) -> None:
     _draw_panel_b_ca_strip(ax)
 
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    fig.savefig(SVG_PATH, bbox_inches="tight", pad_inches=0.02, facecolor="white")
-    fig.savefig(PDF_PATH, bbox_inches="tight", pad_inches=0.02, facecolor="white")
+    fig.savefig(SVG_PATH, bbox_inches="tight", pad_inches=0.01, facecolor="white")
+    fig.savefig(PDF_PATH, bbox_inches="tight", pad_inches=0.01, facecolor="white")
     if preview_png is not None:
         preview_png.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(preview_png, dpi=240, bbox_inches="tight", pad_inches=0.02, facecolor="white")
+        fig.savefig(preview_png, dpi=240, bbox_inches="tight", pad_inches=0.01, facecolor="white")
     plt.close(fig)
 
 

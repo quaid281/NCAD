@@ -19,7 +19,7 @@
  & DCdetector$^{\dagger}$ & 0.437 & 0.330 & 0.260 & 0.449 & 0.081 & 10.23 & 8.60 \\
  & PCA-LinPred-LN$^{\dagger}$ & 0.422 & 0.310 & 0.246 & 0.365 & 0.028 & 5.18 & 1.84 \\
  & Anomaly Transformer$^{\dagger}$ & 0.353 & 0.260 & 0.182 & 0.578 & 0.127 & 20.32 & 13.42 \\
- & TimesNet$^{\dagger}$ & 0.327 & 0.237 & 0.186 & 0.663 & \bfseries 0.173 & 33.06 & 26.45 \\
+ & TimesNet & 0.325 & 0.236 & 0.176 & 0.658 & \bfseries 0.176 & 30.59 & 25.68 \\
  & CATCH$^{\dagger}$ & 0.324 & 0.257 & 0.211 & 0.595 & \underline{0.167} & 27.42 & 24.56 \\
  & TranAD$^{\dagger}$ & 0.322 & 0.233 & 0.187 & 0.642 & 0.158 & 29.95 & 25.41 \\
 \addlinespace[2pt]
@@ -35,6 +35,6 @@
  & PCA-LinPred-LN$^{\dagger}$ & 0.513 & 0.419 & 0.259 & 0.447 & 0.057 & 2.56 & 0.83 \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
+\vspace{1pt}
 \parbox{\textwidth}{\scriptsize\emph{Note:} Best per suite \textbf{bold} (ties bolded); second-best \underline{underlined}. Rows average seeds $\{42, 123, 456\}$ under causal $\mathcal{X}_{\mathrm{cal}}$ $99.5$th-percentile cutoffs without point adjustment. Mac.@5\% averages equally across datasets (9 Archive-118; 3 Prospective-131). $^{\dagger}$Legacy 12-point FPR grid (mean gap $\approx 0.005$ at 5\%, $0.011$ at 1\% vs.\ exact sweep; raw scores unavailable); small differences are approximate. Mean trainable params: NeuralBTSP/CA $5{,}481$/$5{,}536$ (Archive-118) and $3{,}808$/$3{,}816$ (Prospective-131).}
 \end{table*}

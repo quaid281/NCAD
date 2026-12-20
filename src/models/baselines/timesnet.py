@@ -77,18 +77,54 @@ class TimesBlock(nn.Module):
         d_ff: int,
         top_k: int = 3,
         num_kernels: int = 3,
+        per_sample_fft: bool = False,
     ):
         super().__init__()
         self.d_model = d_model
         self.d_ff = d_ff
         self.top_k = top_k
+        self.per_sample_fft = per_sample_fft
         self.conv = nn.Sequential(
             Inception_Block_V1(d_model, d_ff, num_kernels=num_kernels),
             nn.GELU(),
             Inception_Block_V1(d_ff, d_model, num_kernels=num_kernels),
         )
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def _forward_per_sample(self, x: torch.Tensor) -> torch.Tensor:
+        """Strictly per-window period discovery and 2D folding (exact B=1 equivalence)."""
+        B, T, N = x.shape
+        xf = torch.fft.rfft(x.float(), dim=1)
+        mag = torch.sqrt(xf.real.pow(2) + xf.imag.pow(2) + 1e-12).mean(dim=-1)  # (B, L/2 + 1)
+        mag[:, 0] = 0.0
+        k = min(self.top_k, mag.shape[1])
+        top_vals, top_idx = torch.topk(mag, k=k, dim=1)  # (B, k)
+        weights = F.softmax(top_vals, dim=-1).to(x.dtype)  # (B, k)
+        periods = torch.clamp(torch.ceil(float(T) / (top_idx.float() + 1e-5)).long(), min=1)  # (B, k)
+        uniq_periods = torch.unique(periods).tolist()
+
+        res = torch.zeros_like(x)
+        for period in uniq_periods:
+            mask = periods == period  # (B, k)
+            b_idx, k_idx = torch.nonzero(mask, as_tuple=True)
+            ub, inv = torch.unique(b_idx, return_inverse=True)
+            xb = x[ub]
+            if (T % period) != 0:
+                length = ((T // period) + 1) * period
+                padding = torch.zeros((xb.shape[0], length - T, N), device=x.device, dtype=x.dtype)
+                out = torch.cat([xb, padding], dim=1)
+            else:
+                length = T
+                out = xb
+            out = out.reshape(xb.shape[0], length // period, period, N).permute(0, 3, 1, 2).contiguous()
+            out = self.conv(out)
+            out = out.permute(0, 2, 3, 1).contiguous().reshape(xb.shape[0], length, N)[:, :T, :]
+            res.index_add_(0, b_idx, out[inv] * weights[b_idx, k_idx].view(-1, 1, 1))
+        return res + x
+
+    def forward(self, x: torch.Tensor, per_sample_fft: bool | None = None) -> torch.Tensor:
+        use_per_sample = self.per_sample_fft if per_sample_fft is None else per_sample_fft
+        if use_per_sample:
+            return self._forward_per_sample(x)
         B, T, N = x.shape
         period_list, period_weight = FFT_for_Period(x, self.top_k)
 
@@ -98,7 +134,7 @@ class TimesBlock(nn.Module):
             # Pad length if not divisible
             if (T % period) != 0:
                 length = ((T // period) + 1) * period
-                padding = torch.zeros([B, (length - T), N], device=x.device)
+                padding = torch.zeros([B, (length - T), N], device=x.device, dtype=x.dtype)
                 out = torch.cat([x, padding], dim=1)
             else:
                 length = T
@@ -115,7 +151,7 @@ class TimesBlock(nn.Module):
 
         res = torch.stack(res, dim=-1)
         # Multi-period frequency weighted aggregation
-        period_weight = period_weight.unsqueeze(0).unsqueeze(0).unsqueeze(0).expand(B, T, N, len(period_list))
+        period_weight = period_weight.to(x.dtype).unsqueeze(0).unsqueeze(0).unsqueeze(0).expand(B, T, N, len(period_list))
         res = torch.sum(res * period_weight, dim=-1)
         # Residual connection
         res = res + x
@@ -134,45 +170,55 @@ class TimesNet(nn.Module):
         top_k: int = 3,
         num_kernels: int = 3,
         dropout: float = 0.10,
+        per_sample_fft: bool = False,
     ):
         super().__init__()
         self.c_in = c_in
         self.d_model = d_model
+        self.per_sample_fft = per_sample_fft
         self.embedding = nn.Linear(c_in, d_model)
         self.layer_norm = nn.LayerNorm(d_model)
         self.blocks = nn.ModuleList(
             [
-                TimesBlock(d_model=d_model, d_ff=d_ff, top_k=top_k, num_kernels=num_kernels)
+                TimesBlock(
+                    d_model=d_model,
+                    d_ff=d_ff,
+                    top_k=top_k,
+                    num_kernels=num_kernels,
+                    per_sample_fft=per_sample_fft,
+                )
                 for _ in range(e_layers)
             ]
         )
         self.projection = nn.Linear(d_model, c_in)
         self.dropout = nn.Dropout(dropout)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, per_sample_fft: bool | None = None) -> torch.Tensor:
         """Forward pass.
-        
+
         Args:
             x: Input tensor of shape (batch, seq_len, channels)
-            
+            per_sample_fft: Optional override to compute FFT periods per window (causal B=1 parity).
+
         Returns:
             reconstruction: (batch, seq_len, channels)
         """
+        use_per_sample = self.per_sample_fft if per_sample_fft is None else per_sample_fft
         # Linear embedding + norm
         enc_out = self.embedding(x)
         enc_out = self.layer_norm(enc_out)
         enc_out = self.dropout(enc_out)
 
         for block in self.blocks:
-            enc_out = block(enc_out)
+            enc_out = block(enc_out, per_sample_fft=use_per_sample)
 
         reconstruction = self.projection(enc_out)
         return reconstruction
 
-    def compute_anomaly_scores(self, x: torch.Tensor) -> torch.Tensor:
+    def compute_anomaly_scores(self, x: torch.Tensor, per_sample_fft: bool | None = None) -> torch.Tensor:
         """Compute point-level reconstruction anomaly score: ||x - x_rec||_2^2."""
         self.eval()
         with torch.no_grad():
-            rec = self.forward(x)
-            score = torch.mean((rec - x) ** 2, dim=-1)  # (B, L)
+            rec = self.forward(x, per_sample_fft=per_sample_fft)
+            score = torch.mean((rec.float() - x.float()) ** 2, dim=-1)  # (B, L)
             return score
