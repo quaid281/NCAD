@@ -8,12 +8,12 @@ An unsupervised monitor observes multivariate snapshots $\mathbf{x}_t \in \mathb
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.69\textwidth]{figures/neural_btsp_architecture.pdf}
-\caption{NeuralBTSP architecture and cell-autonomous extension. (a) Compressed targets $\mathbf{y}_t$ pass through a zero-diagonal leave-one-out encoder ($\mathbf{M}_{kk}=0$) into competing frozen ($\mathbf{W}_{\mathrm{base}}$) and plastic ($\mathbf{W}_{\mathrm{btsp}}(t)$) readouts, while an isolated apical loop softly gates bounded updates. (b) Global NeuralBTSP versus CA-NeuralBTSP per-channel competition, thresholds, and rates. Shared spectral-filter and readout blocks denote one functional form fitted separately per variant, not shared coefficients.}
+\includegraphics[width=0.82\textwidth]{figures/neural_btsp_architecture.pdf}
+\caption{NeuralBTSP architecture and cell-autonomous extension. (a) Compressed targets $\mathbf{y}_t$ pass through a zero-diagonal leave-one-out encoder ($\mathbf{M}_{kk}=0$) into competing frozen ($\mathbf{W}_{\mathrm{base}}$) and plastic ($\mathbf{W}_{\mathrm{btsp}}(t)$) readouts, with an isolated apical loop gating bounded updates. (b) Per-channel CA-NeuralBTSP extensions; shared blocks denote one formulation fitted separately per variant.}
 \label{fig:neural_btsp_arch}
 \end{figure*}
 
-As shown in Fig.~\ref{fig:neural_btsp_arch}, NeuralBTSP separates three layers: an \emph{offline frozen encoder} (CA3 encoder and readout $\mathbf{W}_{\mathrm{base}}$ locked after Phase 1), a \emph{meta-learned recurrent fast-weight circuit} storing four state buffers ($\mathbf{e}_t, \mathbf{V}_d(t), \mathbf{q}_t$, and fast weights) trained via BPTT in Phase 2 and run forward-only online, and a \emph{post-hoc scoring stage} applying covariance spectral filter $\mathbf{W}_d$ and cutoff $\tau_{99.5}$ solely to $\mathbf{d}_t^{\mathrm{eff}}$.
+As shown in Fig.~\ref{fig:neural_btsp_arch}, NeuralBTSP separates three stages. First, an offline encoder (CA3 encoder and readout $\mathbf{W}_{\mathrm{base}}$) locks after Phase 1. Second, a meta-learned recurrent fast-weight circuit stores four state buffers ($\mathbf{e}_t, \mathbf{V}_d(t), \mathbf{q}_t$, and fast weights), trained via BPTT in Phase 2 and run forward-only online. Third, a post-hoc scoring stage applies covariance spectral filter $\mathbf{W}_d$ and cutoff $\tau_{99.5}$ solely to $\mathbf{d}_t^{\mathrm{eff}}$.
 
 \subsection{Leave-One-Out CA3 Encoder and EC3 Targets}
 \label{subsec:ca3_encoder}
