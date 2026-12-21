@@ -1,40 +1,40 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{2.4pt}
 \caption{Summary of All 268 Disjoint Multivariate Telemetry Streams Across 15 Benchmarks and Evaluation Metric Definitions}
 \label{tab:datasets}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} ll S[table-format=3.0] S[table-format=2.0] S[table-format=8.0] S[table-format=7.0] S[table-format=8.0] S[table-format=5.0] S[table-format=2.2] S[table-format=2.2] @{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} llc S[table-format=3.0] S[table-format=2.0] S[table-format=8.0] S[table-format=7.0] S[table-format=8.0] S[table-format=5.0] S[table-format=2.2] S[table-format=2.2] @{}}
 \toprule
-\multicolumn{10}{@{}l}{\textbf{(a) Evaluation Cohorts and Dataset Dimensions ($n = 268$ Disjoint Streams: 19 Development + 249 Unseen Across 15 Benchmarks)}} \\
+\multicolumn{11}{@{}l}{\textbf{(a) Evaluation Cohorts, Train-Split Provenance, and Dimensions ($n = 268$ Disjoint Streams: 19 Development + 249 Unseen Across 15 Benchmarks)}} \\
 \midrule
-\textbf{Cohort} & \textbf{Dataset} & {\textbf{Streams}} & {\textbf{$K$}} & {\textbf{Train (pts)}} & {\textbf{Cal.\ (pts)}} & {\textbf{Test (pts)}} & {\textbf{Events}} & {\textbf{Pool (\%)}} & {\textbf{Med.\ (\%)}} \\
+\textbf{Cohort} & \textbf{Dataset} & \textbf{Split} & {\textbf{Streams}} & {\textbf{$K$}} & {\textbf{Train (pts)}} & {\textbf{Cal.\ (pts)}} & {\textbf{Test (pts)}} & {\textbf{Events}} & {\textbf{Pool (\%)}} & {\textbf{Med.\ (\%)}} \\
 \midrule
 \multirow{6}{*}{Dev-19 ($n=19$)}
- & Daphnet & 6 & 9 & 48240 & 7481 & 217344 & 72 & 13.34 & 15.93 \\
- & Genesis & 1 & 18 & 3244 & 408 & 9332 & 2 & 0.30 & 0.30 \\
- & MSL & 4 & 55 & 10116 & 1131 & 9324 & 6 & 24.84 & 21.74 \\
- & SMAP & 6 & 25 & 17022 & 2019 & 50834 & 7 & 15.18 & 10.85 \\
- & Metro & 1 & 5 & 24072 & 4053 & 24102 & 25 & 0.13 & 0.13 \\
- & SWAN & 1 & 38 & 19672 & 3283 & 72000 & 6615 & 27.92 & 27.92 \\
+ & Daphnet & Str & 6 & 9 & 48240 & 7481 & 217344 & 72 & 13.34 & 15.93 \\
+ & Genesis & Pre & 1 & 18 & 3244 & 408 & 9332 & 2 & 0.30 & 0.30 \\
+ & MSL & Off & 4 & 55 & 10116 & 1131 & 9324 & 6 & 24.84 & 21.74 \\
+ & SMAP & Off & 6 & 25 & 17022 & 2019 & 50834 & 7 & 15.18 & 10.85 \\
+ & Metro & Str & 1 & 5 & 24072 & 4053 & 24102 & 25 & 0.13 & 0.13 \\
+ & SWAN & Str & 1 & 38 & 19672 & 3283 & 72000 & 6615 & 27.92 & 27.92 \\
 \addlinespace[2pt]
 \multirow{9}{*}{Archive-118 ($n=118$)}
- & Daphnet & 15 & 9 & 80443 & 11677 & 334746 & 92 & 11.76 & 9.85 \\
- & Exathlon & 17 & 20 & 153799 & 24195 & 625580 & 63 & 10.23 & 9.67 \\
- & GECCO & 1 & 9 & 27560 & 4663 & 83113 & 37 & 1.54 & 1.54 \\
- & MSL & 13 & 55 & 34123 & 3892 & 40556 & 16 & 9.00 & 6.45 \\
- & OPPORTUNITY & 12 & 32 & 61771 & 8890 & 283847 & 12 & 1.91 & 1.94 \\
- & PSM & 1 & 26 & 132481 & 23024 & 70273 & 39 & 32.05 & 32.05 \\
- & SMAP & 40 & 25 & 110561 & 12949 & 322746 & 52 & 10.54 & 3.63 \\
- & SMD & 18 & 38 & 436573 & 73519 & 256589 & 196 & 5.67 & 4.42 \\
- & CreditCard & 1 & 29 & 56804 & 9781 & 170885 & 229 & 0.15 & 0.15 \\
+ & Daphnet & Str & 15 & 9 & 80443 & 11677 & 334746 & 92 & 11.76 & 9.85 \\
+ & Exathlon & Str & 17 & 20 & 153799 & 24195 & 625580 & 63 & 10.23 & 9.67 \\
+ & GECCO & Str & 1 & 9 & 27560 & 4663 & 83113 & 37 & 1.54 & 1.54 \\
+ & MSL & Off & 13 & 55 & 34123 & 3892 & 40556 & 16 & 9.00 & 6.45 \\
+ & OPPORTUNITY & Str & 12 & 32 & 61771 & 8890 & 283847 & 12 & 1.91 & 1.94 \\
+ & PSM & Off & 1 & 26 & 132481 & 23024 & 70273 & 39 & 32.05 & 32.05 \\
+ & SMAP & Off & 40 & 25 & 110561 & 12949 & 322746 & 52 & 10.54 & 3.63 \\
+ & SMD & Off & 18 & 38 & 436573 & 73519 & 256589 & 196 & 5.67 & 4.42 \\
+ & CreditCard & Str & 1 & 29 & 56804 & 9781 & 170885 & 229 & 0.15 & 0.15 \\
 \addlinespace[2pt]
 \multirow{3}{*}{Holdout-131 ($n=131$)}
- & MITDB & 47 & 2 & 5415890 & 940265 & 24440000 & 6840 & 13.13 & 5.18 \\
- & SVDB & 78 & 2 & 3102197 & 530406 & 14330880 & 14629 & 13.43 & 7.15 \\
- & CICIDS & 6 & 72 & 278722 & 47817 & 1343920 & 16317 & 23.91 & 6.75 \\
+ & MITDB & Str & 47 & 2 & 5415890 & 940265 & 24440000 & 6840 & 13.13 & 5.18 \\
+ & SVDB & Str & 78 & 2 & 3102197 & 530406 & 14330880 & 14629 & 13.43 & 7.15 \\
+ & CICIDS & Str & 6 & 72 & 278722 & 47817 & 1343920 & 16317 & 23.91 & 6.75 \\
 \midrule
-\textbf{Total (15 Benchmarks)} & {Disjoint streams} & \bfseries 268 & {2--72} & 10013290 & 1709453 & 42686071 & 45249 & {--} & {--} \\
+\textbf{Total (15 Benchmarks)} & {Disjoint streams} & {--} & \bfseries 268 & {2--72} & 10013290 & 1709453 & 42686071 & 45249 & {--} & {--} \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
@@ -44,13 +44,13 @@
 \midrule
 \textbf{Metric / Rule} & \textbf{Operational Definition} \\
 \midrule
-pA@5, pA@1 & Retrospective ranking: normalized trapezoidal ER-vs.-FPR area anchored at $(0,0)$ over 11 FPR grid points $\{0, 0.001,\allowbreak 0.0025,\allowbreak 0.005,\allowbreak 0.0075,\allowbreak 0.01,\allowbreak 0.015,\allowbreak 0.02,\allowbreak 0.03,\allowbreak 0.04,\allowbreak 0.05\}$ ($\div 0.05$, max $0.990$) and its 6-point prefix to $0.01$ ($\div 0.01$, max $0.950$), using conservative upper-quantile tie handling (\textit{higher}, strict $>$). \\
-PR-AUC, Pt-F1 & Retrospective step-level average precision (PR-AUC) and frozen-threshold pointwise F1 on raw alarms without retroactive segment crediting (Pt-F1). \\
-ER, Exc.ER & Frozen-threshold fraction of anomaly segments hit by $\ge 1$ alarm (ER), and ER minus mean ER across 200 circular shifts of the alarm stream (Exc.ER). \\
-hFPR, tFPR & Frozen-threshold FPR on nominal holdout $\mathcal{X}_{\mathrm{hold}}$ (hFPR) and on nominal test steps $y_t = 0$ (tFPR); $\mathrm{tFPR} - \mathrm{hFPR}$ isolates cal-to-test shift. \\
-cal0.005, static SPOT & Frozen scalar cutoffs fit once on $\mathcal{X}_{\mathrm{cal}}$ with zero online updates: strict $p_{99.5}$ exceedance (cal0.005) and static POT EVT ($u = p_{98}$, $q = 10^{-3}$) via Grimshaw GPD MLE with $u$-stepdown and L-BFGS-B/exponential/$p_{99.9}$ fallback. \\
+pA@5, pA@1 & Retrospective ranking metric. Normalized trapezoidal ER-vs.-FPR area anchored at $(0,0)$ over 11 FPR grid points $\{0, 0.001,\allowbreak 0.0025,\allowbreak 0.005,\allowbreak 0.0075,\allowbreak 0.01,\allowbreak 0.015,\allowbreak 0.02,\allowbreak 0.03,\allowbreak 0.04,\allowbreak 0.05\}$ ($\div 0.05$, max $0.990$) and its 6-point prefix to $0.01$ ($\div 0.01$, max $0.950$), using conservative upper-quantile tie handling (\textit{higher}, strict $>$). \\
+PR-AUC, Pt-F1 & Retrospective step-level average precision (PR-AUC) and raw pointwise F1 (Pt-F1) without segment crediting. \\
+ER, Exc.ER & Fraction of anomaly events hit by at least one alarm (ER), and ER minus its mean across 200 circular alarm shifts (Exc.ER). \\
+hFPR, tFPR & Nominal false-alarm rate on holdout $\mathcal{X}_{\mathrm{hold}}$ (hFPR) and on nominal test steps $y_t = 0$ (tFPR); $\mathrm{tFPR} - \mathrm{hFPR}$ summarizes the calibration-to-test shift gap. \\
+cal0.005, static SPOT & Frozen scalar cutoffs fit once on $\mathcal{X}_{\mathrm{cal}}$ with zero online updates: strict $p_{99.5}$ exceedance (cal0.005) and static POT EVT ($u = p_{98}$, $q = 10^{-3}$) via Grimshaw GPD MLE with $u$-stepdown and L-BFGS-B, exponential, or $p_{99.9}$ fallback. \\
 \bottomrule
 \end{tabularx}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Train, Cal.\ ($\mathcal{X}_{\mathrm{cal}}$), Test, and Events give dataset totals; Pool and Med.\ give pooled and per-stream median anomaly rates. Per-stream $n_{\mathrm{cal}}$ spans $203$--$4{,}053$ (median $408$) on Dev-19, $176$--$23{,}024$ (median $493$) on Archive-118, and $3{,}547$--$22{,}590$ (median $7{,}752$) on Holdout-131 (95.4\% ECG, 4.6\% CICIDS). Daphnet, MSL, and SMAP contribute strictly disjoint streams to Dev-19 and Archive-118; Daphnet S09R01E4 has no post-prefix anomalies ($n = 117$ ranking streams on Archive-118).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Split provenance: \textbf{Off} = official separate anomaly-free split (82 streams); \textbf{Pre} = contiguous nominal prefix (1); \textbf{Str} = mTSBench anomaly-stripped concatenated prefix (185; zero positive train labels). Pool/Med.\ give pooled and median anomaly rates. Median $n_{\mathrm{cal}}$: 408 Dev-19, 493 Archive-118, 7{,}752 Holdout-131 (95.4\% ECG, 4.6\% CICIDS). Daphnet S09R01E4 has no post-prefix anomalies ($n = 117$ ranking streams).}
 \end{table*}

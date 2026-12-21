@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """Generate all 5 pure-vector IEEE TNNLS figures for Quotient Normal-Memory.
 
-Reads verified metrics strictly from ``reports/quotient_reviewer_ablations.json``,
+Reads verified metrics strictly from ``reports/quotient_rev3_controls.json``,
+``reports/quotient_rev3_provenance_audit.json``,
+``reports/quotient_reviewer_ablations.json``,
 ``reports/quotient_reviewer_stats_audit.json``,
 ``reports/quotient_memory_ground_truth.json``, and
 ``reports/quotient_memory_probes_latency.json``.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 import matplotlib
 matplotlib.use("Agg")
@@ -123,16 +126,16 @@ def build_fig2_regime_pareto(gt: Dict[str, Any]) -> Dict[str, Any]:
         "DCdetector": ("DCdetector", (7, 4), "left"),
         "PCA-LinPred-LN": ("PCA-LinPred", (-7, -11), "right"),
         "Centered_TimesNet": ("Cent.-TimesNet", (7, 22), "left"),
-        "AnomalyTransformer": ("AT", (-11, -13), "right"),
-        "Centered_CATCH": ("Cent.-CATCH", (-1, -18), "center"),
+        "AnomalyTransformer": ("AT", (-12, -10), "right"),
+        "Centered_CATCH": ("Cent.-CATCH", (-6, -21), "right"),
         "CATCH": ("CATCH", (-4, 21), "right"),
-        "TranAD": ("TranAD", (6, -15), "left"),
+        "TranAD": ("TranAD", (9, -17), "left"),
         "TimesNet": ("TimesNet", (4, 17), "center"),
     }
     _plot_panel(ax1, arch, labels_a,
                 {"Control_QuotientGaussian", "Gem1_QuotientScoreAttractor", "Control_QuotientGaussian_FrozenEnc"},
                 {"Centered_MultiLagDiff_ZeroPred", "Gem1_FrozenEnc", "Centered_BrenierFlow", "Control_QuotientGaussian"})
-    ax1.set_xlim(1.85, 58.0); ax1.set_ylim(0.22, 0.915)
+    ax1.set_xlim(1.85, 58.0); ax1.set_ylim(0.205, 0.915)
     ax1.set_xticks([2, 3, 5, 10, 20, 40]); ax1.get_xaxis().set_major_formatter(mticker.ScalarFormatter())
     ax1.set_xlabel("Mean Test FPR, tFPR (%, log scale; lower better)")
     ax1.set_ylabel("pA@5 (higher better)")
@@ -170,7 +173,7 @@ def build_fig2_regime_pareto(gt: Dict[str, Any]) -> Dict[str, Any]:
         Line2D([0], [0], marker="D", color="w", mfc=PAL["dsm_fill"], mec=PAL["dsm"], ms=5.8, label="Quotient-DSM"),
         Line2D([0], [0], marker="o", color="w", mfc=PAL["zcarand_fill"], mec=PAL["zcarand"], ms=5.8, label="Quotient-ZCA-Rand"),
         Line2D([0], [0], marker="v", color="w", mfc=PAL["fdsm_fill"], mec=PAL["fdsm"], ms=5.8, label="Quotient-FrozenDSM"),
-        Line2D([0], [0], marker="^", color="w", mfc=PAL["multilag_fill"], mec=PAL["multilag_dark"], ms=5.8, label="MultiLag (0-param)"),
+        Line2D([0], [0], marker="^", color="w", mfc=PAL["multilag_fill"], mec=PAL["multilag_dark"], ms=5.8, label="MultiLag (0 backprop)"),
         Line2D([0], [0], marker="h", color="w", mfc="#bdbdbd", mec="#555555", ms=5.8, label="Centered 64-step / Rand"),
         Line2D([0], [0], marker="s", color="w", mfc=PAL["sota_fill"], mec=PAL["sota"], ms=5.6, label="SOTA (hollow=Centered)"),
         Line2D([0], [0], color="#555555", lw=1.05, ls="--", label="Pareto frontier"),
@@ -183,11 +186,11 @@ def build_fig2_regime_pareto(gt: Dict[str, Any]) -> Dict[str, Any]:
 # ============================================================================
 # FIGURE 3: Representation/Geometry Attribution + Precision-Operator Trade-off
 # ============================================================================
-def build_fig3_ablation_attribution(ab: Dict[str, Any]) -> Dict[str, Any]:
-    fig = plt.figure(figsize=(IEEE_FULL_W, 3.46))
+def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) -> Dict[str, Any]:
+    fig = plt.figure(figsize=(IEEE_FULL_W, 4.10))
     gs = gridspec.GridSpec(
-        2, 2, figure=fig, width_ratios=[1.18, 1.02], height_ratios=[1.0, 1.05],
-        left=0.175, right=0.925, bottom=0.125, top=0.805, wspace=0.28, hspace=0.24,
+        2, 2, figure=fig, width_ratios=[1.20, 1.00], height_ratios=[1.0, 1.08],
+        left=0.184, right=0.926, bottom=0.106, top=0.838, wspace=0.29, hspace=0.23,
     )
     ax1 = fig.add_subplot(gs[:, 0])
     ax2a = fig.add_subplot(gs[0, 1])
@@ -197,7 +200,9 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any]) -> Dict[str, Any]:
     s1_h = by_model(ab["suite1_geometry_precision"]["holdout131"]["rules"]["cal0.005"]["overall"])
     s2_a = by_model(ab["suite2_classical_controls"]["archive118"]["rules"]["cal0.005"]["overall"])
     s2_h = by_model(ab["suite2_classical_controls"]["holdout131"]["rules"]["cal0.005"]["overall"])
-    m_a, m_h = {**s2_a, **s1_a}, {**s2_h, **s1_h}
+    ea_a = by_model(ctrl["exp_a_scale_controlled_sphere"]["archive118"]["rules"]["cal0.005"]["overall"])
+    ea_h = by_model(ctrl["exp_a_scale_controlled_sphere"]["holdout131"]["rules"]["cal0.005"]["overall"])
+    m_a, m_h = {**s2_a, **s1_a, **ea_a}, {**s2_h, **s1_h, **ea_h}
 
     # --- Panel (a): Representation & Geometry Attribution ---
     style_axes(ax1, grid_axis="x", minor=False)
@@ -205,20 +210,32 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any]) -> Dict[str, Any]:
         ("Centered-Raw-PCA-ZCA", "Ctrl_CenteredRawPCA_ZCA"),
         ("ROCKET-RandConv-ZCA", "Ctrl_ROCKET_RandConv_ZCA"),
         ("Handcrafted-7Stat-ZCA", "Ctrl_Handcrafted7Stat_ZCA"),
-        ("Unit-Sphere", "Geom_UnitSphere_Resolvent"),
-        ("No-Sphere", "Geom_NoSphere_Resolvent"),
+        ("Unit-Sphere (u=1e-3)", "UnitSphere_Fixed1e3"),
+        ("No-Sphere (u=1e-3)", "NoSphere_Fixed1e3"),
+        ("No-Sphere (TraceNorm)", "NoSphere_TraceNorm"),
+        ("No-Sphere (ScaleNorm)", "NoSphere_ScaleNorm"),
         ("Quotient-ZCA-Rand", "Control_QuotientGaussian_FrozenEnc"),
-        ("Quotient-ZCA (Flagship)", "Geom_QuotientSphere_Resolvent"),
+        ("Quotient-ZCA (Flagship)", "QuotSphere_Fixed1e3"),
     ]
-    y_pos = np.array([0.0, 1.0, 2.0, 3.65, 4.65, 5.65, 6.65])
-    ax1.axhspan(y_pos[-1] - 0.48, y_pos[-1] + 0.48, color=PAL["zca_tint"], alpha=0.82, zorder=0)
-    ax1.axhline(2.82, color="#666666", lw=0.85, ls="--", zorder=2)
+    y_pos = np.array([0.0, 1.0, 2.0, 3.68, 4.68, 5.72, 6.72, 8.12, 9.12])
+    ax1.axhspan(y_pos[-1] - 0.47, y_pos[-1] + 0.47, color=PAL["zca_tint"], alpha=0.86, zorder=0)
+    ax1.axhspan(y_pos[5] - 0.46, y_pos[6] + 0.80, color=PAL["amber_tint"], alpha=0.92, zorder=0)
+    ax1.axhline(y_pos[5] - 0.46, color=PAL["multilag"], lw=0.45, alpha=0.45, zorder=1)
+    ax1.axhline(y_pos[6] + 0.80, color=PAL["multilag"], lw=0.45, alpha=0.45, zorder=1)
+    ax1.axhline(2.83, color="#666666", lw=0.85, ls="--", zorder=2)
+
+    flag_a = m_a["QuotSphere_Fixed1e3"]["pauc_er_05"]
+    ax1.plot([flag_a, flag_a], [3.22, y_pos[-1] + 0.46], color=PAL["zca"], lw=0.80, ls=":", alpha=0.58, zorder=2)
 
     bar_h = 0.36
+    scale_keys = {"NoSphere_TraceNorm", "NoSphere_ScaleNorm"}
+    halo_w = dict(boxstyle="square,pad=0.02", fc="white", ec="none", alpha=0.86)
+    halo_amb = dict(boxstyle="square,pad=0.02", fc=PAL["amber_tint"], ec="none", alpha=0.92)
     for i, ((_, key), yp) in enumerate(zip(arms_a, y_pos)):
         a_pa, a_fpr = m_a[key]["pauc_er_05"], 100.0 * m_a[key]["test_fpr"]
         h_pa, h_fpr = m_h[key]["pauc_er_05"], 100.0 * m_h[key]["test_fpr"]
-        is_flag = key == "Geom_QuotientSphere_Resolvent"
+        is_flag = key == "QuotSphere_Fixed1e3"
+        is_sc = key in scale_keys
         ax1.barh(yp + 0.19, a_pa, height=bar_h, color=PAL["zca_fill"], edgecolor=PAL["zca"],
                  lw=1.1 if is_flag else 0.75, zorder=3,
                  label="Archive-118 pA@5 (tFPR)" if i == 0 else "_nolegend_")
@@ -226,21 +243,28 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any]) -> Dict[str, Any]:
                  lw=1.1 if is_flag else 0.75, zorder=3,
                  label="Holdout-131 pA@5 (tFPR)" if i == 0 else "_nolegend_")
         fw = "bold" if is_flag else "normal"
+        lbl_bb = halo_amb if is_sc else (halo_w if i >= 3 and not is_flag else None)
         ax1.text(a_pa + 0.015, yp + 0.19, f"{a_pa:.3f} ({a_fpr:.1f}%)", ha="left", va="center",
-                 fontsize=7.5, fontweight=fw, color=PAL["zca"] if is_flag else "#262626", zorder=5)
+                 fontsize=7.5, fontweight=fw, bbox=lbl_bb,
+                 color=PAL["zca"] if is_flag else (PAL["multilag_dark"] if is_sc else "#262626"), zorder=5)
         ax1.text(h_pa + 0.015, yp - 0.19, f"{h_pa:.3f} ({h_fpr:.1f}%)", ha="left", va="center",
-                 fontsize=7.5, fontweight=fw, color=PAL["dsm"] if is_flag else "#262626", zorder=5)
+                 fontsize=7.5, fontweight=fw, bbox=lbl_bb if h_pa < flag_a else None,
+                 color=PAL["dsm"] if is_flag else (PAL["multilag_dark"] if is_sc else "#262626"), zorder=5)
 
-    ax1.text(0.03, 2.92, "Geometry & Encoder", ha="left", va="bottom",
+    ax1.text(0.03, y_pos[6] + 0.58, "Scale-matched: tFPR drops; Sphere keeps lead",
+             ha="left", va="center", fontsize=7.5, color=PAL["multilag_dark"], style="italic",
+             bbox=halo_amb, zorder=5)
+    ax1.text(0.03, 2.91, "Geometry & Encoder", ha="left", va="bottom",
              fontsize=7.5, color="#444444", style="italic")
-    ax1.text(0.03, 2.71, "Classical Controls", ha="left", va="top",
+    ax1.text(0.03, 2.74, "Classical Controls", ha="left", va="top",
              fontsize=7.5, color="#444444", style="italic")
     ax1.set_yticks(y_pos)
-    ax1.set_yticklabels([a[0] for a in arms_a], fontsize=7.6)
-    ax1.get_yticklabels()[-1].set_fontweight("bold")
-    ax1.get_yticklabels()[-1].set_color(PAL["zca"])
-    ax1.set_xlim(0.0, 1.25); ax1.set_xticks([0.0, 0.25, 0.50, 0.75, 1.00])
-    ax1.set_ylim(-0.58, y_pos[-1] + 0.56)
+    ax1.set_yticklabels([a[0] for a in arms_a], fontsize=7.5)
+    yt = ax1.get_yticklabels()
+    yt[-1].set_fontweight("bold"); yt[-1].set_color(PAL["zca"])
+    yt[5].set_color(PAL["multilag_dark"]); yt[6].set_color(PAL["multilag_dark"])
+    ax1.set_xlim(0.0, 1.32); ax1.set_xticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    ax1.set_ylim(-0.56, y_pos[-1] + 0.56)
     ax1.set_xlabel("pA@5 (cal0.005; tFPR% in parens)")
     ax1.set_title("(a) Representation & Geometry Attribution", pad=6)
 
@@ -255,7 +279,7 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any]) -> Dict[str, Any]:
     x_op = np.arange(len(ops), dtype=float)
     s3_rows = ab["suite3_synthetic_probes"]["S3_subspace_precision"]["rules"]["cal0.005"]
     s3_map = {(r["scenario"], r["model"]): r for r in s3_rows}
-    halo = dict(boxstyle="square,pad=0.04", fc="white", ec="none", alpha=0.88)
+    halo = dict(boxstyle="square,pad=0.04", fc="white", ec="none", alpha=0.90)
 
     style_axes(ax2a, grid_axis="y", minor=False, hide_right=False)
     ax2a.spines["right"].set_color(PAL["multilag_dark"])
@@ -287,7 +311,8 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any]) -> Dict[str, Any]:
             ax2a.text(xi - 0.15, pa + 0.012, f"{pa:.3f}", ha="center", va="bottom",
                       fontsize=7.5, fontweight="bold" if xi == 0 else "normal",
                       color=PAL["zca"], zorder=7)
-        ax2a_r.text(xi + 0.18, fpr + 0.18, f"{fpr:.1f}%", ha="center", va="bottom",
+        x_fpr = xi + 0.27 if int(xi) == 4 else xi + 0.18
+        ax2a_r.text(x_fpr, fpr + 0.18, f"{fpr:.1f}%", ha="center", va="bottom",
                     fontsize=7.5, color=PAL["multilag_dark"], zorder=7)
 
     ax2a.set_ylim(0.735, 0.898); ax2a.set_yticks([0.75, 0.80, 0.85])
@@ -306,9 +331,9 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any]) -> Dict[str, Any]:
 
     w_b = 0.34
     ax2b.bar(x_op - w_b / 2, s3_anom, width=w_b, color=PAL["zcarand_fill"], edgecolor=PAL["zcarand"],
-             lw=0.85, zorder=3, label=r"S3c $v_{31}$ Anom. pA@5")
+             lw=0.85, zorder=3, label="S3c Null Anomaly (pA@5)")
     ax2b.bar(x_op + w_b / 2, s3_drift, width=w_b, color=PAL["sota_fill"], edgecolor=PAL["sota"],
-             lw=0.85, hatch="///", zorder=3, label=r"S3e $+0.08v_{31}$ Drift FPR")
+             lw=0.85, hatch="///", zorder=3, label="S3e Benign Drift (tFPR %)")
 
     for xi, an, dr in zip(x_op, s3_anom, s3_drift):
         if int(xi) == 3:
@@ -321,14 +346,15 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any]) -> Dict[str, Any]:
                       fontsize=7.5, color=PAL["zcarand"],
                       fontweight="bold" if an > 0.8 else "normal", zorder=6)
             dr_txt = "100%" if dr >= 0.995 else f"{100 * dr:.1f}%"
-            ax2b.text(xi + 0.03, dr + 0.035, dr_txt, ha="left", va="bottom", fontsize=7.5,
+            x_dr = xi + 0.05 if int(xi) == 2 else xi + 0.03
+            ax2b.text(x_dr, dr + 0.035, dr_txt, ha="left", va="bottom", fontsize=7.5,
                       color=PAL["sota"], fontweight="bold" if dr > 0.1 else "normal",
                       bbox=halo if dr > 0.1 else None, zorder=7)
 
     ax2b.set_xticks(x_op); ax2b.set_xticklabels([o[0] for o in ops], fontsize=7.5)
     ax2b.get_xticklabels()[0].set_fontweight("bold"); ax2b.get_xticklabels()[0].set_color(PAL["zca"])
-    ax2b.set_xlim(-0.56, len(ops) - 0.42); ax2b.set_ylim(0.0, 1.26); ax2b.set_yticks([0.0, 0.5, 1.0])
-    ax2b.set_ylabel("Probe S3 (0–1 / %)", fontsize=7.8)
+    ax2b.set_xlim(-0.56, len(ops) - 0.42); ax2b.set_ylim(0.0, 1.24); ax2b.set_yticks([0.0, 0.5, 1.0])
+    ax2b.set_ylabel("Probe S3: pA@5 / tFPR", fontsize=7.8)
 
     h1, l1 = ax1.get_legend_handles_labels()
     h2a, l2a = ax2a.get_legend_handles_labels()
@@ -336,7 +362,7 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any]) -> Dict[str, Any]:
     h2b, l2b = ax2b.get_legend_handles_labels()
     fig.legend(h1 + h2a + h2r + h2b, l1 + l2a + l2r + l2b, loc="upper center",
                bbox_to_anchor=(0.50, 0.996), ncol=3, frameon=False,
-               fontsize=7.6, columnspacing=1.1, handletextpad=0.35)
+               fontsize=7.5, columnspacing=0.95, handletextpad=0.32)
     return save_vector_pair(fig, "fig3_ablation_attribution")
 
 
@@ -560,15 +586,15 @@ def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
     ax1.set_xlabel("Mean FPR: hFPR (open) → tFPR (filled) (%, log)")
     ax1.set_title("(a) Two-Regime Calibration Split (cal0.005)", pad=6)
 
-    # --- Panel (b): Event-Duration Stratified pA@5 vs Analytical Null ---
+    # --- Panel (b): Event-Duration Stratified pA@5 vs Bernoulli E[pA@5] ---
     style_axes(ax2, grid_axis="y", minor=False)
     ed = st["audit_2_cluster_and_durations"]["event_duration_stratification"]["archive118"][
         "stratified_by_stream_median_L"
     ]["cal0.005"]
     cohorts = [
-        ("short_le32", f"Short\nL≤32 (n={ed['short_le32']['n_streams']})"),
-        ("med_33_256", f"Medium\n33–256 (n={ed['med_33_256']['n_streams']})"),
-        ("long_gt256", f"Long\n>256 (n={ed['long_gt256']['n_streams']})"),
+        ("short_le32", f"Short-med\n(L≤32, n={ed['short_le32']['n_streams']})"),
+        ("med_33_256", f"Med-med\n(33–256, n={ed['med_33_256']['n_streams']})"),
+        ("long_gt256", f"Long-med\n(>256, n={ed['long_gt256']['n_streams']})"),
     ]
     dur_models = [
         ("Quotient-ZCA", PAL["zca_fill"], PAL["zca"], None),
@@ -589,24 +615,33 @@ def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
         null_v = float(ed[ck]["cohort_EpA5_null_exact"])
         half_span = (len(dur_models) * bw) / 2.0 + 0.04
         ax2.plot([c_i - half_span, c_i + half_span], [null_v, null_v], color="#111111", lw=1.45, ls="--", zorder=6,
-                 label=r"Bernoulli null $\mathbb{E}[\mathrm{pA@5}]$" if c_i == 0 else "_nolegend_")
-        pos = [(c_i + 0.27, null_v + 0.052), (c_i + 0.12, null_v + 0.048), (c_i, null_v + 0.028)][c_i]
-        ax2.text(pos[0], pos[1], f"Null {null_v:.3f}", ha="center", va="bottom",
-                 fontsize=7.5, fontweight="bold", color="#111111", bbox=halo, zorder=7)
+                 label=r"Bernoulli $\mathbb{E}[\mathrm{pA@5}]$" if c_i == 0 else "_nolegend_")
+        if c_i == 0:
+            ax2.text(c_i + 0.30, null_v + 0.048, r"$\mathbb{E}[\mathrm{pA@5}]$" + f"\n{null_v:.3f}",
+                     ha="center", va="bottom", fontsize=7.5, fontweight="bold", color="#111111",
+                     bbox=dict(boxstyle="square,pad=0.02", fc="white", ec="none", alpha=0.90), zorder=7)
+        else:
+            y_off = 0.042 if c_i == 1 else 0.028
+            ax2.text(c_i, null_v + y_off, r"$\mathbb{E}[\mathrm{pA@5}]$" + f"={null_v:.3f}",
+                     ha="center", va="bottom", fontsize=7.5, fontweight="bold", color="#111111", bbox=halo, zorder=7)
 
     q_short = by_model(ed["short_le32"]["models"])["Quotient-ZCA"]["pA5"]
     n_short = float(ed["short_le32"]["cohort_EpA5_null_exact"])
     x_q0 = x_c[0] - (len(dur_models) - 1) / 2.0 * bw
     ax2.annotate(
-        f"ZCA {q_short:.3f}\n(+{q_short - n_short:.2f} > null)", xy=(x_q0, q_short), xytext=(x_c[0] + 0.14, 0.955),
+        f"ZCA {q_short:.3f}\n(+{q_short - n_short:.2f} vs " + r"$\mathbb{E}$" + ")",
+        xy=(x_q0, q_short), xytext=(x_c[0] + 0.14, 0.975),
         ha="center", va="center", fontsize=7.5, fontweight="bold", color=PAL["zca"],
         arrowprops=dict(arrowstyle="-|>", lw=0.65, color=PAL["zca"], shrinkB=3), zorder=8,
     )
+    q_long_excer = float(by_model(ed["long_gt256"]["models"])["Quotient-ZCA"]["Exc_ER"])
+    ax2.text(x_c[2], 0.912, f"ZCA Exc.ER +{q_long_excer:.2f}", ha="center", va="center",
+             fontsize=7.5, fontweight="bold", color=PAL["zca"], bbox=halo, zorder=7)
 
-    ax2.set_xticks(x_c); ax2.set_xticklabels([c[1] for c in cohorts], fontsize=7.6)
-    ax2.set_xlim(-0.52, 2.52); ax2.set_ylim(0.0, 1.09); ax2.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    ax2.set_xticks(x_c); ax2.set_xticklabels([c[1] for c in cohorts], fontsize=7.5)
+    ax2.set_xlim(-0.52, 2.55); ax2.set_ylim(0.0, 1.13); ax2.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     ax2.set_ylabel("Archive-118 Stratified pA@5", fontsize=7.9)
-    ax2.set_title("(b) Event-Duration Stratified pA@5 vs. Null", pad=6)
+    ax2.set_title(r"(b) Stratified pA@5 vs. Bernoulli $\mathbb{E}[\mathrm{pA@5}]$", pad=6)
 
     h2, l2 = ax2.get_legend_handles_labels()
     cal_extra = [
@@ -619,23 +654,34 @@ def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
     return save_vector_pair(fig, "fig5_datasets_calibration")
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Generate pure-vector IEEE TNNLS Quotient Normal-Memory figures.")
+    parser.add_argument(
+        "--figs", nargs="*", choices=["1", "2", "3", "4", "5"], default=None,
+        help="Optional subset of figure numbers to regenerate (default: clean and build all 5).",
+    )
+    args = parser.parse_args(argv)
+    targets = set(args.figs) if args.figs else {"1", "2", "3", "4", "5"}
+
     setup_ieee_style()
-    removed = clean_stale_figures()
-    if removed:
-        print(f"Removed {len(removed)} stale figure files: {removed}", file=sys.stderr)
+    if args.figs is None:
+        removed = clean_stale_figures()
+        if removed:
+            print(f"Removed {len(removed)} stale figure files: {removed}", file=sys.stderr)
     gt = load_json("quotient_memory_ground_truth.json")
     pl = load_json("quotient_memory_probes_latency.json")
     ab = load_json("quotient_reviewer_ablations.json")
     st = load_json("quotient_reviewer_stats_audit.json")
+    ctrl = load_json("quotient_rev3_controls.json")
 
-    results: List[Dict[str, Any]] = [
-        build_fig1_architecture(),
-        build_fig2_regime_pareto(gt),
-        build_fig3_ablation_attribution(ab),
-        build_fig4_probes_latency(ab, pl),
-        build_fig5_datasets_calibration(st),
+    builders = [
+        ("1", lambda: build_fig1_architecture(ctrl)),
+        ("2", lambda: build_fig2_regime_pareto(gt)),
+        ("3", lambda: build_fig3_ablation_attribution(ab, ctrl)),
+        ("4", lambda: build_fig4_probes_latency(ab, pl)),
+        ("5", lambda: build_fig5_datasets_calibration(st)),
     ]
+    results: List[Dict[str, Any]] = [fn() for fid, fn in builders if fid in targets]
     print(json.dumps(results, indent=2))
     failed = [r["stem"] for r in results if max(r["top_pct"], r["bottom_pct"], r["left_pct"], r["right_pct"]) > 1.5]
     if failed:

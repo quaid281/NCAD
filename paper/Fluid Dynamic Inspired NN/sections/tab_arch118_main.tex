@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{1.2pt}
-\caption{Untouched Archive-118 Benchmark ($n = 118$, 9 Datasets, Three-Seed Stream Means, Frozen Static cal0.005; 19 Detectors)}
+\caption{Untouched Archive-118 Benchmark ($n = 118$, 9 Datasets, Three-Seed Stream Means, Frozen Static cal0.005; 19 Primary Detectors)}
 \label{tab:arch118}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -32,8 +32,8 @@ Quotient-FrozenDSM (0-ep.) & 0.809 & 0.531 & 0.209 & \bfseries 0.719 & 0.211 & 0
 Quotient-ZCA-Rand (0-ep.) & 0.804 & 0.542 & 0.233 & 0.691 & 0.230 & 0.131 & 4.02 & 6.07 & 0.748 & 0.773 & 6.01 & 11.7 \\
 Quotient-DSM-Rand (0-ep.) & 0.607 & 0.398 & 0.143 & 0.489 & 0.076 & 0.047 & \underline{1.94} & \underline{4.28} & 0.467 & 0.590 & 0.97 & 20.1 \\
 \addlinespace[1.5pt]
-Centered-MultiLag (0-param) & 0.750 & 0.532 & 0.247 & 0.655 & \bfseries 0.266 & 0.141 & 3.73 & 5.90 & 0.686 & 0.685 & 1.96 & 0.0 \\
-Unwhitened-MultiLag (0-param) & 0.724 & 0.497 & 0.233 & 0.596 & 0.221 & 0.124 & 3.57 & 5.34 & 0.667 & 0.690 & 1.87 & 0.0 \\
+Centered-MultiLag (0 backprop) & 0.750 & 0.532 & 0.247 & 0.655 & \bfseries 0.266 & 0.141 & 3.73 & 5.90 & 0.686 & 0.685 & 1.96 & 0.0 \\
+Unwhitened-MultiLag (0 backprop) & 0.724 & 0.497 & 0.233 & 0.596 & 0.221 & 0.124 & 3.57 & 5.34 & 0.667 & 0.690 & 1.87 & 0.0 \\
 \addlinespace[1.5pt]
 Centered-Brenier & 0.724 & 0.471 & 0.243 & 0.586 & \underline{0.250} & 0.129 & 3.50 & 4.97 & 0.678 & 0.695 & 2.06 & 46.0 \\
 Centered-Helmholtz & 0.681 & 0.439 & 0.243 & 0.579 & 0.212 & 0.134 & 4.25 & 5.91 & 0.612 & 0.631 & 2.81 & 8.9 \\
@@ -51,5 +51,5 @@ TranAD & 0.322 & 0.187 & 0.238 & 0.642 & 0.152 & 0.158 & 25.41 & 29.95 & 0.233 &
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best in \textbf{bold}; second-best \underline{underlined} by unrounded means (pA@5: Quotient-ZCA $0.8094 >$ Quotient-FrozenDSM $0.8092$). Ranking, ER, Exc.ER, and Pt-F1 average $n = 117$ streams with post-prefix anomalies; hFPR and tFPR average $n = 118$. Macro9 is equal-weight 9-dataset pA@5; Ex.\ SMAP excludes SMAP ($n = 78$); GECCO gives cal0.005 tFPR (\%). Centered baselines are retrained from scratch on centered windows. Par.\ (k) averages weights across Archive-118 (Quotient-ZCA-Rand trains 0; Quotient-FrozenDSM trains 8.4k).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best among 19 primary detectors in \textbf{bold}; second-best \underline{underlined} by unrounded means (pA@5: Quotient-ZCA $0.8094 >$ Quotient-FrozenDSM $0.8092$; retrospective controls in Table~\ref{tab:ablations}(a)). Ranking, ER, Exc.ER, and Pt-F1 average $n = 117$ streams; hFPR/tFPR average $n = 118$. Macro9 is equal-weight 9-dataset pA@5; Ex.\ SMAP excludes SMAP ($n = 78$); GECCO gives cal0.005 tFPR (\%). Par.\ (k) counts neural weights (0.0 for zero-backpropagation MultiLag; Quotient-ZCA-Rand trains 0; FrozenDSM trains 8.4k).}
 \end{table*}

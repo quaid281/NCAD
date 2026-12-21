@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{1.8pt}
-\caption{Prospective Holdout-131 Evaluation ($n = 131$: 47 MITDB, 78 SVDB, 6 CICIDS; Three-Seed Stream Means; 14 Detectors)}
+\caption{Prospective Holdout-131 Evaluation ($n = 131$: 47 MITDB, 78 SVDB, 6 CICIDS; Three-Seed Stream Means; 14 Primary Detectors)}
 \label{tab:holdout131}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -33,8 +33,8 @@ Quotient-ZCA-Rand (0-ep.) & \underline{0.835} & \underline{0.638} & \bfseries 0.
 Quotient-FrozenDSM (0-ep.\ enc.) & 0.821 & 0.623 & \underline{0.303} & \underline{0.777} & 0.198 & \underline{0.208} & 0.83 & 2.23 & 0.845 & \underline{0.320} & \underline{0.677} & \bfseries 0.658 & 1.36 \\
 Quotient-DSM-Rand (0-ep.\ head) & 0.697 & 0.439 & 0.178 & 0.518 & 0.050 & 0.049 & 0.66 & 1.11 & 0.722 & 0.165 & 0.544 & 0.321 & 0.38 \\
 \addlinespace[2pt]
-Centered-MultiLag (0-param) & 0.751 & 0.525 & 0.178 & 0.601 & 0.078 & 0.037 & \underline{0.65} & \underline{0.89} & 0.778 & 0.181 & 0.587 & 0.439 & 0.38 \\
-Unwhitened-MultiLag (0-param) & 0.742 & 0.499 & 0.176 & 0.575 & 0.038 & 0.035 & \bfseries 0.61 & \bfseries 0.89 & 0.767 & 0.225 & 0.593 & 0.416 & \underline{0.36} \\
+Centered-MultiLag (0 backprop) & 0.751 & 0.525 & 0.178 & 0.601 & 0.078 & 0.037 & \underline{0.65} & \underline{0.89} & 0.778 & 0.181 & 0.587 & 0.439 & 0.38 \\
+Unwhitened-MultiLag (0 backprop) & 0.742 & 0.499 & 0.176 & 0.575 & 0.038 & 0.035 & \bfseries 0.61 & \bfseries 0.89 & 0.767 & 0.225 & 0.593 & 0.416 & \underline{0.36} \\
 \addlinespace[2pt]
 Centered-AE & 0.820 & 0.635 & 0.255 & 0.738 & 0.242 & 0.152 & 0.77 & 1.53 & 0.853 & 0.131 & 0.617 & 0.649 & 0.80 \\
 Centered-Helmholtz & 0.771 & 0.561 & 0.218 & 0.641 & 0.107 & 0.083 & 0.67 & 0.94 & 0.797 & 0.236 & 0.615 & 0.510 & 0.41 \\
@@ -47,5 +47,5 @@ PCA-LinPred-LN & 0.513 & 0.259 & 0.168 & 0.447 & 0.134 & 0.057 & 0.83 & 2.56 & 0
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per column in \textbf{bold}; second-best \underline{underlined} by unrounded means (PR-AUC: Quotient-ZCA-Rand $0.3031 >$ Quotient-FrozenDSM $0.3030$; hFPR: Centered-MultiLag $0.648\% <$ Quotient-DSM $0.650\%$; tFPR: Unwhitened $0.889\% <$ Centered $0.893\%$). ECG pools 47 MITDB and 78 SVDB recordings ($n = 125$, 95.4\%); CICIDS spans 6 72-channel flows; Macro3 weights MITDB, SVDB, and CICIDS equally. Static SPOT uses $u = p_{98}, q = 10^{-3}$ with zero online updates (hFPR: $0.21\%$ Quotient-ZCA, $0.19\%$ Quotient-DSM). Mean Holdout-131 weights: 10.9k Quotient-ZCA, 19.3k Quotient-DSM, 48.1k Centered-CATCH.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best in \textbf{bold}; second-best \underline{underlined} (PR-AUC: Quotient-ZCA-Rand $0.3031 >$ FrozenDSM $0.3030$; hFPR: Centered-MultiLag $0.648\% <$ DSM $0.650\%$; tFPR: Unwhitened $0.889\% <$ Centered $0.893\%$). ECG pools 47 MITDB and 78 SVDB streams ($n = 125$, 95.4\%); CICIDS spans 6 72-channel flows; Macro3 weights all three equally. Static SPOT ($u = p_{98}, q = 10^{-3}$, zero updates) gives $0.21\%$ and $0.19\%$ hFPR for ZCA and DSM. Neural weights: 10.9k ZCA, 19.3k DSM, 48.1k Centered-CATCH.}
 \end{table*}

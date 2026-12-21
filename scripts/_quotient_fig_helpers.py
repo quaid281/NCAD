@@ -248,12 +248,14 @@ def draw_sphere_lift(ax: plt.Axes, cx: float, cy: float, rx: float, ry: float,
 # ============================================================================
 # FIGURE 1: Four-Stage Quotient Normal-Memory Architecture (2-Phase vs Frozen)
 # ============================================================================
-def build_fig1_architecture() -> Dict[str, Any]:
-    fig, ax = plt.subplots(figsize=(IEEE_FULL_W, 2.98))
-    fig.subplots_adjust(left=0.004, right=0.996, bottom=0.006, top=0.912)
+def build_fig1_architecture(ctrl: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    fig, ax = plt.subplots(figsize=(IEEE_FULL_W, 3.04))
+    fig.subplots_adjust(left=0.004, right=0.996, bottom=0.006, top=0.914)
     ax.set_xlim(0.0, 100.0)
-    ax.set_ylim(0.0, 38.4)
+    ax.set_ylim(0.0, 38.6)
     ax.axis("off")
+
+    ceil_val = float(ctrl["meta"]["theoretical_ceiling_1e3"]) if ctrl else 31.622776601683796
 
     fig.legend(
         handles=[
@@ -267,155 +269,159 @@ def build_fig1_architecture() -> Dict[str, Any]:
     )
 
     stages = (
-        (0.2, 18.8, "#fbf9fe", "#ece3f7", PAL["zca"], "Stage A: Quotient Map"),
-        (20.5, 26.3, "#f5fbfb", "#ddf0f1", PAL["dsm"], "Stage B: Multiscale Causal Encoder"),
-        (48.3, 19.0, "#f4f7fb", "#dfe9f5", PAL["zcarand"], "Stage C: Inv.-Gnom. Lift"),
-        (69.5, 30.3, "#f8f8f9", "#e9eaec", "#4a4a4a", "Stage D: Permanent Normal Memory"),
+        (0.2, 18.6, "#fbf9fe", "#ece3f7", PAL["zca"], "Stage A: Quotient Map"),
+        (20.0, 25.3, "#f5fbfb", "#ddf0f1", PAL["dsm"], "Stage B: Multiscale Causal Encoder"),
+        (46.5, 18.1, "#f4f7fb", "#dfe9f5", PAL["zcarand"], "Stage C: Inv.-Gnom. Lift"),
+        (66.2, 33.6, "#f8f8f9", "#e9eaec", "#4a4a4a", "Stage D: Permanent Normal Memory"),
     )
     for bx, bw, bg, hbg, ec, title in stages:
-        rbox(ax, bx, 0.4, bw, 37.4, fc=bg, ec=ec, lw=0.85, rad=0.85, z=1)
-        rbox(ax, bx, 34.2, bw, 3.6, fc=hbg, ec=ec, lw=0.75, rad=0.7, z=2)
-        ax.text(bx + bw / 2.0, 36.0, title, ha="center", va="center",
+        rbox(ax, bx, 0.4, bw, 37.6, fc=bg, ec=ec, lw=0.85, rad=0.85, z=1)
+        rbox(ax, bx, 34.4, bw, 3.6, fc=hbg, ec=ec, lw=0.75, rad=0.7, z=2)
+        ax.text(bx + bw / 2.0, 36.2, title, ha="center", va="center",
                 color=ec if ec != "#4a4a4a" else PAL["ink"], fontsize=7.5, fontweight="bold", zorder=3)
 
     # --- Stage A: Quotient Map ---
-    ax.text(9.6, 31.7, r"Window $\mathbf{X}_t \in \mathbb{R}^{64 \times K}$",
+    ax.text(9.5, 31.8, r"Window $\mathbf{X}_t \in \mathbb{R}^{64 \times K}$",
             ha="center", va="center", fontsize=7.6, fontweight="bold", color=PAL["ink"], zorder=4)
-    rbox(ax, 0.9, 13.5, 9.4, 9.6, fc="white", ec="#555555", lw=0.8, rad=0.35, z=3)
-    ax.add_patch(mpatches.Rectangle((0.96, 13.56), 9.28, 9.48, fc="#f6f1fc", ec="none", zorder=3))
-    tx = np.linspace(1.25, 9.95, 65)
+    rbox(ax, 0.85, 13.5, 9.3, 9.6, fc="white", ec="#555555", lw=0.8, rad=0.35, z=3)
+    ax.add_patch(mpatches.Rectangle((0.91, 13.56), 9.18, 9.48, fc="#f6f1fc", ec="none", zorder=3))
+    tx = np.linspace(1.20, 9.85, 65)
     ax.plot(tx, 19.7 + 0.56 * np.sin(2.6 * tx) + 0.18 * np.cos(5.2 * tx)
-            + 1.0 * np.exp(-((tx - 8.7) / 0.45) ** 2), color=PAL["zca"], lw=1.05, zorder=5)
+            + 1.0 * np.exp(-((tx - 8.6) / 0.45) ** 2), color=PAL["zca"], lw=1.05, zorder=5)
     ax.plot(tx, 17.0 + 0.40 * np.cos(2.2 * tx + 0.6)
-            - 0.70 * np.exp(-((tx - 8.7) / 0.45) ** 2), color=PAL["dsm"], lw=0.95, zorder=5)
-    ax.plot([1.25, 9.95], [19.9, 19.9], color=PAL["zca"], lw=0.75, ls="--", zorder=5)
-    ax.text(5.6, 14.7, r"$W=64$ causal", ha="center", va="center",
+            - 0.70 * np.exp(-((tx - 8.6) / 0.45) ** 2), color=PAL["dsm"], lw=0.95, zorder=5)
+    ax.plot([1.20, 9.85], [19.9, 19.9], color=PAL["zca"], lw=0.75, ls="--", zorder=5)
+    ax.text(5.5, 14.7, r"$W=64$ causal", ha="center", va="center",
             fontsize=7.5, fontweight="bold", color=PAL["zca"], zorder=5)
 
-    card(ax, 10.9, 14.9, 4.7, 6.6, r"$\boldsymbol{\mu}_W$", "f64", PAL["zca"], sc="#444444", ts=8.1, ss=7.5)
-    node_minus(ax, 17.3, 26.8, PAL["zca"])
-    ax.plot([5.6, 5.6, 15.9], [23.1, 26.8, 26.8], color=PAL["zca"], lw=1.15, zorder=4)
-    arrow(ax, (15.4, 26.8), (16.25, 26.8), PAL["zca"], lw=1.15)
-    ax.scatter([13.25], [26.8], s=14, color=PAL["zca"], zorder=6)
-    arrow(ax, (13.25, 26.8), (13.25, 21.5), PAL["zca"], lw=1.05)
-    ax.plot([15.6, 17.3], [18.2, 18.2], color=PAL["zca"], lw=1.05, zorder=4)
-    arrow(ax, (17.3, 18.2), (17.3, 25.55), PAL["zca"], lw=1.05)
+    card(ax, 10.75, 14.9, 4.65, 6.6, r"$\boldsymbol{\mu}_W$", "f64", PAL["zca"], sc="#444444", ts=8.1, ss=7.5)
+    node_minus(ax, 17.1, 26.8, PAL["zca"])
+    ax.plot([5.5, 5.5, 15.7], [23.1, 26.8, 26.8], color=PAL["zca"], lw=1.15, zorder=4)
+    arrow(ax, (15.2, 26.8), (16.05, 26.8), PAL["zca"], lw=1.15)
+    ax.scatter([13.08], [26.8], s=14, color=PAL["zca"], zorder=6)
+    arrow(ax, (13.08, 26.8), (13.08, 21.5), PAL["zca"], lw=1.05)
+    ax.plot([15.4, 17.1], [18.2, 18.2], color=PAL["zca"], lw=1.05, zorder=4)
+    arrow(ax, (17.1, 18.2), (17.1, 25.55), PAL["zca"], lw=1.05)
 
-    rbox(ax, 0.9, 5.4, 17.4, 5.5, fc="white", ec=PAL["zca"], lw=0.8, rad=0.4, z=3)
-    ax.text(9.6, 9.0, r"$\mathbf{P}_W \mathbf{X}_t = \mathbf{X}_t - \mathbf{1}_W\boldsymbol{\mu}_W^\top$",
+    rbox(ax, 0.85, 5.4, 17.3, 5.5, fc="white", ec=PAL["zca"], lw=0.8, rad=0.4, z=3)
+    ax.text(9.5, 9.0, r"$\mathbf{P}_W \mathbf{X}_t = \mathbf{X}_t - \mathbf{1}_W\boldsymbol{\mu}_W^\top$",
             ha="center", va="center", fontsize=7.5, fontweight="bold", color=PAL["zca"], zorder=4)
-    ax.text(9.6, 6.5, "Maximal additive invariant", ha="center", va="center", fontsize=7.5, color="#333333", zorder=4)
-    ax.text(9.6, 2.6, r"Exact $+15\sigma$ offset invariance", ha="center", va="center",
+    ax.text(9.5, 6.5, "Maximal additive invariant", ha="center", va="center", fontsize=7.5, color="#333333", zorder=4)
+    ax.text(9.5, 2.6, r"Exact $+15\sigma$ offset invariance", ha="center", va="center",
             fontsize=7.5, color=PAL["zca"], style="italic", zorder=4)
 
-    arrow(ax, (18.35, 26.8), (21.2, 26.8), PAL["zca"], lw=1.2, hl=3.2, hw=1.8)
-    ax.text(19.75, 29.4, r"$\tilde{\mathbf{X}}_t$", ha="center", va="center",
-            fontsize=7.6, fontweight="bold", color=PAL["zca"], zorder=7)
+    wire_halo = dict(boxstyle="square,pad=0.04", fc="white", ec="none", alpha=0.92)
+    arrow(ax, (18.15, 26.8), (20.6, 26.8), PAL["zca"], lw=1.2, hl=3.2, hw=1.8)
+    ax.text(19.4, 29.5, r"$\tilde{\mathbf{X}}_t$", ha="center", va="center",
+            fontsize=7.6, fontweight="bold", color=PAL["zca"], bbox=wire_halo, zorder=7)
 
     # --- Stage B: Multiscale Causal Encoder ---
-    card(ax, 21.2, 21.6, 5.5, 10.2, r"$1\!\times\!1$", r"$K\!\to\!32$", PAL["dsm"], ts=7.6, ss=7.5)
-    arrow(ax, (26.7, 26.7), (27.6, 26.7), PAL["dsm"], lw=1.05, hl=3.0, hw=1.8)
+    card(ax, 20.6, 21.6, 4.9, 10.2, r"$1\!\times\!1$", r"$K\!\to\!32$", PAL["dsm"], ts=7.6, ss=7.5)
+    arrow(ax, (25.5, 26.7), (26.25, 26.7), PAL["dsm"], lw=1.05, hl=3.0, hw=1.8)
 
-    rbox(ax, 27.6, 21.6, 12.0, 10.2, fc="white", ec=PAL["dsm"], lw=0.95, rad=0.45, z=3)
-    ax.text(33.6, 30.0, r"$3\times$ Causal Conv", ha="center", va="center",
+    rbox(ax, 26.25, 21.6, 12.0, 10.2, fc="white", ec=PAL["dsm"], lw=0.95, rad=0.45, z=3)
+    ax.text(32.25, 30.0, r"$3\times$ Causal Conv", ha="center", va="center",
             fontsize=7.5, fontweight="bold", color=PAL["dsm"], zorder=4)
     for k, (bw_bar, d_lbl) in enumerate(((1.8, "d=1"), (3.4, "d=4"), (5.3, "d=16"))):
         yb = 27.0 - 1.65 * k
-        ax.add_patch(mpatches.Rectangle((38.8 - bw_bar, yb), bw_bar, 0.9,
+        ax.add_patch(mpatches.Rectangle((37.45 - bw_bar, yb), bw_bar, 0.9,
                                         fc=PAL["dsm_fill"], ec=PAL["dsm"], lw=0.5, zorder=5))
-        ax.text(38.4 - bw_bar, yb + 0.45, d_lbl, ha="right", va="center",
+        ax.text(37.05 - bw_bar, yb + 0.45, d_lbl, ha="right", va="center",
                 fontsize=7.5, color=PAL["dsm"], fontweight="bold", zorder=6)
-    ax.text(33.6, 22.8, r"$R = 43 \leq 64$", ha="center", va="center", fontsize=7.5, color="#444444", zorder=4)
-    arrow(ax, (39.6, 26.7), (40.5, 26.7), PAL["dsm"], lw=1.05, hl=3.0, hw=1.8)
+    ax.text(32.25, 22.8, r"$R = 43 \leq 64$", ha="center", va="center", fontsize=7.5, color="#444444", zorder=4)
+    arrow(ax, (38.25, 26.7), (39.0, 26.7), PAL["dsm"], lw=1.05, hl=3.0, hw=1.8)
 
-    card(ax, 40.5, 21.6, 5.5, 10.2, "7-Stat", "Pool", PAL["dsm"], ts=7.6, ss=7.5)
+    card(ax, 39.0, 21.6, 5.6, 10.2, "7-Stat", "Pool", PAL["dsm"], ts=7.6, ss=7.5)
 
-    card(ax, 22.0, 5.3, 23.3, 8.6, r"Offline VICReg on $\mathcal{X}_{\mathrm{tr}}$ (6 ep)",
+    card(ax, 21.0, 5.3, 23.3, 8.6, r"Offline VICReg on $\mathcal{X}_{\mathrm{tr}}$ (6 ep)",
          r"Train $\psi_\theta$ on $\mathbf{u}_t$; freeze & std. $\to \mathbf{u}_t^s$",
          PAL["multilag"], fc=PAL["amber_tint"], ls="--", ts=7.6, ss=7.5)
-    ax.plot([43.25, 43.25], [21.6, 14.9], color=PAL["multilag"], lw=1.1, ls="--", zorder=4)
-    arrow(ax, (43.25, 15.3), (43.25, 13.9), PAL["multilag"], lw=1.1, ls="--", hl=3.2, hw=1.9)
-    ax.text(43.8, 17.8, r"$\mathbf{u}_t$", ha="left", va="center",
+    ax.plot([41.8, 41.8], [21.6, 14.9], color=PAL["multilag"], lw=1.1, ls="--", zorder=4)
+    arrow(ax, (41.8, 15.3), (41.8, 13.9), PAL["multilag"], lw=1.1, ls="--", hl=3.2, hw=1.9)
+    ax.text(42.35, 17.8, r"$\mathbf{u}_t$", ha="left", va="center",
             fontsize=7.7, fontweight="bold", color=PAL["multilag"], zorder=5)
-    ax.plot([33.6, 33.6], [13.9, 20.6], color=PAL["multilag"], lw=1.1, ls="--", zorder=4)
-    arrow(ax, (33.6, 20.2), (33.6, 21.6), PAL["multilag"], lw=1.1, ls="--", hl=3.2, hw=1.9)
-    ax.text(32.8, 17.8, r"$\nabla_\theta$", ha="right", va="center",
+    ax.plot([32.25, 32.25], [13.9, 20.6], color=PAL["multilag"], lw=1.1, ls="--", zorder=4)
+    arrow(ax, (32.25, 20.2), (32.25, 21.6), PAL["multilag"], lw=1.1, ls="--", hl=3.2, hw=1.9)
+    ax.text(31.45, 17.8, r"$\nabla_\theta$", ha="right", va="center",
             fontsize=7.8, fontweight="bold", color=PAL["multilag"], zorder=5)
-    ax.text(33.6, 2.6, "ZCA-Rand skips VICReg (0 ep)", ha="center", va="center",
+    ax.text(32.65, 2.6, "ZCA-Rand skips VICReg (0 ep)", ha="center", va="center",
             fontsize=7.5, color=PAL["dsm"], style="italic", zorder=4)
 
     # --- Stage C: Anchored Inverse-Gnomonic Lift ---
-    arrow(ax, (46.0, 26.7), (49.2, 26.7), PAL["zcarand"], lw=1.2, hl=3.2, hw=1.8)
-    ax.text(47.55, 29.4, r"$\mathbf{u}_t^s$", ha="center", va="center",
-            fontsize=7.7, fontweight="bold", color=PAL["zcarand"], zorder=7)
+    arrow(ax, (44.6, 26.7), (47.05, 26.7), PAL["zcarand"], lw=1.2, hl=3.2, hw=1.8)
+    ax.text(45.9, 29.5, r"$\mathbf{u}_t^s$", ha="center", va="center",
+            fontsize=7.7, fontweight="bold", color=PAL["zcarand"], bbox=wire_halo, zorder=7)
 
-    rbox(ax, 49.2, 17.6, 17.2, 14.2, fc="white", ec=PAL["zcarand"], lw=1.0, rad=0.5, z=3)
-    ax.text(57.8, 30.2, r"$\mathbf{u}_t^s \in \mathbb{R}^{31} \mapsto \mathbf{z}_t \in \mathbb{S}^{31}$",
+    rbox(ax, 47.05, 17.6, 17.0, 14.2, fc="white", ec=PAL["zcarand"], lw=1.0, rad=0.5, z=3)
+    ax.text(55.55, 30.2, r"$\mathbf{u}_t^s \in \mathbb{R}^{31} \mapsto \mathbf{z}_t \in \mathbb{S}^{31}$",
             ha="center", va="center", fontsize=7.6, fontweight="bold", color=PAL["zcarand"], zorder=4)
-    draw_sphere_lift(ax, 54.6, 23.8, 2.75, 2.95, PAL["zcarand"], PAL["zcarand_tint"])
-    ax.text(61.9, 26.6, r"$\mathbf{e}_{32}$ pole", ha="center", va="center",
+    draw_sphere_lift(ax, 52.35, 23.8, 2.70, 2.90, PAL["zcarand"], PAL["zcarand_tint"])
+    ax.text(59.55, 26.6, r"$\mathbf{e}_{32}$ pole", ha="center", va="center",
             fontsize=7.5, color=PAL["zcarand"], fontweight="bold", zorder=6)
-    ax.text(62.1, 22.8, r"$\phi(\|\mathbf{u}_t^s\|_2)$", ha="center", va="center",
+    ax.text(59.75, 22.8, r"$\phi(\|\mathbf{u}_t^s\|_2)$", ha="center", va="center",
             fontsize=7.5, color=PAL["zca"], fontweight="bold", zorder=6)
-    ax.text(57.8, 19.1, r"$[\mathbf{u}_t^s; \sqrt{31}],\ \|\mathbf{z}_t\|_2=1$", ha="center", va="center",
+    ax.text(55.55, 19.1, r"$[\mathbf{u}_t^s; \sqrt{31}],\ \|\mathbf{z}_t\|_2=1$", ha="center", va="center",
             fontsize=7.5, color="#444444", zorder=4)
 
-    rbox(ax, 49.2, 5.3, 17.2, 9.6, fc=PAL["zcarand_tint"], ec=PAL["zcarand"], lw=0.8, rad=0.45, z=3)
-    ax.text(57.8, 12.7, "Pre-Sphere Latent Norm", ha="center", va="center",
+    rbox(ax, 47.05, 5.3, 17.0, 9.6, fc=PAL["zcarand_tint"], ec=PAL["zcarand"], lw=0.8, rad=0.45, z=3)
+    ax.text(55.55, 12.7, "Pre-Sphere Latent Norm", ha="center", va="center",
             fontsize=7.5, fontweight="bold", color=PAL["zcarand"], zorder=4)
-    ax.text(57.8, 9.8, r"Latitude tracks $\|\mathbf{u}_t^s\|_2$", ha="center", va="center",
+    ax.text(55.55, 9.8, r"Latitude tracks $\|\mathbf{u}_t^s\|_2$", ha="center", va="center",
             fontsize=7.5, color=PAL["ink"], zorder=4)
-    ax.text(57.8, 7.0, "(not raw input amp.)", ha="center", va="center",
+    ax.text(55.55, 7.0, "(not raw input amp.)", ha="center", va="center",
             fontsize=7.5, color="#444444", style="italic", zorder=4)
-    ax.text(57.8, 2.6, "Keeps radial surge scale", ha="center", va="center",
+    ax.text(55.55, 2.6, "Keeps radial surge scale", ha="center", va="center",
             fontsize=7.5, color=PAL["zcarand"], style="italic", zorder=4)
 
     # --- Stage D: Permanent Normal Memory ---
-    arrow(ax, (66.4, 26.7), (67.8, 26.7), PAL["zca"], lw=1.1, hl=2.6, hw=1.5)
-    vec_strip(ax, 67.85, 23.0, 1.15, 7.4, fc="#dfd0f3", ec=PAL["zca"], n=5)
-    ax.text(68.42, 32.0, r"$\mathbf{z}_t$", ha="center", va="center",
+    arrow(ax, (64.05, 26.7), (64.88, 26.7), PAL["zca"], lw=1.1, hl=2.6, hw=1.5)
+    vec_strip(ax, 64.92, 23.0, 0.98, 7.4, fc="#dfd0f3", ec=PAL["zca"], n=5)
+    ax.text(65.41, 32.0, r"$\mathbf{z}_t$", ha="center", va="center",
             fontsize=7.7, fontweight="bold", color=PAL["zca"], zorder=7)
-    ax.plot([69.0, 70.5], [26.7, 26.7], color=PAL["zca"], lw=1.2, zorder=4)
-    ax.scatter([70.5], [26.7], s=14, color=PAL["zca"], zorder=6)
-    arrow(ax, (70.5, 26.7), (71.4, 26.7), PAL["zca"], lw=1.2, hl=3.0, hw=1.8)
-    ax.plot([70.5, 70.5], [26.7, 16.0], color=PAL["dsm"], lw=1.2, zorder=4)
-    arrow(ax, (70.5, 16.0), (71.4, 16.0), PAL["dsm"], lw=1.2, hl=3.0, hw=1.8)
+    ax.plot([65.90, 66.95], [26.7, 26.7], color=PAL["zca"], lw=1.2, zorder=4)
+    ax.scatter([66.95], [26.7], s=14, color=PAL["zca"], zorder=6)
+    arrow(ax, (66.95, 26.7), (67.8, 26.7), PAL["zca"], lw=1.2, hl=3.0, hw=1.8)
+    ax.plot([66.95, 66.95], [26.7, 15.2], color=PAL["dsm"], lw=1.2, zorder=4)
+    arrow(ax, (66.95, 15.2), (67.8, 15.2), PAL["dsm"], lw=1.2, hl=3.0, hw=1.8)
 
-    rbox(ax, 71.4, 21.8, 18.2, 10.6, fc="white", ec=PAL["zca"], lw=1.35, rad=0.5, z=3)
-    ax.text(80.5, 30.6, "Flagship: Resolvent-ZCA", ha="center", va="center",
+    rbox(ax, 67.8, 21.1, 21.9, 12.2, fc="white", ec=PAL["zca"], lw=1.35, rad=0.5, z=3)
+    ax.text(78.75, 31.7, "Flagship: Resolvent-ZCA", ha="center", va="center",
             fontsize=7.5, fontweight="bold", color=PAL["zca"], zorder=4)
-    ax.text(80.5, 27.3, r"Closed-form $\Omega^{1/2}$ (11.7k)", ha="center", va="center",
+    ax.text(78.75, 29.0, r"Closed-form $\Omega^{1/2}$ (11.7k)", ha="center", va="center",
             fontsize=7.5, color="#444444", zorder=4)
-    ax.text(80.5, 23.9, r"$s_t = \|\Omega^{1/2}(\mathbf{z}_t - \bar{\mathbf{z}})\|_2$",
+    ax.text(78.75, 26.1, r"$s_t = \|\Omega^{1/2}(\mathbf{z}_t - \bar{\mathbf{z}})\|_2$",
             ha="center", va="center", fontsize=7.5, fontweight="bold", color=PAL["ink"], zorder=4)
+    rbox(ax, 70.25, 21.8, 17.0, 2.75, fc=PAL["zca_tint"], ec=PAL["zca"], lw=0.65, rad=0.35, z=4)
+    ax.text(78.75, 23.18, r"$s_t \leq 1/\sqrt{u} = " + f"{ceil_val:.1f}$",
+            ha="center", va="center", fontsize=7.5, fontweight="bold", color=PAL["zca"], zorder=5)
 
-    rbox(ax, 71.4, 11.4, 18.2, 9.2, fc="white", ec=PAL["dsm"], lw=1.0, rad=0.5, z=3)
-    ax.text(80.5, 18.9, "Alt.: Quotient-DSM (20.1k)", ha="center", va="center",
+    rbox(ax, 67.8, 10.5, 21.9, 9.5, fc="white", ec=PAL["dsm"], lw=1.0, rad=0.5, z=3)
+    ax.text(78.75, 18.4, "Alt.: Quotient-DSM (20.1k)", ha="center", va="center",
             fontsize=7.5, fontweight="bold", color=PAL["dsm"], zorder=4)
-    ax.text(80.5, 15.9, r"2-Layer SiLU MLP $\mathbf{f}_\phi$ (8.4k)", ha="center", va="center",
+    ax.text(78.75, 15.3, "2-Hidden-Layer SiLU MLP (8.4k)", ha="center", va="center",
             fontsize=7.5, color="#444444", zorder=4)
-    ax.text(80.5, 13.0, r"$s_t = \sigma_{\min}^{-1}\|\mathbf{f}_\phi(\mathbf{z}_t, \sigma_{\min})\|_2$",
+    ax.text(78.75, 12.2, r"$s_t = \sigma_{\min}^{-1}\|\mathbf{f}_\phi(\mathbf{z}_t, \sigma_{\min})\|_2$",
             ha="center", va="center", fontsize=7.5, fontweight="bold", color=PAL["ink"], zorder=4)
 
-    card(ax, 70.6, 1.8, 28.5, 6.4,
+    card(ax, 67.2, 1.3, 31.85, 6.3,
          r"Offline Fit ($\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{cal}}$)",
          r"Fit $\Omega^{1/2}$ or $\mathcal{L}_{\mathrm{DSM}}$ on $\mathcal{Z}_{\mathrm{tr}}$; freeze $\tau_{\mathrm{cal}}$",
          PAL["multilag"], fc=PAL["amber_tint"], ls="--", ts=7.5, ss=7.5, rad=0.4)
-    arrow(ax, (80.5, 8.2), (80.5, 11.4), PAL["multilag"], lw=1.1, ls="--", hl=3.0, hw=1.8)
-    arrow(ax, (94.9, 8.2), (94.9, 12.2), PAL["multilag"], lw=1.1, ls="--", hl=3.0, hw=1.8)
-    ax.text(81.2, 9.8, r"$\mathcal{Z}_{\mathrm{tr}}$", ha="left", va="center",
+    arrow(ax, (78.75, 7.6), (78.75, 10.5), PAL["multilag"], lw=1.1, ls="--", hl=3.0, hw=1.8)
+    arrow(ax, (94.85, 7.6), (94.85, 11.4), PAL["multilag"], lw=1.1, ls="--", hl=3.0, hw=1.8)
+    ax.text(79.45, 9.05, r"$\mathcal{Z}_{\mathrm{tr}}$", ha="left", va="center",
             fontsize=7.5, fontweight="bold", color=PAL["multilag"], zorder=5)
-    ax.text(95.5, 10.0, r"$\tau_{\mathrm{cal}}$", ha="left", va="center",
+    ax.text(95.45, 9.5, r"$\tau_{\mathrm{cal}}$", ha="left", va="center",
             fontsize=7.5, fontweight="bold", color=PAL["multilag"], zorder=5)
 
-    arrow(ax, (89.6, 26.8), (90.7, 26.8), PAL["zca"], lw=1.2, hl=3.0, hw=1.7)
-    arrow(ax, (89.6, 16.0), (90.7, 16.0), PAL["dsm"], lw=1.2, hl=3.0, hw=1.7)
-    rbox(ax, 90.7, 12.2, 8.4, 19.6, fc="#ebe0f7", ec=PAL["zca"], lw=1.25, rad=0.55, z=3)
-    ax.text(94.9, 29.3, "Frozen", ha="center", va="center", fontsize=7.7, fontweight="bold", color=PAL["zca"], zorder=4)
-    ax.text(94.9, 26.8, "Cutoff", ha="center", va="center", fontsize=7.7, fontweight="bold", color=PAL["zca"], zorder=4)
-    ax.text(94.9, 22.9, r"$s_t > \tau_{\mathrm{cal}}$", ha="center", va="center",
+    arrow(ax, (89.7, 26.7), (90.65, 26.7), PAL["zca"], lw=1.2, hl=3.0, hw=1.7)
+    arrow(ax, (89.7, 15.2), (90.65, 15.2), PAL["dsm"], lw=1.2, hl=3.0, hw=1.7)
+    rbox(ax, 90.65, 11.4, 8.4, 21.1, fc="#ebe0f7", ec=PAL["zca"], lw=1.25, rad=0.55, z=3)
+    ax.text(94.85, 30.0, "Frozen", ha="center", va="center", fontsize=7.7, fontweight="bold", color=PAL["zca"], zorder=4)
+    ax.text(94.85, 27.3, "Cutoff", ha="center", va="center", fontsize=7.7, fontweight="bold", color=PAL["zca"], zorder=4)
+    ax.text(94.85, 23.1, r"$s_t > \tau_{\mathrm{cal}}$", ha="center", va="center",
             fontsize=7.9, fontweight="bold", color=PAL["ink"], zorder=4)
-    ax.text(94.9, 18.7, "cal0.005 /", ha="center", va="center", fontsize=7.5, color="#333333", zorder=4)
-    ax.text(94.9, 16.2, "static SPOT", ha="center", va="center", fontsize=7.5, color="#333333", zorder=4)
-    ax.text(94.9, 13.6, "0 post-hoc", ha="center", va="center", fontsize=7.5, fontweight="bold", color=PAL["zca"], zorder=4)
+    ax.text(94.85, 18.6, "cal0.005 /", ha="center", va="center", fontsize=7.5, color="#333333", zorder=4)
+    ax.text(94.85, 16.0, "static SPOT", ha="center", va="center", fontsize=7.5, color="#333333", zorder=4)
+    ax.text(94.85, 13.1, "0 post-hoc", ha="center", va="center", fontsize=7.5, fontweight="bold", color=PAL["zca"], zorder=4)
     return save_vector_pair(fig, "fig1_quotient_memory_arch")

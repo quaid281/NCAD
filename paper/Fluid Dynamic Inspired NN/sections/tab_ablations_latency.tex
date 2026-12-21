@@ -1,8 +1,8 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.6pt}
-\caption{Controlled Geometry, Precision, and Classical Centered Ablations (Unseen Cohorts) and GECCO ($K = 9$) Efficiency}
+\setlength{\tabcolsep}{2.4pt}
+\caption{Retrospective Scale-Controlled Geometry, Precision, and Classical Ablations (Unseen Cohorts) and GECCO ($K = 9$) Efficiency}
 \label{tab:ablations}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -18,7 +18,7 @@
     @{}
 }
 \toprule
-\multicolumn{9}{@{}l}{\textbf{(a) Unified Geometry $\times$ Precision Ablations (Shared VICReg Encoder) and Zero-Backprop Classical Centered Controls ($W = 64$, cal0.005)}} \\
+\multicolumn{9}{@{}l}{\textbf{(a) Unified Geometry $\times$ Precision Ablations (Shared VICReg Encoder) and Zero-Backpropagation Classical Controls ($W = 64$, cal0.005)}} \\
 \midrule
 & \multicolumn{4}{c}{\textbf{Archive-118 ($n = 118$, 9 Datasets)}} & \multicolumn{4}{c}{\textbf{Holdout-131 ($n = 131$, 3 Datasets)}} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-9}
@@ -26,17 +26,19 @@
 \midrule
 \textbf{Quotient-ZCA (QuotSphere + Resolvent)} & 0.809 & \underline{0.580} & 5.52 & 0.775 & \bfseries 0.846 & \underline{0.650} & 1.42 & 0.667 \\
 \addlinespace[1.5pt]
-No-Sphere + Resolvent ($\mathbb{R}^{31}$ Euclidean) & 0.765 & 0.528 & 7.12 & 0.711 & 0.823 & 0.647 & 2.88 & \bfseries 0.678 \\
-Unit-Sphere + Resolvent ($\mathbf{u}_t^{\mathrm{s}}/\|\mathbf{u}_t^{\mathrm{s}}\|_2$) & 0.765 & 0.507 & \bfseries 4.78 & 0.630 & 0.759 & 0.474 & \bfseries 0.84 & 0.602 \\
+No-Sphere ($u = 10^{-3}$, unscaled $\mathbb{R}^{31}$) & 0.765 & 0.528 & 7.12 & 0.711 & 0.823 & 0.647 & 2.88 & \underline{0.678} \\
+No-Sphere (ScaleNorm, Dev-19 $\alpha^* = 0.01$) & 0.772 & 0.533 & 6.59 & 0.721 & 0.838 & 0.642 & 1.72 & \bfseries 0.678 \\
+No-Sphere (TraceNorm, $u_{\mathrm{eff}} = 0.031$) & 0.766 & 0.529 & 6.06 & 0.716 & 0.833 & 0.630 & 1.41 & 0.666 \\
+Unit-Sphere ($u = 10^{-3}$, $\mathbf{u}_t^{\mathrm{s}}/\|\mathbf{u}_t^{\mathrm{s}}\|_2$) & 0.765 & 0.507 & \bfseries 4.78 & 0.630 & 0.759 & 0.474 & \bfseries 0.84 & 0.602 \\
 \addlinespace[1.5pt]
-Ridge Mahalanobis ($(\hat{\boldsymbol{\Sigma}} + u\mathbf{I})^{-1}$) & \bfseries 0.824 & \bfseries 0.583 & 5.31 & \bfseries 0.789 & 0.842 & \bfseries 0.653 & 1.82 & \underline{0.676} \\
+Ridge Mahalanobis ($(\hat{\boldsymbol{\Sigma}} + u\mathbf{I})^{-1}$) & \bfseries 0.824 & \bfseries 0.583 & 5.31 & \bfseries 0.789 & 0.842 & \bfseries 0.653 & 1.82 & 0.676 \\
 Truncated-Pinv ($\lambda_i \ge u$) & \underline{0.814} & 0.563 & 5.40 & 0.779 & \underline{0.842} & 0.645 & 1.47 & 0.667 \\
 Ledoit--Wolf Shrinkage \cite{ledoit2004shrinkage} & 0.813 & 0.568 & 5.98 & \underline{0.780} & 0.796 & 0.604 & 3.43 & 0.659 \\
 Euclidean ($\mathbf{I}_d$ on $\mathbb{S}^{31}$) & 0.701 & 0.454 & \underline{5.23} & 0.629 & 0.774 & 0.546 & \underline{0.93} & 0.620 \\
 \addlinespace[1.5pt]
-Handcrafted-7Stat-ZCA (0-param) & 0.747 & 0.493 & 5.83 & 0.737 & 0.833 & 0.625 & 1.90 & 0.664 \\
-ROCKET-RandConv-ZCA \cite{dempster2020rocket} & 0.608 & 0.417 & 8.80 & 0.562 & 0.806 & 0.619 & 2.84 & 0.631 \\
-Centered-Raw-PCA-ZCA (0-param) & 0.423 & 0.221 & 8.29 & 0.394 & 0.756 & 0.570 & 3.11 & 0.546 \\
+Handcrafted-7Stat-ZCA (0 backprop) & 0.747 & 0.493 & 5.83 & 0.737 & 0.833 & 0.625 & 1.90 & 0.664 \\
+ROCKET-RandConv-ZCA \cite{dempster2020rocket} (0 backprop) & 0.608 & 0.417 & 8.80 & 0.562 & 0.806 & 0.619 & 2.84 & 0.631 \\
+Centered-Raw-PCA-ZCA (0 backprop) & 0.423 & 0.221 & 8.29 & 0.394 & 0.756 & 0.570 & 3.11 & 0.546 \\
 \bottomrule
 \end{tabular*}
 \vspace{4pt}
@@ -72,5 +74,5 @@ Centered-MultiLag & 64 & 0.0 & \bfseries 0.69 & \bfseries 0.19 & 9.14 & \bfserie
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per panel column in \textbf{bold}; second-best \underline{underlined} (Holdout-131 pA@5: Truncated-Pinv $0.8424 >$ Ridge $0.8418$). Panel (a): geometry and precision rows share the identical VICReg checkpoint of Quotient-ZCA (parity error $\le 7.5\!\times\!10^{-6}$ vs.\ Tables~\ref{tab:arch118}--\ref{tab:holdout131}); classical controls use float64 centered $W = 64$ windows with resolvent-ZCA memory and zero backpropagation. Panel (b): Centered-CATCH and Centered-TimesNet operate at $W = 320$ (256 context + 64 scored steps). Mean Fit+Eval (s/stream) measures offline batched GPU evaluation (batch size 2{,}048), distinct from batch-1 live streaming latency (GPU: 723 and 622 steps/s; CPU-1T: 1{,}640 and 1{,}309 steps/s for Quotient-ZCA and Quotient-DSM; $^{\ast}$shared joint Stage~1 plus dual-head routine).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best in \textbf{bold}; second-best \underline{underlined} (HO-131 pA@5: Truncated-Pinv $0.8424 >$ Ridge $0.8418$; Macro3: ScaleNorm $0.6779 >$ unscaled $0.6778$). Panel (a): shared VICReg checkpoint; scale-controlled No-Sphere freezes damping on Dev-19 (SharedAlpha: $0.762/5.70\%$ Arch-118, $0.826/1.22\%$ HO-131; scale-normalized Unit-Sphere: $0.710/0.653$). Classical controls use zero neural trainable weights. Panel (b): Centered-CATCH/TimesNet retrain on centered 320-step windows and score the 64-step tail causally (zero lookahead); Mean Fit+Eval reports exact $W = 320$ batched GPU per-seed runtimes ($^{\ast}$joint Stage~1 plus dual heads).}
 \end{table*}
