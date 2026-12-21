@@ -1,64 +1,67 @@
 \section{Methodology}
 \label{sec:method}
 
-Before writing equations, we trace one causal 64-step window through Galilean Quotient Normal-Memory (Fig.~\ref{fig:arch}). At step $t$, a standardized trailing window $\mathbf{X}_t \in \mathbb{R}^{64 \times K}$ enters the float64 quotient map, which subtracts the window's per-channel mean without dividing by standard deviation. A lightweight causal dilated encoder maps the centered window to 31 pre-sphere features, scales them by a training-only scalar root-mean-square (RMS) factor, and lifts them bijectively onto the upper hemisphere of the unit sphere $\mathbb{S}^{31}$.
+Before equations, we trace one causal 64-step window through Galilean Quotient Normal-Memory (Fig.~\ref{fig:arch}). At step $t$, a standardized trailing window $\mathbf{X}_t \in \mathbb{R}^{64 \times K}$ enters Stage~A (Quotient Map), subtracting each channel's exact float64 mean without dividing by standard deviation. Stage~B (Multiscale Causal Encoder) maps the centered window to 31 pre-sphere features $\mathbf{u}_t$. Stage~C (Anchored Inverse-Gnomonic Lift) standardizes $\mathbf{u}_t$ by a training-only scalar root-mean-square (RMS) factor and lifts $\mathbf{u}_t^{\mathrm{s}}$ bijectively onto the upper hemisphere of $\mathbb{S}^{31}$.
 
-Offline fitting and frozen streaming stay strictly separated. In Stage~1, six training-only epochs of variance-covariance regularization (VICReg) \cite{bardes2022vicreg} spread nominal pre-sphere coordinates without negative pairs or synthetic faults, after which the encoder freezes permanently. In Stage~2, one permanent normal-memory head summarizes the frozen nominal latents on $\mathbb{S}^{31}$: closed-form resolvent ZCA whitening (Quotient-ZCA, zero gradient steps) or a compact multi-scale DSM score network (Quotient-DSM). One static threshold $\tau$ then freezes on the disjoint calibration split. At deployment, every window runs one causal forward pass and outputs a raw memory score with zero post-hoc transforms and zero online updates.
+Offline fitting and frozen streaming stay strictly separated. In Stage~1, six training-only epochs of VICReg \cite{bardes2022vicreg} spread nominal pre-sphere coordinates without negative pairs, after which the encoder freezes permanently. In Stage~2, Stage~D (Permanent Normal Memory) summarizes frozen nominal latents on $\mathbb{S}^{31}$ via flagship closed-form resolvent ZCA (Quotient-ZCA, zero gradients) or complementary multi-scale DSM (Quotient-DSM). One static threshold $\tau$ then freezes on the disjoint calibration split. At deployment, every window executes one forward pass with zero post-hoc transforms and zero online updates.
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig1_quotient_memory_arch.pdf}
-\caption{Architecture of Galilean Quotient Normal-Memory separating offline fitting (dashed) from zero-post-hoc causal deployment (solid). A float64 64-step quotient frame cancels constant offsets before a three-block causal dilated encoder ($R = 43$) and inverse-gnomonic lift onto $\mathbb{S}^{31}$, feeding closed-form Quotient-ZCA (11.7k weights) or multi-scale Quotient-DSM (20.1k weights) under a frozen threshold $\tau$.}
+\includegraphics[width=0.88\textwidth]{figures/fig1_quotient_memory_arch.pdf}
+\caption{Galilean Quotient Normal-Memory pipeline separating offline fit (dashed) from frozen causal inference (solid). Stage~A applies maximal additive-translation projection $\mathbf{P}_W \mathbf{X}_t$, Stage~B encodes multiscale causal features ($R = 43$), Stage~C lifts pre-sphere latent norm $\|\mathbf{u}_t^{\mathrm{s}}\|_2$ onto $\mathbb{S}^{31}$, and Stage~D scores flagship Quotient-ZCA (11.7k) or alternative Quotient-DSM (20.1k).}
 \label{fig:arch}
 \end{figure*}
 
 \subsection{Problem Formulation and Five-Block Causal Split}
 \label{subsec:problem}
 
-Consider a $K$-channel telemetry stream $\{\mathbf{x}_t\}_{t=1}^{T}$ with $\mathbf{x}_t \in \mathbb{R}^K$. At each step $t \ge W$, a strictly causal detector observes only the trailing window
+Consider a $K$-channel telemetry stream $\{\mathbf{x}_t\}_{t=1}^{T}$ with $\mathbf{x}_t \in \mathbb{R}^K$. At each step $t \ge W$, a strictly causal detector observes only the trailing window $\mathbf{X}_t = [\mathbf{x}_{t-W+1},\, \dots,\, \mathbf{x}_t]^\top \in \mathbb{R}^{W \times K}$ with $W = 64$, five times shorter than 320-step context-to-target baselines such as NCAD \cite{carmona2021neural}, and emits scalar score $s_t$ and alarm $a_t = \mathbb{I}(s_t > \tau)$ with zero lookahead.
+
+Each nominal training sequence of length $T_{\mathrm{nom}}$ splits chronologically across 64-step isolation gaps into five disjoint blocks:
 \begin{equation}
-\mathbf{X}_t = \bigl[\mathbf{x}_{t-W+1},\, \dots,\, \mathbf{x}_t\bigr]^\top \in \mathbb{R}^{W \times K},
-\label{eq:window_def}
+\begin{aligned}
+n_{\mathrm{val}} &= \lfloor 0.35 T_{\mathrm{nom}} \rfloor, \quad
+\Delta_{\mathrm{va}} = \max(416, \lfloor 0.22 T_{\mathrm{nom}} \rfloor), \\
+n_{\mathrm{fit}} &= T_{\mathrm{nom}} - n_{\mathrm{val}} - \Delta_{\mathrm{va}}, \quad
+h = \lfloor (n_{\mathrm{val}} - 319) / 2 \rfloor.
+\end{aligned}
+\label{eq:split_blocks}
 \end{equation}
-using single-window length $W = 64$, five times shorter than the 320-step horizon of context-to-target baselines such as NCAD \cite{carmona2021neural}. The detector emits one scalar anomaly score $s_t$ and binary alarm $a_t = \mathbb{I}(s_t > \tau)$ at trailing timestamp $t$ with zero future lookahead.
+The prefix $n_{\mathrm{fit}}$ forms training ($\mathcal{X}_{\mathrm{tr}}$). After 320-step prefix alignment, the middle span yields early-stopping selection ($\mathcal{X}_{\mathrm{sel}}$, first $\max(96, \lfloor 0.38(\Delta_{\mathrm{va}} - 128)\rfloor)$ indices) and up to 2{,}048 auxiliary holdout windows ($\mathcal{X}_q$) ending 64 steps before the tail; the validation tail splits into calibration $\mathcal{X}_{\mathrm{cal}}$ ($[0, h)$) and holdout $\mathcal{X}_{\mathrm{hold}}$ ($[h + 64, \text{end})$).
 
-Each nominal training sequence of length $T_{\mathrm{nom}}$ partitions chronologically across 64-step isolation gaps into five strictly disjoint blocks. The trailing 35\% of nominal points ($n_{\mathrm{val}} = \lfloor 0.35 T_{\mathrm{nom}} \rfloor$) splits equally by window count across a 64-step gap into static calibration ($\mathcal{X}_{\mathrm{cal}}$) and nominal verification ($\mathcal{X}_{\mathrm{hold}}$). Preceding that tail, $\Delta_{\mathrm{va}} = \max(416, \lfloor 0.22 T_{\mathrm{nom}} \rfloor)$ steps supply an early-stopping selection block ($\mathcal{X}_{\mathrm{sel}}$) and an auxiliary holdout block ($\mathcal{X}_q$). The remaining prefix of length $n_{\mathrm{fit}} = T_{\mathrm{nom}} - n_{\mathrm{val}} - \Delta_{\mathrm{va}}$ forms the training split ($\mathcal{X}_{\mathrm{tr}}$).
-
-Before windowing, a training-only float64 safe scaler standardizes each channel from the training block alone, assigning unit scale whenever standard deviation falls below $10^{-8}$ and flooring at 0.01 otherwise. From the training block, we extract at most $N_{\mathrm{tr}} \le 1{,}536$ strided 64-step windows using stride $\max(1, \lfloor (n_{\mathrm{fit}} - W) / 1536 \rfloor)$ and uniform subsampling when needed. Neither Quotient-ZCA nor Quotient-DSM uses the auxiliary block $\mathcal{X}_q$, and Quotient-ZCA also skips the selection block $\mathcal{X}_{\mathrm{sel}}$.
+For 64-step windows, $\mathcal{X}_{\mathrm{cal}}$ ends at tail offset $h + 318$ and $\mathcal{X}_{\mathrm{hold}}$ begins at $h + 320$, ensuring zero raw-sample overlap down to the shortest stream (Daphnet S09R01E0, length 1{,}920, 176 calibration and 113 holdout windows). A training-only float64 scaler standardizes channels from $\mathcal{X}_{\mathrm{tr}}$ alone (unit scale below $10^{-8}$, floor 0.01), and training draws at most $N_{\mathrm{tr}} \le 1{,}536$ strided windows. Neither head uses $\mathcal{X}_q$, and Quotient-ZCA skips $\mathcal{X}_{\mathrm{sel}}$.
 
 \subsection{Finite-Window Galilean Quotient Map and Horizon Properties}
 \label{subsec:quotient}
 
-Standardizing telemetry only by training means leaves operating-point shifts inside test windows, pushing frozen detectors into continuous false alarms. Conversely, dividing each window by its own standard deviation erases amplitude spikes and becomes unstable on flatlines. We quotient out only the additive channel translation group acting on each window:
-\begin{equation}
-G_{\mathbf{c}}(\mathbf{X}) = \mathbf{X} + \mathbf{1}_W \mathbf{c}^\top, \qquad \mathbf{c} \in \mathbb{R}^K.
-\label{eq:trans_group}
-\end{equation}
-Before any learned layer, each trailing window casts to IEEE-754 float64, subtracts its exact per-channel mean, and casts back to float32:
+Standardizing telemetry only by training means leaves operating-point shifts inside test windows, triggering continuous false alarms. Conversely, dividing each window by its own standard deviation erases amplitude spikes and becomes unstable on flatlines. We quotient out only the finite-window additive channel translation group $G_{\mathbf{c}}(\mathbf{X}) = \mathbf{X} + \mathbf{1}_W \mathbf{c}^\top$ ($\mathbf{c} \in \mathbb{R}^K$), using ``Galilean'' strictly as an additive translation-frame analogy rather than spacetime boosts.
+
+Stage~A casts each window to float64, applies the symmetric idempotent orthogonal projector $\mathbf{P}_W = \mathbf{I}_W - \frac{1}{W}\mathbf{1}_W\mathbf{1}_W^\top$ ($\mathbf{P}_W^\top = \mathbf{P}_W = \mathbf{P}_W^2$), and casts back to float32:
 \begin{equation}
 \begin{aligned}
-\boldsymbol{\mu}_{W,t} &= \frac{1}{W}\sum_{i=1}^{W} \mathbf{X}_{t,i}^{(64)} \in \mathbb{R}^K, \\
-\tilde{\mathbf{X}}_t &= \operatorname{fp32}\!\left(\mathbf{X}_t^{(64)} - \mathbf{1}_W \boldsymbol{\mu}_{W,t}^\top\right) \in \mathbb{R}^{W \times K}.
+Q(\mathbf{X}_t) &= \mathbf{P}_W \mathbf{X}_t^{(64)} = \mathbf{X}_t^{(64)} - \mathbf{1}_W \boldsymbol{\mu}_{W,t}^\top, \\
+\tilde{\mathbf{X}}_t &= \operatorname{fp32}\!\bigl(Q(\mathbf{X}_t)\bigr), \qquad
+\boldsymbol{\mu}_{W,t} = \frac{1}{W}\mathbf{X}_t^{(64)\top}\mathbf{1}_W.
 \end{aligned}
 \label{eq:quotient_map}
 \end{equation}
-Evaluating~\eqref{eq:quotient_map} in float64 prevents mantissa cancellation when large $+15\sigma$ DC shifts overlay small high-frequency fluctuations.
+Because the nullspace of $\mathbf{P}_W$ is exactly $\operatorname{span}\{\mathbf{1}_W\}$, two windows share the same projection $Q(\mathbf{X}) = Q(\mathbf{Y})$ if and only if they differ by a constant channel shift $\mathbf{1}_W \mathbf{c}^\top$. Thus $Q$ is a maximal invariant under $G_{\mathbf{c}}$: every translation-invariant causal detector factors through $Q(\mathbf{X}_t)$ while preserving all within-window dynamics. Double precision prevents mantissa cancellation under $+15\sigma$ shifts. Under orthogonal channel rotations $\mathbf{R} \in O(K)$ (such as wearable posture shifts), $Q(\mathbf{X}\mathbf{R}) = Q(\mathbf{X})\mathbf{R}$ gives orthogonal equivariance rather than raw-window rotation invariance.
 
-Four concrete operational properties follow directly from~\eqref{eq:quotient_map} and permanent normal-memory scoring, verified via stress probes in Section~\ref{sec:results}:
+Four operational properties follow from~\eqref{eq:quotient_map} and permanent memory, verified by stress probes in Section~\ref{sec:results}:
 \begin{enumerate}[label=\arabic*), leftmargin=*, nosep, itemsep=1pt]
-    \item \emph{Exact constant-offset invariance:} Under any constant shift $G_{\mathbf{c}}(\mathbf{X}_t)$, the window mean shifts identically to $\boldsymbol{\mu}_{W,t} + \mathbf{c}$. Centered windows, embeddings, and anomaly scores stay algebraically invariant up to float32 rounding.
-    \item \emph{Exact 64-step counterfactual step recovery:} Under a permanent step $\mathbf{x}'_\tau = \mathbf{x}_\tau + \mathbf{c}\,\mathbb{I}(\tau \ge t_0)$, the discontinuity crosses the window on $[t_0, t_0 + 63]$ and triggers an onset alarm. Once $t \ge t_0 + 64$, all 64 samples share offset $\mathbf{c}$, restoring exact counterfactual scores five times sooner in horizon than a 320-step context baseline.
-    \item \emph{Explicit DC plateau boundary:} By the same identity, a pure constant level offset persisting beyond 64 steps without changing within-window dynamics becomes indistinguishable from nominal operation after step 64. Single-window quotient detectors catch step onsets while structurally forfeiting post-64 plateau alarms.
-    \item \emph{Permanent memory versus context self-adaptation:} Context-to-target baselines such as NCAD compare a suspect slice against a sliding 256-step context; once a sustained dynamic fault fills that context, the local contrast self-normalizes. Scoring every 64-step quotient against a permanent training-only memory keeps sustained dynamic-fault scores high throughout the fault.
+    \item \emph{Algebraic offset invariance:} Under any constant shift $G_{\mathbf{c}}$, invariance is algebraically exact in real arithmetic and verified numerically within float32/float64 tolerance ($\le 1.4\times 10^{-6}$ relative error at $+15\sigma$).
+    \item \emph{Exact step recovery at $t_0 + 63$:} For a step $\mathbf{x}'_\tau = \mathbf{x}_\tau + \mathbf{c}\,\mathbb{I}(\tau \ge t_0)$ and trailing window $[t - W + 1, t]$, the transient spans 63 steps $[t_0, t_0 + 62]$. Exact counterfactual recovery starts at $t \ge t_0 + W - 1 = t_0 + 63$ (within 64 observed samples), while onset alarm firing depends on the encoder, head, and frozen threshold.
+    \item \emph{Explicit 64-step DC plateau boundary:} Pure constant offsets persisting at $t \ge t_0 + 63$ without dynamical changes become indistinguishable from nominal telemetry.
+    \item \emph{Permanent memory versus context self-adaptation:} Context-to-target baselines such as NCAD compare suspect slices against sliding 256-step contexts that absorb sustained faults. Scoring against a permanent training-only memory eliminates explicit context self-adaptation, although sustained sensitivity remains dependent on the learned representation and frozen decision threshold.
 \end{enumerate}
 
 \subsection{Causal Multiscale Encoder and Inverse-Gnomonic Lift}
 \label{subsec:encoder}
 
-Detecting both rapid shocks and multi-cycle waveform shifts inside 64 steps requires compact multiscale filtering without losing radial signal energy. All architectural hyperparameters (hidden width 32, kernel size 3, dilations 1, 4, and 16, sphere dimension 32) freeze on Dev-19.
+All architectural hyperparameters (width $F = 32$, kernel $k = 3$, dilations 1, 4, and 16, sphere dimension $d = 32$) freeze on Dev-19.
 
 \subsubsection{Causal Dilated Depthwise-Separable Backbone}
-Transposing $\tilde{\mathbf{X}}_t$ to shape $(K, W)$, a $1 \times 1$ convolution lifts $K$ channels to hidden width $F = 32$, yielding shallow features $\mathbf{H}^{(0)} \in \mathbb{R}^{F \times W}$. Three pre-norm residual blocks follow for $\ell \in \{1, 2, 3\}$ with kernel $k = 3$ and dilations $(d_1, d_2, d_3) = (1, 4, 16)$. Each block applies per-timestep channel LN with zero cross-time or cross-batch coupling, followed by left-only zero padding of width $2d_\ell$. A depthwise dilated convolution, GELU nonlinearity, pointwise $1 \times 1$ convolution, and residual skip complete the block:
+Transposing $\tilde{\mathbf{X}}_t$ to $(K, W)$, a $1 \times 1$ convolution lifts $K$ channels to $\mathbf{H}^{(0)} \in \mathbb{R}^{F \times W}$. Three pre-norm residual blocks follow for $\ell \in \{1, 2, 3\}$ with dilations $(1, 4, 16)$. Each block applies per-timestep channel LN and left-only zero padding of width $2d_\ell$. A depthwise dilated convolution, GELU nonlinearity, pointwise $1 \times 1$ convolution, and residual skip then update the hidden map:
 \begin{equation}
 \begin{aligned}
 \mathbf{U}^{(\ell)} &= \operatorname{DWConv}_{k=3,\, d_\ell}^{(\ell)}\!\left(\operatorname{LeftPad}_{2d_\ell}\!\left(\operatorname{LN}^{(\ell)}\!\left(\mathbf{H}^{(\ell-1)}\right)\right)\right), \\
@@ -66,15 +69,10 @@ Transposing $\tilde{\mathbf{X}}_t$ to shape $(K, W)$, a $1 \times 1$ convolution
 \end{aligned}
 \label{eq:ds_block}
 \end{equation}
-Because padding is strictly left-only, the exact causal receptive field is
-\begin{equation}
-R = 1 + \sum_{\ell=1}^{3} (k - 1)d_\ell = 1 + 2(1 + 4 + 16) = 43 \le W = 64,
-\label{eq:receptive_field}
-\end{equation}
-fitting entirely inside the 64-step window with zero future leakage.
+Left-only padding sets exact causal receptive field $R = 1 + \sum_{\ell=1}^{3}(k - 1)d_\ell = 43 \le W = 64$ with zero future leakage.
 
 \subsubsection{Seven-Statistic Multiscale Readout}
-Pooling only deep final-step features misses short spikes, whereas window averages blur sharp transitions. We concatenate seven causal vector statistics across shallow ($\mathbf{H}^{(0)}$) and deep ($\mathbf{H}^{(3)}$) feature maps using stabilizer $\epsilon_r = 10^{-6}$ and tail length 8:
+To catch both rapid shocks and multi-cycle shifts, we concatenate seven causal vector statistics across $\mathbf{H}^{(0)}$ and $\mathbf{H}^{(3)}$ ($\epsilon_r = 10^{-6}$, tail length 8):
 \begin{equation}
 \begin{aligned}
 \mathbf{h}_{0,\mathrm{end}} &= \mathbf{H}^{(0)}_{:,W}, \qquad
@@ -85,10 +83,10 @@ Pooling only deep final-step features misses short spikes, whereas window averag
 \end{aligned}
 \label{eq:seven_stats}
 \end{equation}
-Stacking $\mathbf{p}_t = [\mathbf{h}_{0,\mathrm{end}},\, \mathbf{r}_{0,\mathrm{tail}},\, \mathbf{r}_0,\, \mathbf{v}_0,\, \mathbf{h}_{3,\mathrm{end}},\, \mathbf{r}_3,\, \mathbf{v}_3]^\top \in \mathbb{R}^{224}$, a single linear readout yields pre-sphere coordinates $\mathbf{u}_t = \mathbf{W}_{\mathrm{out}}\mathbf{p}_t + \mathbf{b}_{\mathrm{out}} \in \mathbb{R}^{31}$.
+Stacking $\mathbf{p}_t = [\mathbf{h}_{0,\mathrm{end}},\, \mathbf{r}_{0,\mathrm{tail}},\, \mathbf{r}_0,\, \mathbf{v}_0,\, \mathbf{h}_{3,\mathrm{end}},\, \mathbf{r}_3,\, \mathbf{v}_3]^\top \in \mathbb{R}^{224}$, one linear readout produces pre-sphere coordinates $\mathbf{u}_t = \mathbf{W}_{\mathrm{out}}\mathbf{p}_t + \mathbf{b}_{\mathrm{out}} \in \mathbb{R}^{31}$.
 
 \subsubsection{Stage 1 VICReg Conditioning and Inverse-Gnomonic Lift}
-To prevent dimensional collapse without negative pairs or synthetic anomalies, Stage~1 minimizes the variance-covariance terms of VICReg \cite{bardes2022vicreg} on centered minibatches $\mathbf{U}_{\mathrm{c}} = \mathbf{U} - \mathbf{1}_B \bar{\mathbf{u}}_B^\top \in \mathbb{R}^{B \times (d-1)}$ over six epochs on $\mathcal{X}_{\mathrm{tr}}$:
+To prevent dimensional collapse without negative pairs, Stage~1 minimizes VICReg variance-covariance loss \cite{bardes2022vicreg} on centered minibatches $\mathbf{U}_{\mathrm{c}} = \mathbf{U} - \mathbf{1}_B \bar{\mathbf{u}}_B^\top$ over six epochs on $\mathcal{X}_{\mathrm{tr}}$:
 \begin{equation}
 \begin{aligned}
 s_j &= \sqrt{\frac{1}{B}\sum_{b=1}^{B} U_{\mathrm{c},bj}^2 + \epsilon_{\mathrm{v}}}, \\
@@ -97,27 +95,27 @@ s_j &= \sqrt{\frac{1}{B}\sum_{b=1}^{B} U_{\mathrm{c},bj}^2 + \epsilon_{\mathrm{v
 \end{aligned}
 \label{eq:vicreg}
 \end{equation}
-with $\epsilon_{\mathrm{v}} = 10^{-4}$ and $\lambda_{\mathrm{cov}} = 0.04$. Zero-epoch encoder knockouts skip~\eqref{eq:vicreg} entirely.
+with $\epsilon_{\mathrm{v}} = 10^{-4}$ and $\lambda_{\mathrm{cov}} = 0.04$. Zero-epoch knockouts skip~\eqref{eq:vicreg}.
 
-After freezing the encoder, one float64 pass over $\mathcal{X}_{\mathrm{tr}}$ estimates the training mean $\bar{\mathbf{u}}$ and a single scalar RMS scale
+After freezing the encoder, one float64 pass over $\mathcal{X}_{\mathrm{tr}}$ computes training mean $\bar{\mathbf{u}}$ and a single scalar RMS scale
 \begin{equation}
 \rho_u = \max\!\left(10^{-2},\; \sqrt{\frac{1}{N_{\mathrm{tr}}(d-1)}\sum_{n=1}^{N_{\mathrm{tr}}}\|\mathbf{u}_n - \bar{\mathbf{u}}\|_2^2 + 10^{-4}}\right).
 \label{eq:scalar_rms}
 \end{equation}
-Using one scalar scale instead of per-coordinate standard deviations keeps dormant axes from amplifying test drift. We standardize $\mathbf{u}_t^{\mathrm{s}} = (\mathbf{u}_t - \bar{\mathbf{u}})/\rho_u$ and lift bijectively onto the open upper hemisphere $\mathbb{S}_+^{31} \subset \mathbb{S}^{31}$ with fixed anchor $\sqrt{d - 1} = \sqrt{31}$:
+Using one scalar scale stops dormant axes from amplifying drift. Standardizing $\mathbf{u}_t^{\mathrm{s}} = (\mathbf{u}_t - \bar{\mathbf{u}})/\rho_u$, Stage~C lifts bijectively onto the open upper hemisphere $\mathbb{S}_+^{31} \subset \mathbb{S}^{31}$ with anchor $\sqrt{d - 1} = \sqrt{31}$:
 \begin{equation}
 \mathbf{z}_t = \frac{\bigl[\mathbf{u}_t^{\mathrm{s}};\; \sqrt{d - 1}\bigr]}{\max\!\left(\bigl\|\bigl[\mathbf{u}_t^{\mathrm{s}};\; \sqrt{d - 1}\bigr]\bigr\|_2,\; 10^{-6}\right)} \in \mathbb{S}^{d-1}.
 \label{eq:gnomonic}
 \end{equation}
-Standard unit-norm projection destroys radial magnitude, collapsing a fivefold amplitude surge onto the exact same point as nominal telemetry and becoming singular at flatlines. Appending the fixed anchor coordinate preserves bounded unit norm while mapping signal energy to latitude: nominal windows sit near $45^\circ$, amplitude surges shift smoothly toward the equator, and flatline collapses pull cleanly toward the north pole.
+All latitude claims apply strictly to this standardized pre-sphere latent representation $\mathbf{u}_t^{\mathrm{s}}$, because nonlinear layers, per-timestep LN, and readout biases mediate how raw amplitude maps to latent norm. Standard unit-norm projection erases latent norm completely and becomes singular at zero. Appending the fixed anchor preserves bounded unit norm while encoding latent norm as latitude: nominal latents sit near $45^\circ$, large norms approach the equator ($0^\circ$), and collapsed latents pull toward the north pole ($90^\circ$).
 
 \subsection{Zero-Post-Hoc Permanent Normal-Memory Heads}
 \label{subsec:heads}
 
-Given frozen training latents $\mathcal{Z}_{\mathrm{tr}} = \{\mathbf{z}_n\}_{n=1}^{N_{\mathrm{tr}}} \subset \mathbb{S}^{31}$, we compare two permanent normal-memory heads. Neither head chains post-hoc variance stabilization, peer subtraction, or saliency pooling after its forward score (Algorithm~\ref{alg:qmem}).
+Given frozen training latents $\mathcal{Z}_{\mathrm{tr}} = \{\mathbf{z}_n\}_{n=1}^{N_{\mathrm{tr}}} \subset \mathbb{S}^{31}$, we pair the encoder with flagship Quotient-ZCA or complementary Quotient-DSM using zero post-hoc transforms (Algorithm~\ref{alg:qmem}).
 
-\subsubsection{Head A: Closed-Form Resolvent Quotient-ZCA}
-When nominal latents form a compact unimodal cluster on $\mathbb{S}^{31}$, precision-whitened quadratic distance offers a fast, gradient-free memory \cite{kessy2018optimal, lee2018simple}. On $\mathcal{Z}_{\mathrm{tr}}$ in float64, we compute the sample mean $\bar{\mathbf{z}}$ and eigendecomposition $\hat{\boldsymbol{\Sigma}} = \mathbf{V}\operatorname{diag}(\lambda_1, \dots, \lambda_d)\mathbf{V}^\top$. Standard ridge inversion amplifies near-null noise modes up to $1/u$. Instead, we form the resolvent-purified square-root precision ($u = 10^{-3}$, $\lambda_i^+ = \max(\lambda_i, 0)$):
+\subsubsection{Flagship Head A: Closed-Form Resolvent Quotient-ZCA}
+On $\mathcal{Z}_{\mathrm{tr}}$ in float64, we compute mean $\bar{\mathbf{z}}$ and eigendecomposition $\hat{\boldsymbol{\Sigma}} = \mathbf{V}\operatorname{diag}(\lambda_1, \dots, \lambda_d)\mathbf{V}^\top$, forming the resolvent square-root precision ($u = 10^{-3}$, $\lambda_i^+ = \max(\lambda_i, 0)$) \cite{kessy2018optimal, lee2018simple}:
 \begin{equation}
 \begin{aligned}
 \boldsymbol{\Omega}^{1/2} &= \mathbf{V}\operatorname{diag}\!\left(\frac{\sqrt{\lambda_i^+}}{\lambda_i^+ + u}\right)\mathbf{V}^\top, \\
@@ -125,33 +123,27 @@ s_t^{\mathrm{ZCA}} &= \left\|\boldsymbol{\Omega}^{1/2}(\mathbf{z}_t - \bar{\math
 \end{aligned}
 \label{eq:qzca}
 \end{equation}
-Well-supported nominal axes ($\lambda_i \gg u$) whiten as $\lambda_i^{-1/2}$, whereas near-null axes ($\lambda_i \ll u$) vanish smoothly with bounded precision ceiling $(4u)^{-1} = 250$. Quotient-ZCA needs zero Stage-2 gradient steps and never touches $\mathcal{X}_{\mathrm{sel}}$ or $\mathcal{X}_q$.
+The squared score weights each eigen-axis by $w(\lambda_i) = \lambda_i^+ / (\lambda_i^+ + u)^2$. Well-supported axes ($\lambda_i \gg u$) whiten as $\lambda_i^{-1}$, whereas near-null directions satisfy $\lim_{\lambda_i \to 0} \lambda_i / (\lambda_i + u)^2 = 0$ with bounded ceiling $(4u)^{-1} = 250$. Unlike ridge or shrinkage inversion \cite{ledoit2004shrinkage}, which amplify noisy near-null axes, this suppression trades pure null-space anomaly sensitivity for stability under benign null-space drift (Section~\ref{sec:results}). Quotient-ZCA needs zero Stage-2 gradients and ignores $\mathcal{X}_{\mathrm{sel}}$ and $\mathcal{X}_q$.
 
-\subsubsection{Head B: Multi-Scale Denoising Score Field (Quotient-DSM)}
-When nominal telemetry follows a multi-modal or curved attractor on $\mathbb{S}^{31}$, the Euclidean mean $\bar{\mathbf{z}}$ can lie inside an empty interior hole where quadratic distance under-scores faults. Quotient-DSM replaces quadratic distance with a two-hidden-layer SiLU score MLP ($33 \to 64 \to 64 \to 32$, 8{,}416 weights). Taking $[\mathbf{z};\, \tilde{\sigma}]$, the network predicts the noise-scaled score $\mathbf{f}_\phi(\mathbf{z}, \sigma) \approx \sigma\nabla_{\mathbf{z}}\log p_\sigma(\mathbf{z})$ over log-uniform noise $\sigma \in [\sigma_{\min}, \sigma_{\max}] = [0.05, 0.30]$, with normalized log-scale $\tilde{\sigma} \in [-1, 1]$.
-
-Sampling training latents $\mathbf{z}$, log-uniform $\sigma$, and Gaussian perturbations $\boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_d)$, the denoising score matching objective \cite{vincent2011connection, song2019generative} yields one single-term loss:
+\subsubsection{Complementary Head B: Multi-Scale Score Field (Quotient-DSM)}
+To model curved or multi-modal support on $\mathbb{S}^{31}$, Quotient-DSM trains a two-hidden-layer SiLU score MLP ($33 \to 64 \to 64 \to 32$, 8{,}416 weights) over log-uniform noise $\sigma \in [0.05, 0.30]$ (normalized log-scale $\tilde{\sigma} \in [-1, 1]$). Sampling $\mathbf{z} \in \mathcal{Z}_{\mathrm{tr}}$, $\log\sigma$, and $\boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_d)$, the single-term DSM loss \cite{vincent2011connection, song2019generative} and deployment score ($\sigma_{\min} = 0.05$) are
 \begin{equation}
-\mathcal{L}_{\mathrm{DSM}}(\phi) = \mathbb{E}_{\mathbf{z},\, \log\sigma,\, \boldsymbol{\varepsilon}}\!\left[\frac{1}{d}\left\|\mathbf{f}_\phi(\mathbf{z} + \sigma\boldsymbol{\varepsilon},\, \sigma) + \boldsymbol{\varepsilon}\right\|_2^2\right].
+\begin{aligned}
+\mathcal{L}_{\mathrm{DSM}}(\phi) &= \mathbb{E}_{\mathbf{z},\, \log\sigma,\, \boldsymbol{\varepsilon}}\!\left[\frac{1}{d}\left\|\mathbf{f}_\phi(\mathbf{z} + \sigma\boldsymbol{\varepsilon},\, \sigma) + \boldsymbol{\varepsilon}\right\|_2^2\right], \\
+s_t^{\mathrm{DSM}} &= \frac{1}{\sigma_{\min}}\left\|\mathbf{f}_\phi(\mathbf{z}_t, \sigma_{\min})\right\|_2.
+\end{aligned}
 \label{eq:dsm_loss}
 \end{equation}
-At deployment, Quotient-DSM evaluates the restoring score norm at the finest noise scale $\sigma_{\min} = 0.05$:
-\begin{equation}
-s_t^{\mathrm{DSM}} = \left\|\mathbf{s}_\phi(\mathbf{z}_t, \sigma_{\min})\right\|_2 = \frac{1}{\sigma_{\min}}\left\|\mathbf{f}_\phi(\mathbf{z}_t, \sigma_{\min})\right\|_2.
-\label{eq:qdsm_score}
-\end{equation}
-Under stationary Fokker--Planck Langevin dynamics \cite{risken1996fokker, song2021scorebased}, $\nabla_{\mathbf{z}}\log p_{\sigma_{\min}}(\mathbf{z})$ vanishes near high-density nominal modes and grows as a restoring drift wherever $\mathbf{z}_t$ leaves the nominal support, including empty interior holes.
+The magnitude of the estimated score field provides a local measure of displacement relative to the Gaussian-smoothed nominal distribution; stationary points in symmetric low-density regions can yield small score magnitudes, a boundary quantified in Probe~S2.
 
-\subsection{Linear Level-Monitor Ablation, Parameters, and Complexity}
+\subsection{Level-Monitor Ablation, Parameters, and Memory}
 \label{subsec:complexity}
 
 \subsubsection{Pre-Freeze Linear Level Monitor (Dev-19 Ablation)}
-To test whether persistent DC plateaus past 64 steps can be caught safely without breaking benign drift invariance, we evaluated a linear cross-channel level monitor (GaugeSubspaceLevel) and parameter-free fusion (TwoTimescaleFusion) on Dev-19 before freezing. From float64 training window means, GaugeSubspaceLevel builds an orthonormal drift basis $\mathbf{B}_{\mathrm{drift}} \in \mathbb{R}^{K \times r}$ seeded by uniform common mode plus top residual SVD vectors explaining 95\% variance (capped at $\lfloor 0.5 K \rfloor$, short-circuiting to zero if $K \le 1$). It then scores the orthogonal level residual $\|(\mathbf{I}_K - \mathbf{B}_{\mathrm{drift}}\mathbf{B}_{\mathrm{drift}}^\top)(\boldsymbol{\mu}_{W,t} - \bar{\boldsymbol{\mu}})\|_2$ standardized on $\mathcal{X}_q$, and TwoTimescaleFusion pools $\mathcal{X}_q$-standardized dynamic and level scores via maximum or positive-excess RMS. Section~\ref{subsec:res_ablations} documents why both were pruned after Dev-19 nonlinear posture-drift collapse.
+Before freezing, we screened a linear level monitor (GaugeSubspaceLevel) and parameter-free fusion (TwoTimescaleFusion) on Dev-19 for persistent DC plateaus past 64 steps. GaugeSubspaceLevel fits an orthonormal drift basis $\mathbf{B}_{\mathrm{drift}} \in \mathbb{R}^{K \times r}$ from float64 training means (uniform common mode plus top residual SVD vectors covering 95\% variance, capped at $\lfloor 0.5 K \rfloor$, zero if $K \le 1$) and scores the orthogonal residual on $\mathcal{X}_q$, while TwoTimescaleFusion pools dynamic and level scores via maximum or positive-excess RMS. Both were pruned after Daphnet posture-rotation collapse (Section~\ref{subsec:res_ablations}).
 
-\subsubsection{Exact Closed-Form Parameters and Complexity}
-With width 32, kernel 3, and three dilated blocks, the encoder totals $P_{\mathrm{enc}}(K) = 32K + 10{,}751$ weights ($32K + 32$ lift, 3{,}744 block, and 6{,}975 readout; 11{,}039 at $K = 9$), averaging 11.6k on Dev-19, 11.7k on Archive-118, and 10.9k on Holdout-131. Adding the $K$-independent 8{,}416-weight score MLP gives $P_{\mathrm{DSM}}(K) = 32K + 19{,}167$ (19{,}455 at $K = 9$), averaging 20.0k, 20.1k, and 19.3k across cohorts. On Archive-118, both are 2.4 to 4.1 times smaller than Centered-CATCH (48.1k) and 32.3 to 55.7 times smaller than Centered-TimesNet (648.9k; up to 59 times smaller at $K = 9$).
-
-Per-step inference scales as $O(WKF + WF^2 + d^2)$ for Quotient-ZCA and $O(WKF + WF^2 + dH + H^2)$ for Quotient-DSM, constant in stream length $T$, while covariance eigendecomposition runs once offline. Multiply--accumulate (MAC) counts per step are $2{,}048K + 223{,}008$ (Quotient-ZCA) and $2{,}048K + 230{,}240$ (Quotient-DSM), or 241.4k and 248.7k MACs at $K = 9$, with under 10 kilobytes of activation memory.
+\subsubsection{Exact Parameters, Operations, and Memory}
+The encoder uses $P_{\mathrm{enc}}(K) = 32K + 10{,}751$ weights (11{,}039 at $K = 9$; means 11.7k Archive-118, 10.9k Holdout-131), and adding the 8{,}416-weight score MLP yields $P_{\mathrm{DSM}}(K) = 32K + 19{,}167$ (means 20.1k, 19.3k). Per-step cost scales as $O(WKF + WF^2 + d^2)$ for Quotient-ZCA and $O(WKF + WF^2 + dH + H^2)$ for Quotient-DSM, constant in $T$. At $B = 1$ and $K = 9$, multiply--accumulate (MAC) counts are 241.4k and 248.7k. Eager PyTorch peak activation memory is 36.0 kibibytes (KiB) in Block~3 ($\mathbf{H}^{(0)}$, $\mathbf{H}^{(2)}$, left-padded input, and depthwise output live), dropping to 16.5~KiB under fused microcontroller execution (early shallow pooling plus implicit zero padding), alongside 51.5~KiB (Quotient-ZCA) and 76.0~KiB (Quotient-DSM) parameter and buffer storage.
 
 \begin{algorithm}[t]
 \caption{Galilean Quotient Normal-Memory Fit and Deployment}
@@ -160,21 +152,21 @@ Per-step inference scales as $O(WKF + WF^2 + d^2)$ for Quotient-ZCA and $O(WKF +
 \begin{algorithmic}[1]
 \Require Nominal splits $\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}$ (DSM only), $\mathcal{X}_{\mathrm{cal}}$; test stream $\{\mathbf{x}_t\}$
 \Ensure Strictly causal scores $\{s_t\}$ and alarms $\{a_t\}$ (0 post-hoc transforms)
-\State Fit float64 safe channel scaler on $\mathcal{X}_{\mathrm{tr}}$; form $N_{\mathrm{tr}} \le 1{,}536$ strided 64-step windows.
+\State Fit float64 channel scaler on $\mathcal{X}_{\mathrm{tr}}$; form $N_{\mathrm{tr}} \le 1{,}536$ strided 64-step windows.
 \For{epoch $= 1, \dots, 6$ (skip for 0-epoch encoder knockouts)}
-    \State Apply float64 quotient map~\eqref{eq:quotient_map}; compute $\mathbf{u}_t$ via~\eqref{eq:ds_block}--\eqref{eq:seven_stats}.
+    \State Apply float64 quotient~\eqref{eq:quotient_map}; compute $\mathbf{u}_t$ via~\eqref{eq:ds_block}--\eqref{eq:seven_stats}.
     \State Step AdamW ($\operatorname{lr}=10^{-3}$, clip $1.0$) on VICReg loss~\eqref{eq:vicreg}.
 \EndFor
-\State Freeze encoder; fit scalar-RMS lift $(\bar{\mathbf{u}}, \rho_u)$~\eqref{eq:scalar_rms} on $\mathcal{X}_{\mathrm{tr}}$ and cache $\mathcal{Z}_{\mathrm{tr}} \subset \mathbb{S}^{31}$ via~\eqref{eq:gnomonic}.
-\If{Head A (Quotient-ZCA)}
+\State Freeze encoder; fit $(\bar{\mathbf{u}}, \rho_u)$~\eqref{eq:scalar_rms} on $\mathcal{X}_{\mathrm{tr}}$ and lift $\mathcal{Z}_{\mathrm{tr}} \subset \mathbb{S}^{31}$ via~\eqref{eq:gnomonic}.
+\If{Flagship Head A (Quotient-ZCA)}
     \State Fit float64 $\bar{\mathbf{z}}$ and resolvent $\boldsymbol{\Omega}^{1/2}$~\eqref{eq:qzca} on $\mathcal{Z}_{\mathrm{tr}}$ in closed form.
-\Else{ Head B (Quotient-DSM)}
+\Else{ Alternative Head B (Quotient-DSM)}
     \State Train score MLP~\eqref{eq:dsm_loss} on $\mathcal{Z}_{\mathrm{tr}}$ ($\le 60$ epochs, patience 12 on $\mathcal{X}_{\mathrm{sel}}$).
 \EndIf
 \State Freeze static cutoff $\tau$ (cal0.005 or static SPOT) on $\mathcal{X}_{\mathrm{cal}}$ scores.
 \For{each causal 64-step trailing window $\mathbf{X}_t$ at deployment}
     \State Scale via $\mathcal{X}_{\mathrm{tr}}$; apply float64 quotient~\eqref{eq:quotient_map} and lift to $\mathbf{z}_t$~\eqref{eq:gnomonic}.
-    \State Compute raw score $s_t^{\mathrm{ZCA}}$~\eqref{eq:qzca} or $s_t^{\mathrm{DSM}}$~\eqref{eq:qdsm_score}; emit $a_t = \mathbb{I}(s_t > \tau)$.
+    \State Compute $s_t^{\mathrm{ZCA}}$~\eqref{eq:qzca} or $s_t^{\mathrm{DSM}}$~\eqref{eq:dsm_loss}; emit $a_t = \mathbb{I}(s_t > \tau)$.
 \EndFor
 \end{algorithmic}
 \end{algorithm}

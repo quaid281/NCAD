@@ -1,7 +1,7 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.0pt}
+\setlength{\tabcolsep}{1.8pt}
 \caption{Prospective Holdout-131 Evaluation ($n = 131$: 47 MITDB, 78 SVDB, 6 CICIDS; Three-Seed Stream Means; 14 Detectors)}
 \label{tab:holdout131}
 \begin{tabular*}{\textwidth}{
@@ -12,8 +12,8 @@
     S[table-format=1.3]
     S[table-format=1.3]
     S[table-format=1.3]
-    S[table-format=2.2]
     S[table-format=1.3]
+    S[table-format=1.2]
     S[table-format=2.2]
     S[table-format=1.3]
     S[table-format=1.3]
@@ -23,29 +23,29 @@
     @{}
 }
 \toprule
-& \multicolumn{6}{c}{\textbf{Overall ($n = 131$, Static cal0.005)}} & \multicolumn{2}{c}{\textbf{ECG ($n = 125$)}} & {\textbf{CICIDS}} & {\textbf{Macro3}} & \multicolumn{3}{c}{\textbf{Static SPOT ($q = 10^{-3}$)}} \\
-\cmidrule(lr){2-7} \cmidrule(lr){8-9} \cmidrule(lr){10-10} \cmidrule(lr){11-11} \cmidrule(lr){12-14}
-\textbf{Model} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Exc.ER $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Exc.ER $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} \\
+& \multicolumn{3}{c}{\textbf{Retrospective Ranking}} & \multicolumn{5}{c}{\textbf{Frozen Static cal0.005 ($p_{99.5}$)}} & \multicolumn{3}{c}{\textbf{Subgroup pA@5}} & \multicolumn{2}{c}{\textbf{Static SPOT}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-9} \cmidrule(lr){10-12} \cmidrule(lr){13-14}
+\textbf{Model} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Exc.ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{hFPR (\%) $\downarrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{ECG $\uparrow$}} & {\textbf{CICIDS $\uparrow$}} & {\textbf{Macro3 $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} \\
 \midrule
-\textbf{Quotient-ZCA} & \bfseries 0.846 & \bfseries 0.650 & 0.258 & 0.757 & 0.162 & 1.42 & \bfseries 0.875 & 1.46 & 0.245 & 0.667 & 0.609 & 0.316 & 0.78 \\
-\textbf{Quotient-DSM} & 0.812 & 0.595 & 0.253 & 0.692 & 0.141 & 1.39 & 0.841 & 1.43 & 0.195 & 0.632 & 0.525 & 0.268 & 0.70 \\
-Quotient-ZCA-Rand (0-ep.) & \underline{0.835} & \underline{0.638} & \bfseries 0.303 & \bfseries 0.782 & 0.187 & 1.96 & \underline{0.860} & 2.02 & \bfseries 0.327 & \bfseries 0.688 & \underline{0.652} & 0.327 & 1.13 \\
-Quotient-FrozenDSM (0-ep.\ enc.) & 0.821 & 0.623 & \underline{0.303} & \underline{0.777} & 0.198 & 2.23 & 0.845 & 2.31 & \underline{0.320} & \underline{0.677} & \bfseries 0.658 & \underline{0.343} & 1.36 \\
-Quotient-DSM-Rand (0-ep.\ head) & 0.697 & 0.439 & 0.178 & 0.518 & 0.050 & 1.11 & 0.722 & 1.14 & 0.165 & 0.544 & 0.321 & 0.139 & 0.38 \\
+\textbf{Quotient-ZCA (Flagship)} & \bfseries 0.846 & \bfseries 0.650 & 0.258 & 0.757 & 0.162 & 0.144 & 0.66 & 1.42 & \bfseries 0.875 & 0.245 & 0.667 & 0.609 & 0.78 \\
+\textbf{Quotient-DSM (Alt.)} & 0.812 & 0.595 & 0.253 & 0.692 & 0.141 & 0.120 & 0.65 & 1.39 & 0.841 & 0.195 & 0.632 & 0.525 & 0.70 \\
+Quotient-ZCA-Rand (0-ep.) & \underline{0.835} & \underline{0.638} & \bfseries 0.303 & \bfseries 0.782 & 0.187 & \bfseries 0.212 & 0.81 & 1.96 & \underline{0.860} & \bfseries 0.327 & \bfseries 0.688 & \underline{0.652} & 1.13 \\
+Quotient-FrozenDSM (0-ep.\ enc.) & 0.821 & 0.623 & \underline{0.303} & \underline{0.777} & 0.198 & \underline{0.208} & 0.83 & 2.23 & 0.845 & \underline{0.320} & \underline{0.677} & \bfseries 0.658 & 1.36 \\
+Quotient-DSM-Rand (0-ep.\ head) & 0.697 & 0.439 & 0.178 & 0.518 & 0.050 & 0.049 & 0.66 & 1.11 & 0.722 & 0.165 & 0.544 & 0.321 & 0.38 \\
 \addlinespace[2pt]
-Centered-MultiLag (0-param) & 0.751 & 0.525 & 0.178 & 0.601 & 0.078 & \underline{0.89} & 0.778 & \bfseries 0.89 & 0.181 & 0.587 & 0.439 & 0.172 & 0.38 \\
-Unwhitened-MultiLag (0-param) & 0.742 & 0.499 & 0.176 & 0.575 & 0.038 & \bfseries 0.89 & 0.767 & \underline{0.90} & 0.225 & 0.593 & 0.416 & 0.149 & \underline{0.36} \\
+Centered-MultiLag (0-param) & 0.751 & 0.525 & 0.178 & 0.601 & 0.078 & 0.037 & \underline{0.65} & \underline{0.89} & 0.778 & 0.181 & 0.587 & 0.439 & 0.38 \\
+Unwhitened-MultiLag (0-param) & 0.742 & 0.499 & 0.176 & 0.575 & 0.038 & 0.035 & \bfseries 0.61 & \bfseries 0.89 & 0.767 & 0.225 & 0.593 & 0.416 & \underline{0.36} \\
 \addlinespace[2pt]
-Centered-AE & 0.820 & 0.635 & 0.255 & 0.738 & 0.242 & 1.53 & 0.853 & 1.55 & 0.131 & 0.617 & 0.649 & \bfseries 0.349 & 0.80 \\
-Centered-Helmholtz & 0.771 & 0.561 & 0.218 & 0.641 & 0.107 & 0.94 & 0.797 & 0.94 & 0.236 & 0.615 & 0.510 & 0.227 & 0.41 \\
-Centered-Brenier & 0.749 & 0.578 & 0.220 & 0.676 & 0.172 & 1.58 & 0.773 & 1.62 & 0.247 & 0.614 & 0.599 & 0.287 & 0.82 \\
+Centered-AE & 0.820 & 0.635 & 0.255 & 0.738 & 0.242 & 0.152 & 0.77 & 1.53 & 0.853 & 0.131 & 0.617 & 0.649 & 0.80 \\
+Centered-Helmholtz & 0.771 & 0.561 & 0.218 & 0.641 & 0.107 & 0.083 & 0.67 & 0.94 & 0.797 & 0.236 & 0.615 & 0.510 & 0.41 \\
+Centered-Brenier & 0.749 & 0.578 & 0.220 & 0.676 & 0.172 & 0.118 & 0.71 & 1.58 & 0.773 & 0.247 & 0.614 & 0.599 & 0.82 \\
 \addlinespace[2pt]
-NCAD & 0.665 & 0.382 & 0.166 & 0.474 & 0.114 & 0.96 & 0.689 & 0.97 & 0.176 & 0.522 & 0.264 & 0.121 & \bfseries 0.32 \\
-Centered-CATCH & 0.564 & 0.367 & 0.293 & 0.670 & \underline{0.274} & 10.56 & 0.588 & 10.94 & 0.063 & 0.432 & 0.594 & 0.288 & 8.30 \\
-CATCH & 0.554 & 0.352 & 0.287 & 0.668 & \bfseries 0.277 & 10.67 & 0.578 & 11.05 & 0.065 & 0.426 & 0.594 & 0.291 & 8.46 \\
-PCA-LinPred-LN & 0.513 & 0.259 & 0.168 & 0.447 & 0.134 & 2.56 & 0.531 & 2.65 & 0.149 & 0.419 & 0.316 & 0.124 & 1.38 \\
+NCAD & 0.665 & 0.382 & 0.166 & 0.474 & 0.114 & 0.037 & 0.70 & 0.96 & 0.689 & 0.176 & 0.522 & 0.264 & \bfseries 0.32 \\
+Centered-CATCH & 0.564 & 0.367 & 0.293 & 0.670 & \underline{0.274} & 0.207 & 2.27 & 10.56 & 0.588 & 0.063 & 0.432 & 0.594 & 8.30 \\
+CATCH & 0.554 & 0.352 & 0.287 & 0.668 & \bfseries 0.277 & 0.205 & 2.34 & 10.67 & 0.578 & 0.065 & 0.426 & 0.594 & 8.46 \\
+PCA-LinPred-LN & 0.513 & 0.259 & 0.168 & 0.447 & 0.134 & 0.057 & 0.83 & 2.56 & 0.531 & 0.149 & 0.419 & 0.316 & 1.38 \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per column in \textbf{bold}; second-best \underline{underlined}. ECG pools 47 MITDB and 78 SVDB recordings ($n = 125$); CICIDS spans 6 72-channel flows ($n = 6$); Macro3 averages MITDB, SVDB, and CICIDS equally. Static SPOT fits POT EVT once on $\mathcal{X}_{\mathrm{cal}}$ ($u = p_{98}$, $q = 10^{-3}$) with zero online updates. Mean Holdout-131 weights are 10.9k for Quotient-ZCA, 19.3k for Quotient-DSM, and 48.1k for Centered-CATCH. TimesNet and Centered-TimesNet were omitted on Holdout-131 due to $\sim 4.8$~h causal evaluation cost.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per column in \textbf{bold}; second-best \underline{underlined} by unrounded means (PR-AUC: Quotient-ZCA-Rand $0.3031 >$ Quotient-FrozenDSM $0.3030$; hFPR: Centered-MultiLag $0.648\% <$ Quotient-DSM $0.650\%$; tFPR: Unwhitened $0.889\% <$ Centered $0.893\%$). ECG pools 47 MITDB and 78 SVDB recordings ($n = 125$, 95.4\%); CICIDS spans 6 72-channel flows; Macro3 weights MITDB, SVDB, and CICIDS equally. Static SPOT uses $u = p_{98}, q = 10^{-3}$ with zero online updates (hFPR: $0.21\%$ Quotient-ZCA, $0.19\%$ Quotient-DSM). Mean Holdout-131 weights: 10.9k Quotient-ZCA, 19.3k Quotient-DSM, 48.1k Centered-CATCH.}
 \end{table*}

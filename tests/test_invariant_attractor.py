@@ -338,3 +338,68 @@ def test_frozen_enc_gaussian_zero_backprop_shift_and_step_recovery() -> None:
     i0 = 100 - 63  # trailing index of timestamp t=100
     assert float(np.max(np.abs(ss[i0 + 64 :] - sb[i0 + 64 :]))) <= 1e-4
 
+
+def test_reviewer_ablation_geom_prec_classical_and_bimodal_math() -> None:
+    from scripts._quotient_rev_models import (
+        CLASSICAL_ARMS,
+        GEOM_PREC_ARMS,
+        CenteredRawPCAScorer,
+        GeomPrecBundle,
+        Handcrafted7StatScorer,
+        RocketRandConvScorer,
+        lift_pre_sphere_latents,
+    )
+    from scripts._quotient_rev_probes import _exact_bimodal_score_norm
+
+    root = Path(__file__).resolve().parents[1]
+    assert len((root / "scripts" / "run_quotient_reviewer_ablations.py").read_text(encoding="utf-8").splitlines()) <= 550
+    assert len((root / "scripts" / "_quotient_rev_models.py").read_text(encoding="utf-8").splitlines()) <= 400
+    assert len((root / "scripts" / "_quotient_rev_probes.py").read_text(encoding="utf-8").splitlines()) <= 550
+
+    w_tr = _make_coupled_windows(n_win=48, win_len=64, k_ch=6, seed=31)
+    w_te = _make_coupled_windows(n_win=16, win_len=64, k_ch=6, seed=37)
+    w_sh = (w_te.astype(np.float64) + 15.0).astype(np.float32)
+
+    bundle = GeomPrecBundle(w_tr, k_ch=6, seed=42, device=CPU)
+    s_te, s_sh = bundle.score_all(w_te), bundle.score_all(w_sh)
+    assert tuple(s_te.keys()) == GEOM_PREC_ARMS
+
+    # Exact parity vs QuotientScoreAttractor(dsm=0) + QuotientGaussianControl
+    torch.manual_seed(42); np.random.seed(42)
+    ref = QuotientScoreAttractor(input_dim=6, win_len=64).to(CPU)
+    ref.fit_nominal(w_tr, val_windows=None, seed=42, vicreg_epochs=6, dsm_epochs=0)
+    ctrl_ref = QuotientGaussianControl(reg=1e-3).fit_latents(ref.encode_windows(w_tr))
+    s_ref = ctrl_ref.score_latents(ref.encode_windows(w_te))
+    assert np.allclose(s_te["Geom_QuotientSphere_Resolvent"], s_ref, atol=1e-5, rtol=1e-5)
+
+    # Algebraic inequality: 1/(lam+u) >= lam/(lam+u)^2 => Ridge >= Resolvent pointwise
+    assert np.all(s_te["Prec_RidgeMahalanobis"] >= s_te["Geom_QuotientSphere_Resolvent"] - 1e-5)
+    # Euclidean exact match to ||z - z_bar||_2
+    _, _, z_tr = lift_pre_sphere_latents(bundle.encode_pre_sphere_std(w_tr))
+    _, _, z_te = lift_pre_sphere_latents(bundle.encode_pre_sphere_std(w_te))
+    euc_exp = torch.linalg.norm(z_te.to(torch.float64) - z_tr.to(torch.float64).mean(0), dim=-1).numpy()
+    assert np.allclose(s_te["Prec_Euclidean"], euc_exp, atol=1e-5)
+
+    # Exact +15 sigma shift invariance for all 7 Suite 1 arms and all 3 Suite 2 classical controls
+    for arm in GEOM_PREC_ARMS:
+        assert np.all(np.isfinite(s_te[arm]))
+        assert float(np.max(np.abs(s_te[arm] - s_sh[arm]) / np.maximum(1.0, np.abs(s_te[arm])))) <= 1e-4
+
+    cls_scorers = {
+        "Ctrl_CenteredRawPCA_ZCA": CenteredRawPCAScorer(w_tr, CPU),
+        "Ctrl_Handcrafted7Stat_ZCA": Handcrafted7StatScorer(w_tr, CPU),
+        "Ctrl_ROCKET_RandConv_ZCA": RocketRandConvScorer(w_tr, k_ch=6, seed=42, device=CPU),
+    }
+    assert tuple(cls_scorers.keys()) == CLASSICAL_ARMS
+    for arm, sc in cls_scorers.items():
+        c0, c1 = sc.score_windows(w_te), sc.score_windows(w_sh)
+        assert c0.shape == (len(w_te),) and np.all(np.isfinite(c0)), arm
+        assert float(np.max(np.abs(c0 - c1) / np.maximum(1.0, np.abs(c0)))) <= 1e-4, arm
+
+    # Bimodal stationary point: exact analytical score vanishes at midpoint x=0, large at x=2a
+    x_mid = np.zeros((4, 32), dtype=np.float32)
+    x_out = np.zeros((4, 32), dtype=np.float32); x_out[:, 0] = 8.0
+    assert float(np.max(_exact_bimodal_score_norm(x_mid, a=4.0, s=0.5, sigma=0.05))) <= 1e-12
+    assert float(np.min(_exact_bimodal_score_norm(x_out, a=4.0, s=0.5, sigma=0.05))) > 15.0
+
+

@@ -1,8 +1,8 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.4pt}
-\caption{Synthetic Physical Stress Probes ($K = 9$, Three Seeds) and Paired Statistical Contrasts (Frozen Static cal0.005)}
+\setlength{\tabcolsep}{2.2pt}
+\caption{Synthetic Physical Stress Probes ($K = 9$, Three Seeds) and Stream- vs.\ Dataset-Clustered Statistical Contrasts (cal0.005)}
 \label{tab:probes_stats}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -14,7 +14,7 @@
     S[table-format=1.3]
     S[table-format=1.3]
     S[table-format=1.2]
-    S[table-format=1.2]
+    S[table-format=2.2]
     S[table-format=2.1]
     S[table-format=2.1]
     @{}
@@ -26,49 +26,51 @@
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
 \textbf{Model} & {\textbf{ER $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Onset $\uparrow$}} & {\textbf{Post-320}} & {\textbf{Post-320 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Nom.\ (\%)}} & {\textbf{$\Delta$FPR (pp)}} & {\textbf{$+5\sigma$ $\downarrow$}} & {\textbf{$+10\sigma$ $\downarrow$}} \\
 \midrule
-\textbf{Quotient-ZCA} & \bfseries 1.000 & \bfseries 0.914 & \bfseries 1.000 & 0.007 & 0.123 & 0.757 & 0.80 & 0.00 & 62.0 & \bfseries 65.0 \\
-\textbf{Quotient-DSM} & \bfseries 1.000 & 0.464 & \bfseries 1.000 & 0.005 & 0.129 & 0.816 & 0.45 & 0.00 & 63.3 & \underline{66.0} \\
+\textbf{Quotient-ZCA (Flagship)} & \bfseries 1.000 & \bfseries 0.914 & \bfseries 1.000 & 0.007 & 0.123 & 0.757 & 0.80 & 0.00 & 62.0 & \bfseries 65.0 \\
+\textbf{Quotient-DSM (Alt.)} & \bfseries 1.000 & 0.464 & \bfseries 1.000 & 0.005 & 0.129 & 0.816 & 0.45 & 0.00 & 63.3 & \underline{66.0} \\
 Quotient-ZCA-Rand (0-ep.) & \bfseries 1.000 & \underline{0.535} & \bfseries 1.000 & 0.007 & \underline{0.570} & \bfseries 0.961 & 0.88 & 0.00 & \underline{60.7} & 68.0 \\
 Quotient-FrozenDSM (0-ep.\ enc.) & \bfseries 1.000 & 0.243 & \bfseries 1.000 & 0.006 & 0.541 & \underline{0.956} & 0.70 & 0.00 & \bfseries 60.0 & 68.0 \\
 Quotient-DSM-Rand (0-ep.\ head) & 0.067 & 0.034 & 0.000 & 0.004 & 0.005 & 0.527 & 0.57 & 0.00 & {0.3$^{\ddagger}$} & {0.0$^{\ddagger}$} \\
 \addlinespace[1.5pt]
+NCAD ($W = 320$, 265.5k) & 0.000 & 0.017 & 0.444 & 0.002 & 0.001 & 0.490 & 0.57 & -0.57 & {0.0$^{\ddagger}$} & {0.0$^{\ddagger}$} \\
 GaugeSubspaceLevel (Gem~2)$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \bfseries 1.000 & \bfseries 0.572 & 0.839 & 0.72 & 0.00 & {--} & {--} \\
 \bottomrule
 \end{tabular*}
 \vspace{4pt}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
-    l l l r c r r r S[table-format=1.3]
+    l l l r c r r c S[table-format=1.3]
     @{}
 }
 \toprule
-\multicolumn{9}{@{}l}{\textbf{(b) Paired Statistical Contrasts: Focal Minus Comparator (4,000-Resample Bootstrap 95\% CI, Full-Family Holm/BH, Cluster $p$; cal0.005)}} \\
+\multicolumn{9}{@{}l}{\textbf{(b) Paired Contrasts (Focal Minus Comparator; Stream-Level Bootstrap + Holm $p$ vs.\ Dataset-Level Equal-Weight $\Delta$ + Hierarchical Cluster CI)}} \\
 \midrule
-\textbf{Cohort} & \textbf{Focal vs.\ Comparator} & \textbf{Metric} & \textbf{Mean $\Delta$} & \textbf{95\% Bootstrap CI} & \textbf{Wilcoxon $p$} & \textbf{Holm $p$} & \textbf{BH $p$} & {\textbf{Cluster $p$}} \\
+& & & \multicolumn{3}{c}{\textbf{Stream-Level Unit ($n = 117/118$ or $131$)}} & \multicolumn{3}{c}{\textbf{Dataset-Level Unit ($G = 9$ or $G = 3$)}} \\
+\cmidrule(lr){4-6} \cmidrule(lr){7-9}
+\textbf{Cohort} & \textbf{Focal vs.\ Comparator} & \textbf{Metric} & {\textbf{Str.\ $\Delta$}} & {\textbf{Stream 95\% CI}} & {\textbf{Holm $p$}} & {\textbf{Ds.\ $\Delta$}} & {\textbf{Cluster 95\% CI}} & {\textbf{Clust.\ $p$}} \\
 \midrule
-\multirow{11}{*}{Archive-118}
- & Quotient-DSM vs.\ Quotient-ZCA & pA@5 & $+0.011$ & $[-0.001,\, +0.026]$ & 0.812 & 0.812 & 0.812 & 0.961 \\
- & Quotient-DSM vs.\ Quotient-DSM-Rand & pA@5 & $+0.213$ & $[+0.164,\, +0.264]$ & $3.2\!\times\!10^{-11}$ & $2.6\!\times\!10^{-10}$ & $5.3\!\times\!10^{-11}$ & 0.004 \\
- & Quotient-ZCA vs.\ Quotient-ZCA-Rand & tFPR (pp) & $-0.55$ & $[-1.54,\, +0.43]$ & 0.0019 & 0.018 & 0.0035 & 0.324 \\
- & Quotient-DSM vs.\ Quotient-FrozenDSM & tFPR (pp) & $-1.81$ & $[-3.63,\, -0.38]$ & $4.3\!\times\!10^{-5}$ & $4.8\!\times\!10^{-4}$ & $9.8\!\times\!10^{-5}$ & 0.016 \\
- & Quotient-DSM vs.\ Centered-MultiLag & pA@5 & $+0.071$ & $[+0.024,\, +0.119]$ & 0.017 & 0.069 & 0.021 & 0.371 \\
- & Quotient-ZCA vs.\ Centered-MultiLag & pA@5 & $+0.059$ & $[+0.014,\, +0.106]$ & 0.011 & 0.045 & 0.014 & 0.332 \\
- & Quotient-DSM vs.\ Centered-Brenier & pA@5 & $+0.097$ & $[+0.058,\, +0.137]$ & $2.5\!\times\!10^{-6}$ & $1.5\!\times\!10^{-5}$ & $3.4\!\times\!10^{-6}$ & 0.203 \\
- & Quotient-DSM vs.\ Centered-AE & pA@5 & $+0.179$ & $[+0.130,\, +0.230]$ & $2.1\!\times\!10^{-11}$ & $2.1\!\times\!10^{-10}$ & $4.1\!\times\!10^{-11}$ & 0.090 \\
- & Quotient-DSM vs.\ NCAD & pA@5 & $+0.223$ & $[+0.168,\, +0.280]$ & $2.4\!\times\!10^{-11}$ & $2.2\!\times\!10^{-10}$ & $4.4\!\times\!10^{-11}$ & 0.004 \\
- & Quotient-DSM vs.\ Centered-TimesNet & pA@5 & $+0.431$ & $[+0.369,\, +0.494]$ & $7.4\!\times\!10^{-18}$ & $9.7\!\times\!10^{-17}$ & $2.0\!\times\!10^{-17}$ & 0.004 \\
- & Quotient-ZCA vs.\ Centered-CATCH & tFPR (pp) & $-17.78$ & $[-22.17,\, -13.46]$ & $8.9\!\times\!10^{-17}$ & $1.2\!\times\!10^{-15}$ & $3.2\!\times\!10^{-16}$ & 0.004 \\
+\multirow{10}{*}{Archive-118}
+ & Quotient-DSM vs.\ Quotient-ZCA & pA@5 & $+0.011$ & $[-0.001,\, +0.026]$ & 0.812 & $-0.007$ & $[-0.060,\, +0.029]$ & 0.961 \\
+ & Quotient-ZCA vs.\ Quotient-ZCA-Rand & tFPR (pp) & $-0.55$ & $[-1.54,\, +0.43]$ & 0.018 & $-0.56$ & $[-1.75,\, +0.61]$ & 0.324 \\
+ & Quotient-DSM vs.\ Quotient-DSM-Rand & pA@5 & $+0.213$ & $[+0.164,\, +0.264]$ & $2.6\!\times\!10^{-10}$ & $+0.301$ & $[+0.187,\, +0.419]$ & 0.004 \\
+ & Quotient-DSM vs.\ Quotient-FrozenDSM & tFPR (pp) & $-1.81$ & $[-3.63,\, -0.38]$ & $4.8\!\times\!10^{-4}$ & $-1.17$ & $[-2.49,\, -0.25]$ & 0.016 \\
+ & Quotient-ZCA vs.\ Centered-MultiLag & pA@5 & $+0.059$ & $[+0.014,\, +0.106]$ & 0.045 & $+0.089$ & $[-0.035,\, +0.237]$ & 0.332 \\
+ & Quotient-ZCA vs.\ Centered-Brenier & pA@5 & $+0.085$ & $[+0.046,\, +0.127]$ & $5.9\!\times\!10^{-5}$ & $+0.097$ & $[+0.003,\, +0.198]$ & 0.082 \\
+ & Quotient-ZCA vs.\ Centered-AE & pA@5 & $+0.167$ & $[+0.118,\, +0.219]$ & $1.2\!\times\!10^{-9}$ & $+0.174$ & $[+0.048,\, +0.326]$ & 0.020 \\
+ & Quotient-ZCA vs.\ NCAD & pA@5 & $+0.212$ & $[+0.154,\, +0.269]$ & $2.7\!\times\!10^{-9}$ & $+0.311$ & $[+0.170,\, +0.452]$ & 0.008 \\
+ & Quotient-ZCA vs.\ Centered-TimesNet & pA@5 & $+0.420$ & $[+0.357,\, +0.481]$ & $1.2\!\times\!10^{-16}$ & $+0.435$ & $[+0.352,\, +0.526]$ & 0.004 \\
+ & Quotient-ZCA vs.\ Centered-CATCH & tFPR (pp) & $-17.78$ & $[-22.17,\, -13.46]$ & $1.2\!\times\!10^{-15}$ & $-11.80$ & $[-17.85,\, -5.83]$ & 0.004 \\
 \addlinespace[2pt]
 \multirow{7}{*}{Holdout-131}
- & Quotient-ZCA vs.\ Quotient-DSM & pA@5 & $+0.035$ & $[+0.022,\, +0.049]$ & $2.5\!\times\!10^{-7}$ & $1.1\!\times\!10^{-6}$ & $3.2\!\times\!10^{-7}$ & 0.250 \\
- & Quotient-ZCA vs.\ Quotient-ZCA-Rand & tFPR (pp) & $-0.54$ & $[-0.77,\, -0.32]$ & $5.7\!\times\!10^{-9}$ & $6.3\!\times\!10^{-8}$ & $2.5\!\times\!10^{-8}$ & 0.250 \\
- & Quotient-ZCA vs.\ Centered-AE & pA@5 & $+0.026$ & $[+0.006,\, +0.046]$ & $4.2\!\times\!10^{-4}$ & 0.0013 & $5.0\!\times\!10^{-4}$ & 0.250 \\
- & Quotient-ZCA vs.\ Centered-Brenier & pA@5 & $+0.097$ & $[+0.064,\, +0.133]$ & $8.7\!\times\!10^{-8}$ & $5.2\!\times\!10^{-7}$ & $1.4\!\times\!10^{-7}$ & 1.000 \\
- & Quotient-ZCA vs.\ Centered-MultiLag & pA@5 & $+0.096$ & $[+0.062,\, +0.130]$ & $1.5\!\times\!10^{-8}$ & $1.0\!\times\!10^{-7}$ & $2.7\!\times\!10^{-8}$ & 0.250 \\
- & Quotient-ZCA vs.\ NCAD & pA@5 & $+0.181$ & $[+0.148,\, +0.214]$ & $3.4\!\times\!10^{-16}$ & $3.4\!\times\!10^{-15}$ & $1.1\!\times\!10^{-15}$ & 0.250 \\
- & Quotient-ZCA vs.\ Centered-CATCH & pA@5 & $+0.282$ & $[+0.238,\, +0.326]$ & $1.8\!\times\!10^{-19}$ & $1.9\!\times\!10^{-18}$ & $7.7\!\times\!10^{-19}$ & 0.250 \\
+ & Quotient-ZCA vs.\ Quotient-DSM & pA@5 & $+0.035$ & $[+0.022,\, +0.049]$ & $1.1\!\times\!10^{-6}$ & $+0.035$ & $[+0.002,\, +0.079]$ & 0.250 \\
+ & Quotient-ZCA vs.\ Quotient-ZCA-Rand & tFPR (pp) & $-0.54$ & $[-0.77,\, -0.32]$ & $6.3\!\times\!10^{-8}$ & $-0.39$ & $[-0.69,\, -0.11]$ & 0.250 \\
+ & Quotient-ZCA vs.\ Centered-AE & pA@5 & $+0.026$ & $[+0.006,\, +0.046]$ & 0.0013 & $+0.050$ & $[+0.001,\, +0.127]$ & 0.250 \\
+ & Quotient-ZCA vs.\ Centered-Brenier & pA@5 & $+0.097$ & $[+0.064,\, +0.133]$ & $5.2\!\times\!10^{-7}$ & $+0.053$ & $[-0.034,\, +0.160]$ & 1.000 \\
+ & Quotient-ZCA vs.\ Centered-MultiLag & pA@5 & $+0.096$ & $[+0.062,\, +0.130]$ & $1.0\!\times\!10^{-7}$ & $+0.080$ & $[+0.035,\, +0.128]$ & 0.250 \\
+ & Quotient-ZCA vs.\ NCAD & pA@5 & $+0.181$ & $[+0.148,\, +0.214]$ & $3.4\!\times\!10^{-15}$ & $+0.145$ & $[+0.043,\, +0.211]$ & 0.250 \\
+ & Quotient-ZCA vs.\ Centered-CATCH & pA@5 & $+0.282$ & $[+0.238,\, +0.326]$ & $1.9\!\times\!10^{-18}$ & $+0.234$ & $[+0.119,\, +0.361]$ & 0.250 \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Panel (a): Post-320 gives recall on steps $[320, 800)$; B1 reports 3-seed mean nominal FPR (\%) and exact $\Delta = 0.00$~pp shift (rel.\ error $\le 1.3\!\times\!10^{-6}$); B2 reports first 16-step quiet streak $\le \tau$ ($^{\ddagger}$untrained head misses step onsets, yielding 0.7--1.3 in-window alarms; $^{\dagger}$CPU pre-freeze reference). Panel (b): Archive-118 $n = 117$ ranking, $n = 118$ tFPR ($G = 9$ cluster floor $0.004$); Holdout-131 $n = 131$ ($G = 3$ floor $0.250$).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Panel (a): Post-320 gives recall on steps $[320, 800)$; B1 gives nominal FPR (\%) and shift gap (quotient rel.\ err.\ $\le 1.4\!\times\!10^{-6}$; NCAD abs.\ err.\ $0.116 = 62\%$ of $\tau$); B2 gives first 16-step quiet streak $\le \tau$ ($^{\ddagger}$misses step onsets with 0--2 alarms; $^{\dagger}$CPU pre-freeze reference). Panel (b): Stream CI uses 4{,}000 stream resamples and full-family Holm $p$; Cluster CI uses 4{,}000 two-stage hierarchical dataset-then-stream resamples on equal-weight dataset means (Ds.\ $\Delta$); Clust.\ $p$ is exact dataset sign-flip permutation ($G = 9$ floor $0.004$; $G = 3$ floor $0.250$).}
 \end{table*}
