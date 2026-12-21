@@ -403,3 +403,79 @@ def test_reviewer_ablation_geom_prec_classical_and_bimodal_math() -> None:
     assert float(np.min(_exact_bimodal_score_norm(x_out, a=4.0, s=0.5, sigma=0.05))) > 15.0
 
 
+def test_global_score_ceiling_and_scale_normalized_resolvent() -> None:
+    from scripts.run_quotient_rev3_controls import fit_scale_norm_resolvent
+
+    root = Path(__file__).resolve().parents[1]
+    rev3_lines = (root / "scripts" / "run_quotient_rev3_controls.py").read_text(encoding="utf-8").splitlines()
+    rev3_h_lines = (root / "scripts" / "_quotient_rev3_helpers.py").read_text(encoding="utf-8").splitlines()
+    assert len(rev3_lines) <= 650, f"run_quotient_rev3_controls.py has {len(rev3_lines)} LOC > 650"
+    assert len(rev3_h_lines) <= 500, f"_quotient_rev3_helpers.py has {len(rev3_h_lines)} LOC > 500"
+
+    # 1. Global resolvent-ZCA score ceiling on S^{d-1}: s_t <= 1 / sqrt(u) universally and sharply
+    rng = torch.Generator().manual_seed(42)
+    for u in (1e-4, 1e-3, 1e-2, 1e-1):
+        ceil_u = 1.0 / math.sqrt(u)
+        z_raw = torch.randn((256, 32), generator=rng)
+        z_raw[:, -1] += 3.0
+        z_tr = torch.nn.functional.normalize(z_raw, p=2, dim=-1)
+        z_q = torch.nn.functional.normalize(torch.randn((256, 32), generator=rng), p=2, dim=-1)
+        z_bar = z_tr.mean(dim=0)
+        z_anti = (-z_bar / torch.linalg.norm(z_bar).clamp_min(1e-12)).unsqueeze(0)
+        ctrl = QuotientGaussianControl(reg=u).fit_latents(z_tr)
+        s_all = ctrl.score_latents(torch.cat([z_tr, z_q, z_anti], dim=0))
+        assert np.all(np.isfinite(s_all)) and float(np.max(s_all)) <= ceil_u + 1e-6
+
+        # Sharpness construction: 1 antipodal point out of N = 4/u gives exact lambda_1 = u -> score = (1 - u/4)/sqrt(u)
+        if u >= 1e-3:
+            n_tot = int(round(4.0 / u))
+            z_sharp = torch.zeros((n_tot, 32), dtype=torch.float32)
+            z_sharp[:-1, 0] = 1.0
+            z_sharp[-1, 0] = -1.0
+            q_anti = torch.zeros((1, 32), dtype=torch.float32)
+            q_anti[0, 0] = -1.0
+            s_sharp = float(QuotientGaussianControl(reg=u).fit_latents(z_sharp).score_latents(q_anti)[0])
+            assert (1.0 - 0.5 * u) * ceil_u <= s_sharp <= ceil_u + 1e-6
+
+    # End-to-end encoder + extreme amplitude surges obey 1/sqrt(1e-3) ceiling
+    w_nom = _make_coupled_windows(n_win=32, win_len=64, k_ch=6, seed=55)
+    enc = QuotientMultiscaleEncoder(input_dim=6, latent_dim=32).eval()
+    with torch.inference_mode():
+        xt, _ = galilean_window_center(torch.from_numpy(w_nom), win_len=64)
+        enc.fit_lift_scale(enc.encode_raw(xt))
+        ctrl_e2e = QuotientGaussianControl(reg=1e-3).fit_latents(enc(torch.from_numpy(w_nom), 64))
+        for amp in (0.0, 1.0, 100.0, 1e4):
+            s_a = ctrl_e2e.score_latents(enc(torch.from_numpy(w_nom * amp), 64))
+            assert np.all(np.isfinite(s_a)) and float(np.max(s_a)) <= (1.0 / math.sqrt(1e-3)) + 1e-5
+
+    # 2. Scale-normalized & trace-normalized resolvent: exact degree-0 scale invariance
+    u_tr = torch.randn((192, 31), generator=rng) * torch.linspace(0.2, 2.5, 31)
+    u_te = torch.randn((64, 31), generator=rng) * torch.linspace(0.2, 2.5, 31)
+    m_sn1, d_sn1 = fit_scale_norm_resolvent(u_tr, mode="scale_norm", u_or_alpha=0.05)
+    s_sn1 = m_sn1.score_latents(u_te)
+    m_tn1, _ = fit_scale_norm_resolvent(u_tr, mode="trace_norm", u_or_alpha=1e-3)
+    s_tn1 = m_tn1.score_latents(u_te)
+    for c_scale in (0.03, 7.5, 42.0):
+        m_snc, d_snc = fit_scale_norm_resolvent(u_tr * c_scale, mode="scale_norm", u_or_alpha=0.05)
+        assert abs(d_snc["reg_u_eff"] / d_sn1["reg_u_eff"] - c_scale**2) <= 1e-5 * (c_scale**2)
+        assert np.allclose(m_snc.score_latents(u_te * c_scale), s_sn1, atol=1e-5, rtol=1e-5)
+        m_tnc, _ = fit_scale_norm_resolvent(u_tr * c_scale, mode="trace_norm", u_or_alpha=1e-3)
+        assert np.allclose(m_tnc.score_latents(u_te * c_scale), s_tn1, atol=1e-5, rtol=1e-5)
+
+    # Exact identity: trace_norm(u=1e-3) == scale_norm(alpha=31e-3) == normalized Sigma/tr(Sigma) with fixed u=1e-3
+    m_eq, _ = fit_scale_norm_resolvent(u_tr, mode="scale_norm", u_or_alpha=31.0 * 1e-3)
+    assert np.allclose(m_eq.score_latents(u_te), s_tn1, atol=1e-5, rtol=1e-5)
+    z_norm_tr = u_tr / math.sqrt(d_sn1["cov_trace"])
+    z_norm_te = u_te / math.sqrt(d_sn1["cov_trace"])
+    m_man, _ = fit_scale_norm_resolvent(z_norm_tr, mode="fixed", u_or_alpha=1e-3)
+    assert np.allclose(m_man.score_latents(z_norm_te), s_tn1, atol=1e-5, rtol=1e-5)
+
+    # Fixed u=1e-3 is NOT scale-invariant on R^31, while constant latents stay finite
+    m_f1, _ = fit_scale_norm_resolvent(u_tr, mode="fixed", u_or_alpha=1e-3)
+    m_f10, _ = fit_scale_norm_resolvent(u_tr * 10.0, mode="fixed", u_or_alpha=1e-3)
+    assert float(np.max(np.abs(m_f10.score_latents(u_te * 10.0) - m_f1.score_latents(u_te)))) > 0.05
+    m_z, _ = fit_scale_norm_resolvent(torch.zeros((16, 31)), mode="scale_norm", u_or_alpha=0.05)
+    assert np.all(m_z.score_latents(torch.zeros((8, 31))) == 0.0)
+
+
+
