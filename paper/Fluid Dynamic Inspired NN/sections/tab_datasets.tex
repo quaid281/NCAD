@@ -40,17 +40,17 @@
 \vspace{2pt}
 \begin{tabularx}{\textwidth}{@{} l X @{}}
 \toprule
-\multicolumn{2}{@{}l}{\textbf{(b) Primary Evaluation Metrics and Frozen Causal Operating Rules (Point Adjustment Strictly Prohibited)}} \\
+\multicolumn{2}{@{}l}{\textbf{(b) Primary Evaluation Metrics and Frozen Static Operating Rules (Point Adjustment Strictly Prohibited)}} \\
 \midrule
 \textbf{Metric / Rule} & \textbf{Operational Definition} \\
 \midrule
-pA@5, pA@1 & Normalized trapezoidal area of ER versus test FPR on the 11-point grid $\{0, 0.001, 0.0025, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05\}$ ($\div 0.05$, max $0.990$) and its 6-point prefix to $0.01$ ($\div 0.01$, max $0.950$). \\
+pA@5, pA@1 & Normalized trapezoidal area of ER versus test FPR anchored at $(0,0)$ on $\{0, 0.001, 0.0025, 0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05\}$ ($\div 0.05$, max $0.990$) and its 6-point prefix to $0.01$ ($\div 0.01$, max $0.950$). \\
 PR-AUC, Pt-F1 & Step-level average precision on raw test scores (PR-AUC) and pointwise F1 on raw binary alarms without retroactive segment crediting (Pt-F1). \\
-ER, Exc.ER & Fraction of anomaly segments hit by $\ge 1$ alarm (ER), and ER minus mean ER across 200 random circular shifts of the binary alarm stream (Exc.ER). \\
-tFPR, hFPR & False-positive rate on nominal test steps $y_t = 0$ (tFPR) and on the nominal holdout split $\mathcal{X}_{\mathrm{hold}}$ (hFPR) under a frozen threshold $\tau$. \\
-cal0.005, SPOT & Static thresholds fit once on $\mathcal{X}_{\mathrm{cal}}$ with zero test updates: strict exceedance above $p_{99.5}$ (cal0.005) and frozen POT EVT at $u = p_{98}$, $q = 10^{-3}$ (SPOT). \\
+ER, Exc.ER & Fraction of anomaly segments hit by $\ge 1$ alarm (ER), and ER minus mean ER across 200 circular shifts of the binary alarm stream (Exc.ER). \\
+tFPR, hFPR & False-positive rate on nominal test steps $y_t = 0$ (tFPR) and on the nominal holdout split $\mathcal{X}_{\mathrm{hold}}$ (hFPR) under a frozen cutoff $\tau$. \\
+cal0.005, static SPOT & Frozen scalar cutoffs fit once on $\mathcal{X}_{\mathrm{cal}}$ with zero online updates: strict $p_{99.5}$ exceedance (cal0.005) and static POT EVT ($u = p_{98}$, $q = 10^{-3}$) via Grimshaw GPD MLE with $u$-stepdown and L-BFGS-B/exponential/$p_{99.9}$ fallback. \\
 \bottomrule
 \end{tabularx}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Train, Cal.\ ($\mathcal{X}_{\mathrm{cal}}$), Test, and Events report totals per dataset; Pool and Med.\ report pooled and per-stream median anomaly percentages. Per-stream $n_{\mathrm{cal}}$ spans $203$--$4{,}053$ (median $408$) on Dev-19, $176$--$23{,}024$ (median $494$) on Archive-118, and $3{,}547$--$22{,}590$ (median $7{,}752$) on Holdout-131. Daphnet, MSL, and SMAP contribute strictly disjoint streams to Dev-19 and Archive-118; Daphnet S09R01E4 has no anomalies after the 320-step prefix ($n=117$ ranking streams on Archive-118).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Train, Cal.\ ($\mathcal{X}_{\mathrm{cal}}$), Test, and Events report totals per dataset; Pool and Med.\ report pooled and per-stream median anomaly rates. Per-stream $n_{\mathrm{cal}}$ spans $203$--$4{,}053$ (median $408$) on Dev-19, $176$--$23{,}024$ (median $494$) on Archive-118, and $3{,}547$--$22{,}590$ (median $7{,}752$) on Holdout-131. Daphnet, MSL, and SMAP contribute strictly disjoint streams to Dev-19 and Archive-118; Daphnet S09R01E4 has no anomalies after the shared 320-step alignment prefix ($n = 117$ ranking streams on Archive-118).}
 \end{table*}

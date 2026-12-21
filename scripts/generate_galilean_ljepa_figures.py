@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate all 5 pure-vector IEEE TNNLS figures for Galilean-LJEPA.
+"""Generate all 5 pure-vector IEEE TNNLS figures for Galilean-JEPA.
 
 Reads verified ground-truth metrics directly from ``reports/*.{json,csv}``,
 enforces Dr. Andrey Churkin's publication figure principles (100% vector,
@@ -161,117 +161,159 @@ def _rbox(ax: plt.Axes, x: float, y: float, w: float, h: float, fc: str, ec: str
 
 
 def _arrow(ax: plt.Axes, p0: Tuple[float, float], p1: Tuple[float, float], color: str,
-           lw: float = 1.1, ls: str = "-", rad: float = 0.0, z: int = 5) -> None:
-    ax.add_patch(FancyArrowPatch(p0, p1, arrowstyle="-|>,head_length=4.0,head_width=2.3",
+           lw: float = 1.1, ls: str = "-", rad: float = 0.0, z: int = 5, hl: float = 3.8, hw: float = 2.2) -> None:
+    ax.add_patch(FancyArrowPatch(p0, p1, arrowstyle=f"-|>,head_length={hl},head_width={hw}",
                                  connectionstyle=f"arc3,rad={rad}", color=color, linewidth=lw, linestyle=ls, zorder=z))
 
 
+def _node_op(ax: plt.Axes, x: float, y: float, ec: str) -> None:
+    ax.add_patch(mpatches.Ellipse((x, y), 2.32, 2.40, fc="white", ec=ec, lw=1.1, zorder=6))
+    ax.text(x, y - 0.05, "\u2212", ha="center", va="center", fontsize=9.6, fontweight="bold", color=ec, zorder=7)
+
+
+def _vec_strip(ax: plt.Axes, x: float, y: float, w: float, h: float, fc: str, ec: str, n: int = 5, z: int = 4) -> None:
+    _rbox(ax, x, y, w, h, fc=fc, ec=ec, lw=0.85, rad=0.22, z=z)
+    for k in range(1, n):
+        ax.plot([x + 0.08, x + w - 0.08], [y + h * k / n] * 2, color=ec, lw=0.45, alpha=0.55, zorder=z + 1)
+
+
+def _card(ax: plt.Axes, x: float, y: float, w: float, h: float, title: str, sub: str, ec: str,
+          fc: str = "white", tc: str = "", sc: str = "", lw: float = 1.0, ls: str = "-",
+          ts: float = 8.0, ss: float = 7.6, tbold: bool = True, sbold: bool = False, rad: float = 0.5) -> None:
+    _rbox(ax, x, y, w, h, fc=fc, ec=ec, lw=lw, ls=ls, rad=rad, z=3)
+    cx = x + w / 2.0
+    ax.text(cx, y + h * 0.69, title, ha="center", va="center", fontsize=ts, fontweight="bold" if tbold else "normal", color=tc or ec, zorder=4)
+    ax.text(cx, y + h * 0.28, sub, ha="center", va="center", fontsize=ss, fontweight="bold" if sbold else "normal", color=sc or PAL["ink"], zorder=4)
+
+
 # ============================================================================
-# FIGURE 1: Galilean-LJEPA 3-Box IEEE Technical System Diagram
+# FIGURE 1: Galilean-JEPA 3-Box IEEE Technical System Diagram
 # ============================================================================
 def build_fig1_architecture() -> Dict[str, Any]:
-    fig, ax = plt.subplots(figsize=(IEEE_FULL_W, 2.78))
-    fig.subplots_adjust(left=0.004, right=0.996, bottom=0.006, top=0.865)
+    fig, ax = plt.subplots(figsize=(IEEE_FULL_W, 2.74))
+    fig.subplots_adjust(left=0.004, right=0.996, bottom=0.006, top=0.908)
     ax.set_xlim(0.0, 100.0)
-    ax.set_ylim(0.0, 35.8)
+    ax.set_ylim(0.0, 35.6)
     ax.axis("off")
 
-    leg_handles = [
-        Line2D([0], [0], color=PAL["ljepa"], lw=1.4, ls="-", label="Frozen Causal Deployment Path"),
-        Line2D([0], [0], color=PAL["multilag"], lw=1.3, ls="--", label="Offline Training & EMA (Not Used at Test)"),
-        mpatches.Patch(fc=PAL["ljepa_tint"], ec=PAL["ljepa"], lw=0.8, label="Prefix Frame / Frozen ZCA"),
-        mpatches.Patch(fc=PAL["rand_tint"], ec=PAL["rand"], lw=0.8, label="Causal Encoder & EMA Teacher"),
-    ]
-    fig.legend(handles=leg_handles, loc="upper center", bbox_to_anchor=(0.50, 0.998),
-               ncol=2, frameon=False, fontsize=8.0, handlelength=2.1, columnspacing=1.6)
+    fig.legend(handles=[
+        Line2D([0], [0], color=PAL["ljepa"], lw=1.55, ls="-", label="Frozen Causal Inference (Deployment)"),
+        Line2D([0], [0], color=PAL["multilag"], lw=1.45, ls="--", label="Offline Training & EMA Only (Frozen at Test)"),
+    ], loc="upper center", bbox_to_anchor=(0.50, 0.998), ncol=2, frameon=False, fontsize=8.1, handlelength=2.2, columnspacing=2.2)
 
-    box_y, box_h = 3.4, 31.8
-    for bx, bw, fc, ec, title in (
-        (0.3, 28.0, PAL["ljepa_tint"], PAL["ljepa"], "Box 1: Galilean Prefix Frame"),
-        (31.2, 33.4, PAL["rand_tint"], PAL["rand"], "Box 2: Causal Encoder & EMA Teacher"),
-        (67.5, 32.2, PAL["box_grey"], "#444444", "Box 3: Residual MLP & Stabilized ZCA"),
+    for bx, bw, bg, hbg, ec, title in (
+        (0.2, 24.0, "#fbf9fe", "#ede4f8", PAL["ljepa"], "Box 1: Galilean Prefix Frame"),
+        (27.5, 32.7, "#f5fbfb", "#dff0f1", PAL["rand"], "Box 2: Multiscale Causal Encoders"),
+        (62.6, 37.2, "#f8f8f9", "#eaebed", "#4f4f4f", "Box 3: Predictor & Frozen Scoring"),
     ):
-        _rbox(ax, bx, box_y, bw, box_h, fc=fc, ec=ec, lw=1.05, rad=0.8, z=1)
-        _rbox(ax, bx, box_y + box_h - 3.5, bw, 3.5, fc=ec, ec=ec, lw=0.5, rad=0.65, z=2)
-        ax.text(bx + bw / 2.0, box_y + box_h - 1.78, title, ha="center", va="center",
-                color="white", fontsize=8.1, fontweight="bold", zorder=3)
+        _rbox(ax, bx, 0.4, bw, 34.6, fc=bg, ec=ec, lw=0.85, rad=0.85, z=1)
+        _rbox(ax, bx, 31.8, bw, 3.2, fc=hbg, ec=ec, lw=0.75, rad=0.7, z=2)
+        ax.text(bx + bw / 2.0, 33.4, title, ha="center", va="center",
+                color=ec if ec != "#4f4f4f" else PAL["ink"], fontsize=8.1, fontweight="bold", zorder=3)
 
-    # Box 1 (stacked X_ctx above X_tgt so wiring to Box 2 is 100% faithful & crossing-free)
-    ax.text(14.3, 30.1, r"Causal Window $X_t \in \mathbb{R}^{320 \times K}$",
-            ha="center", va="center", fontsize=8.0, color=PAL["ink"], fontweight="bold")
-    _rbox(ax, 1.3, 24.9, 17.8, 3.6, fc="#e2d5f2", ec=PAL["ljepa"], lw=0.85, rad=0.45, z=3)
-    ax.text(10.2, 26.7, r"Context $X_{\mathrm{ctx}}$ ($256{\times}K$)", ha="center", va="center", fontsize=7.8, color=PAL["ink"], zorder=4)
-    _rbox(ax, 19.5, 24.9, 7.8, 3.6, fc="#cde7e9", ec=PAL["rand"], lw=0.85, rad=0.45, z=3)
-    ax.text(23.4, 26.7, r"$X_{\mathrm{tgt}}$ ($64$)", ha="center", va="center", fontsize=7.8, color=PAL["ink"], zorder=4)
+    # --- Box 1: Visual Causal Window Waveform + Planar Prefix Centering ---
+    ax.text(12.2, 29.4, r"Causal Window $X_t \in \mathbb{R}^{320 \times K}$",
+            ha="center", va="center", fontsize=7.9, fontweight="bold", color=PAL["ink"], zorder=4)
+    _rbox(ax, 0.9, 11.4, 12.2, 9.2, fc="white", ec="#555555", lw=0.85, rad=0.35, z=3)
+    ax.add_patch(mpatches.Rectangle((0.95, 11.45), 8.35, 9.1, fc="#f2eafb", ec="none", zorder=3))
+    ax.add_patch(mpatches.Rectangle((9.30, 11.45), 3.75, 9.1, fc="#e2f3f4", ec="none", zorder=3))
+    ax.plot([9.3, 9.3], [11.45, 20.55], color="#555555", lw=0.75, ls="--", zorder=4)
+    tx = np.linspace(1.2, 12.85, 70)
+    ax.plot(tx, 17.7 + 0.72 * np.sin(2.5 * tx) + 0.25 * np.cos(5.3 * tx) + 1.15 * np.exp(-((tx - 11.6) / 0.52) ** 2), color=PAL["ljepa"], lw=1.0, zorder=5)
+    ax.plot(tx, 15.1 + 0.55 * np.cos(2.0 * tx + 0.7) - 0.85 * np.exp(-((tx - 11.6) / 0.52) ** 2), color=PAL["rand"], lw=0.95, zorder=5)
+    ax.plot([1.2, 9.1], [17.7, 17.7], color=PAL["ljepa"], lw=0.75, ls=":", zorder=5)
+    ax.text(5.1, 12.65, r"$X_{\mathrm{ctx}}$ (256)", ha="center", va="center", fontsize=7.6, color=PAL["ljepa"], fontweight="bold", zorder=5)
+    ax.text(11.2, 12.65, r"$X_{\mathrm{tgt}}$", ha="center", va="center", fontsize=7.6, color=PAL["rand"], fontweight="bold", zorder=5)
 
-    _rbox(ax, 1.3, 18.2, 26.0, 4.7, fc="white", ec=PAL["ljepa"], lw=0.85, rad=0.5, z=3)
-    ax.text(14.3, 21.45, "Float64 Context-Prefix Mean", ha="center", va="center", fontsize=7.9, fontweight="bold", color=PAL["ljepa"], zorder=4)
-    ax.text(14.3, 19.45, r"$\mu_{\mathrm{ctx}} = \frac{1}{256}\,\Sigma\, X_{\mathrm{ctx}}$  (past only)", ha="center", va="center", fontsize=7.9, color=PAL["ink"], zorder=4)
-    _arrow(ax, (10.2, 24.9), (10.2, 22.9), PAL["ljepa"], lw=1.05)
+    _card(ax, 14.1, 13.1, 5.5, 5.9, r"$\mu_{\mathrm{ctx}}$", "float64", PAL["ljepa"], sc="#555555", lw=0.95, ts=8.4, rad=0.45)
+    _node_op(ax, 22.0, 25.6, PAL["ljepa"])
+    _node_op(ax, 22.0, 8.2, PAL["rand"])
+    ax.plot([5.1, 5.1, 20.4], [20.6, 25.6, 25.6], color=PAL["ljepa"], lw=1.15, zorder=4)
+    _arrow(ax, (19.6, 25.6), (20.8, 25.6), PAL["ljepa"], lw=1.15)
+    ax.scatter([16.85], [25.6], s=14, color=PAL["ljepa"], zorder=6)
+    _arrow(ax, (16.85, 25.6), (16.85, 19.0), PAL["ljepa"], lw=1.05)
+    ax.plot([19.6, 22.0], [16.0, 16.0], color=PAL["ljepa"], lw=1.05, zorder=4)
+    _arrow(ax, (22.0, 16.0), (22.0, 24.35), PAL["ljepa"], lw=1.05)
+    _arrow(ax, (22.0, 16.0), (22.0, 9.45), PAL["ljepa"], lw=1.05)
+    ax.plot([11.2, 11.2, 20.4], [11.4, 8.2, 8.2], color=PAL["rand"], lw=1.15, zorder=4)
+    _arrow(ax, (19.6, 8.2), (20.8, 8.2), PAL["rand"], lw=1.15)
+    ax.text(12.2, 2.5, "Past-only mean (zero leakage)", ha="center", va="center", fontsize=7.6, color=PAL["ljepa"], style="italic", zorder=4)
 
-    _rbox(ax, 1.3, 13.3, 22.6, 3.2, fc="white", ec=PAL["ljepa"], lw=0.9, rad=0.45, z=3)
-    ax.text(12.6, 14.9, r"$\tilde{X}_{\mathrm{ctx}} = X_{\mathrm{ctx}} - \mu_{\mathrm{ctx}}$", ha="center", va="center", fontsize=7.8, color=PAL["ink"], zorder=4)
-    _rbox(ax, 1.3, 8.9, 26.0, 3.2, fc="white", ec=PAL["rand"], lw=0.9, rad=0.45, z=3)
-    ax.text(14.3, 10.5, r"$\tilde{X}_{\mathrm{tgt}} = X_{\mathrm{tgt}} - \mu_{\mathrm{ctx}}$", ha="center", va="center", fontsize=7.8, color=PAL["ink"], zorder=4)
-    _arrow(ax, (11.5, 18.2), (11.5, 16.5), PAL["ljepa"], lw=1.0)
-    _arrow(ax, (25.6, 18.2), (25.6, 12.1), PAL["rand"], lw=1.0)
+    _arrow(ax, (23.2, 25.6), (28.5, 25.6), PAL["ljepa"], lw=1.2)
+    ax.text(25.85, 27.6, r"$\tilde{X}_{\mathrm{ctx}}$", ha="center", va="center", fontsize=7.8, color=PAL["ljepa"], fontweight="bold")
+    _arrow(ax, (23.2, 8.2), (28.6, 8.2), PAL["rand"], lw=1.2)
+    ax.text(25.85, 6.0, r"$\tilde{X}_{\mathrm{tgt}}$", ha="center", va="center", fontsize=7.8, color=PAL["rand"], fontweight="bold")
 
-    _rbox(ax, 1.3, 4.4, 26.0, 3.4, fc="#ebe0f7", ec=PAL["ljepa"], lw=0.75, rad=0.45, z=3)
-    ax.text(14.3, 6.1, "Exact +15σ invariance · 0 leakage", ha="center", va="center",
-            fontsize=7.6, fontweight="bold", color=PAL["ljepa"], zorder=4)
+    # --- Box 2: Dual-Track Multiscale Causal Encoders ---
+    _rbox(ax, 28.5, 20.8, 24.3, 9.4, fc="white", ec=PAL["ljepa"], lw=1.05, rad=0.55, z=3)
+    ax.text(40.65, 28.75, r"Online Context Encoder $\psi_\theta$", ha="center", va="center", fontsize=8.1, fontweight="bold", color=PAL["ljepa"], zorder=4)
+    _card(ax, 29.3, 21.8, 5.4, 5.2, "Causal", "Stem", PAL["ljepa"], fc=PAL["ljepa_tint"], tc=PAL["ink"], lw=0.75, ts=7.6, tbold=False, rad=0.35)
+    _arrow(ax, (34.7, 24.4), (36.4, 24.4), PAL["ljepa"], lw=0.95, hl=3.0, hw=1.8)
+    _rbox(ax, 36.4, 21.8, 8.8, 5.2, fc="#faf7fe", ec=PAL["ljepa"], lw=0.75, rad=0.35, z=4)
+    ax.text(40.8, 25.95, "Causal TCN", ha="center", va="center", fontsize=7.6, fontweight="bold", color=PAL["ljepa"], zorder=5)
+    for k, bw_bar in enumerate((2.0, 3.6, 5.5, 7.4)):
+        ax.add_patch(mpatches.Rectangle((44.5 - bw_bar, 24.45 - 0.72 * k), bw_bar, 0.44, fc=PAL["ljepa_fill"], ec="none", alpha=0.88, zorder=5))
+    _arrow(ax, (45.2, 24.4), (46.8, 24.4), PAL["ljepa"], lw=0.95, hl=3.0, hw=1.8)
+    _card(ax, 46.8, 21.8, 5.2, 5.2, "Pool", "+ LN", PAL["ljepa"], fc=PAL["ljepa_tint"], tc=PAL["ink"], lw=0.75, ts=7.6, tbold=False, rad=0.35)
 
-    # Box 2
-    _rbox(ax, 32.3, 20.6, 31.2, 10.2, fc="white", ec=PAL["ljepa"], lw=0.95, rad=0.55, z=3)
-    ax.text(47.9, 29.1, r"Online Context Encoder $\psi_\theta$", ha="center", va="center", fontsize=8.1, fontweight="bold", color=PAL["ljepa"], zorder=4)
-    ax.text(47.9, 26.4, r"4-block causal TCN ($d \in \{1,2,4,8\}$, 48ch)", ha="center", va="center", fontsize=7.7, color=PAL["ink"], zorder=4)
-    ax.text(47.9, 24.0, r"6-stat & tap pool + LN $\to z_{\mathrm{ctx}} \in \mathbb{S}^{31}$", ha="center", va="center", fontsize=7.7, color=PAL["ink"], zorder=4)
-    ax.text(47.9, 21.8, r"($K \geq 25$: 4-shell dyadic spectral stem)", ha="center", va="center", fontsize=7.6, color="#444444", zorder=4)
+    _arrow(ax, (52.8, 25.6), (55.1, 25.6), PAL["ljepa"], lw=1.15, hl=3.4, hw=2.0)
+    _vec_strip(ax, 55.2, 22.3, 1.5, 6.2, fc="#dfd0f3", ec=PAL["ljepa"], n=5)
+    ax.text(56.0, 29.85, r"$z_{\mathrm{ctx}}\!\in\!\mathbb{S}^{31}$", ha="center", va="center", fontsize=7.8, fontweight="bold", color=PAL["ljepa"], zorder=5)
+    _arrow(ax, (56.7, 25.6), (63.6, 25.6), PAL["ljepa"], lw=1.2)
 
-    _arrow(ax, (47.9, 20.6), (47.9, 15.2), PAL["multilag"], lw=1.15, ls="--")
-    ax.text(49.0, 17.9, r"EMA ($\tau=0.996$, sg)", ha="left", va="center", fontsize=7.6, color=PAL["multilag"], fontweight="bold", zorder=4)
+    _arrow(ax, (40.8, 20.8), (40.8, 12.7), PAL["multilag"], lw=1.2, ls="--")
+    ax.text(39.9, 16.8, r"EMA ($\tau\!=\!0.996$)", ha="right", va="center", fontsize=7.6, fontweight="bold", color=PAL["multilag"], zorder=5)
+    ax.plot([63.6, 49.0, 49.0], [16.2, 16.2, 20.1], color=PAL["multilag"], lw=1.15, ls="--", zorder=4)
+    _arrow(ax, (49.0, 19.6), (49.0, 20.8), PAL["multilag"], lw=1.15, ls="--")
+    ax.text(54.5, 17.8, r"$\nabla_\theta$ (train)", ha="center", va="center", fontsize=7.6, fontweight="bold", color=PAL["multilag"], zorder=5)
 
-    _rbox(ax, 32.3, 4.7, 31.2, 10.4, fc="white", ec=PAL["rand"], lw=0.95, rad=0.55, z=3)
-    ax.text(47.9, 13.4, r"EMA Target Encoder $\psi_{\bar{\theta}}$ (stop-grad)", ha="center", va="center", fontsize=8.1, fontweight="bold", color=PAL["rand"], zorder=4)
-    ax.text(47.9, 10.7, r"Nested prefixes $S_m \in \{16, 32, 64\}$", ha="center", va="center", fontsize=7.7, color=PAL["ink"], zorder=4)
-    ax.text(47.9, 8.2, r"Shared TCN + pool $\to z_{\mathrm{tgt}}^{(1:3)} \in \mathbb{S}^{3\times 31}$", ha="center", va="center", fontsize=7.7, color=PAL["ink"], zorder=4)
-    ax.text(47.9, 6.0, "0-epoch Rand: frozen init + identity pred.", ha="center", va="center", fontsize=7.6, color="#555555", style="italic", zorder=4)
+    for y_b, w_b, lbl in ((9.8, 2.2, "16"), (7.4, 4.1, "32"), (5.0, 7.2, "64")):
+        _rbox(ax, 28.9, y_b, w_b, 1.75, fc="#b7e0e2", ec=PAL["rand"], lw=0.8, rad=0.25, z=4)
+        ax.text(28.9 + (w_b + 0.45 if w_b < 5.0 else w_b / 2.0), y_b + 0.88, lbl,
+                ha="left" if w_b < 5.0 else "center", va="center", fontsize=7.6, fontweight="bold", color=PAL["rand"], zorder=5)
+    ax.text(33.3, 2.5, "Nested prefixes", ha="center", va="center", fontsize=7.6, color=PAL["rand"], zorder=4)
+    _arrow(ax, (36.2, 8.2), (38.2, 8.2), PAL["rand"], lw=1.15, hl=3.4, hw=2.0)
 
-    # Faithful crossing-free Box 1 -> Box 2 wiring: X_ctx -> psi_theta, X_tgt -> psi_theta_bar
-    ax.plot([23.9, 29.1, 29.1], [14.9, 14.9, 27.0], color=PAL["ljepa"], lw=1.15, zorder=4)
-    _arrow(ax, (29.1, 27.0), (32.3, 27.0), PAL["ljepa"], lw=1.15)
-    _arrow(ax, (27.3, 10.5), (32.3, 10.5), PAL["rand"], lw=1.15)
+    _rbox(ax, 38.2, 4.0, 14.6, 8.6, fc="white", ec=PAL["rand"], lw=1.05, rad=0.55, z=3)
+    ax.text(45.5, 11.0, r"EMA Encoder $\psi_{\bar{\theta}}$", ha="center", va="center", fontsize=8.1, fontweight="bold", color=PAL["rand"], zorder=4)
+    ax.text(45.5, 8.3, "Shared TCN + Pool", ha="center", va="center", fontsize=7.6, color=PAL["ink"], zorder=4)
+    _rbox(ax, 41.1, 4.75, 8.8, 2.2, fc=PAL["rand_tint"], ec=PAL["rand"], lw=0.7, rad=0.45, z=4)
+    ax.text(45.5, 5.85, "stop-grad", ha="center", va="center", fontsize=7.6, fontweight="bold", color=PAL["rand"], zorder=5)
 
-    # Box 3
-    _rbox(ax, 68.6, 23.2, 30.0, 7.6, fc="white", ec="#444444", lw=0.95, rad=0.5, z=3)
-    ax.text(83.6, 29.1, r"2-Layer Residual MLP $g_\phi$", ha="center", va="center", fontsize=8.0, fontweight="bold", color=PAL["ink"], zorder=4)
-    ax.text(83.6, 26.5, r"$g_\phi(z_{\mathrm{ctx}} + e_m) \to \hat{z}_{\mathrm{tgt}}^{(1:3)} \in \mathbb{S}^{3\times 31}$", ha="center", va="center", fontsize=7.9, color=PAL["ink"], zorder=4)
-    ax.text(83.6, 24.4, "3 horizon tokens (no ODE/PDE head)", ha="center", va="center", fontsize=7.6, color="#555555", zorder=4)
+    _arrow(ax, (52.8, 8.2), (54.9, 8.2), PAL["rand"], lw=1.15, hl=3.4, hw=2.0)
+    for idx, dx in enumerate((0.0, 1.1, 2.2)):
+        _vec_strip(ax, 55.0 + dx, 5.2 + 0.35 * idx, 1.12, 5.7, fc="#c7e8ea", ec=PAL["rand"], n=4, z=4 + idx)
+    ax.text(56.7, 2.6, r"$z_{\mathrm{tgt}}^{(1:3)}$", ha="center", va="center", fontsize=8.0, fontweight="bold", color=PAL["rand"], zorder=5)
 
-    _rbox(ax, 68.6, 14.5, 30.0, 7.1, fc=PAL["amber_tint"], ec=PAL["multilag"], lw=0.95, ls="--", rad=0.5, z=3)
-    ax.text(83.6, 20.1, "Offline Training Only", ha="center", va="center", fontsize=7.9, fontweight="bold", color=PAL["multilag"], zorder=4)
-    ax.text(83.6, 17.6, r"$\mathcal{L} = \Sigma w_m(\mathcal{L}_{\mathrm{MSE}} + \mathcal{L}_{\mathrm{orth}})$ ($\gamma\!=\!0.75$)", ha="center", va="center", fontsize=7.6, color=PAL["ink"], zorder=4)
-    ax.text(83.6, 15.6, r"Updates $\theta,\phi$ on $\mathcal{X}_{\mathrm{tr}}$ (frozen at test)", ha="center", va="center", fontsize=7.6, color="#664020", zorder=4)
+    # --- Box 3: Predictor, Offline Loss & Frozen Deployment Scoring ---
+    _card(ax, 63.6, 21.8, 13.1, 7.6, r"Residual MLP $g_\phi$", r"2-layer ($+e_m$)", "#444444", tc=PAL["ink"], sc="#555555", lw=1.05)
+    _card(ax, 63.6, 12.8, 13.1, 6.6, "Offline Loss", r"$\mathcal{L}_{\mathrm{MSE}} + \mathcal{L}_{\mathrm{orth}}$",
+          PAL["multilag"], fc=PAL["amber_tint"], ls="--", ss=7.8)
+    _arrow(ax, (70.15, 19.4), (70.15, 21.8), PAL["multilag"], lw=1.1, ls="--", hl=3.4, hw=2.0)
+    ax.text(71.0, 20.55, r"$\nabla_\phi$", ha="left", va="center", fontsize=7.9, fontweight="bold", color=PAL["multilag"], zorder=5)
 
-    _rbox(ax, 68.6, 4.7, 30.0, 8.8, fc=PAL["ljepa_tint"], ec=PAL["ljepa"], lw=1.0, rad=0.5, z=3)
-    ax.text(83.6, 12.1, "Frozen Causal Deployment Only", ha="center", va="center", fontsize=7.9, fontweight="bold", color=PAL["ljepa"], zorder=4)
-    ax.text(83.6, 9.7, r"$r_t = z_{\mathrm{tgt}} - \hat{z}_{\mathrm{tgt}} \in \mathbb{R}^{96} \to$ ZCA $\Omega^{1/2}$", ha="center", va="center", fontsize=7.7, color=PAL["ink"], zorder=4)
-    ax.text(83.6, 7.6, r"$\mathcal{X}_q$ var. stab. $\to$ softmax-RMS $s_t$", ha="center", va="center", fontsize=7.7, color=PAL["ink"], zorder=4)
-    ax.text(83.6, 5.6, r"Frozen cutoff $s_t > \tau_{\mathrm{cal}}$ (cal0.005/SPOT)", ha="center", va="center", fontsize=7.6, fontweight="bold", color=PAL["ljepa"], zorder=4)
+    _node_op(ax, 80.1, 16.2, PAL["ljepa"])
+    ax.plot([76.7, 80.1, 80.1], [25.6, 25.6, 18.0], color=PAL["ljepa"], lw=1.15, zorder=4)
+    _arrow(ax, (80.1, 18.4), (80.1, 17.45), PAL["ljepa"], lw=1.15)
+    ax.text(78.4, 27.4, r"$\hat{z}_{\mathrm{tgt}}$", ha="center", va="center", fontsize=7.9, fontweight="bold", color=PAL["ljepa"])
+    ax.text(81.25, 18.4, "\u2212", ha="center", va="center", fontsize=8.0, fontweight="bold", color=PAL["ljepa"])
 
-    _arrow(ax, (63.5, 27.0), (68.6, 27.0), PAL["ljepa"], lw=1.1)
-    ax.plot([63.5, 65.8, 65.8], [9.4, 9.4, 18.0], color=PAL["rand"], lw=1.05, zorder=4)
-    _arrow(ax, (65.8, 9.4), (68.6, 9.4), PAL["rand"], lw=1.1)
-    _arrow(ax, (65.8, 18.0), (68.6, 18.0), PAL["multilag"], lw=1.0, ls="--")
-    _arrow(ax, (78.0, 23.2), (78.0, 21.6), PAL["multilag"], lw=1.0, ls="--")
-    ax.plot([98.6, 99.2, 99.2], [26.8, 26.8, 9.4], color=PAL["ljepa"], lw=1.0, zorder=4)
-    _arrow(ax, (99.2, 9.4), (98.6, 9.4), PAL["ljepa"], lw=1.0)
+    ax.plot([58.35, 80.1, 80.1], [8.2, 8.2, 14.4], color=PAL["rand"], lw=1.2, zorder=4)
+    _arrow(ax, (80.1, 14.0), (80.1, 14.95), PAL["rand"], lw=1.2)
+    ax.text(81.25, 13.8, "+", ha="center", va="center", fontsize=8.0, fontweight="bold", color=PAL["rand"])
 
-    ax.plot([68.6, 66.6, 66.6, 30.2, 30.2], [16.0, 16.0, 1.3, 1.3, 23.5], color=PAL["multilag"], lw=1.05, ls="--", zorder=4)
-    _arrow(ax, (30.2, 23.5), (32.3, 23.5), PAL["multilag"], lw=1.05, ls="--")
-    ax.text(48.4, 1.3, r"Offline gradient update to $(\theta, \phi)$ on $\mathcal{X}_{\mathrm{tr}}$ only", ha="center", va="center",
-            fontsize=7.6, color=PAL["multilag"], fontweight="bold",
-            bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="none"), zorder=5)
-    return save_vector_pair(fig, "fig1_galilean_ljepa_arch")
+    _arrow(ax, (78.9, 16.2), (76.7, 16.2), PAL["multilag"], lw=1.1, ls="--", hl=3.4, hw=2.0)
+    ax.plot([81.3, 83.0, 83.0], [16.2, 16.2, 25.6], color=PAL["ljepa"], lw=1.2, zorder=4)
+    _arrow(ax, (83.0, 25.6), (85.0, 25.6), PAL["ljepa"], lw=1.2)
+    ax.text(83.0, 27.4, r"$r_t$", ha="center", va="center", fontsize=8.2, fontweight="bold", color=PAL["ljepa"])
+
+    _card(ax, 85.0, 21.8, 13.8, 7.6, "Resolvent ZCA", r"$\Omega^{1/2}$ (fit on $\mathcal{X}_{\mathrm{tr}}$)", PAL["ljepa"])
+    _arrow(ax, (91.9, 21.8), (91.9, 19.6), PAL["ljepa"], lw=1.15, hl=3.4, hw=2.0)
+    _card(ax, 85.0, 12.6, 13.8, 7.0, r"Var. Stab. ($\mathcal{X}_q$)", r"Softmax-RMS $\to s_t$", PAL["ljepa"], ts=7.9)
+    _arrow(ax, (91.9, 12.6), (91.9, 10.2), PAL["ljepa"], lw=1.15, hl=3.4, hw=2.0)
+    _card(ax, 85.0, 3.2, 13.8, 7.0, "Frozen Alarm", r"$s_t > \tau_{\mathrm{cal}}$", PAL["ljepa"],
+          fc="#ebe0f7", lw=1.25, ts=8.1, ss=8.2, sbold=True, rad=0.55)
+    return save_vector_pair(fig, "fig1_galilean_jepa_arch")
 
 
 # ============================================================================
@@ -283,9 +325,16 @@ def build_fig2_regime_pareto(frozen: Dict[str, Any]) -> Dict[str, Any]:
 
     arch = _index_rules(frozen["archive118"]["rules"]["cal0.005"])
     hold = _index_rules(frozen["holdout131"]["rules"]["cal0.005"])
+    csota = load_json("centered_sota_summary.json")
+    for r in csota["archive118"]["rules"]["cal0.005"]["overall"]:
+        if r["model"] in ("Centered_TimesNet", "Centered_CATCH"):
+            arch[r["model"]] = r
+    for r in csota["holdout131"]["rules"]["cal0.005"]["overall"]:
+        if r["model"] == "Centered_CATCH":
+            hold[r["model"]] = r
     meta_map = {
-        "Galilean_LJEPA_Base_ZCA": ("Galilean-LJEPA", "ljepa", "*", 135, PAL["ljepa_fill"], PAL["ljepa"]),
-        "Galilean_LJEPA_Untrained_Rand": ("Galilean-LJEPA-Rand", "rand", "D", 54, PAL["rand_fill"], PAL["rand"]),
+        "Galilean_LJEPA_Base_ZCA": ("Galilean-JEPA", "ljepa", "*", 135, PAL["ljepa_fill"], PAL["ljepa"]),
+        "Galilean_LJEPA_Untrained_Rand": ("Galilean-JEPA-Rand", "rand", "D", 54, PAL["rand_fill"], PAL["rand"]),
         "Centered_MultiLagDiff_ZeroPred": ("Centered-MultiLag", "multilag", "^", 62, PAL["multilag_fill"], PAL["multilag_dark"]),
         "Unwhitened_MultiLagDiff_ZeroPred": ("Unwhitened-MultiLag", "multilag", "v", 58, PAL["multilag_fill"], PAL["multilag"]),
         "FluidFlow_RelTrans": ("FluidFlow-RelTrans", "fluid", "o", 48, PAL["fluid_fill"], PAL["fluid"]),
@@ -299,6 +348,8 @@ def build_fig2_regime_pareto(frozen: Dict[str, Any]) -> Dict[str, Any]:
         "AnomalyTransformer": ("AT", "sota", "s", 44, PAL["sota_fill"], PAL["sota"]),
         "TimesNet": ("TimesNet", "sota", "s", 52, PAL["sota_fill"], PAL["sota"]),
         "CATCH": ("CATCH", "sota", "X", 54, PAL["sota_fill"], PAL["sota"]),
+        "Centered_TimesNet": ("Centered-TimesNet", "csota", "s", 52, "white", PAL["sota"]),
+        "Centered_CATCH": ("Centered-CATCH", "csota", "X", 54, "white", PAL["sota"]),
         "TranAD": ("TranAD", "sota", "d", 44, PAL["sota_fill"], PAL["sota"]),
         "PCA-LinPred-LN": ("PCA-LinPred", "sota", "o", 40, "#cccccc", "#666666"),
     }
@@ -319,24 +370,19 @@ def build_fig2_regime_pareto(frozen: Dict[str, Any]) -> Dict[str, Any]:
 
     for k, (_, fam, mk, sz, fc, ec) in meta_map.items():
         if k in arch:
-            ax1.scatter(100.0 * arch[k]["test_fpr"], arch[k]["pauc_er_05"], s=sz, marker=mk,
-                        facecolor=fc, edgecolor=ec, lw=1.05, zorder=5 if fam in ("ljepa", "rand") else 4)
-
+            ax1.scatter(100.0 * arch[k]["test_fpr"], arch[k]["pauc_er_05"], s=sz, marker=mk, facecolor=fc,
+                        edgecolor=ec, lw=1.3 if fam == "csota" else 1.05, zorder=5 if fam in ("ljepa", "rand", "csota") else 4)
+    _arrow(ax1, (100.0 * arch["TimesNet"]["test_fpr"], arch["TimesNet"]["pauc_er_05"]),
+           (100.0 * arch["Centered_TimesNet"]["test_fpr"], arch["Centered_TimesNet"]["pauc_er_05"]), PAL["sota"], lw=0.8, ls=":", rad=0.16, z=3, hl=3.0, hw=1.8)
     labels_a = {
-        "Centered_MultiLagDiff_ZeroPred": ("Centered-MultiLag", (6, 9), "left"),
-        "Unwhitened_MultiLagDiff_ZeroPred": ("Unwhit.-MultiLag", (-2, 13), "right"),
-        "Galilean_LJEPA_Untrained_Rand": ("G-LJEPA-Rand", (-5, -13), "right"),
-        "Galilean_LJEPA_Base_ZCA": ("Galilean-LJEPA", (7, 4), "left"),
-        "FluidFlow_RelTrans": ("FluidFlow-RT", (8, -2), "left"),
-        "Centered_AE": ("Centered-AE", (6, -3), "left"),
-        "SpectralNS_ShockOnly": ("SpectralNS", (0, -16), "center"),
-        "NCAD": ("NCAD", (-2, -13), "center"),
-        "DCdetector": ("DCdetector", (6, 2), "left"),
-        "PCA-LinPred-LN": ("PCA-LinPred", (6, -2), "left"),
-        "AnomalyTransformer": ("AT", (-5, 6), "right"),
-        "TimesNet": ("TimesNet", (0, 10), "center"),
-        "CATCH": ("CATCH", (-6, -11), "right"),
-        "TranAD": ("TranAD", (5, -12), "left"),
+        "Centered_MultiLagDiff_ZeroPred": ("Centered-MultiLag", (6, 9), "left"), "Unwhitened_MultiLagDiff_ZeroPred": ("Unwhit.-MultiLag", (-2, 13), "right"),
+        "Galilean_LJEPA_Untrained_Rand": ("G-JEPA-Rand", (-5, -13), "right"), "Galilean_LJEPA_Base_ZCA": ("Galilean-JEPA", (7, 4), "left"),
+        "FluidFlow_RelTrans": ("FluidFlow-RT", (8, -2), "left"), "Centered_AE": ("Centered-AE", (6, -3), "left"),
+        "SpectralNS_ShockOnly": ("SpectralNS", (0, -16), "center"), "NCAD": ("NCAD", (-2, -13), "center"),
+        "DCdetector": ("DCdetector", (6, 2), "left"), "PCA-LinPred-LN": ("PCA-LinPred", (6, -2), "left"),
+        "AnomalyTransformer": ("AT", (-7, -11), "right"), "TimesNet": ("TimesNet", (0, 14), "center"),
+        "Centered_TimesNet": ("Cent.-TimesNet", (10, 26), "left"), "Centered_CATCH": ("Cent.-CATCH", (-11, -13), "right"),
+        "CATCH": ("CATCH", (0, -16), "center"), "TranAD": ("TranAD", (9, -11), "left"),
     }
     for k, (txt, (dx, dy), ha) in labels_a.items():
         x, y = 100.0 * arch[k]["test_fpr"], arch[k]["pauc_er_05"]
@@ -365,8 +411,8 @@ def build_fig2_regime_pareto(frozen: Dict[str, Any]) -> Dict[str, Any]:
 
     for k, (_, fam, mk, sz, fc, ec) in meta_map.items():
         if k in hold:
-            ax2.scatter(hold[k]["pr_auc"], hold[k]["pauc_er_05"], s=sz, marker=mk,
-                        facecolor=fc, edgecolor=ec, lw=1.05, zorder=5 if fam in ("ljepa", "rand") else 4)
+            ax2.scatter(hold[k]["pr_auc"], hold[k]["pauc_er_05"], s=sz, marker=mk, facecolor=fc,
+                        edgecolor=ec, lw=1.3 if fam == "csota" else 1.05, zorder=5 if fam in ("ljepa", "rand", "csota") else 4)
 
     xr, yr = hold["Galilean_LJEPA_Untrained_Rand"]["pr_auc"], hold["Galilean_LJEPA_Untrained_Rand"]["pauc_er_05"]
     xt, yt = hold["Galilean_LJEPA_Base_ZCA"]["pr_auc"], hold["Galilean_LJEPA_Base_ZCA"]["pauc_er_05"]
@@ -374,19 +420,14 @@ def build_fig2_regime_pareto(frozen: Dict[str, Any]) -> Dict[str, Any]:
     ax2.text(0.292, 0.875, f"{xt - xr:+.3f} PR-AUC\n(JEPA train)", ha="center", va="bottom", fontsize=7.6, color=PAL["ljepa"], fontweight="bold")
 
     labels_b = {
-        "Galilean_LJEPA_Base_ZCA": ("Galilean-LJEPA\n(#1 PR-AUC)", (-6, -30), "center"),
-        "Galilean_LJEPA_Untrained_Rand": ("G-LJEPA-Rand\n(#1 pA@5)", (-9, 6), "right"),
-        "FluidFlow_RelTrans": ("FluidFlow-RT", (-14, 17), "center"),
-        "FluidFlow_ZCA_Softmax": ("FluidFlow-ZCA", (9, -14), "center"),
-        "Centered_AE": ("Centered-AE", (-12, -1), "right"),
-        "Centered_HelmholtzFluid": ("Helmholtz", (8, 1), "left"),
-        "Centered_BrenierFlow": ("Brenier", (8, -4), "left"),
-        "SpectralNS_ShockOnly": ("SpectralNS", (8, -13), "left"),
-        "Centered_MultiLagDiff_ZeroPred": ("Cent.-MultiLag", (-2, 12), "center"),
-        "Unwhitened_MultiLagDiff_ZeroPred": ("Unwhit.-MultiLag", (0, -13), "center"),
-        "NCAD": ("NCAD", (7, -1), "left"),
-        "CATCH": ("CATCH (10.7% FPR)", (-7, 0), "right"),
-        "PCA-LinPred-LN": ("PCA-LinPred", (7, 1), "left"),
+        "Galilean_LJEPA_Base_ZCA": ("Galilean-JEPA\n(#1 Macro3 PR)", (-18, -28), "center"),
+        "Galilean_LJEPA_Untrained_Rand": ("G-JEPA-Rand\n(#1 pA@5)", (-9, 6), "right"),
+        "FluidFlow_RelTrans": ("FluidFlow-RT", (-14, 17), "center"), "FluidFlow_ZCA_Softmax": ("FluidFlow-ZCA", (9, -14), "center"),
+        "Centered_AE": ("Centered-AE", (-12, -1), "right"), "Centered_HelmholtzFluid": ("Helmholtz", (8, 1), "left"),
+        "Centered_BrenierFlow": ("Brenier", (8, -4), "left"), "SpectralNS_ShockOnly": ("SpectralNS", (8, -13), "left"),
+        "Centered_MultiLagDiff_ZeroPred": ("Cent.-MultiLag", (-2, 12), "center"), "Unwhitened_MultiLagDiff_ZeroPred": ("Unwhit.-MultiLag", (0, -13), "center"),
+        "NCAD": ("NCAD", (7, -1), "left"), "PCA-LinPred-LN": ("PCA-LinPred", (7, 1), "left"),
+        "Centered_CATCH": ("Cent.-CATCH (10.6% FPR)", (-10, 16), "right"), "CATCH": ("CATCH (10.7% FPR)", (-8, -9), "right"),
     }
     for k, (txt, (dx, dy), ha) in labels_b.items():
         x, y = hold[k]["pr_auc"], hold[k]["pauc_er_05"]
@@ -403,15 +444,16 @@ def build_fig2_regime_pareto(frozen: Dict[str, Any]) -> Dict[str, Any]:
     ax2.set_title("(b) Holdout-131 (n = 131): pA@5 vs. PR-AUC", pad=6)
 
     fam_handles = [
-        Line2D([0], [0], marker="*", color="w", mfc=PAL["ljepa_fill"], mec=PAL["ljepa"], ms=10, label="Galilean-LJEPA"),
-        Line2D([0], [0], marker="D", color="w", mfc=PAL["rand_fill"], mec=PAL["rand"], ms=6.2, label="Galilean-LJEPA-Rand"),
+        Line2D([0], [0], marker="*", color="w", mfc=PAL["ljepa_fill"], mec=PAL["ljepa"], ms=10, label="Galilean-JEPA"),
+        Line2D([0], [0], marker="D", color="w", mfc=PAL["rand_fill"], mec=PAL["rand"], ms=6.2, label="Galilean-JEPA-Rand"),
         Line2D([0], [0], marker="^", color="w", mfc=PAL["multilag_fill"], mec=PAL["multilag_dark"], ms=6.2, label="MultiLag (0-param)"),
         Line2D([0], [0], marker="o", color="w", mfc=PAL["fluid_fill"], mec=PAL["fluid"], ms=6.2, label="FluidFlow / Centered"),
         Line2D([0], [0], marker="s", color="w", mfc=PAL["sota_fill"], mec=PAL["sota"], ms=6.2, label="Published SOTA"),
+        Line2D([0], [0], marker="s", color="w", mfc="white", mec=PAL["sota"], mew=1.3, ms=6.2, label="Centered SOTA"),
         Line2D([0], [0], color="#555555", lw=1.0, ls="--", label="Pareto frontier"),
     ]
-    fig.legend(handles=fam_handles, loc="upper center", bbox_to_anchor=(0.52, 0.995),
-               ncol=3, frameon=False, fontsize=8.0, columnspacing=1.3, handletextpad=0.4)
+    fig.legend(handles=fam_handles, loc="upper center", bbox_to_anchor=(0.51, 0.995),
+               ncol=4, frameon=False, fontsize=7.8, columnspacing=1.05, handletextpad=0.35)
     return save_vector_pair(fig, "fig2_regime_pareto")
 
 
@@ -473,9 +515,9 @@ def build_fig3_training_and_audit(frozen: Dict[str, Any]) -> Dict[str, Any]:
     dev_i2 = _index_rules(load_json("fluid_v2_iter2_dev19.json")["rules"]["cal0.005"])
 
     audit_rows = sorted([
-        ("Galilean-LJEPA", dev_lj["Galilean_LJEPA_Prefix"]["pauc_er_05"], PAL["ljepa_fill"], PAL["ljepa"]),
+        ("Galilean-JEPA", dev_lj["Galilean_LJEPA_Prefix"]["pauc_er_05"], PAL["ljepa_fill"], PAL["ljepa"]),
         ("Galilean-FluidFlow", dev_rc["Galilean_FluidFlow_ZCA"]["pauc_er_05"], PAL["fluid_fill"], PAL["fluid"]),
-        ("Galilean-LJEPA-Rand", dev_lj["Galilean_LJEPA_Untrained_Rand"]["pauc_er_05"], PAL["rand_fill"], PAL["rand"]),
+        ("Galilean-JEPA-Rand", dev_lj["Galilean_LJEPA_Untrained_Rand"]["pauc_er_05"], PAL["rand_fill"], PAL["rand"]),
         ("Base-MSE-MLP", dev_31["Base_MSE_MLP"]["pauc_er_05"], "#a8a8a8", "#4d4d4d"),
         ("Unwhitened-MultiLag", dev_lj["Unwhitened_MultiLagDiff_ZeroPred"]["pauc_er_05"], PAL["multilag_fill"], PAL["multilag_dark"]),
         ("Longhorn-SSM", dev_31["Longhorn_OnlineSSM"]["pauc_er_05"], PAL["muted_light"], "#6e6e6e"),
@@ -497,7 +539,7 @@ def build_fig3_training_and_audit(frozen: Dict[str, Any]) -> Dict[str, Any]:
              fontsize=7.6, color=PAL["multilag_dark"], fontweight="bold")
     halo_b = dict(boxstyle="square,pad=0.06", fc="white", ec="none", alpha=0.88)
     for i, (name, v, _, ec) in enumerate(audit_rows):
-        fw = "bold" if name in ("Galilean-LJEPA", "Galilean-LJEPA-Rand", "Unwhitened-MultiLag") else "normal"
+        fw = "bold" if name in ("Galilean-JEPA", "Galilean-JEPA-Rand", "Unwhitened-MultiLag") else "normal"
         ax2.text(v + 0.008, i, f"{v:.3f}", ha="left", va="center", fontsize=7.6,
                  fontweight=fw, color=ec if fw == "bold" else "#2a2a2a", bbox=halo_b, zorder=6)
 
@@ -509,7 +551,7 @@ def build_fig3_training_and_audit(frozen: Dict[str, Any]) -> Dict[str, Any]:
     ax2.set_title("(b) Dev-19 Physics-Operator & Loss Audit", pad=6)
 
     b_handles = [
-        mpatches.Patch(fc=PAL["ljepa_fill"], ec=PAL["ljepa"], lw=0.8, label="G-LJEPA"),
+        mpatches.Patch(fc=PAL["ljepa_fill"], ec=PAL["ljepa"], lw=0.8, label="Galilean-JEPA"),
         mpatches.Patch(fc=PAL["rand_fill"], ec=PAL["rand"], lw=0.8, label="0-Epoch Rand"),
         mpatches.Patch(fc=PAL["multilag_fill"], ec=PAL["multilag_dark"], lw=0.8, label="MultiLag"),
         mpatches.Patch(fc=PAL["muted_light"], ec="#6e6e6e", lw=0.8, label="Physics/Loss Audit"),
@@ -532,8 +574,8 @@ def build_fig4_probes_and_gecco(frozen: Dict[str, Any]) -> Dict[str, Any]:
     gecco_rows = {r["model"]: r for r in frozen["archive118"]["per_dataset"]["cal0.005"] if r["dataset"] == "GECCO"}
 
     models_a = [
-        ("Galilean_LJEPA_Base_ZCA", "Galilean-LJEPA", PAL["ljepa_fill"], PAL["ljepa"]),
-        ("Galilean_LJEPA_Untrained_Rand", "Galilean-LJEPA-Rand", PAL["rand_fill"], PAL["rand"]),
+        ("Galilean_LJEPA_Base_ZCA", "Galilean-JEPA", PAL["ljepa_fill"], PAL["ljepa"]),
+        ("Galilean_LJEPA_Untrained_Rand", "Galilean-JEPA-Rand", PAL["rand_fill"], PAL["rand"]),
         ("Unwhitened_MultiLagDiff_ZeroPred", "Unwhitened-MultiLag", PAL["multilag_fill"], PAL["multilag_dark"]),
     ]
     groups = [
@@ -595,25 +637,21 @@ def build_fig4_probes_and_gecco(frozen: Dict[str, Any]) -> Dict[str, Any]:
                      fontsize=7.6, color=ec, fontweight="bold" if m_i == 0 else "normal")
 
     ax2.axhline(320.0, color="#444444", lw=0.95, ls="--", zorder=2)
-    ax2.text(-0.48, 327.0, "Finite window W = 320 (0% non-recovery)", ha="left", va="bottom",
+    lj_s5, lj_s10 = step_rows[("Galilean_LJEPA_Base_ZCA", 5.0)], step_rows[("Galilean_LJEPA_Base_ZCA", 10.0)]
+    max_ds = max(lj_s5["post_W_max_abs_diff_vs_ref"], lj_s10["post_W_max_abs_diff_vs_ref"])
+    ax2.text(-0.48, 327.0, f"Shift vanishes at W = 320 (|Δs| ≤ {max_ds:.4f}, τ≈{lj_s5['tau_cal005']:.1f})", ha="left", va="bottom",
              fontsize=7.6, color="#333333", fontweight="bold")
-
     lj_o, ml_o = off_rows["Galilean_LJEPA_Base_ZCA"], off_rows["Unwhitened_MultiLagDiff_ZeroPred"]
-    lj_s5 = step_rows[("Galilean_LJEPA_Base_ZCA", 5.0)]
-    callout = (
-        "+15σ Offset Parity:\n"
-        f"G-LJEPA: {100*lj_o['fpr_nominal']:.2f}%→{100*lj_o['fpr_post_shift15']:.2f}%\n"
-        f"MultiLag: {100*ml_o['fpr_nominal']:.2f}%→{100*ml_o['fpr_post_shift15']:.2f}%\n"
-        f"Post-W FA: {lj_s5['fa_steps_post_W']:.1f} (nom {lj_s5['fa_steps_nominal_ref']:.1f})"
-    )
+    callout = (f"+15σ Offset (max seed):\nG-JEPA: {100*lj_o['fpr_nominal']:.2f}%→{100*lj_o['fpr_post_shift15']:.2f}%\n"
+               f"MultiLag: {100*ml_o['fpr_nominal']:.2f}%→{100*ml_o['fpr_post_shift15']:.2f}%\n"
+               f"Post-W: {lj_s5['fa_steps_post_W']:.1f}/320 ({100*lj_s5['fa_steps_post_W']/320 + 1e-9:.2f}%)")
     ax2.text(0.025, 0.80, callout, transform=ax2.transAxes, ha="left", va="top", fontsize=7.6, color=PAL["ink"],
              bbox=dict(boxstyle="round,pad=0.30", fc=PAL["ljepa_tint"], ec=PAL["ljepa"], lw=0.75), zorder=5)
-
     ax2.set_xticks(x_b)
     ax2.set_xticklabels(["+5σ Step", "+10σ Step"], fontsize=8.0)
     ax2.set_xlim(-0.52, 1.70)
     ax2.set_ylim(0.0, 385.0)
-    ax2.set_ylabel("Recovery Time After Step (steps)")
+    ax2.set_ylabel("Empirical Recovery Time (steps)")
     ax2.set_title("(b) Probe B: Step Recovery & +15σ Parity", pad=6)
 
     handles, labels = ax1.get_legend_handles_labels()
@@ -648,8 +686,8 @@ def build_fig5_dataset_and_calibration(frozen: Dict[str, Any]) -> Dict[str, Any]
     ]
     y_coords = np.array([12.6, 11.6, 10.6, 9.6, 8.6, 7.6, 6.6, 5.6, 4.6, 2.7, 1.7, 0.7])
     comp_models = [
-        ("Galilean_LJEPA_Base_ZCA", "Galilean-LJEPA", "*", 92, PAL["ljepa_fill"], PAL["ljepa"], 6),
-        ("Galilean_LJEPA_Untrained_Rand", "Galilean-LJEPA-Rand", "D", 38, PAL["rand_fill"], PAL["rand"], 5),
+        ("Galilean_LJEPA_Base_ZCA", "Galilean-JEPA", "*", 92, PAL["ljepa_fill"], PAL["ljepa"], 6),
+        ("Galilean_LJEPA_Untrained_Rand", "Galilean-JEPA-Rand", "D", 38, PAL["rand_fill"], PAL["rand"], 5),
         ("Unwhitened_MultiLagDiff_ZeroPred", "Unwhitened-MultiLag", "^", 44, PAL["multilag_fill"], PAL["multilag_dark"], 5),
         ("FluidFlow_RelTrans", "FluidFlow-RelTrans", "o", 36, PAL["fluid_fill"], PAL["fluid"], 4),
         ("Centered_AE", "Centered-AE", "s", 34, "#b8b8b8", PAL["ae"], 3),
@@ -684,8 +722,8 @@ def build_fig5_dataset_and_calibration(frozen: Dict[str, Any]) -> Dict[str, Any]
 
     q_specs = [
         ("Unwhit.-MultiLag", a_lj, "Unwhitened_MultiLagDiff_ZeroPred", PAL["multilag_dark"], PAL["multilag_fill"]),
-        ("G-LJEPA-Rand", a_lj, "Galilean_LJEPA_Untrained_Rand", PAL["rand"], PAL["rand_fill"]),
-        ("Galilean-LJEPA", a_lj, "Galilean_LJEPA_Base_ZCA", PAL["ljepa"], PAL["ljepa_fill"]),
+        ("G-JEPA-Rand", a_lj, "Galilean_LJEPA_Untrained_Rand", PAL["rand"], PAL["rand_fill"]),
+        ("Galilean-JEPA", a_lj, "Galilean_LJEPA_Base_ZCA", PAL["ljepa"], PAL["ljepa_fill"]),
         ("FluidFlow-RT", a_fl, "FluidFlow_RelTrans", PAL["fluid"], PAL["fluid_fill"]),
         ("Centered-AE", a_opt, "Centered_AE", PAL["ae"], "#9c9c9c"),
         ("CATCH", a_r7, "CATCH", PAL["sota"], PAL["sota_fill"]),
@@ -693,8 +731,8 @@ def build_fig5_dataset_and_calibration(frozen: Dict[str, Any]) -> Dict[str, Any]
         ("Unwhit.-MultiLag ", h_lj, "Unwhitened_MultiLagDiff_ZeroPred", PAL["multilag_dark"], PAL["multilag_fill"]),
         ("Centered-AE ", h_opt, "Centered_AE", PAL["ae"], "#9c9c9c"),
         ("FluidFlow-RT ", h_fl, "FluidFlow_RelTrans", PAL["fluid"], PAL["fluid_fill"]),
-        ("G-LJEPA-Rand ", h_lj, "Galilean_LJEPA_Untrained_Rand", PAL["rand"], PAL["rand_fill"]),
-        ("Galilean-LJEPA ", h_lj, "Galilean_LJEPA_Base_ZCA", PAL["ljepa"], PAL["ljepa_fill"]),
+        ("G-JEPA-Rand ", h_lj, "Galilean_LJEPA_Untrained_Rand", PAL["rand"], PAL["rand_fill"]),
+        ("Galilean-JEPA ", h_lj, "Galilean_LJEPA_Base_ZCA", PAL["ljepa"], PAL["ljepa_fill"]),
         ("CATCH ", h_r8, "CATCH", PAL["sota"], PAL["sota_fill"]),
     ]
     yq = np.array([13.2, 12.2, 11.2, 10.2, 9.2, 8.2, 7.2, 5.2, 4.2, 3.2, 2.2, 1.2, 0.2])

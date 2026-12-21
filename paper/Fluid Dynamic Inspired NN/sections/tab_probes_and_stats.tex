@@ -1,8 +1,8 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3.0pt}
-\caption{Synthetic Physical Stress Probes ($K=9$, Three Seeds) and Paired Statistical Contrasts for Galilean-LJEPA (cal0.005)}
+\setlength{\tabcolsep}{2.4pt}
+\caption{Synthetic Physical Stress Probes ($K = 9$, Three Seeds) and Paired Statistical Contrasts (Frozen Static cal0.005)}
 \label{tab:probes_stats}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -15,56 +15,60 @@
     S[table-format=1.3]
     S[table-format=1.2]
     S[table-format=1.2]
-    S[table-format=3.1]
-    S[table-format=3.1]
+    S[table-format=2.1]
+    S[table-format=2.1]
     @{}
 }
 \toprule
-\multicolumn{11}{@{}l}{\textbf{(a) Synthetic Stress Probes: 3-Fault Envelope (Probe A) and $+15\sigma$ Offset / In-Window Step Recovery (Probe B; cal0.005)}} \\
+\multicolumn{11}{@{}l}{\textbf{(a) Synthetic Stress Probes: Three-Fault Envelope (A1--A3), $+15\sigma$ Offset Parity (B1), and Step Settling (B2; cal0.005)}} \\
 \midrule
-& \multicolumn{2}{c}{\textbf{A1: 12-Step Impulse}} & \multicolumn{2}{c}{\textbf{A2: $+5\sigma$ Level Shift}} & \multicolumn{2}{c}{\textbf{A3: $2\times$ Freq.\ Shift}} & \multicolumn{2}{c}{\textbf{B1: $+15\sigma$ Offset}} & \multicolumn{2}{c}{\textbf{B2: Step Recov.\ (steps)}} \\
+& \multicolumn{2}{c}{\textbf{A1: 12-Step Impulse}} & \multicolumn{2}{c}{\textbf{A2: $+5\sigma$ DC (800-st)}} & \multicolumn{2}{c}{\textbf{A3: $2\times$ Freq.\ (800-st)}} & \multicolumn{2}{c}{\textbf{B1: $+15\sigma$ Offset}} & \multicolumn{2}{c}{\textbf{B2: Step Recov.\ (st)}} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
-\textbf{Model} & {\textbf{ER $\uparrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{Onset $\uparrow$}} & {\textbf{Plat.}} & {\textbf{Onset $\uparrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{Nom.\ (\%)}} & {\textbf{Shift (\%)}} & {\textbf{$+5\sigma$ $\downarrow$}} & {\textbf{$+10\sigma$ $\downarrow$}} \\
+\textbf{Model} & {\textbf{ER $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Onset $\uparrow$}} & {\textbf{Post-320}} & {\textbf{Post-320 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Nom.\ (\%)}} & {\textbf{$\Delta$FPR (pp)}} & {\textbf{$+5\sigma$ $\downarrow$}} & {\textbf{$+10\sigma$ $\downarrow$}} \\
 \midrule
-\textbf{Galilean-LJEPA} & 0.333 & 0.405 & 1.000 & 0.009 & 0.867 & 0.969 & 0.93 & 0.93 & 45.3 & 264.0 \\
-Galilean-LJEPA-Rand & 0.133 & 0.256 & 0.333 & 0.006 & 0.467 & 0.963 & 0.93 & 0.93 & 0.0 & 0.0 \\
-Unwhitened-MultiLag & 1.000 & 0.988 & 1.000 & 0.006 & 1.000 & 0.982 & 1.45 & 1.45 & 18.3 & 19.0 \\
+\textbf{Quotient-ZCA} & \bfseries 1.000 & \bfseries 0.914 & \bfseries 1.000 & 0.007 & 0.123 & 0.757 & 0.80 & 0.00 & 62.0 & \bfseries 65.0 \\
+\textbf{Quotient-DSM} & \bfseries 1.000 & 0.464 & \bfseries 1.000 & 0.005 & 0.129 & 0.816 & 0.45 & 0.00 & 63.3 & \underline{66.0} \\
+Quotient-ZCA-Rand (0-ep.) & \bfseries 1.000 & \underline{0.535} & \bfseries 1.000 & 0.007 & \underline{0.570} & \bfseries 0.961 & 0.88 & 0.00 & \underline{60.7} & 68.0 \\
+Quotient-FrozenDSM (0-ep.\ enc.) & \bfseries 1.000 & 0.243 & \bfseries 1.000 & 0.006 & 0.541 & \underline{0.956} & 0.70 & 0.00 & \bfseries 60.0 & 68.0 \\
+Quotient-DSM-Rand (0-ep.\ head) & 0.067 & 0.034 & 0.000 & 0.004 & 0.005 & 0.527 & 0.57 & 0.00 & {0.3$^{\ddagger}$} & {0.0$^{\ddagger}$} \\
+\addlinespace[1.5pt]
+GaugeSubspaceLevel (Gem~2)$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \bfseries 1.000 & \bfseries 0.572 & 0.839 & 0.72 & 0.00 & {--} & {--} \\
 \bottomrule
 \end{tabular*}
 \vspace{4pt}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
-    l l l r c r r S[table-format=1.3]
+    l l l r c r r r S[table-format=1.3]
     @{}
 }
 \toprule
-\multicolumn{8}{@{}l}{\textbf{(b) Paired Statistical Contrasts: Galilean-LJEPA Minus Comparator (4,000-Resample Bootstrap 95\% CI, cal0.005)}} \\
+\multicolumn{9}{@{}l}{\textbf{(b) Paired Statistical Contrasts: Focal Minus Comparator (4,000-Resample Bootstrap 95\% CI, Full-Family Holm/BH, Cluster $p$; cal0.005)}} \\
 \midrule
-\textbf{Cohort} & \textbf{Comparator} & \textbf{Metric} & \textbf{Mean $\Delta$} & \textbf{95\% Bootstrap CI} & \textbf{Wilcoxon $p$} & \textbf{Holm $p$} & {\textbf{Cluster $p$}} \\
+\textbf{Cohort} & \textbf{Focal vs.\ Comparator} & \textbf{Metric} & \textbf{Mean $\Delta$} & \textbf{95\% Bootstrap CI} & \textbf{Wilcoxon $p$} & \textbf{Holm $p$} & \textbf{BH $p$} & {\textbf{Cluster $p$}} \\
 \midrule
-\multirow{9}{*}{Archive-118}
- & vs.\ Galilean-LJEPA-Rand & pA@5 & $-0.002$ & $[-0.033,\, +0.028]$ & 0.927 & 1.000 & 0.668 \\
- & vs.\ Galilean-LJEPA-Rand & PR-AUC & $+0.022$ & $[+0.011,\, +0.035]$ & $2.8\!\times\!10^{-6}$ & $5.0\!\times\!10^{-5}$ & 0.008 \\
- & vs.\ Galilean-LJEPA-Rand & Exc.ER & $+0.050$ & $[+0.008,\, +0.090]$ & 0.0063 & 0.063 & 0.035 \\
- & vs.\ Centered-MultiLag & pA@5 & $-0.033$ & $[-0.099,\, +0.036]$ & 0.131 & 0.916 & 0.523 \\
- & vs.\ FluidFlow-RelTrans & pA@5 & $+0.015$ & $[-0.018,\, +0.050]$ & 0.951 & 1.000 & 0.973 \\
- & vs.\ NCAD & pA@5 & $+0.120$ & $[+0.071,\, +0.172]$ & $1.8\!\times\!10^{-6}$ & $2.2\!\times\!10^{-5}$ & 0.027 \\
- & vs.\ TimesNet & pA@5 & $+0.390$ & $[+0.321,\, +0.460]$ & $5.6\!\times\!10^{-15}$ & $8.4\!\times\!10^{-14}$ & 0.004 \\
- & vs.\ TimesNet & tFPR (pp) & $-26.06$ & $[-32.20,\, -19.91]$ & $3.6\!\times\!10^{-16}$ & $6.6\!\times\!10^{-15}$ & 0.016 \\
- & vs.\ CATCH & pA@5 & $+0.394$ & $[+0.332,\, +0.456]$ & $1.0\!\times\!10^{-16}$ & $1.7\!\times\!10^{-15}$ & 0.008 \\
+\multirow{11}{*}{Archive-118}
+ & Quotient-DSM vs.\ Quotient-ZCA & pA@5 & $+0.011$ & $[-0.001,\, +0.026]$ & 0.812 & 0.812 & 0.812 & 0.961 \\
+ & Quotient-DSM vs.\ Quotient-DSM-Rand & pA@5 & $+0.213$ & $[+0.164,\, +0.264]$ & $3.2\!\times\!10^{-11}$ & $2.6\!\times\!10^{-10}$ & $5.3\!\times\!10^{-11}$ & 0.004 \\
+ & Quotient-ZCA vs.\ Quotient-ZCA-Rand & tFPR (pp) & $-0.55$ & $[-1.54,\, +0.43]$ & 0.0019 & 0.018 & 0.0035 & 0.324 \\
+ & Quotient-DSM vs.\ Quotient-FrozenDSM & tFPR (pp) & $-1.81$ & $[-3.63,\, -0.38]$ & $4.3\!\times\!10^{-5}$ & $4.8\!\times\!10^{-4}$ & $9.8\!\times\!10^{-5}$ & 0.016 \\
+ & Quotient-DSM vs.\ Centered-MultiLag & pA@5 & $+0.071$ & $[+0.024,\, +0.119]$ & 0.017 & 0.069 & 0.021 & 0.371 \\
+ & Quotient-ZCA vs.\ Centered-MultiLag & pA@5 & $+0.059$ & $[+0.014,\, +0.106]$ & 0.011 & 0.045 & 0.014 & 0.332 \\
+ & Quotient-DSM vs.\ Centered-Brenier & pA@5 & $+0.097$ & $[+0.058,\, +0.137]$ & $2.5\!\times\!10^{-6}$ & $1.5\!\times\!10^{-5}$ & $3.4\!\times\!10^{-6}$ & 0.203 \\
+ & Quotient-DSM vs.\ Centered-AE & pA@5 & $+0.179$ & $[+0.130,\, +0.230]$ & $2.1\!\times\!10^{-11}$ & $2.1\!\times\!10^{-10}$ & $4.1\!\times\!10^{-11}$ & 0.090 \\
+ & Quotient-DSM vs.\ NCAD & pA@5 & $+0.223$ & $[+0.168,\, +0.280]$ & $2.4\!\times\!10^{-11}$ & $2.2\!\times\!10^{-10}$ & $4.4\!\times\!10^{-11}$ & 0.004 \\
+ & Quotient-DSM vs.\ Centered-TimesNet & pA@5 & $+0.431$ & $[+0.369,\, +0.494]$ & $7.4\!\times\!10^{-18}$ & $9.7\!\times\!10^{-17}$ & $2.0\!\times\!10^{-17}$ & 0.004 \\
+ & Quotient-ZCA vs.\ Centered-CATCH & tFPR (pp) & $-17.78$ & $[-22.17,\, -13.46]$ & $8.9\!\times\!10^{-17}$ & $1.2\!\times\!10^{-15}$ & $3.2\!\times\!10^{-16}$ & 0.004 \\
 \addlinespace[2pt]
-\multirow{9}{*}{Holdout-131}
- & vs.\ Galilean-LJEPA-Rand & pA@5 & $-0.036$ & $[-0.051,\, -0.022]$ & $4.7\!\times\!10^{-7}$ & $4.7\!\times\!10^{-6}$ & 1.000 \\
- & vs.\ Galilean-LJEPA-Rand & PR-AUC & $+0.048$ & $[+0.038,\, +0.060]$ & $2.4\!\times\!10^{-15}$ & $2.4\!\times\!10^{-14}$ & 0.250 \\
- & vs.\ Galilean-LJEPA-Rand & Exc.ER & $+0.047$ & $[+0.030,\, +0.064]$ & $4.4\!\times\!10^{-7}$ & $3.1\!\times\!10^{-6}$ & 0.250 \\
- & vs.\ Centered-MultiLag & pA@5 & $+0.075$ & $[+0.037,\, +0.115]$ & 0.0010 & 0.0041 & 0.250 \\
- & vs.\ Centered-MultiLag & PR-AUC & $+0.111$ & $[+0.089,\, +0.135]$ & $1.5\!\times\!10^{-18}$ & $1.7\!\times\!10^{-17}$ & 0.250 \\
- & vs.\ FluidFlow-RelTrans & PR-AUC & $+0.034$ & $[+0.024,\, +0.045]$ & $1.1\!\times\!10^{-9}$ & $4.2\!\times\!10^{-9}$ & 0.250 \\
- & vs.\ NCAD & pA@5 & $+0.161$ & $[+0.132,\, +0.190]$ & $6.5\!\times\!10^{-17}$ & $7.8\!\times\!10^{-16}$ & 0.250 \\
- & vs.\ CATCH & pA@5 & $+0.272$ & $[+0.234,\, +0.310]$ & $1.6\!\times\!10^{-21}$ & $2.2\!\times\!10^{-20}$ & 0.250 \\
- & vs.\ CATCH & tFPR (pp) & $-6.76$ & $[-9.17,\, -4.59]$ & $5.5\!\times\!10^{-11}$ & $1.7\!\times\!10^{-10}$ & 0.250 \\
+\multirow{7}{*}{Holdout-131}
+ & Quotient-ZCA vs.\ Quotient-DSM & pA@5 & $+0.035$ & $[+0.022,\, +0.049]$ & $2.5\!\times\!10^{-7}$ & $1.1\!\times\!10^{-6}$ & $3.2\!\times\!10^{-7}$ & 0.250 \\
+ & Quotient-ZCA vs.\ Quotient-ZCA-Rand & tFPR (pp) & $-0.54$ & $[-0.77,\, -0.32]$ & $5.7\!\times\!10^{-9}$ & $6.3\!\times\!10^{-8}$ & $2.5\!\times\!10^{-8}$ & 0.250 \\
+ & Quotient-ZCA vs.\ Centered-AE & pA@5 & $+0.026$ & $[+0.006,\, +0.046]$ & $4.2\!\times\!10^{-4}$ & 0.0013 & $5.0\!\times\!10^{-4}$ & 0.250 \\
+ & Quotient-ZCA vs.\ Centered-Brenier & pA@5 & $+0.097$ & $[+0.064,\, +0.133]$ & $8.7\!\times\!10^{-8}$ & $5.2\!\times\!10^{-7}$ & $1.4\!\times\!10^{-7}$ & 1.000 \\
+ & Quotient-ZCA vs.\ Centered-MultiLag & pA@5 & $+0.096$ & $[+0.062,\, +0.130]$ & $1.5\!\times\!10^{-8}$ & $1.0\!\times\!10^{-7}$ & $2.7\!\times\!10^{-8}$ & 0.250 \\
+ & Quotient-ZCA vs.\ NCAD & pA@5 & $+0.181$ & $[+0.148,\, +0.214]$ & $3.4\!\times\!10^{-16}$ & $3.4\!\times\!10^{-15}$ & $1.1\!\times\!10^{-15}$ & 0.250 \\
+ & Quotient-ZCA vs.\ Centered-CATCH & pA@5 & $+0.282$ & $[+0.238,\, +0.326]$ & $1.8\!\times\!10^{-19}$ & $1.9\!\times\!10^{-18}$ & $7.7\!\times\!10^{-19}$ & 0.250 \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Panel (a): Plat.\ is post-window ($>W=320$) plateau recall on A2 (near zero by exact translation invariance); B1 reports nominal and post-$+15\sigma$-shift FPR (\%) showing exact parity ($\Delta=0.00$, relative score error $\le 3.1\!\times\!10^{-6}$); B2 reports recovery steps to settle below $\tau$ ($0.0$ for Galilean-LJEPA-Rand reflects sub-threshold onset with $0.3$ in-window alarm steps). Panel (b): Positive $\Delta$ favors Galilean-LJEPA on ranking/recall metrics; negative $\Delta$ favors Galilean-LJEPA on tFPR (percentage points, pp). Cluster $p$ uses exact dataset sign-flip permutations ($G=9$ on Archive-118, floor $2/2^9\approx 0.004$; $G=3$ on Holdout-131, floor $2/2^3=0.250$).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Panel (a): Post-320 gives recall on steps $[320, 800)$; B1 reports 3-seed mean nominal FPR (\%) and exact $\Delta = 0.00$~pp shift (rel.\ error $\le 1.3\!\times\!10^{-6}$); B2 reports first 16-step quiet streak $\le \tau$ ($^{\ddagger}$untrained head misses step onsets, yielding 0.7--1.3 in-window alarms; $^{\dagger}$CPU pre-freeze reference). Panel (b): Archive-118 $n = 117$ ranking, $n = 118$ tFPR ($G = 9$ cluster floor $0.004$); Holdout-131 $n = 131$ ($G = 3$ floor $0.250$).}
 \end{table*}
