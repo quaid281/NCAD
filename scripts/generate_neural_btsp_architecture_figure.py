@@ -295,7 +295,7 @@ def _draw_panel_b_ca_strip(ax: plt.Axes) -> None:
     ax.text(
         14.10,
         1.22,
-        r"Same CA3, $\mathbf{W}_{\mathrm{base}}$, bounds, $\mathbf{W}_d$; 3 controls localized per channel $k$",
+        r"Same peer enc., $\mathbf{W}_{\mathrm{base}}$, bounds, $\mathbf{W}_d$; 3 controls per channel $k$",
         fontsize=7.3,
         color=C_SUB,
         ha="right",
@@ -321,7 +321,7 @@ def _draw_panel_b_ca_strip(ax: plt.Axes) -> None:
         ax.plot([0.26, 0.52], [ky, ky], color=C_PLUM, lw=0.75, zorder=4)
         _arrow(ax, (0.88, ky), (1.08, ky), C_PLUM, lw=0.75)
 
-    ax.text(1.22, 0.95, "1. Somatic Competition", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
+    ax.text(1.22, 0.95, "1. Readout Competition", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
     ax.text(1.22, 0.61, r"Global: scalar $\gamma_t$ across all channels", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
     ax.text(1.22, 0.28, r"CA: decoupled $\gamma_{t,k}$ per channel $k$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
 
@@ -337,7 +337,7 @@ def _draw_panel_b_ca_strip(ax: plt.Axes) -> None:
         ax.plot([bx - 0.025, bx + bar_w + 0.025], [th_y, th_y], color=C_PLUM, lw=1.35, zorder=6)
     ax.plot([bx0 + 0.05, bx0 + bw - 0.05], [by0 + 0.37, by0 + 0.37], color=C_CORAL, ls="--", lw=0.95, zorder=5)
 
-    ax.text(6.14, 0.95, "2. Apical Plateau Threshold", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
+    ax.text(6.14, 0.95, "2. Slow-Error Gate Threshold", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
     ax.text(6.14, 0.61, r"Global: single $\theta_{\mathrm{plat}}$ on $(1/\sqrt{K})\|\mathbf{V}_d\|_2$", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
     ax.text(6.14, 0.28, r"CA: scale-adaptive $\theta_k \propto \sigma_{\mathrm{nom},k}$ on $|V_{d,k}|$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
 
@@ -402,16 +402,16 @@ def build_figure(preview_png: Path | None = None) -> None:
     # PANEL (a) MODULE ENCLOSURES (SLEEK FULL-WIDTH PROPORTIONS)
     # =====================================================================
     _rbox(ax, 2.02, 2.86, 3.54, 1.94, "#F8FAFC", C_ZONE_EDGE, lw=0.75, r=0.10, ls="--", zorder=1)
-    ax.text(2.14, 4.74, "Leave-One-Out Encoder (CA3)", fontsize=7.8, color=C_SLATE, fontweight="bold", ha="left", va="top", zorder=3)
+    ax.text(2.14, 4.74, "Leave-One-Out Peer Encoder (CA3)", fontsize=7.8, color=C_SLATE, fontweight="bold", ha="left", va="top", zorder=3)
 
     _rbox(ax, 5.78, 2.86, 4.58, 1.94, "#F8FBFD", C_ZONE_EDGE, lw=0.75, r=0.10, ls="--", zorder=1)
     ax.text(5.88, 4.74, "Two-Population Readout (CA1)", fontsize=7.8, color=C_TEAL, fontweight="bold", ha="left", va="top", zorder=3)
 
     _rbox(ax, 10.64, 2.86, 3.62, 1.94, "#FBFBFD", C_ZONE_EDGE, lw=0.75, r=0.10, ls="--", zorder=1)
-    ax.text(10.76, 4.74, "Causal Somatic Score", fontsize=7.8, color=C_INK, fontweight="bold", ha="left", va="top", zorder=3)
+    ax.text(10.76, 4.74, "Causal Effective-Error Score", fontsize=7.8, color=C_INK, fontweight="bold", ha="left", va="top", zorder=3)
 
     _rbox(ax, 4.24, 1.40, 10.02, 1.22, "#FCF9FE", C_PLUM_MID, lw=0.8, r=0.10, ls="--", zorder=1)
-    ax.text(4.42, 2.55, "Internal Apical Gate & Bounded Fast-Weight Loop (not scored)", fontsize=7.6, color=C_PLUM, fontweight="bold", ha="left", va="top", zorder=3)
+    ax.text(4.42, 2.55, "Internal Slow-Error Gate & Bounded Fast-Weight Loop (not scored)", fontsize=7.6, color=C_PLUM, fontweight="bold", ha="left", va="top", zorder=3)
 
     # =====================================================================
     # FAR LEFT: MULTI-CHANNEL WAVEFORMS & ASINH COMPRESSION
@@ -450,11 +450,11 @@ def build_figure(preview_png: Path | None = None) -> None:
     _draw_matrix_slab(ax, 3.12, 3.36, 0.84, 0.80, rows=5, cols=5, fc_hi=C_SLATE_MID, fc_lo=C_SLATE_LT, ec=C_SLATE, zero_diag=True)
     ax.text(3.54, 4.21, r"$\mathbf{M}_{kk}\!=\!0$", fontsize=7.6, color=C_CORAL, fontweight="bold", ha="center", va="bottom", zorder=7)
     ax.text(3.54, 3.30, "LOO Mix", fontsize=7.4, color=C_INK, ha="center", va="top", zorder=6)
-    ax.text(3.56, 3.06, r"($K\!=\!1$: lag EMA)", fontsize=7.1, color=C_SUB, ha="center", va="top", zorder=6)
+    ax.text(3.46, 3.06, r"($K\!=\!1$: lag EMA)", fontsize=6.9, color=C_SUB, ha="center", va="top", zorder=6)
 
     _arrow(ax, (3.96, 3.76), (4.26, 3.76), C_SLATE, lw=0.95)
     x_after_ca3 = _draw_mlp_stack(ax, 4.28, 3.76, (0.62, 0.78), bar_w=0.14, gap=0.05, fc=C_TEAL_MID, ec=C_TEAL)
-    ax.text(4.45, 3.28, "CA3", fontsize=7.4, color=C_TEAL, ha="center", va="top", zorder=6)
+    ax.text(4.52, 3.28, "Peer\nMLP", fontsize=7.4, color=C_TEAL, ha="center", va="top", zorder=6)
     _arrow(ax, (x_after_ca3, 3.76), (4.86, 3.76), C_TEAL, lw=0.95)
     _op_node(ax, 5.06, 3.76, r"$\mathrm{N}$", radius=0.19, fc=C_TEAL_LT, ec=C_TEAL, txt_color=C_TEAL, fontsize=8.0)
     ax.text(5.06, 3.50, "RMS", fontsize=7.4, color=C_TEAL, ha="center", va="top", zorder=6)
@@ -489,7 +489,7 @@ def build_figure(preview_png: Path | None = None) -> None:
     _op_node(ax, 9.26, 3.78, r"$\sigma$", radius=0.18, fc=C_TEAL_LT, ec=C_TEAL, txt_color=C_TEAL, fontsize=8.6)
     ax.text(9.60, 3.92, r"$\gamma_t$", fontsize=7.8, color=C_TEAL, fontweight="bold", ha="center", va="bottom", zorder=8)
     _op_node(ax, 9.98, 3.78, r"$\oplus$", radius=0.19, fc=C_TEAL_LT, ec=C_TEAL, txt_color=C_TEAL, fontsize=9.0)
-    ax.text(9.98, 3.14, "Soma", fontsize=7.4, color=C_TEAL, fontweight="bold", ha="center", va="top", zorder=7)
+    ax.text(9.98, 3.14, "Blend", fontsize=7.4, color=C_TEAL, fontweight="bold", ha="center", va="top", zorder=7)
 
     _wire(ax, [(8.655, 4.18), (9.98, 4.18), (9.98, 3.97)], C_SLATE, lw=0.95)
     _wire(ax, [(9.26, 4.18), (9.26, 3.96)], C_SLATE, lw=0.85)

@@ -4,7 +4,7 @@
 \subsection{Problem Formulation and Overall Framework}
 \label{subsec:problem}
 
-An unsupervised monitor reads $K$-sensor snapshots $\mathbf{x}_t \in \mathbb{R}^K$ one step at a time, computing a real-time anomaly score $s_t$ from present and past inputs only (no future context or sliding windows) and raising an alarm when $s_t$ exceeds a threshold $\tau_{99.5}$ set on healthy calibration data. Each healthy training series splits in time order into five blocks before the unseen test stream $\mathcal{X}_{\mathrm{te}}$ (Section~\ref{subsec:exp_split}).
+An unsupervised monitor reads $K$-sensor snapshots $\mathbf{x}_t \in \mathbb{R}^K$ one step at a time, computing a real-time anomaly score $s_t$ from present and past inputs only (no future context or sliding windows) and raising an alarm when $s_t$ exceeds a threshold $\tau_{99.5}$ set on healthy calibration data. Each healthy training series splits in time order into five blocks ($\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q, \mathcal{X}_{\mathrm{cal}}, \mathcal{X}_{\mathrm{hold}}$) before the unseen test stream $\mathcal{X}_{\mathrm{te}}$ (Section~\ref{subsec:exp_split}).
 
 \begin{figure*}[t]
 \centering
@@ -13,7 +13,7 @@ An unsupervised monitor reads $K$-sensor snapshots $\mathbf{x}_t \in \mathbb{R}^
 \label{fig:neural_btsp_arch}
 \end{figure*}
 
-As shown in Fig.~\ref{fig:neural_btsp_arch}, each reading passes through three stages. First, an offline peer encoder (CA3 in Fig.~\ref{fig:neural_btsp_arch}) and frozen readout $\mathbf{W}_{\mathrm{base}}$ lock after Phase 1; they encode each sensor strictly from its peers into features $\boldsymbol{\Phi}_t$ and baseline error $\mathbf{d}_t^{\mathrm{st}}$. Second, a forward-only online loop maintains four short-term buffers and bounded fast weights ($W_{\max} = 2.5$). Competing frozen and fast readouts (CA1) emit blended error $\mathbf{d}_t^{\mathrm{eff}}$ for scoring, while an internal slow-error gate (apical loop) updates fast weights strictly after scoring. Third, post-hoc scoring filters $\mathbf{d}_t^{\mathrm{eff}}$ via $\mathbf{W}_d$ into $s_t$ and checks $s_t > \tau_{99.5}$.
+As shown in Fig.~\ref{fig:neural_btsp_arch}, each reading passes through three stages. First, an offline peer encoder (CA3 in Fig.~\ref{fig:neural_btsp_arch}) and frozen readout $\mathbf{W}_{\mathrm{base}}$ lock after Phase 1; they encode each sensor strictly from its peers into features $\boldsymbol{\Phi}_t$ and baseline error $\mathbf{d}_t^{\mathrm{st}}$. Second, a forward-only online loop maintains four short-term buffers and bounded fast weights ($W_{\max} = 2.5$). Competing frozen and fast readouts (CA1) emit blended effective error $\mathbf{d}_t^{\mathrm{eff}}$ for scoring, while an internal slow-error gate updates fast weights strictly after scoring. Third, post-hoc scoring filters $\mathbf{d}_t^{\mathrm{eff}}$ via $\mathbf{W}_d$ into $s_t$ and checks $s_t > \tau_{99.5}$.
 
 \subsection{Leave-One-Out Peer Encoder (CA3) and Compressed Targets}
 \label{subsec:ca3_encoder}
@@ -118,7 +118,7 @@ Three built-in design properties govern the causal forward pass without auxiliar
 
 \noindent\emph{Bounded Fast Weights and Finite Correction Capacity:} Because~\eqref{eq:milstein_update} blends each decayed weight fractionally toward $\pm W_{\max}$ via $a_+, a_- \in [0, 1)$, zero-initialized fast weights stay inside $|W_{\mathrm{btsp},k,d}(t)|, |b_{\mathrm{btsp},k}(t)| \le W_{\max}$ for any finite drive (strict interior in exact arithmetic; extreme drives can round to $\pm W_{\max}$ in IEEE-754). RMS normalization bounds peer features and eligibility traces, whereas uniform bounds on $\mathbf{V}_d(t)$ and $\mathbf{q}_t$ need bounded inputs since $\operatorname{asinh}$ grows slowly.
 
-Bounded weights also limit how large a regime shift the online layer can cancel. Since weights stay within $[-W_{\max}, +W_{\max}]$ and RMS-bounded features satisfy $\|\boldsymbol{\phi}_{t,k}\|_1 < d_{\mathrm{ca3}}$, each channel obeys:
+Bounded weights also limit how large a regime shift the online layer can cancel. Since weights stay within $[-W_{\max}, +W_{\max}]$ and RMS-bounded features satisfy $\|\boldsymbol{\phi}_{t,k}\|_1 < d_{\mathrm{ca3}}$ ($d_{\mathrm{ca3}} = 24$), each channel obeys:
 \begin{equation}
 \begin{aligned}
 |\Delta y_{t,k}^{\mathrm{pl}}| &\le C_{t,k} = W_{\max}\bigl(1 + \|\boldsymbol{\phi}_{t,k}\|_1\bigr) \le 62.5,\\
