@@ -265,7 +265,7 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
     yt[5].set_color(PAL["multilag_dark"]); yt[6].set_color(PAL["multilag_dark"])
     ax1.set_xlim(0.0, 1.32); ax1.set_xticks([0.0, 0.25, 0.50, 0.75, 1.00])
     ax1.set_ylim(-0.56, y_pos[-1] + 0.56)
-    ax1.set_xlabel("pA@5 (cal0.005; tFPR% in parens)")
+    ax1.set_xlabel("pA@5 (retrospective) | tFPR% (cal0.005)")
     ax1.set_title("(a) Representation & Geometry Attribution", pad=6)
 
     # --- Panel (b): Precision-Operator Robustness vs Null-Space Trade-off ---
@@ -319,7 +319,7 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
     ax2a.set_ylabel("Hold-131 pA@5", color=PAL["zca"], fontsize=7.8)
     ax2a.tick_params(axis="y", colors=PAL["zca"], labelsize=7.5)
     ax2a_r.set_ylim(0.0, 5.4); ax2a_r.set_yticks([0, 2, 4])
-    ax2a_r.set_ylabel("tFPR (%)", color=PAL["multilag_dark"], fontsize=7.8, labelpad=3)
+    ax2a_r.set_ylabel("tFPR (%) at cal0.005", color=PAL["multilag_dark"], fontsize=7.8, labelpad=3)
     ax2a_r.tick_params(axis="y", colors=PAL["multilag_dark"], labelsize=7.5)
     plt.setp(ax2a.get_xticklabels(), visible=False)
     ax2a.set_title("(b) Precision Operators: Holdout vs. Probe S3", pad=6)
@@ -354,7 +354,7 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
     ax2b.set_xticks(x_op); ax2b.set_xticklabels([o[0] for o in ops], fontsize=7.5)
     ax2b.get_xticklabels()[0].set_fontweight("bold"); ax2b.get_xticklabels()[0].set_color(PAL["zca"])
     ax2b.set_xlim(-0.56, len(ops) - 0.42); ax2b.set_ylim(0.0, 1.24); ax2b.set_yticks([0.0, 0.5, 1.0])
-    ax2b.set_ylabel("Probe S3: pA@5 / tFPR", fontsize=7.8)
+    ax2b.set_ylabel("S3: pA@5 | tFPR (cal0.005)", fontsize=7.8)
 
     h1, l1 = ax1.get_legend_handles_labels()
     h2a, l2a = ax2a.get_legend_handles_labels()

@@ -1,21 +1,21 @@
 \section{Methodology}
 \label{sec:method}
 
-Before equations, we trace one 64-step slice of $K$ sensors (Fig.~\ref{fig:arch}). A standardized $64 \times K$ window enters Stage~A (Quotient Map), subtracting each channel's double-precision mean without scaling variance. Stage~B (Multiscale Causal Encoder) runs three causal dilated blocks and pools seven statistics into 31 features. Stage~C (Anchored Inverse-Gnomonic Lift) divides by one training-only scalar scale, appends a fixed anchor, and unit-normalizes onto a 32-dimensional sphere so spikes stay bounded while amplitude maps to latitude. Stage~D (Permanent Normal Memory) scores that point against a fixed training summary.
+Before equations, we trace one 64-step slice of $K$ sensors (Fig.~\ref{fig:arch}). A standardized $64 \times K$ window enters Stage~A (Quotient Map), subtracting each channel's double-precision mean without scaling variance. Stage~B (Multiscale Causal Encoder) runs three causal dilated blocks and pools seven statistics into 31 features. Stage~C (Anchored Inverse-Gnomonic Lift) divides by one training-only scalar scale, appends a fixed anchor, and unit-normalizes onto a 31-sphere embedded in 32-dimensional space so spikes stay bounded while amplitude maps to latitude. Stage~D (Permanent Normal Memory) scores that point against a fixed training summary.
 
 Offline fitting and frozen streaming stay strictly separated. Stage~1 runs six epochs of VICReg variance-covariance regularization \cite{bardes2022vicreg} without positive or negative pairs, then freezes the encoder. Stage~2 fits closed-form resolvent ZCA (Quotient-ZCA, zero backpropagation) or multi-scale DSM (Quotient-DSM) on frozen sphere points, then freezes one calibration cutoff. Deployment runs one forward pass per step with zero post-hoc transforms or online updates.
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.66\textwidth]{figures/fig1_quotient_memory_arch.pdf}
-\caption{Galilean Quotient Normal-Memory separating offline fit (dashed) from frozen inference (solid). Stage~A removes offsets ($\mathbf{P}_W \mathbf{X}_t$), Stage~B encodes causal features ($R = 43$), Stage~C lifts pre-sphere norm onto $\mathbb{S}^{31}$, and Stage~D scores Quotient-ZCA (11.7k, ceiling $31.6$) or Quotient-DSM (20.1k, two-hidden-layer SiLU MLP).}
+\includegraphics[width=0.48\textwidth]{figures/fig1_quotient_memory_arch.pdf}
+\caption{Galilean Quotient Normal-Memory separating offline fit (dashed) from frozen inference (solid). Stage~A removes offsets ($\mathbf{P}_W \mathbf{X}_t$), Stage~B encodes causal features ($R = 43$), Stage~C lifts pre-sphere norm onto $\mathbb{S}^{31}$, and Stage~D scores Quotient-ZCA (11.7k, bound $31.62$) or Quotient-DSM (20.1k, two-hidden-layer SiLU MLP).}
 \label{fig:arch}
 \end{figure*}
 
 \subsection{Problem Formulation and Five-Block Causal Split}
 \label{subsec:problem}
 
-Consider a $K$-channel stream arriving sequentially over time. At each step $t \ge 64$, a causal detector observes only the trailing 64-step window $\mathbf{X}_t \in \mathbb{R}^{W \times K}$, five times shorter than 320-step baselines such as NCAD \cite{carmona2021neural}, emitting score $s_t$ and alarm $\mathbb{I}(s_t > \tau)$ with zero lookahead.
+Consider a $K$-channel stream over time. At step $t \ge 64$, a causal detector observes only the trailing 64-step window $\mathbf{X}_t \in \mathbb{R}^{W \times K}$ (five times shorter than 320-step baselines such as NCAD \cite{carmona2021neural}) and emits score $s_t$ and alarm $\mathbb{I}(s_t > \tau)$ with zero lookahead.
 
 To prevent temporal leakage, each nominal sequence of length $T_{\mathrm{nom}}$ splits chronologically across 64-step isolation gaps into five disjoint blocks.
 \begin{equation}
@@ -50,7 +50,7 @@ Because $\mathbf{P}_W$ is idempotent and annihilates exactly the constant-vector
 Four operational properties follow from~\eqref{eq:quotient_map} and permanent memory, verified by probes in Section~\ref{sec:results}:
 \begin{enumerate}[label=\arabic*), leftmargin=*, nosep, itemsep=1pt]
     \item \emph{Algebraic offset invariance:} Constant shifts cancel exactly in real arithmetic and within float tolerance ($\le 1.4\times 10^{-6}$ relative error at $+15\sigma$).
-    \item \emph{Exact step recovery at $t_0 + 63$:} After a step at $t_0$, the transient spans $[t_0, t_0 + 62]$; exact counterfactual score equality begins at $t = t_0 + W - 1 = t_0 + 63$, while onset alarms depend on encoder, head, and cutoff.
+    \item \emph{Exact step recovery at $t_0 + 63$:} After a step at $t_0$, the transient spans $[t_0, t_0 + 62]$; exact counterfactual equality in real arithmetic begins at $t = t_0 + 63$ (within float tolerance numerically), while onset alarms depend on encoder, head, and cutoff.
     \item \emph{Explicit 64-step DC plateau boundary:} Pure constant offsets past $t_0 + 63$ without dynamical changes are indistinguishable from nominal data.
     \item \emph{Permanent memory versus sliding-context adaptation:} Sliding 256-step contexts in baselines such as NCAD absorb sustained faults; permanent training-only memory achieves elimination of explicit sliding-context adaptation, though sustained recall depends on the representation and cutoff.
 \end{enumerate}
@@ -104,7 +104,7 @@ One shared scalar prevents dormant axes from magnifying drift. Standardizing $\m
 \mathbf{z}_t = \frac{\bigl[\mathbf{u}_t^{\mathrm{s}};\; \sqrt{d - 1}\bigr]}{\max\!\left(\bigl\|\bigl[\mathbf{u}_t^{\mathrm{s}};\; \sqrt{d - 1}\bigr]\bigr\|_2,\; 10^{-6}\right)} \in \mathbb{S}^{d-1}.
 \label{eq:gnomonic}
 \end{equation}
-Unit-norm projection erases vector length and becomes singular at zero. Appending the fixed anchor keeps unit norm while encoding latent magnitude monotonically as latitude: standardized nominal latents with unit RMS coordinate magnitude map near $45^\circ$ latitude in expectation, large norms approach the equator ($0^\circ$), and collapsed latents pull toward the north pole ($90^\circ$). All latitude claims apply strictly to $\mathbf{u}_t^{\mathrm{s}}$, because nonlinear layers, LN, and biases mediate raw-to-latent amplitude scaling.
+Unit-norm projection erases vector length and becomes singular at zero. Appending the fixed anchor keeps unit norm while encoding latent magnitude monotonically as latitude. A standardized latent vector with norm equal to $\sqrt{31}$ maps to $45^\circ$ latitude, large norms approach the equator ($0^\circ$), and collapsed latents pull toward the north pole ($90^\circ$). All latitude claims apply strictly to $\mathbf{u}_t^{\mathrm{s}}$, because nonlinear layers, LN, and biases mediate raw-to-latent amplitude scaling.
 
 \subsection{Zero-Post-Hoc Permanent Normal-Memory Heads}
 \label{subsec:heads}
@@ -112,16 +112,21 @@ Unit-norm projection erases vector length and becomes singular at zero. Appendin
 Given frozen training embeddings $\mathcal{Z}_{\mathrm{tr}} = \{\mathbf{z}_n\}_{n=1}^{N_{\mathrm{tr}}} \subset \mathbb{S}^{31}$, we pair the encoder with flagship Quotient-ZCA or Quotient-DSM using zero post-hoc transforms (Algorithm~\ref{alg:qmem}).
 
 \subsubsection{Flagship Head A: Closed-Form Resolvent Quotient-ZCA}
-Standard whitening divides by tiny eigenvalues, amplifying benign noise along nearly empty axes. Our resolvent head acts instead as a regularized spectral-distance operator with asymptotic whitening behavior: it whitens active directions while damping near-null axes toward zero. On $\mathcal{Z}_{\mathrm{tr}}$ in float64, we compute mean $\bar{\mathbf{z}}$ and eigendecomposition $\hat{\boldsymbol{\Sigma}} = \mathbf{V}\operatorname{diag}(\lambda_1, \dots, \lambda_d)\mathbf{V}^\top$, forming a resolvent-damped square-root precision generalizing ZCA whitening \cite{kessy2018optimal} and Mahalanobis OOD scoring \cite{lee2018simple} ($u = 10^{-3}$, $\lambda_i^+ = \max(\lambda_i, 0)$).
+Standard whitening divides by tiny eigenvalues, amplifying benign noise along nearly empty axes. Our resolvent head acts as a regularized spectral-distance operator that whitens active directions while damping near-null axes toward zero. On $\mathcal{Z}_{\mathrm{tr}}$ in float64, we compute mean $\bar{\mathbf{z}}$, eigendecomposition $\hat{\boldsymbol{\Sigma}} = \mathbf{V}\operatorname{diag}(\lambda_1, \dots, \lambda_d)\mathbf{V}^\top$, and its positive part $\hat{\boldsymbol{\Sigma}}_+ = \mathbf{V}\operatorname{diag}(\lambda_1^+, \dots, \lambda_d^+)\mathbf{V}^\top$ with $\lambda_i^+ = \max(\lambda_i, 0)$. Setting $u = 10^{-3}$ defines a resolvent-damped square-root precision generalizing ZCA whitening \cite{kessy2018optimal} and Mahalanobis OOD scoring \cite{lee2018simple}.
 \begin{equation}
 \begin{aligned}
-\boldsymbol{\Omega}^{1/2} &= \hat{\boldsymbol{\Sigma}}^{1/2}(\hat{\boldsymbol{\Sigma}} + u\mathbf{I})^{-1} = \mathbf{V}\operatorname{diag}\!\left(\frac{\sqrt{\lambda_i^+}}{\lambda_i^+ + u}\right)\mathbf{V}^\top, \\
-\boldsymbol{\Omega} &= (\hat{\boldsymbol{\Sigma}} + u\mathbf{I})^{-1}\hat{\boldsymbol{\Sigma}}(\hat{\boldsymbol{\Sigma}} + u\mathbf{I})^{-1}, \\
+\boldsymbol{\Omega}^{1/2} &= \hat{\boldsymbol{\Sigma}}_+^{1/2}(\hat{\boldsymbol{\Sigma}}_+ + u\mathbf{I})^{-1} = \mathbf{V}\operatorname{diag}\!\left(\frac{\sqrt{\lambda_i^+}}{\lambda_i^+ + u}\right)\mathbf{V}^\top, \\
+\boldsymbol{\Omega} &= (\hat{\boldsymbol{\Sigma}}_+ + u\mathbf{I})^{-1}\hat{\boldsymbol{\Sigma}}_+(\hat{\boldsymbol{\Sigma}}_+ + u\mathbf{I})^{-1}, \\
 s_t^{\mathrm{ZCA}} &= \left\|\boldsymbol{\Omega}^{1/2}(\mathbf{z}_t - \bar{\mathbf{z}})\right\|_2 \le \frac{1}{\sqrt{u}}.
 \end{aligned}
 \label{eq:qzca}
 \end{equation}
-Each squared score weights eigen-axis $i$ by $\lambda_i^+ / (\lambda_i^+ + u)^2$: active axes whiten asymptotically as inverse variance, whereas near-null axes vanish below peak weight 250 at $u = 10^{-3}$. Because every embedding and training mean stay inside the unit ball, their gap never exceeds 2 while $\|\boldsymbol{\Omega}^{1/2}\|_2 \le 1/(2\sqrt{u})$, enforcing an exact global score ceiling $s_t^{\mathrm{ZCA}} \le 1/\sqrt{u} \approx 31.62$ (verified max 15.14 across all 804 runs). Unlike ridge or Ledoit--Wolf shrinkage \cite{ledoit2004shrinkage}, this damping trades pure null-space recall for strong stability under benign drift (Section~\ref{sec:results}). Fitting Quotient-ZCA needs zero Stage-2 backpropagation and ignores validation splits.
+Equivalently, $s_t^{\mathrm{ZCA}} = \|\mathbf{q}^*\|_2$ solves the classical Tikhonov inverse problem
+\begin{equation}
+\mathbf{q}^* = \arg\min_{\mathbf{q} \in \mathbb{R}^d}\left(\bigl\|\hat{\boldsymbol{\Sigma}}_+^{1/2}\mathbf{q} - (\mathbf{z}_t - \bar{\mathbf{z}})\bigr\|_2^2 + u\|\mathbf{q}\|_2^2\right).
+\label{eq:tikhonov}
+\end{equation}
+Our contribution combines maximal centering, anchored geometry, and permanent memory with classical spectral filtering, not a new regularizer. Each squared score weights eigen-axis $i$ by $\lambda_i^+ / (\lambda_i^+ + u)^2$, below peak 250 at $u = 10^{-3}$. Because embeddings and $\bar{\mathbf{z}}$ stay in the unit ball, $\|\boldsymbol{\Omega}^{1/2}\|_2 \le 1/(2\sqrt{u})$ enforces a theoretical upper bound $1/\sqrt{u} \approx 31.62$ (observed max 15.14 across 804 runs, 47.9\% of the bound). Unlike ridge or Ledoit--Wolf shrinkage \cite{ledoit2004shrinkage}, near-null damping suppresses both benign drift and anomalies along the same axis, trading null-space sensitivity for drift stability (Section~\ref{sec:results}). Fitting needs zero Stage-2 backpropagation and ignores validation splits.
 
 \subsubsection{Complementary Head B: Multi-Scale Score Field (Quotient-DSM)}
 To model curved support on $\mathbb{S}^{31}$, Quotient-DSM trains a two-hidden-layer (three-linear-layer) SiLU score MLP ($33 \to 64 \to 64 \to 32$, 8{,}416 weights) over log-uniform noise $\sigma \in [0.05, 0.30]$ with normalized log-scale $\tilde{\sigma} \in [-1, 1]$. Sampling $\mathbf{z} \in \mathcal{Z}_{\mathrm{tr}}$, $\log\sigma$, and $\boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_d)$ defines the DSM loss \cite{vincent2011connection, song2019generative} and deployment score ($\sigma_{\min} = 0.05$).
@@ -132,7 +137,7 @@ s_t^{\mathrm{DSM}} &= \frac{1}{\sigma_{\min}}\left\|\mathbf{f}_\phi(\mathbf{z}_t
 \end{aligned}
 \label{eq:dsm_loss}
 \end{equation}
-Score magnitude measures local displacement from the smoothed nominal density; symmetric stationary points in low-density gaps can yield small norms (Probe~S2).
+Score magnitude measures the strength of the local log-density gradient of the smoothed nominal distribution; symmetric stationary points in low-density gaps can yield small norms (Probe~S2).
 
 \subsection{Level-Monitor Ablation, Parameters, and Memory}
 \label{subsec:complexity}
