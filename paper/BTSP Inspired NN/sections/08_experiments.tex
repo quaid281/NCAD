@@ -14,16 +14,7 @@ To mirror deployment, every healthy training series $\mathbf{X}$ (length $N$) is
     \item \emph{Calibration ($\mathcal{X}_{\mathrm{cal}}$) and holdout ($\mathcal{X}_{\mathrm{hold}}$):} Stride-1 windows on the final 35\% ($\mathbf{X}[n_{\mathrm{tr}}{:}N]$) split evenly in half, dropping the opening 64 holdout points; test windows align to $y[319{:}]$.
 \end{enumerate}
 
-This rule never pads externally and skips zero streams (minimum $N \approx 1{,}527$). Two streams illustrate the exact trailing window spans ($n_{\mathrm{cal}} = 343$ vs.\ $22{,}286$):
-{\scriptsize
-\begin{equation*}
-\begin{aligned}
-&\text{SMAP P-1}\;(2{,}872):\;\mathrm{tr}[0,1235],\;\mathrm{sel}[1555,1745],\;q[1810,2121],\\[-2pt]
-&\quad\mathrm{cal}[2186,2528],\;\mathrm{hold}[2593,2871];\\[-2pt]
-&\text{MITDB 100}\;(128{,}264):\;\mathrm{tr}[0,55153],\;\mathrm{sel}[64099,66146],\\[-2pt]
-&\quad q[81579,83626],\;\mathrm{cal}[83691,105976],\;\mathrm{hold}[106041,128263].
-\end{aligned}
-\end{equation*}}
+This rule never pads externally and skips zero streams (minimum length $1{,}527$). On short stream SMAP P-1 ($N = 2{,}872$), offline fitting takes the opening 1,236 steps and calibration keeps 343 points. On long stream MITDB 100 ($N = 128{,}264$), the 2,048-window cap limits tuning blocks while calibration keeps 22,286 points.
 
 \noindent\emph{Online vs.\ Windowed Block Isolation:} Online models read only each window's final point with zero-reset state per block, keeping all six blocks 100\% sample-disjoint (Phase 1 uses the last 16 steps of each $\mathcal{X}_{\mathrm{tr}}$ window for $K > 1$, or last step for $K = 1$). Windowed baselines fit over all 320 steps, early-stop on $\mathcal{X}_{\mathrm{sel}}$, and score only the trailing 64-step tail; only TimesNet, CATCH, and NCAD pad internally (NCAD injects faults on the last 64 steps; PCA forecasts 64 from 256; CATCH adds a 320-step spectral term). Offline $\mathcal{X}_{\mathrm{tr}}$ never overlaps later blocks, while validation blocks stay target-disjoint (evaluated timestamps never overlap) even when lookback windows share up to 255 earlier points across a 64-step gap.
 
