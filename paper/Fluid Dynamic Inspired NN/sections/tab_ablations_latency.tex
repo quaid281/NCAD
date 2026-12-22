@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.4pt}
-\caption{Retrospective Scale-Controlled Geometry, Precision, and Classical Ablations (Unseen Cohorts) and GECCO ($K = 9$) Efficiency}
+\caption{Follow-Up Damping-Matched Geometry, Precision, and Classical Ablations (Unseen Cohorts) and GECCO ($K = 9$) Efficiency}
 \label{tab:ablations}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -18,7 +18,7 @@
     @{}
 }
 \toprule
-\multicolumn{9}{@{}l}{\textbf{(a) Unified Geometry $\times$ Precision Ablations (Shared VICReg Encoder) and Zero-Backpropagation Classical Controls ($W = 64$, cal0.005)}} \\
+\multicolumn{9}{@{}l}{\textbf{(a) Unified Geometry $\times$ Precision Ablations (Shared VICReg Encoder) and Training-Free Classical Controls ($W = 64$, cal0.005)}} \\
 \midrule
 & \multicolumn{4}{c}{\textbf{Archive-118 ($n = 118$, 9 Datasets)}} & \multicolumn{4}{c}{\textbf{Holdout-131 ($n = 131$, 3 Datasets)}} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-9}
@@ -60,7 +60,7 @@ Centered-Raw-PCA-ZCA (0 backprop) & 0.423 & 0.221 & 8.29 & 0.394 & 0.756 & 0.570
 \midrule
 & \multicolumn{2}{c}{\textbf{Budget}} & \multicolumn{2}{c}{\textbf{Batch-1 Latency (ms)}} & \multicolumn{2}{c}{\textbf{GPU VRAM (MB)}} & \multicolumn{2}{c}{\textbf{Mean Fit+Eval (s/stream)}} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
-\textbf{Model} & {\textbf{$W$}} & {\textbf{Params (k)}} & {\textbf{GPU $\downarrow$}} & {\textbf{CPU-1T $\downarrow$}} & {\textbf{Peak $\downarrow$}} & {\textbf{$\Delta$VRAM $\downarrow$}} & {\textbf{Arch-118 $\downarrow$}} & {\textbf{HO-131 $\downarrow$}} \\
+\textbf{Model} & {\textbf{$W$}} & {\textbf{Params (k)}} & {\textbf{GPU $\downarrow$}} & {\textbf{CPU-1T $\downarrow$}} & {\textbf{Peak $\downarrow$}} & {\textbf{$\Delta$VRAM $\downarrow$}} & {\textbf{Archive-118 $\downarrow$}} & {\textbf{Holdout-131 $\downarrow$}} \\
 \midrule
 \textbf{Quotient-ZCA (Flagship)} & 64 & 11.0 & 1.38 & 0.61 & \bfseries 8.22 & 0.10 & {2.51$^{*}$} & {4.66$^{*}$} \\
 Quotient-ZCA-Rand (0-ep.) & 64 & 11.0 & 1.37 & 0.54 & \bfseries 8.22 & 0.10 & \underline{0.11} & \underline{0.94} \\

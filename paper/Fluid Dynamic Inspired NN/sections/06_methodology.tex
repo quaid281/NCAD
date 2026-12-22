@@ -3,7 +3,7 @@
 
 Before equations, we trace one 64-step slice of $K$ sensors (Fig.~\ref{fig:arch}). A standardized $64 \times K$ window enters Stage~A (Quotient Map), subtracting each channel's double-precision mean without scaling variance. Stage~B (Multiscale Causal Encoder) runs three causal dilated blocks and pools seven statistics into 31 coordinates. Stage~C (Anchored Inverse-Gnomonic Lift) divides by one training-only scalar, appends a fixed anchor, and unit-normalizes onto $\mathbb{S}^{31} \subset \mathbb{R}^{32}$ so spikes stay bounded while pre-sphere latent amplitude maps to latitude. Stage~D (Permanent Normal Memory) scores that point against a fixed training summary.
 
-Offline fitting and frozen streaming stay strictly separated. Stage~1 runs six VICReg epochs \cite{bardes2022vicreg} without pairs and freezes the encoder. Stage~2 fits closed-form resolvent ZCA (Quotient-ZCA, zero backpropagation) or multi-scale DSM (Quotient-DSM), then freezes one cutoff. Deployment runs one forward pass per step with zero post-hoc transforms.
+Offline fitting and frozen streaming stay strictly separated. Stage~1 runs six VICReg epochs \cite{bardes2022vicreg} without pairs and freezes the encoder. Stage~2 fits closed-form resolvent ZCA (Quotient-ZCA, zero backpropagation) or multi-scale DSM (Quotient-DSM), then freezes one cutoff. Deployment runs one forward pass per step with no post-processing filters.
 
 \begin{figure*}[!t]
 \centering
@@ -82,10 +82,10 @@ Freezing the encoder, one float64 pass over $\mathcal{X}_{\mathrm{tr}}$ fits mea
 \end{equation}
 Unit-norm projection erases vector length and divides by zero on flat signals. Appending the fixed anchor keeps unit norm while encoding pre-sphere latent magnitude monotonically as latitude. A standardized latent vector with norm equal to $\sqrt{31}$ maps to $45^\circ$ latitude, large norms approach the equator ($0^\circ$), and collapsed latents pull toward the north pole ($90^\circ$). All latitude claims apply strictly to pre-sphere coordinates $\mathbf{u}_t^{\mathrm{s}}$ rather than raw telemetry amplitude, because nonlinear layers, LN, and biases mediate raw-to-latent scaling.
 
-\subsection{Zero-Post-Hoc Permanent Normal-Memory Heads}
+\subsection{Permanent Normal-Memory Heads (No Post-Processing)}
 \label{subsec:heads}
 
-Given frozen training embeddings $\mathcal{Z}_{\mathrm{tr}} = \{\mathbf{z}_n\}_{n=1}^{N_{\mathrm{tr}}} \subset \mathbb{S}^{31}$, we pair the encoder with flagship Quotient-ZCA or Quotient-DSM using zero post-hoc transforms (Algorithm~\ref{alg:qmem}).
+Given frozen training embeddings $\mathcal{Z}_{\mathrm{tr}} = \{\mathbf{z}_n\}_{n=1}^{N_{\mathrm{tr}}} \subset \mathbb{S}^{31}$, we pair the encoder with flagship Quotient-ZCA or Quotient-DSM with no post-processing filters (Algorithm~\ref{alg:qmem}).
 
 \subsubsection{Flagship Head A: Closed-Form Resolvent Quotient-ZCA}
 Standard whitening divides by tiny eigenvalues, amplifying benign noise along nearly empty (near-null) directions. Our resolvent head computes a damped Mahalanobis distance that whitens active directions while suppressing near-zero-variance axes toward zero. On $\mathcal{Z}_{\mathrm{tr}}$ in float64, we compute mean $\bar{\mathbf{z}}$, eigendecomposition $\hat{\boldsymbol{\Sigma}} = \mathbf{V}\operatorname{diag}(\lambda_1, \dots, \lambda_d)\mathbf{V}^\top$, and its positive part $\hat{\boldsymbol{\Sigma}}_+ = \mathbf{V}\operatorname{diag}(\lambda_1^+, \dots, \lambda_d^+)\mathbf{V}^\top$ with $\lambda_i^+ = \max(\lambda_i, 0)$. Setting $u = 10^{-3}$ defines a resolvent-damped square-root precision generalizing ZCA whitening \cite{kessy2018optimal} and Mahalanobis OOD scoring \cite{lee2018simple}.
@@ -132,7 +132,7 @@ Pre-freeze Dev-19 screening also tested a linear level monitor and a two-timesca
 \footnotesize
 \begin{algorithmic}[1]
 \Require Nominal splits $\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}$ (DSM), $\mathcal{X}_{\mathrm{cal}}$; test stream $\{\mathbf{x}_t\}$
-\Ensure Causal scores $\{s_t\}$ and alarms $\{a_t\}$ (0 post-hoc transforms)
+\Ensure Causal scores $\{s_t\}$ and alarms $\{a_t\}$ (no post-processing)
 \State Fit float64 scaler on $\mathcal{X}_{\mathrm{tr}}$; sample $N_{\mathrm{tr}} \le 1{,}536$ strided 64-step windows.
 \State Train encoder 6 epochs on VICReg \cite{bardes2022vicreg} (skip if 0-epoch); freeze, fit $(\bar{\mathbf{u}}, \rho_u)$, lift $\mathcal{Z}_{\mathrm{tr}} \subset \mathbb{S}^{31}$ via~\eqref{eq:gnomonic}.
 \State \textbf{Head A:} Closed-form $\bar{\mathbf{z}}, \boldsymbol{\Omega}^{1/2}$~\eqref{eq:qzca}. \textbf{Head B:} Score MLP~\eqref{eq:dsm_loss} on $\mathcal{X}_{\mathrm{sel}}$.

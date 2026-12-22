@@ -37,7 +37,7 @@ PROPER = {
     "JEPA", "VICReg", "NCAD", "NCADCS", "OpEntropy", "TS", "CICIDS", "DCdetector",
     "CATCH", "MOMENT", "DADA", "CST", "GL", "MITDB", "SVDB", "MIT", "BIH", "PhysioNet", "MH",
     "TimeEval", "SF", "PyTorch", "CUDA", "NVIDIA", "RTX", "BFGS", "LinPred",
-    "RelTrans", "NeuralDelta", "DeltaNet",
+    "RelTrans", "NeuralDelta", "DeltaNet", "FrozenDSM",
     # Page headers, address and keyword macros that survive tag stripping.
     "FL", "SUBMISSION", "FOR", "REVIEW", "IEEEkeywords",
 }

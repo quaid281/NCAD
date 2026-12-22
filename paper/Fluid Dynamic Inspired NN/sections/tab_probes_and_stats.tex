@@ -24,7 +24,7 @@
 \midrule
 & \multicolumn{2}{c}{\textbf{A1: 12-Step Impulse}} & \multicolumn{2}{c}{\textbf{A2: $+5\sigma$ DC (800-st)}} & \multicolumn{2}{c}{\textbf{A3: $2\times$ Freq.\ (800-st)}} & \multicolumn{2}{c}{\textbf{B1: $+15\sigma$ Offset}} & \multicolumn{2}{c}{\textbf{B2: Step Recov.\ (st)}} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
-\textbf{Model} & {\textbf{ER $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Onset $\uparrow$}} & {\textbf{Post-320}} & {\textbf{Post-320 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Nom.\ (\%)}} & {\textbf{$\Delta$FPR (pp)}} & {\textbf{$+5\sigma$ $\downarrow$}} & {\textbf{$+10\sigma$ $\downarrow$}} \\
+\textbf{Model} & {\textbf{ER $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Onset $\uparrow$}} & {\textbf{After 320}} & {\textbf{After 320 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Nom.\ (\%)}} & {\textbf{$\Delta$FPR (pp)}} & {\textbf{$+5\sigma$ $\downarrow$}} & {\textbf{$+10\sigma$ $\downarrow$}} \\
 \midrule
 \textbf{Quotient-ZCA (Flagship)} & \bfseries 1.000 & \bfseries 0.914 & \bfseries 1.000 & 0.007 & 0.123 & 0.757 & 0.80 & 0.00 & 62.0 & \bfseries 65.0 \\
 \textbf{Quotient-DSM (Alt.)} & \bfseries 1.000 & 0.464 & \bfseries 1.000 & 0.005 & 0.129 & 0.816 & 0.45 & 0.00 & 63.3 & \underline{66.0} \\
@@ -72,5 +72,5 @@ Linear level monitor$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Panel (a): Post-320 gives recall on $[320, 800)$; B1 gives nominal FPR (\%) and shift gap (quotient rel.\ err.\ $\le 1.4\!\times\!10^{-6}$; NCAD abs.\ err.\ $0.116 = 62\%$ of $\tau$); B2 gives first 16-step quiet streak ($^{\ddagger}$misses onsets with 0--2 alarms; $^{\dagger}$CPU pre-freeze reference). Panel (b): Stream CI uses pointwise 4{,}000-resample bootstrap with Holm $p$ ($m = 18$ Archive-118, $m = 13$ Holdout-131); Cluster CI uses 4{,}000 hierarchical dataset-then-stream resamples on equal-weight means (Ds.\ $\Delta$); Clust.\ $p$ is exact sign-flip permutation ($G = 9$ floor $0.004$; $G = 3$ floor $0.250$).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} (a) After 320: recall on steps $[320, 800)$; B1: nominal FPR (\%) and shift gap (rel.\ err.\ $\le 1.4\!\times\!10^{-6}$; NCAD $0.116 = 62\%$ of $\tau$); B2: steps until 16 quiet steps ($^{\ddagger}$0--2 alarms; $^{\dagger}$CPU ref.). (b) Stream CI: 4{,}000-resample bootstrap, Holm $p$ ($m = 18$ Archive-118, $m = 13$ Holdout-131). Cluster CI: 4{,}000 hierarchical resamples on dataset means (Ds.\ $\Delta$); Clust.\ $p$: sign-flip permutation ($G = 9$ min $0.004$, $G = 3$ min $0.250$).}
 \end{table*}

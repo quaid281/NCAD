@@ -47,5 +47,5 @@ PCA-LinPred-LN & 0.513 & 0.259 & 0.168 & 0.447 & 0.134 & 0.057 & 0.83 & 2.56 & 0
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best in \textbf{bold}; second-best \underline{underlined} (PR-AUC: Quotient-ZCA-Rand $0.3031 >$ FrozenDSM $0.3030$; hFPR: Centered-MultiLag $0.648\% <$ DSM $0.650\%$; tFPR: Unwhitened $0.889\% <$ Centered $0.893\%$). ECG pools 47 MITDB and 78 SVDB streams ($n = 125$, 95.4\%); CICIDS spans 6 72-channel flows; Macro3 weights all three equally. Static SPOT ($u = p_{98}, q = 10^{-3}$, zero updates) gives $0.21\%$ and $0.19\%$ hFPR for ZCA and DSM. Neural weights: 10.9k ZCA, 19.3k DSM, 48.1k Centered-CATCH.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (PR-AUC: Quotient-ZCA-Rand $0.3031 >$ Quotient-FrozenDSM $0.3030$; hFPR: Centered-MultiLag $0.648\% <$ Quotient-DSM $0.650\%$; tFPR: Unwhitened-MultiLag $0.889\% <$ Centered-MultiLag $0.893\%$). ECG: 47 MITDB, 78 SVDB ($n = 125$, 95.4\%); CICIDS: 6 flows; Macro3 averages all three equally. Static SPOT ($u = p_{98}, q = 10^{-3}$) gives $0.21\%$ and $0.19\%$ hFPR for Quotient-ZCA and Quotient-DSM. Weights: 10.9k, 19.3k, 48.1k (Centered-CATCH).}
 \end{table*}

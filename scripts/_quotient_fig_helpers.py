@@ -260,7 +260,7 @@ def build_fig1_architecture(ctrl: Dict[str, Any] | None = None) -> Dict[str, Any
     fig.legend(
         handles=[
             Line2D([0], [0], color=PAL["zca"], lw=1.6, ls="-",
-                   label="Frozen Causal Inference (0 Post-Hoc Transforms)"),
+                   label="Frozen Causal Inference (No Post-Processing)"),
             Line2D([0], [0], color=PAL["multilag"], lw=1.45, ls="--",
                    label=r"Offline Fit Only ($\mathcal{X}_{\mathrm{tr}}$, $\mathcal{X}_{\mathrm{cal}}$; Frozen at Test)"),
         ],
@@ -424,5 +424,5 @@ def build_fig1_architecture(ctrl: Dict[str, Any] | None = None) -> Dict[str, Any
             fontsize=7.7, fontweight="bold", color=PAL["ink"], zorder=4)
     ax.text(94.85, 19.6, "cal0.005 /", ha="center", va="center", fontsize=7.3, color="#333333", zorder=4)
     ax.text(94.85, 16.7, "static SPOT", ha="center", va="center", fontsize=7.3, color="#333333", zorder=4)
-    ax.text(94.85, 13.4, "0 post-hoc", ha="center", va="center", fontsize=7.3, fontweight="bold", color=PAL["zca"], zorder=4)
+    ax.text(94.85, 13.4, "no filters", ha="center", va="center", fontsize=7.1, fontweight="bold", color=PAL["zca"], zorder=4)
     return save_vector_pair(fig, "fig1_quotient_memory_arch")

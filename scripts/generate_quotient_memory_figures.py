@@ -173,7 +173,7 @@ def build_fig2_regime_pareto(gt: Dict[str, Any]) -> Dict[str, Any]:
         Line2D([0], [0], marker="D", color="w", mfc=PAL["dsm_fill"], mec=PAL["dsm"], ms=5.8, label="Quotient-DSM"),
         Line2D([0], [0], marker="o", color="w", mfc=PAL["zcarand_fill"], mec=PAL["zcarand"], ms=5.8, label="Quotient-ZCA-Rand"),
         Line2D([0], [0], marker="v", color="w", mfc=PAL["fdsm_fill"], mec=PAL["fdsm"], ms=5.8, label="Quotient-FrozenDSM"),
-        Line2D([0], [0], marker="^", color="w", mfc=PAL["multilag_fill"], mec=PAL["multilag_dark"], ms=5.8, label="MultiLag (0 backprop)"),
+        Line2D([0], [0], marker="^", color="w", mfc=PAL["multilag_fill"], mec=PAL["multilag_dark"], ms=5.8, label="MultiLag (training-free)"),
         Line2D([0], [0], marker="h", color="w", mfc="#bdbdbd", mec="#555555", ms=5.8, label="Centered 64-step / Rand"),
         Line2D([0], [0], marker="s", color="w", mfc=PAL["sota_fill"], mec=PAL["sota"], ms=5.6, label="SOTA (hollow=Centered)"),
         Line2D([0], [0], color="#555555", lw=1.05, ls="--", label="Pareto frontier"),

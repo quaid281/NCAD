@@ -24,7 +24,7 @@
 \toprule
 & \multicolumn{3}{c}{\textbf{Retrospective Ranking}} & \multicolumn{5}{c}{\textbf{Frozen Static cal0.005 ($p_{99.5}$)}} & \multicolumn{3}{c}{\textbf{Balance \& Drift}} & {\textbf{Size}} \\
 \cmidrule(lr){2-4} \cmidrule(lr){5-9} \cmidrule(lr){10-12} \cmidrule(lr){13-13}
-\textbf{Model} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Exc.ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{hFPR (\%) $\downarrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{Macro9 $\uparrow$}} & {\textbf{Ex.\ SMAP $\uparrow$}} & {\textbf{GECCO (\%) $\downarrow$}} & {\textbf{Par.\ (k)}} \\
+\textbf{Model} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Exc.ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{hFPR (\%) $\downarrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{Macro9 $\uparrow$}} & {\textbf{Ex.\ SMAP $\uparrow$}} & {\textbf{GECCO (\%) $\downarrow$}} & {\textbf{Params (k)}} \\
 \midrule
 \textbf{Quotient-ZCA (Flagship)} & \underline{0.809} & \underline{0.580} & 0.217 & \underline{0.715} & 0.244 & 0.099 & 3.32 & 5.52 & \bfseries 0.775 & \underline{0.809} & 4.74 & 11.7 \\
 \textbf{Quotient-DSM (Alt.)} & \bfseries 0.821 & \bfseries 0.586 & 0.191 & 0.704 & 0.221 & 0.077 & 3.68 & 6.40 & \underline{0.768} & \bfseries 0.823 & 3.51 & 20.1 \\
@@ -51,5 +51,5 @@ TranAD & 0.322 & 0.187 & 0.238 & 0.642 & 0.152 & 0.158 & 25.41 & 29.95 & 0.233 &
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best among 19 primary detectors in \textbf{bold}; second-best \underline{underlined} by unrounded means (pA@5: Quotient-ZCA $0.8094 >$ Quotient-FrozenDSM $0.8092$; retrospective controls in Table~\ref{tab:ablations}(a)). Ranking, ER, Exc.ER, and Pt-F1 average $n = 117$ streams; hFPR/tFPR average $n = 118$. Macro9 is equal-weight 9-dataset pA@5; Ex.\ SMAP excludes SMAP ($n = 78$); GECCO gives cal0.005 tFPR (\%). Par.\ (k) counts neural weights (0.0 for zero-backpropagation MultiLag; Quotient-ZCA-Rand trains 0; FrozenDSM trains 8.4k).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (pA@5: Quotient-ZCA $0.8094 >$ Quotient-FrozenDSM $0.8092$; controls in Table~\ref{tab:ablations}(a)). Ranking, ER, Exc.ER, Pt-F1: $n = 117$; hFPR, tFPR: $n = 118$. Macro9 averages 9 datasets equally; Ex.\ SMAP excludes SMAP ($n = 78$); GECCO is cal0.005 tFPR (\%). Params (k): neural weights (0.0 MultiLag family; 0 trained Quotient-ZCA-Rand; 8.4k Quotient-FrozenDSM).}
 \end{table*}
