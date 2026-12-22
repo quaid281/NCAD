@@ -72,6 +72,12 @@ Adopt **structural, organizational, and IEEEtran house-style patterns** from the
 7. **Target-audience ML vocabulary:** When borrowing terminology from another discipline (e.g., neuroscience or physics), map each borrowed term to its plain ML/engineering equivalent at first mention and use the plain ML phrasing in subsequent prose so a general TNNLS reader never has to decode specialist jargon.
 8. **Concrete data-flow walkthrough before equations:** Open multi-stage Methodology sections with a short plain-English walkthrough of one input example (naming tensor shapes and explicitly separating offline-trained modules, online-adaptive loops, and post-hoc scoring) before presenting detailed equations.
 9. **No formal proofs or theorem blocks (`[INV-NO-PROOFS]`):** Even though `9/27` corpus papers include `Theorem`/`Proposition`/`Proof` blocks, **never** include `\begin{proof}`, `\begin{theorem}`, `\begin{proposition}`, `\begin{lemma}`, `\begin{corollary}`, `\newtheorem`, or disguised step-by-step prose proof derivations in our manuscripts (see `avoid-ai-writing` Rule 26). State built-in design properties and operational blind spots concisely in plain English with key equations, and validate them with empirical stress probes.
+10. **Strict formula parsimony (`<= 8` core numbered display equations):** Reserve numbered display equations strictly for core proposed mechanisms, primary training objectives, and key operational guarantees (target **`6–8` numbered display equations total** in applied ML papers; flag `> 8` as math bloat and never chase the corpus upper tail of `20–66`). **Never** spend a numbered display equation on:
+    - administrative dataset/train-val-test split arithmetic (`floor`/`max` index rules),
+    - textbook or off-the-shelf cited losses/layers copied verbatim from prior literature (e.g., standard VICReg, LayerNorm, or residual conv-block boilerplate already drawn in Fig. 1),
+    - trivial scalar normalization/clamping formulas (e.g., RMS scaling, $\operatorname{asinh}$, or z-scoring), or
+    - near-duplicate per-channel variants or auxiliary intermediate matrices used only once.
+    Explain those in 1–2 plain-English sentences so non-specialist readers focus on the genuinely novel math.
 
 See [05-tnnls-house-style-and-benchmarks.md](./references/05-tnnls-house-style-and-benchmarks.md) for the full **Adopt vs. Reject** matrix.
 

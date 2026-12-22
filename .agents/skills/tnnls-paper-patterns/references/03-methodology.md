@@ -30,6 +30,8 @@ Dedicate one lettered subsection per major architectural or algorithmic componen
 3. **Grammatical equations:** Integrate display equations as parts of sentences (`...computed as (1) followed by... where W denotes...`). Define every term immediately after the equation (`where ... represents ...`).
 4. **Long equation wrapping:** Break multi-term sums or nested expressions across lines using `aligned` so two-column equations never spill into margins (`Overfull \hbox`).
 
+5. **Formula parsimony (`~6–11` core display equations):** Only promote a formula to a numbered display equation when it defines a core contribution, training objective, or central design trade-off referenced later in the paper. Keep trivial scalar transforms, near-duplicate per-channel variants of prior equations, and one-off intermediate matrices in concise plain English, and never use `\scriptsize` or `\tiny` font sizes inside display equations.
+
 ### Stage 4 — Objective Function, Training vs. Inference & Algorithm Block
 - Present the unified training objective explicitly, stating what each term optimizes and how balancing coefficients behave.
 - Explicitly separate **training-time operations** from **inference-time operations** (critical for causal streaming models, teacher-student frameworks, or calibration pipelines).

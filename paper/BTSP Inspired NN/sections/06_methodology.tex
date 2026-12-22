@@ -20,12 +20,7 @@ As shown in Fig.~\ref{fig:neural_btsp_arch}, each reading passes through three s
 
 Predicting a sensor from its own past invites trivial copying of the last reading, whereas per-window normalization erases steady offsets. NeuralBTSP keeps global training standardization and predicts each sensor strictly from its $K - 1$ peers at step $t$.
 
-\noindent\emph{Scale-Preserving Compressed Targets:} Estimating $(\boldsymbol{\mu}_{\mathrm{tr}}, \boldsymbol{\sigma}_{\mathrm{tr}})$ on $\mathcal{X}_{\mathrm{tr}}$ yields standardized inputs $\tilde{\mathbf{x}}_t = (\mathbf{x}_t - \boldsymbol{\mu}_{\mathrm{tr}}) \oslash \max(\boldsymbol{\sigma}_{\mathrm{tr}}, 10^{-4})$ and smooth odd targets (EC3 in Fig.~\ref{fig:neural_btsp_arch}):
-\begin{equation}
-\mathbf{y}_t = \operatorname{asinh}(\tilde{\mathbf{x}}_t) \in \mathbb{R}^K,
-\label{eq:ec3_target}
-\end{equation}
-which is approximately linear near zero and monotonic elsewhere, compressing extreme spikes logarithmically.
+\noindent\emph{Scale-Preserving Compressed Targets:} Estimating channel mean and standard deviation $(\boldsymbol{\mu}_{\mathrm{tr}}, \boldsymbol{\sigma}_{\mathrm{tr}})$ on $\mathcal{X}_{\mathrm{tr}}$ yields globally standardized inputs $\tilde{\mathbf{x}}_t = (\mathbf{x}_t - \boldsymbol{\mu}_{\mathrm{tr}}) \oslash \max(\boldsymbol{\sigma}_{\mathrm{tr}}, 10^{-4})$. Applying the smooth inverse hyperbolic sine $\mathbf{y}_t = \operatorname{asinh}(\tilde{\mathbf{x}}_t) \in \mathbb{R}^K$ (EC3 targets in Fig.~\ref{fig:neural_btsp_arch}) keeps small variations nearly linear near zero while compressing extreme outlier spikes logarithmically.
 
 \noindent\emph{Zero-Self-Leakage Cross-Channel Mixing ($K \ge 2$):} Each sensor $k$ combines its compressed reading with a learned sensor-identity vector $\mathbf{c}_k \in \mathbb{R}^{d_{\mathrm{node}}}$, passing $[y_{t,k}, \mathbf{c}_k]$ through a shared two-layer multilayer perceptron (MLP) with Gaussian error linear unit (GELU) activation to form $\mathbf{h}_{t,k}$. A zero-diagonal mixing matrix $\mathbf{M} \in \mathbb{R}^{K \times K}$ forms peer context $\mathbf{p}_t \in \mathbb{R}^{K \times d_{\mathrm{node}}}$:
 \begin{equation}
@@ -86,12 +81,7 @@ where $\eta \ge 0$ sets adaptation rate, $\rho \in (0, 0.02)$ adds slow forgetti
 
 \noindent\emph{Cell-Autonomous Scale-Adaptive Extension (CA-NeuralBTSP):} High-dimensional streams ($K \in [9, 72]$) mix noisy and quiet sensors that drift independently. There, one global threshold $\theta_{\mathrm{plat}}$ starves quiet sensors, and a rectified linear unit (ReLU) rate $\operatorname{ReLU}(\alpha_\eta)$ can stall permanently at zero. Cell-Autonomous Scale-Adaptive NeuralBTSP (CA-NeuralBTSP) keeps the peer encoder and bounded updates while giving each sensor $k$ three independent controls. Competition becomes $\gamma_{t,k} = \sigma\bigl(6((d_{t,k}^{\mathrm{st}})^2 - (d_{t,k}^{\mathrm{pl}})^2)\bigr)$, and plasticity rate uses a strictly positive sigmoid for finite logits, $\eta_k = 0.95\,\sigma(\alpha_{\eta,k}) \in (0, 0.95)$. Because $\inf_{\alpha_{\eta,k}\in\mathbb{R}}\eta_k = 0$, this avoids ReLU zero-trapping without imposing a uniform positive lower bound (empirical $\min_k \eta_k = 0.0761$ on Pooled-35).
 
-Each channel's gate threshold scales with validation RMS $\sigma_{\mathrm{nom},k} = \sqrt{\mathbb{E}_{\mathcal{X}_{\mathrm{sel}}}[(d_{t,k}^{\mathrm{st}})^2] + 10^{-4}}$ via $\theta_k = \operatorname{softplus}(\alpha_{\theta,k})\,\sigma_{\mathrm{nom},k}$:
-\begin{equation}
-g_{\mathrm{plat},k}(t) = \sigma\!\left(4\Bigl(\sqrt{V_{d,k}(t)^2 + 10^{-6}} - \theta_k\Bigr)\right).
-\label{eq:ca_plateau_gate}
-\end{equation}
-Because~\eqref{eq:ca_plateau_gate} subtracts $\theta_k$ in raw voltage units instead of dividing $V_{d,k}(t)$ by $\sigma_{\mathrm{nom},k}$, it adapts cutoffs without strict slope invariance. Smaller channel thresholds (mean 0.084 vs.\ 0.378) raise resting activation (0.425 vs.\ 0.184 on Pooled-35, Section~\ref{subsec:res_theory}). Localizing~\eqref{eq:milstein_update} adds $2(K - 1)$ trainable scalars.
+Each channel's gate threshold scales with validation RMS $\sigma_{\mathrm{nom},k} = \sqrt{\mathbb{E}_{\mathcal{X}_{\mathrm{sel}}}[(d_{t,k}^{\mathrm{st}})^2] + 10^{-4}}$ via $\theta_k = \operatorname{softplus}(\alpha_{\theta,k})\,\sigma_{\mathrm{nom},k}$, replacing the global RMS term in~\eqref{eq:plateau_gate} with per-channel gate $g_{\mathrm{plat},k}(t) = \sigma\bigl(4(\sqrt{V_{d,k}(t)^2 + 10^{-6}} - \theta_k)\bigr)$. Because this per-channel gate subtracts $\theta_k$ in raw voltage units instead of dividing $V_{d,k}(t)$ by $\sigma_{\mathrm{nom},k}$, it adapts cutoffs without strict slope invariance. Smaller channel thresholds (mean 0.084 vs.\ 0.378) raise resting activation (0.425 vs.\ 0.184 on Pooled-35, Section~\ref{subsec:res_theory}). Localizing~\eqref{eq:milstein_update} adds $2(K - 1)$ trainable scalars.
 
 \subsection{Two-Phase Relative-Loss Meta-Learning and Calibration}
 \label{subsec:training_scoring}
@@ -129,9 +119,9 @@ Filtered nominal residuals have eigenvalues $\lambda_i^2/(\lambda_i + \delta)^2$
 \State \textbf{Phase 2:} Meta-learn gating via BPTT under~\eqref{eq:p2_loss} on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$.
 \State \textbf{Scoring:} Fit $(\boldsymbol{\mu}_d, \mathbf{W}_d)$ on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$; set $\tau_{99.5}$ on $\mathcal{X}_{\mathrm{cal}}$. Zero-init buffers.
 \For{$t = 1, 2, \dots$ (causal deployment)}
-    \State Compute $\mathbf{y}_t, \boldsymbol{\Phi}_t, \mathbf{d}_t^{\mathrm{st}}, \mathbf{d}_t^{\mathrm{pl}}$ via~\eqref{eq:ec3_target}--\eqref{eq:plastic_res}; blend $\mathbf{d}_t^{\mathrm{eff}}$ via $\gamma_t$ or $\gamma_{t,k}$.
+    \State Compute $\mathbf{y}_t = \operatorname{asinh}(\tilde{\mathbf{x}}_t)$ and $\boldsymbol{\Phi}_t, \mathbf{d}_t^{\mathrm{st}}, \mathbf{d}_t^{\mathrm{pl}}$ via~\eqref{eq:peer_mix}--\eqref{eq:plastic_res}; blend $\mathbf{d}_t^{\mathrm{eff}}$ via $\gamma_t$ or $\gamma_{t,k}$.
     \State Score $s_t \gets \|(\mathbf{d}_t^{\mathrm{eff}} - \boldsymbol{\mu}_d)\mathbf{W}_d\|_2$; emit $a_t \gets \mathbb{I}(s_t > \tau_{99.5})$.
-    \State Update $(\mathbf{V}_d(t), \mathbf{e}_t)$ via~\eqref{eq:vd_elig}; for $t > 4$, update $(g_{\mathrm{plat}}, \mathbf{q}_t)$ via~\eqref{eq:plateau_gate} or~\eqref{eq:ca_plateau_gate}, then fast weights via~\eqref{eq:milstein_update}.
+    \State Update $(\mathbf{V}_d(t), \mathbf{e}_t)$ via~\eqref{eq:vd_elig}; for $t > 4$, update $(g_{\mathrm{plat}}, \mathbf{q}_t)$ via~\eqref{eq:plateau_gate} (or its per-channel CA form), then fast weights via~\eqref{eq:milstein_update}.
 \EndFor
 \end{algorithmic}
 \end{algorithm}
@@ -158,12 +148,7 @@ Global NeuralBTSP uses scalar $\gamma_t$. When a shift exceeds $C_{t,k}$, bounde
 
 \noindent\emph{Residual Displacement and Slow-Ramp Scaling:} When online fast weights track a gradual fault, effective residuals stay small and the displaced signal moves directly into the plastic prediction $\Delta \mathbf{y}_t^{\mathrm{pl}}$. Rearranging~\eqref{eq:plastic_res} gives the exact vector split $\mathbf{d}_t^{\mathrm{st}} = \mathbf{d}_t^{\mathrm{pl}} + \Delta \mathbf{y}_t^{\mathrm{pl}}$ (an algebraic identity rather than quadratic energy conservation because squaring leaves $2\langle \mathbf{d}_t^{\mathrm{pl}}, \Delta \mathbf{y}_t^{\mathrm{pl}} \rangle$).
 
-To estimate when a slow ramp of rate $\dot{\mu} > 0$ across channel fraction $\gamma^2$ crosses the internal voltage threshold over horizon $T$, we use two engineering approximations rather than finite-horizon bounds. Assume small update drives, unsaturated weights ($W_{\max} \pm \bar{\mathbf{w}}_{t,k} \approx W_{\max}$), steady peer features $\bar{\boldsymbol{\phi}}_k$, and constant gate $g^*$. With effective gain $\kappa = W_{\max}\eta g^*$, the linearized two-state recursion evolves under:
-\begin{equation}
-\mathbf{A} = \begin{bmatrix} 1 - \rho - \kappa(1 - \lambda_p) & W_{\max}\eta\lambda_p \\ -g^*(1 - \lambda_p) & \lambda_p \end{bmatrix}.
-\label{eq:lin_matrix}
-\end{equation}
-Its determinant $\det(\mathbf{A}) = (1 - \rho)\lambda_p$ and trace $\operatorname{tr}(\mathbf{A}) = 1 - \rho + \lambda_p - \kappa(1 - \lambda_p)$ reduce local Schur stability (so linearized tracking errors decay rather than oscillate) to $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$, checked per channel via the worst-channel ratio in CA-NeuralBTSP. This condition governs only local constant-gate linearized stability, not full time-varying nonlinear convergence.
+To estimate when a slow ramp of rate $\dot{\mu} > 0$ across channel fraction $\gamma^2$ crosses the internal voltage threshold over horizon $T$, we use two engineering approximations rather than finite-horizon bounds. Assume small update drives, unsaturated weights ($W_{\max} \pm \bar{\mathbf{w}}_{t,k} \approx W_{\max}$), steady peer features $\bar{\boldsymbol{\phi}}_k$, and constant gate $g^*$ with effective gain $\kappa = W_{\max}\eta g^*$. Under this simplified two-state recursion on plastic corrections and error traces, local Schur stability (so linearized tracking errors decay rather than oscillate) reduces to $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$, checked per channel via the worst-channel ratio in CA-NeuralBTSP. This condition governs only local constant-gate linearized stability, not full time-varying nonlinear convergence.
 
 Across 2,571 logged runs (worst-case $\lambda_p = 0$ where unlogged; learned $\lambda_p$ on Variant H), 99.57\% comply at $g^* = 1$ and 100.0\% at test-block mean gate activation. Auditing all 3,042 CA-NeuralBTSP channels on Pooled-35 (105 runs, exact $\lambda_p$) confirms 100.0\% compliance at $g_k^* = 1$ (worst ratio 0.420). Maximum rate stays at 0.553 with minimum decay 0.218, and per-channel test-block mean gate activation cuts the worst ratio to 0.229 (median run max 0.185; 0.691 at zero decay). Because every sigmoid rate stays below 0.95, any error decay above 0.091 satisfies this bound per channel.
 

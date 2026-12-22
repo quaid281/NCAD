@@ -15,7 +15,7 @@ Empirical benchmarks and house conventions extracted from **`29` published artic
 | **Related Work Words** *(Dec `n=11`)* | `399–1,691` (median `1,065`) | `1,668–1,715` | `~700–1,300` words |
 | **Method Words** *(Dec `n=11`)* | `1,057–3,422` (median `2,755`) | `2,519–3,499` | Scaled to clarity; plain-English motivation first |
 | **Conclusion Words** *(Dec `n=11`)* | `104–265` (median `146`) | `97–557` | `~120–220` words, `1–2` paragraphs |
-| **Numbered Formulas / Equations** | `4–66` (median `20.0`, mean `24.2`, `n = 26` with numbered eqs) | `4–15` | `~11–27` numbered equations; plain-English intuition before equations |
+| **Numbered Formulas / Equations** | `4–66` (median `20.0`, mean `24.2`, `n = 26` with numbered eqs) | `4–15` | `~6–11` core numbered equations (formula parsimony); plain-English intuition first; zero `\scriptsize`/`\tiny` math blocks |
 | **Figures (Total)** | `4–26` (median `8.0`, mean `9.4`) | `7` (`0–5` plots + `2–7` diagrams) | `~6–10` total (`1–2` diagrams + `5–8` quantitative graphs); vector `.pdf`/`.svg`, external legends |
 | **Tables** | `1–14` (median `6.0`, mean `6.3`; typical cluster `5–8`) | `3–6` | Focused core tables (`≤ 5` if locally capped) |
 | **References** | `34–105` (median `52.0`, mean `54.7`) | `170–242` | Strictly supportive, zero citation padding |
@@ -117,3 +117,4 @@ Follow **structure** from published TNNLS authors, while obeying **prose hygiene
 | **SOTA / Equivalence Claims** | Some authors generalize gains broadly | **REJECT** — report exact scope, ties, null results, and $95\%$ CIs honestly |
 | **Monospace (`\texttt`) in Prose** | `0/13` issue papers use monospace for datasets/models/metrics/RQs | **ADOPT (No `\texttt`)** — use plain upright Roman text; reserve math italics for symbols |
 | **Formal Proofs / Theorems** | `9/27` (`33%`) include formal `Theorem`/`Proposition`/`Proof` blocks | **REJECT (`[INV-NO-PROOFS]`)** — omit `\begin{proof}`, `Theorem`/`Proposition`/`Lemma`/`Corollary`, and step-by-step prose proofs; state concise operational design properties and verify empirically |
+| **Dense / Redundant Display Math** | Corpus spans up to `66` equations, often displaying routine preprocessing or intermediate matrices | **REJECT (Formula Parsimony)** — target `~6–11` core numbered equations; keep trivial transforms, duplicate per-channel variants, and auxiliary matrices in plain English, with zero `\scriptsize`/`\tiny` equation dumps |
