@@ -7,7 +7,7 @@ Offline fitting and frozen streaming stay strictly separated. Stage~1 runs six V
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.48\textwidth]{figures/fig1_quotient_memory_arch.pdf}
+\includegraphics[width=\textwidth]{figures/fig1_quotient_memory_arch.pdf}
 \caption{Galilean Quotient Normal-Memory separating offline fit (dashed) from frozen inference (solid). Stage~A removes constant offsets ($\mathbf{P}_W \mathbf{X}_t$, $+15\sigma$ invariance within tolerance $\le 1.4\!\times\!10^{-6}$), Stage~B encodes causal features ($R = 43$), Stage~C lifts pre-sphere norm onto $\mathbb{S}^{31}$, and Stage~D scores Quotient-ZCA (11.7k, bound $31.62$) or Quotient-DSM (20.1k, two-hidden-layer SiLU MLP).}
 \label{fig:arch}
 \end{figure*}
@@ -17,17 +17,7 @@ Offline fitting and frozen streaming stay strictly separated. Stage~1 runs six V
 
 Consider a $K$-channel stream over time. At step $t \ge 64$, a causal detector observes only the trailing 64-step window $\mathbf{X}_t \in \mathbb{R}^{W \times K}$ (five times shorter than 320-step baselines such as NCAD \cite{carmona2021neural}) and emits score $s_t$ and alarm $\mathbb{I}(s_t > \tau)$ with zero lookahead.
 
-To prevent temporal leakage, each nominal sequence of length $T_{\mathrm{nom}}$ splits chronologically across 64-step isolation gaps into five disjoint blocks.
-\begin{equation}
-\begin{aligned}
-n_{\mathrm{val}} &= \lfloor 0.35 T_{\mathrm{nom}} \rfloor, \quad
-\Delta_{\mathrm{va}} = \max(416, \lfloor 0.22 T_{\mathrm{nom}} \rfloor), \\
-n_{\mathrm{fit}} &= T_{\mathrm{nom}} - n_{\mathrm{val}} - \Delta_{\mathrm{va}}, \quad
-h = \lfloor (n_{\mathrm{val}} - 319) / 2 \rfloor.
-\end{aligned}
-\label{eq:split_blocks}
-\end{equation}
-The opening prefix forms $\mathcal{X}_{\mathrm{tr}}$. After 320-step alignment for identical test timestamps, the middle span yields early-stopping $\mathcal{X}_{\mathrm{sel}}$ and up to 2{,}048 auxiliary windows $\mathcal{X}_q$ ending 64 steps before the tail, split into calibration $\mathcal{X}_{\mathrm{cal}}$ and holdout $\mathcal{X}_{\mathrm{hold}}$ across a 64-step gap. Zero overlap holds down to the shortest stream (Daphnet S09R01E0, length 1{,}920: 176 calibration, 113 holdout windows). A float64 scaler fits on $\mathcal{X}_{\mathrm{tr}}$ alone (unit scale below $10^{-8}$, floor 0.01); training uses at most 1{,}536 strided windows, neither head reads $\mathcal{X}_q$, and Quotient-ZCA skips $\mathcal{X}_{\mathrm{sel}}$.
+To prevent temporal leakage, each nominal sequence of length $T_{\mathrm{nom}}$ splits chronologically across 64-step gaps into five disjoint blocks. The final 35\% (after 320-step alignment so all models score identical timestamps) halves across a 64-step gap into calibration $\mathcal{X}_{\mathrm{cal}}$ and nominal holdout $\mathcal{X}_{\mathrm{hold}}$. Before that tail, an early-stopping buffer spans at least 416 steps (or 22\% of $T_{\mathrm{nom}}$), providing $\mathcal{X}_{\mathrm{sel}}$ and up to 2{,}048 auxiliary windows $\mathcal{X}_q$, while the prefix forms $\mathcal{X}_{\mathrm{tr}}$. Zero overlap holds down to the shortest stream (Daphnet S09R01E0, length 1{,}920: 176 calibration, 113 holdout windows). A float64 scaler fits on $\mathcal{X}_{\mathrm{tr}}$ alone (unit scale below $10^{-8}$, floor 0.01); training uses at most 1{,}536 strided windows, neither head reads $\mathcal{X}_q$, and Quotient-ZCA skips $\mathcal{X}_{\mathrm{sel}}$.
 
 \subsection{Finite-Window Galilean Quotient Map and Horizon Properties}
 \label{subsec:quotient}
@@ -83,21 +73,9 @@ To catch shocks and multi-cycle shifts, we pool seven causal statistics across $
 Stacking all seven vectors gives $\mathbf{p}_t \in \mathbb{R}^{224}$, mapped linearly to 31 pre-sphere coordinates $\mathbf{u}_t = \mathbf{W}_{\mathrm{out}}\mathbf{p}_t + \mathbf{b}_{\mathrm{out}}$.
 
 \subsubsection{Stage 1 VICReg Conditioning and Inverse-Gnomonic Lift}
-Stage~1 spreads nominal coordinates without negative pairs via VICReg variance-covariance loss \cite{bardes2022vicreg} on centered minibatches $\mathbf{U}_{\mathrm{c}} = \mathbf{U} - \mathbf{1}_B \bar{\mathbf{u}}_B^\top$ over six epochs ($\epsilon_{\mathrm{v}} = 10^{-4}$, $\lambda_{\mathrm{cov}} = 0.04$).
-\begin{equation}
-\begin{aligned}
-s_j &= \sqrt{\frac{1}{B}\sum_{b=1}^{B} U_{\mathrm{c},bj}^2 + \epsilon_{\mathrm{v}}}, \\
-\mathbf{C} &= \frac{1}{\max(B - 1, 1)}\mathbf{U}_{\mathrm{c}}^\top \mathbf{U}_{\mathrm{c}}, \\
-\mathcal{L}_{\mathrm{VICReg}}(\mathbf{U}) &= \frac{1}{d - 1}\sum_{j=1}^{d-1}\max(0,\, 1 - s_j) + \frac{\lambda_{\mathrm{cov}}}{d - 1}\sum_{i \neq j} C_{ij}^2.
-\end{aligned}
-\label{eq:vicreg}
-\end{equation}
-Zero-epoch knockouts skip~\eqref{eq:vicreg}. Freezing the encoder, one float64 pass over $\mathcal{X}_{\mathrm{tr}}$ fits mean $\bar{\mathbf{u}}$ and one scalar root-mean-square (RMS) scale.
-\begin{equation}
-\rho_u = \max\!\left(10^{-2},\; \sqrt{\frac{1}{N_{\mathrm{tr}}(d-1)}\sum_{n=1}^{N_{\mathrm{tr}}}\|\mathbf{u}_n - \bar{\mathbf{u}}\|_2^2 + 10^{-4}}\right).
-\label{eq:scalar_rms}
-\end{equation}
-One shared scalar prevents dormant axes from magnifying drift. Standardizing $\mathbf{u}_t^{\mathrm{s}} = (\mathbf{u}_t - \bar{\mathbf{u}})/\rho_u$, Stage~C applies an anchored inverse-gnomonic lift onto $\mathbb{S}_+^{31} \subset \mathbb{S}^{31}$ with anchor $\sqrt{d - 1} = \sqrt{31}$.
+Stage~1 trains the encoder for six epochs with the standard VICReg variance-covariance loss \cite{bardes2022vicreg} ($\lambda_{\mathrm{cov}} = 0.04$, variance floor $10^{-4}$). On each centered minibatch, a hinge term keeps every coordinate's standard deviation near one, while a squared off-diagonal covariance penalty decorrelates coordinate pairs without needing negative samples. Zero-epoch knockouts skip Stage~1 training.
+
+Freezing the encoder, one float64 pass over $\mathcal{X}_{\mathrm{tr}}$ fits mean $\bar{\mathbf{u}}$ and a single shared root-mean-square (RMS) scale $\rho_u$ across all 31 coordinates (clamped below at $10^{-2}$). Using one shared scalar instead of per-axis scaling stops quiet axes from magnifying drift. Standardizing $\mathbf{u}_t^{\mathrm{s}} = (\mathbf{u}_t - \bar{\mathbf{u}})/\rho_u$, Stage~C applies an anchored inverse-gnomonic lift onto $\mathbb{S}_+^{31} \subset \mathbb{S}^{31}$ with anchor $\sqrt{d - 1} = \sqrt{31}$.
 \begin{equation}
 \mathbf{z}_t = \frac{\bigl[\mathbf{u}_t^{\mathrm{s}};\; \sqrt{d - 1}\bigr]}{\max\!\left(\bigl\|\bigl[\mathbf{u}_t^{\mathrm{s}};\; \sqrt{d - 1}\bigr]\bigr\|_2,\; 10^{-6}\right)} \in \mathbb{S}^{d-1}.
 \label{eq:gnomonic}
@@ -143,29 +121,24 @@ s_t^{\mathrm{DSM}} &= \frac{1}{\sigma_{\min}}\left\|\mathbf{f}_\phi(\mathbf{z}_t
 \end{equation}
 Score magnitude measures the strength of the local log-density gradient of the smoothed nominal distribution; symmetric stationary points in low-density gaps can yield small norms (Probe~S2).
 
-\subsection{Level-Monitor Ablation, Parameters, and Memory}
+\subsection{Parameters, Complexity, and Memory}
 \label{subsec:complexity}
 
-\subsubsection{Pre-Freeze Linear Level Monitor (Dev-19 Ablation)}
-Pre-freeze Dev-19 screening tested a linear level monitor (GaugeSubspaceLevel, drift basis $\mathbf{B}_{\mathrm{drift}}$ covering 95\% training-mean variance, cap $\lfloor 0.5 K \rfloor$) and parameter-free fusion (TwoTimescaleFusion) for plateaus past 64 steps; both failed under 3D Daphnet rotations (Section~\ref{subsec:res_ablations}).
-
-\subsubsection{Exact Parameters, Operations, and Memory}
-Encoder weights equal $P_{\mathrm{enc}}(K) = 32K + 10{,}751$ (mean 11.7k Archive-118, 10.9k Holdout-131). Adding the 8{,}416-weight MLP yields $P_{\mathrm{DSM}}(K) = 32K + 19{,}167$ (means 20.1k and 19.3k). Per-step cost stays constant in $T$ at $O(WKF + WF^2 + d^2)$ for Quotient-ZCA and $O(WKF + WF^2 + dH + H^2)$ for Quotient-DSM, using 241.4k and 248.7k multiply--accumulate (MAC) operations at $K = 9$. Eager PyTorch peak activations take 36.0 kibibytes (KiB) in Block~3. An analytical fused microcontroller estimate drops this to 16.5~KiB with 51.5~KiB (ZCA) and 76.0~KiB (DSM) storage, distinct from measured desktop CPU latency (Section~\ref{sec:results}).
+Pre-freeze Dev-19 screening also tested a linear level monitor (GaugeSubspaceLevel) and two-timescale fusion (TwoTimescaleFusion) for plateaus past 64 steps; both failed under 3D Daphnet rotations (Section~\ref{subsec:res_ablations}). Encoder weights equal $P_{\mathrm{enc}}(K) = 32K + 10{,}751$ (mean 11.7k Archive-118, 10.9k Holdout-131). Adding the 8{,}416-weight MLP gives $P_{\mathrm{DSM}}(K) = 32K + 19{,}167$ (20.1k and 19.3k). Per-step cost stays constant in $T$ at $O(WKF + WF^2 + d^2)$ for ZCA and $O(WKF + WF^2 + dH + H^2)$ for DSM, using 241.4k and 248.7k multiply--accumulate (MAC) operations at $K = 9$. Eager PyTorch peaks at 36.0 kibibytes (KiB) in Block~3, while an analytical fused microcontroller estimate drops to 16.5~KiB with 51.5~KiB (ZCA) and 76.0~KiB (DSM) storage, distinct from desktop CPU timing (Section~\ref{sec:results}).
 
 \begin{algorithm}[t]
 \caption{Galilean Quotient Normal-Memory Fit and Deployment}
 \label{alg:qmem}
 \footnotesize
 \begin{algorithmic}[1]
-\Require Nominal splits $\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}$ (DSM only), $\mathcal{X}_{\mathrm{cal}}$; test stream $\{\mathbf{x}_t\}$
-\Ensure Strictly causal scores $\{s_t\}$ and alarms $\{a_t\}$ (0 post-hoc transforms)
-\State Fit float64 scaler on $\mathcal{X}_{\mathrm{tr}}$; draw $N_{\mathrm{tr}} \le 1{,}536$ strided 64-step windows.
-\State Train encoder 6 AdamW epochs ($\operatorname{lr}=10^{-3}$, clip 1.0) on VICReg~\eqref{eq:vicreg} (skip if 0-epoch); freeze encoder.
-\State Fit $(\bar{\mathbf{u}}, \rho_u)$~\eqref{eq:scalar_rms} on $\mathcal{X}_{\mathrm{tr}}$; lift $\mathcal{Z}_{\mathrm{tr}} \subset \mathbb{S}^{31}$ via~\eqref{eq:gnomonic}.
-\State \textbf{Head A:} Closed-form $\bar{\mathbf{z}}, \boldsymbol{\Omega}^{1/2}$~\eqref{eq:qzca}. \textbf{Head B:} Score MLP~\eqref{eq:dsm_loss} ($\le 60$ ep., patience 12 on $\mathcal{X}_{\mathrm{sel}}$).
-\State Freeze static cutoff $\tau$ (cal0.005 or static SPOT) on $\mathcal{X}_{\mathrm{cal}}$ scores.
-\For{each causal 64-step trailing window $\mathbf{X}_t$ at deployment}
-    \State Scale via $\mathcal{X}_{\mathrm{tr}}$, center~\eqref{eq:quotient_map}, lift~\eqref{eq:gnomonic}, score~\eqref{eq:qzca} or~\eqref{eq:dsm_loss}, emit $\mathbb{I}(s_t > \tau)$.
+\Require Nominal splits $\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}$ (DSM), $\mathcal{X}_{\mathrm{cal}}$; test stream $\{\mathbf{x}_t\}$
+\Ensure Causal scores $\{s_t\}$ and alarms $\{a_t\}$ (0 post-hoc transforms)
+\State Fit float64 scaler on $\mathcal{X}_{\mathrm{tr}}$; sample $N_{\mathrm{tr}} \le 1{,}536$ strided 64-step windows.
+\State Train encoder 6 epochs on VICReg \cite{bardes2022vicreg} (skip if 0-epoch); freeze, fit $(\bar{\mathbf{u}}, \rho_u)$, lift $\mathcal{Z}_{\mathrm{tr}} \subset \mathbb{S}^{31}$ via~\eqref{eq:gnomonic}.
+\State \textbf{Head A:} Closed-form $\bar{\mathbf{z}}, \boldsymbol{\Omega}^{1/2}$~\eqref{eq:qzca}. \textbf{Head B:} Score MLP~\eqref{eq:dsm_loss} on $\mathcal{X}_{\mathrm{sel}}$.
+\State Freeze static cutoff $\tau$ (cal0.005 or static SPOT) on $\mathcal{X}_{\mathrm{cal}}$.
+\For{each trailing 64-step window $\mathbf{X}_t$ at deployment}
+    \State Scale, center~\eqref{eq:quotient_map}, lift~\eqref{eq:gnomonic}, score~\eqref{eq:qzca} or~\eqref{eq:dsm_loss}, emit $\mathbb{I}(s_t > \tau)$.
 \EndFor
 \end{algorithmic}
 \end{algorithm}

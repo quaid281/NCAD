@@ -2,12 +2,10 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.4pt}
-\caption{Summary of All 268 Disjoint Multivariate Telemetry Streams Across 15 Benchmarks and Evaluation Metric Definitions}
+\caption{Summary of All 268 Disjoint Multivariate Telemetry Streams Across 15 Benchmarks}
 \label{tab:datasets}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} llc S[table-format=3.0] S[table-format=2.0] S[table-format=8.0] S[table-format=7.0] S[table-format=8.0] S[table-format=5.0] S[table-format=2.2] S[table-format=2.2] @{}}
 \toprule
-\multicolumn{11}{@{}l}{\textbf{(a) Evaluation Cohorts, Train-Split Provenance, and Dimensions ($n = 268$ Disjoint Streams: 19 Development + 249 Unseen Across 15 Benchmarks)}} \\
-\midrule
 \textbf{Cohort} & \textbf{Dataset} & \textbf{Split} & {\textbf{Streams}} & {\textbf{$K$}} & {\textbf{Train (pts)}} & {\textbf{Cal.\ (pts)}} & {\textbf{Test (pts)}} & {\textbf{Events}} & {\textbf{Pool (\%)}} & {\textbf{Med.\ (\%)}} \\
 \midrule
 \multirow{6}{*}{Dev-19 ($n=19$)}
@@ -37,20 +35,6 @@
 \textbf{Total (15 Benchmarks)} & {Disjoint streams} & {--} & \bfseries 268 & {2--72} & 10013290 & 1709453 & 42686071 & 45249 & {--} & {--} \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
-\begin{tabularx}{\textwidth}{@{} l X @{}}
-\toprule
-\multicolumn{2}{@{}l}{\textbf{(b) Retrospective Ranking vs.\ Frozen-Threshold Deployment Metrics (Point Adjustment Strictly Prohibited)}} \\
-\midrule
-\textbf{Metric / Rule} & \textbf{Operational Definition} \\
-\midrule
-pA@5, pA@1 & Retrospective ranking metric. Normalized trapezoidal ER-vs.-FPR area anchored at $(0,0)$ over 11 FPR grid points $\{0, 0.001,\allowbreak 0.0025,\allowbreak 0.005,\allowbreak 0.0075,\allowbreak 0.01,\allowbreak 0.015,\allowbreak 0.02,\allowbreak 0.03,\allowbreak 0.04,\allowbreak 0.05\}$ ($\div 0.05$, max $0.990$) and its 6-point prefix to $0.01$ ($\div 0.01$, max $0.950$), using conservative upper-quantile tie handling (\textit{higher}, strict $>$). \\
-PR-AUC, Pt-F1 & Retrospective step-level average precision (PR-AUC) and raw pointwise F1 (Pt-F1) without segment crediting. \\
-ER, Exc.ER & Fraction of anomaly events hit by at least one alarm (ER), and ER minus its mean across 200 circular alarm shifts (Exc.ER). \\
-hFPR, tFPR & Nominal false-alarm rate on holdout $\mathcal{X}_{\mathrm{hold}}$ (hFPR) and on nominal test steps $y_t = 0$ (tFPR); $\mathrm{tFPR} - \mathrm{hFPR}$ summarizes the calibration-to-test shift gap. \\
-cal0.005, static SPOT & Frozen scalar cutoffs fit once on $\mathcal{X}_{\mathrm{cal}}$ with zero online updates: strict $p_{99.5}$ exceedance (cal0.005) and static POT EVT ($u = p_{98}$, $q = 10^{-3}$) via Grimshaw GPD MLE with $u$-stepdown and L-BFGS-B, exponential, or $p_{99.9}$ fallback. \\
-\bottomrule
-\end{tabularx}
 \vspace{2pt}
 \parbox{\textwidth}{\scriptsize\emph{Note:} Split provenance: \textbf{Off} = official separate anomaly-free split (82 streams: 10 Dev-19, 72 Arch-118); \textbf{Pre} = contiguous nominal prefix (1); \textbf{Str} = benchmark-provided, label-curated nominal training data (185; zero train labels read by our loader). Pool/Med.\ give pooled and median anomaly rates. Median $n_{\mathrm{cal}}$: 408 Dev-19, 493 Archive-118, 7{,}752 Holdout-131 (95.4\% ECG, 4.6\% CICIDS). Daphnet S09R01E4 has no post-prefix anomalies ($n = 117$ ranking streams).}
 \end{table*}

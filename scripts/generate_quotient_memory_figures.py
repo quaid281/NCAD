@@ -44,8 +44,8 @@ from _quotient_fig_helpers import (  # noqa: E402
 # FIGURE 2: Archive-118 & Holdout-131 pA@5 vs tFPR Pareto Frontier
 # ============================================================================
 def build_fig2_regime_pareto(gt: Dict[str, Any]) -> Dict[str, Any]:
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(IEEE_FULL_W, 3.16))
-    fig.subplots_adjust(left=0.072, right=0.988, bottom=0.145, top=0.795, wspace=0.22)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(IEEE_FULL_W, 2.38))
+    fig.subplots_adjust(left=0.072, right=0.988, bottom=0.174, top=0.758, wspace=0.22)
 
     arch = by_model(gt["archive118"]["rules"]["cal0.005"]["overall"])
     hold = by_model(gt["holdout131"]["rules"]["cal0.005"]["overall"])
@@ -108,61 +108,61 @@ def build_fig2_regime_pareto(gt: Dict[str, Any]) -> Dict[str, Any]:
 
     ax1.axvspan(15.0, 56.0, color=PAL["sota_tint"], alpha=0.62, zorder=0)
     ax1.axvline(15.0, color=PAL["sota"], lw=0.75, ls=":", alpha=0.75, zorder=1)
-    ax1.text(31.5, 0.68, "Drift collapse\n(>15% tFPR)", ha="center", va="top",
+    ax1.text(35.8, 0.71, "Drift collapse\n(>15% tFPR)", ha="center", va="top",
              fontsize=7.6, color=PAL["sota"], fontweight="bold")
     arrow(ax1, (100.0 * arch["TimesNet"]["test_fpr"], arch["TimesNet"]["pauc_er_05"]),
           (100.0 * arch["Centered_TimesNet"]["test_fpr"], arch["Centered_TimesNet"]["pauc_er_05"]),
           PAL["sota"], lw=0.85, ls=":", rad=0.20, z=3, hl=3.0, hw=1.8)
     labels_a = {
         "Gem1_QuotientScoreAttractor": (f"Quotient-DSM ({arch['Gem1_QuotientScoreAttractor']['pauc_er_05']:.3f})", (16, 11), "left"),
-        "Control_QuotientGaussian": (f"Quotient-ZCA ({arch['Control_QuotientGaussian']['pauc_er_05']:.3f})", (-14, 18), "center"),
-        "Control_QuotientGaussian_FrozenEnc": ("ZCA-Rand", (-12, -3), "right"),
+        "Control_QuotientGaussian": (f"Quotient-ZCA ({arch['Control_QuotientGaussian']['pauc_er_05']:.3f})", (-18, 14), "center"),
+        "Control_QuotientGaussian_FrozenEnc": ("ZCA-Rand", (-14, 1), "right"),
         "Gem1_FrozenEnc": ("FrozenDSM", (8, 3), "left"),
         "Centered_MultiLagDiff_ZeroPred": ("Centered-MultiLag", (10, 1), "left"),
-        "Centered_BrenierFlow": ("Cent.-Brenier", (-9, 1), "right"),
+        "Centered_BrenierFlow": ("Cent.-Brenier", (-9, -1), "right"),
         "Centered_AE": ("Centered-AE", (8, -2), "left"),
-        "Gem1_Untrained_DSM": ("DSM-Rand", (-8, 10), "right"),
-        "NCAD": ("NCAD", (-2, -13), "center"),
-        "DCdetector": ("DCdetector", (7, 4), "left"),
+        "Gem1_Untrained_DSM": ("DSM-Rand", (8, -9), "left"),
+        "NCAD": ("NCAD", (-2, -16), "center"),
+        "DCdetector": ("DCdetector", (-3, -15), "center"),
         "PCA-LinPred-LN": ("PCA-LinPred", (-7, -11), "right"),
-        "Centered_TimesNet": ("Cent.-TimesNet", (7, 22), "left"),
+        "Centered_TimesNet": ("Cent.-TimesNet", (-8, 21), "center"),
         "AnomalyTransformer": ("AT", (-12, -10), "right"),
-        "Centered_CATCH": ("Cent.-CATCH", (-6, -21), "right"),
-        "CATCH": ("CATCH", (-4, 21), "right"),
-        "TranAD": ("TranAD", (9, -17), "left"),
-        "TimesNet": ("TimesNet", (4, 17), "center"),
+        "Centered_CATCH": ("Cent.-CATCH", (-6, -16), "right"),
+        "CATCH": ("CATCH", (-10, 17), "center"),
+        "TranAD": ("TranAD", (7, -13), "left"),
+        "TimesNet": ("TimesNet", (14, 17), "center"),
     }
     _plot_panel(ax1, arch, labels_a,
                 {"Control_QuotientGaussian", "Gem1_QuotientScoreAttractor", "Control_QuotientGaussian_FrozenEnc"},
                 {"Centered_MultiLagDiff_ZeroPred", "Gem1_FrozenEnc", "Centered_BrenierFlow", "Control_QuotientGaussian"})
-    ax1.set_xlim(1.85, 58.0); ax1.set_ylim(0.205, 0.915)
+    ax1.set_xlim(1.85, 58.0); ax1.set_ylim(0.18, 0.94)
     ax1.set_xticks([2, 3, 5, 10, 20, 40]); ax1.get_xaxis().set_major_formatter(mticker.ScalarFormatter())
     ax1.set_xlabel("Mean Test FPR, tFPR (%, log scale; lower better)")
     ax1.set_ylabel("pA@5 (higher better)")
-    ax1.set_title("(a) Archive-118 (n = 118, 19 models)", pad=6)
+    ax1.set_title("(a) Archive-118 (n = 118, 19 models)", pad=5)
 
     ax2.axvline(0.5, color="#333333", lw=0.8, ls=":", alpha=0.8, zorder=1)
-    ax2.text(0.54, 0.495, "0.5%\ntarget", ha="left", va="bottom",
+    ax2.text(0.54, 0.485, "0.5%\ntarget", ha="left", va="bottom",
              fontsize=7.5, color="#333333", fontweight="bold")
     labels_b = {
-        "Control_QuotientGaussian": (f"Quotient-ZCA (Flagship, {hold['Control_QuotientGaussian']['pauc_er_05']:.3f})", (11, 14), "left"),
+        "Control_QuotientGaussian": (f"Quotient-ZCA (Flagship, {hold['Control_QuotientGaussian']['pauc_er_05']:.3f})", (11, 11), "left"),
         "Control_QuotientGaussian_FrozenEnc": ("ZCA-Rand", (11, 5), "left"),
-        "Gem1_FrozenEnc": ("FrozenDSM", (11, -5), "left"),
-        "Gem1_QuotientScoreAttractor": ("Quotient-DSM", (-14, 13), "right"),
-        "Centered_AE": ("Centered-AE", (10, -14), "left"),
+        "Gem1_FrozenEnc": ("FrozenDSM", (11, -1), "left"),
+        "Gem1_QuotientScoreAttractor": ("Quotient-DSM", (-14, 12), "right"),
+        "Centered_AE": ("Centered-AE", (14, -15), "left"),
         "Centered_HelmholtzFluid": ("Cent.-\nHelmholtz", (-9, 5), "right"),
-        "Centered_MultiLagDiff_ZeroPred": ("Cent.-\nMultiLag", (-9, -10), "right"),
-        "Centered_BrenierFlow": ("Cent.-Brenier", (10, -4), "left"),
-        "Gem1_Untrained_DSM": ("DSM-Rand", (9, -3), "left"),
-        "NCAD": ("NCAD", (-7, -11), "right"),
+        "Centered_MultiLagDiff_ZeroPred": ("Cent.-\nMultiLag", (-9, -11), "right"),
+        "Centered_BrenierFlow": ("Cent.-Brenier", (13, -7), "left"),
+        "Gem1_Untrained_DSM": ("DSM-Rand", (10, -13), "left"),
+        "NCAD": ("NCAD", (-7, -12), "right"),
         "PCA-LinPred-LN": ("PCA-LinPred", (-9, 4), "right"),
-        "Centered_CATCH": ("Cent.-CATCH", (-10, 14), "right"),
+        "Centered_CATCH": ("Cent.-CATCH", (-10, 13), "right"),
         "CATCH": ("CATCH", (-10, -13), "right"),
     }
     _plot_panel(ax2, hold, labels_b,
                 {"Control_QuotientGaussian", "Gem1_QuotientScoreAttractor", "Control_QuotientGaussian_FrozenEnc"},
                 {"Control_QuotientGaussian", "Centered_AE", "Centered_BrenierFlow", "Centered_HelmholtzFluid"})
-    ax2.set_xlim(0.34, 16.0); ax2.set_ylim(0.47, 0.915)
+    ax2.set_xlim(0.34, 16.0); ax2.set_ylim(0.46, 0.94)
     ax2.set_xticks([0.5, 1, 2, 5, 10]); ax2.get_xaxis().set_major_formatter(mticker.FormatStrFormatter("%g"))
     ax2.set_xlabel("Mean Test FPR, tFPR (%, log scale; lower better)")
     ax2.set_ylabel("pA@5 (higher better)")
@@ -187,10 +187,10 @@ def build_fig2_regime_pareto(gt: Dict[str, Any]) -> Dict[str, Any]:
 # FIGURE 3: Representation/Geometry Attribution + Precision-Operator Trade-off
 # ============================================================================
 def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) -> Dict[str, Any]:
-    fig = plt.figure(figsize=(IEEE_FULL_W, 4.10))
+    fig = plt.figure(figsize=(IEEE_FULL_W, 2.96))
     gs = gridspec.GridSpec(
         2, 2, figure=fig, width_ratios=[1.20, 1.00], height_ratios=[1.0, 1.08],
-        left=0.184, right=0.926, bottom=0.106, top=0.838, wspace=0.29, hspace=0.23,
+        left=0.184, right=0.928, bottom=0.128, top=0.810, wspace=0.28, hspace=0.22,
     )
     ax1 = fig.add_subplot(gs[:, 0])
     ax2a = fig.add_subplot(gs[0, 1])
@@ -217,17 +217,17 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
         ("Quotient-ZCA-Rand", "Control_QuotientGaussian_FrozenEnc"),
         ("Quotient-ZCA (Flagship)", "QuotSphere_Fixed1e3"),
     ]
-    y_pos = np.array([0.0, 1.0, 2.0, 3.68, 4.68, 5.72, 6.72, 8.12, 9.12])
-    ax1.axhspan(y_pos[-1] - 0.47, y_pos[-1] + 0.47, color=PAL["zca_tint"], alpha=0.86, zorder=0)
-    ax1.axhspan(y_pos[5] - 0.46, y_pos[6] + 0.80, color=PAL["amber_tint"], alpha=0.92, zorder=0)
-    ax1.axhline(y_pos[5] - 0.46, color=PAL["multilag"], lw=0.45, alpha=0.45, zorder=1)
-    ax1.axhline(y_pos[6] + 0.80, color=PAL["multilag"], lw=0.45, alpha=0.45, zorder=1)
-    ax1.axhline(2.83, color="#666666", lw=0.85, ls="--", zorder=2)
+    y_pos = np.array([0.0, 1.18, 2.36, 4.18, 5.36, 6.60, 7.78, 9.55, 10.73])
+    ax1.axhspan(y_pos[-1] - 0.54, y_pos[-1] + 0.54, color=PAL["zca_tint"], alpha=0.86, zorder=0)
+    ax1.axhspan(y_pos[5] - 0.54, y_pos[6] + 1.18, color=PAL["amber_tint"], alpha=0.92, zorder=0)
+    ax1.axhline(y_pos[5] - 0.54, color=PAL["multilag"], lw=0.45, alpha=0.45, zorder=1)
+    ax1.axhline(y_pos[6] + 1.18, color=PAL["multilag"], lw=0.45, alpha=0.45, zorder=1)
+    ax1.axhline(3.26, color="#666666", lw=0.85, ls="--", zorder=2)
 
     flag_a = m_a["QuotSphere_Fixed1e3"]["pauc_er_05"]
-    ax1.plot([flag_a, flag_a], [3.22, y_pos[-1] + 0.46], color=PAL["zca"], lw=0.80, ls=":", alpha=0.58, zorder=2)
+    ax1.plot([flag_a, flag_a], [3.62, y_pos[-1] + 0.54], color=PAL["zca"], lw=0.80, ls=":", alpha=0.58, zorder=2)
 
-    bar_h = 0.36
+    bar_h = 0.42
     scale_keys = {"NoSphere_TraceNorm", "NoSphere_ScaleNorm"}
     halo_w = dict(boxstyle="square,pad=0.02", fc="white", ec="none", alpha=0.86)
     halo_amb = dict(boxstyle="square,pad=0.02", fc=PAL["amber_tint"], ec="none", alpha=0.92)
@@ -236,35 +236,35 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
         h_pa, h_fpr = m_h[key]["pauc_er_05"], 100.0 * m_h[key]["test_fpr"]
         is_flag = key == "QuotSphere_Fixed1e3"
         is_sc = key in scale_keys
-        ax1.barh(yp + 0.19, a_pa, height=bar_h, color=PAL["zca_fill"], edgecolor=PAL["zca"],
+        ax1.barh(yp + 0.25, a_pa, height=bar_h, color=PAL["zca_fill"], edgecolor=PAL["zca"],
                  lw=1.1 if is_flag else 0.75, zorder=3,
                  label="Archive-118 pA@5 (tFPR)" if i == 0 else "_nolegend_")
-        ax1.barh(yp - 0.19, h_pa, height=bar_h, color=PAL["dsm_fill"], edgecolor=PAL["dsm"],
+        ax1.barh(yp - 0.25, h_pa, height=bar_h, color=PAL["dsm_fill"], edgecolor=PAL["dsm"],
                  lw=1.1 if is_flag else 0.75, zorder=3,
                  label="Holdout-131 pA@5 (tFPR)" if i == 0 else "_nolegend_")
         fw = "bold" if is_flag else "normal"
         lbl_bb = halo_amb if is_sc else (halo_w if i >= 3 and not is_flag else None)
-        ax1.text(a_pa + 0.015, yp + 0.19, f"{a_pa:.3f} ({a_fpr:.1f}%)", ha="left", va="center",
-                 fontsize=7.5, fontweight=fw, bbox=lbl_bb,
+        ax1.text(a_pa + 0.015, yp + 0.27, f"{a_pa:.3f} ({a_fpr:.1f}%)", ha="left", va="center",
+                 fontsize=6.2, fontweight=fw, bbox=lbl_bb,
                  color=PAL["zca"] if is_flag else (PAL["multilag_dark"] if is_sc else "#262626"), zorder=5)
-        ax1.text(h_pa + 0.015, yp - 0.19, f"{h_pa:.3f} ({h_fpr:.1f}%)", ha="left", va="center",
-                 fontsize=7.5, fontweight=fw, bbox=lbl_bb if h_pa < flag_a else None,
+        ax1.text(h_pa + 0.015, yp - 0.27, f"{h_pa:.3f} ({h_fpr:.1f}%)", ha="left", va="center",
+                 fontsize=6.2, fontweight=fw, bbox=lbl_bb if h_pa < flag_a else None,
                  color=PAL["dsm"] if is_flag else (PAL["multilag_dark"] if is_sc else "#262626"), zorder=5)
 
-    ax1.text(0.03, y_pos[6] + 0.58, "Scale-matched: tFPR drops; Sphere keeps lead",
-             ha="left", va="center", fontsize=7.5, color=PAL["multilag_dark"], style="italic",
+    ax1.text(0.03, y_pos[6] + 0.86, "Scale-matched: tFPR drops; Sphere keeps lead",
+             ha="left", va="center", fontsize=7.0, color=PAL["multilag_dark"], style="italic",
              bbox=halo_amb, zorder=5)
-    ax1.text(0.03, 2.91, "Geometry & Encoder", ha="left", va="bottom",
-             fontsize=7.5, color="#444444", style="italic")
-    ax1.text(0.03, 2.74, "Classical Controls", ha="left", va="top",
-             fontsize=7.5, color="#444444", style="italic")
+    ax1.text(0.03, 3.36, "Geometry & Encoder", ha="left", va="bottom",
+             fontsize=6.9, color="#444444", style="italic")
+    ax1.text(0.03, 3.16, "Classical Controls", ha="left", va="top",
+             fontsize=6.9, color="#444444", style="italic")
     ax1.set_yticks(y_pos)
-    ax1.set_yticklabels([a[0] for a in arms_a], fontsize=7.5)
+    ax1.set_yticklabels([a[0] for a in arms_a], fontsize=7.4)
     yt = ax1.get_yticklabels()
     yt[-1].set_fontweight("bold"); yt[-1].set_color(PAL["zca"])
     yt[5].set_color(PAL["multilag_dark"]); yt[6].set_color(PAL["multilag_dark"])
-    ax1.set_xlim(0.0, 1.32); ax1.set_xticks([0.0, 0.25, 0.50, 0.75, 1.00])
-    ax1.set_ylim(-0.56, y_pos[-1] + 0.56)
+    ax1.set_xlim(0.0, 1.30); ax1.set_xticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    ax1.set_ylim(-0.62, y_pos[-1] + 0.62)
     ax1.set_xlabel("pA@5 (retrospective) | tFPR% (cal0.005)")
     ax1.set_title("(a) Representation & Geometry Attribution", pad=6)
 
@@ -302,24 +302,24 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
 
     for xi, pa, fpr in zip(x_op, h_pas, h_fprs):
         if int(xi) == 3:  # Ledoit-Wolf: place below-left of diamond clear of 3.4% bar
-            ax2a.text(xi - 0.25, pa - 0.015, f"{pa:.3f}", ha="center", va="top",
+            ax2a.text(xi - 0.34, pa - 0.014, f"{pa:.3f}", ha="center", va="top",
                       fontsize=7.5, color=PAL["zca"], bbox=halo, zorder=7)
         elif int(xi) == 4:  # Euclid.: place above-left clear of 0.9% bar
-            ax2a.text(xi - 0.22, pa + 0.014, f"{pa:.3f}", ha="center", va="bottom",
-                      fontsize=7.5, color=PAL["zca"], bbox=halo, zorder=7)
+            ax2a.text(xi - 0.28, pa + 0.016, f"{pa:.3f}", ha="center", va="bottom",
+                      fontsize=7.3, color=PAL["zca"], bbox=halo, zorder=7)
         else:
             ax2a.text(xi - 0.15, pa + 0.012, f"{pa:.3f}", ha="center", va="bottom",
-                      fontsize=7.5, fontweight="bold" if xi == 0 else "normal",
+                      fontsize=7.3, fontweight="bold" if xi == 0 else "normal",
                       color=PAL["zca"], zorder=7)
-        x_fpr = xi + 0.27 if int(xi) == 4 else xi + 0.18
+        x_fpr = xi + 0.29 if int(xi) == 4 else xi + 0.18
         ax2a_r.text(x_fpr, fpr + 0.18, f"{fpr:.1f}%", ha="center", va="bottom",
-                    fontsize=7.5, color=PAL["multilag_dark"], zorder=7)
+                    fontsize=7.3, color=PAL["multilag_dark"], zorder=7)
 
     ax2a.set_ylim(0.735, 0.898); ax2a.set_yticks([0.75, 0.80, 0.85])
-    ax2a.set_ylabel("Hold-131 pA@5", color=PAL["zca"], fontsize=7.8)
+    ax2a.set_ylabel("Holdout pA@5", color=PAL["zca"], fontsize=7.6)
     ax2a.tick_params(axis="y", colors=PAL["zca"], labelsize=7.5)
     ax2a_r.set_ylim(0.0, 5.4); ax2a_r.set_yticks([0, 2, 4])
-    ax2a_r.set_ylabel("tFPR (%) at cal0.005", color=PAL["multilag_dark"], fontsize=7.8, labelpad=3)
+    ax2a_r.set_ylabel("tFPR (%)", color=PAL["multilag_dark"], fontsize=7.6, labelpad=3)
     ax2a_r.tick_params(axis="y", colors=PAL["multilag_dark"], labelsize=7.5)
     plt.setp(ax2a.get_xticklabels(), visible=False)
     ax2a.set_title("(b) Precision Operators: Holdout vs. Probe S3", pad=6)
@@ -337,24 +337,24 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
 
     for xi, an, dr in zip(x_op, s3_anom, s3_drift):
         if int(xi) == 3:
-            ax2b.text(xi - 0.04, an + 0.035, f"{an:.2f}", ha="right", va="bottom",
-                      fontsize=7.5, color=PAL["zcarand"], fontweight="bold", zorder=6)
+            ax2b.text(xi - 0.05, an + 0.035, f"{an:.2f}", ha="right", va="bottom",
+                      fontsize=7.2, color=PAL["zcarand"], fontweight="bold", zorder=6)
             ax2b.text(xi + 0.05, dr + 0.035, "100%", ha="left", va="bottom",
-                      fontsize=7.5, color=PAL["sota"], fontweight="bold", zorder=6)
+                      fontsize=7.2, color=PAL["sota"], fontweight="bold", zorder=6)
         else:
-            ax2b.text(xi - w_b / 2, an + 0.035, f"{an:.2f}", ha="center", va="bottom",
-                      fontsize=7.5, color=PAL["zcarand"],
+            ax2b.text(xi - w_b / 2 - 0.04, an + 0.045, f"{an:.2f}", ha="center", va="bottom",
+                      fontsize=7.0, color=PAL["zcarand"],
                       fontweight="bold" if an > 0.8 else "normal", zorder=6)
             dr_txt = "100%" if dr >= 0.995 else f"{100 * dr:.1f}%"
-            x_dr = xi + 0.05 if int(xi) == 2 else xi + 0.03
-            ax2b.text(x_dr, dr + 0.035, dr_txt, ha="left", va="bottom", fontsize=7.5,
+            x_dr = xi + w_b / 2 + 0.06
+            ax2b.text(x_dr, dr + 0.035, dr_txt, ha="center", va="bottom", fontsize=6.9,
                       color=PAL["sota"], fontweight="bold" if dr > 0.1 else "normal",
                       bbox=halo if dr > 0.1 else None, zorder=7)
 
     ax2b.set_xticks(x_op); ax2b.set_xticklabels([o[0] for o in ops], fontsize=7.5)
     ax2b.get_xticklabels()[0].set_fontweight("bold"); ax2b.get_xticklabels()[0].set_color(PAL["zca"])
     ax2b.set_xlim(-0.56, len(ops) - 0.42); ax2b.set_ylim(0.0, 1.24); ax2b.set_yticks([0.0, 0.5, 1.0])
-    ax2b.set_ylabel("S3: pA@5 | tFPR (cal0.005)", fontsize=7.8)
+    ax2b.set_ylabel("Probe S3 (pA@5 | tFPR)", fontsize=7.6)
 
     h1, l1 = ax1.get_legend_handles_labels()
     h2a, l2a = ax2a.get_legend_handles_labels()
@@ -531,9 +531,9 @@ def build_fig4_probes_latency(ab: Dict[str, Any], pl: Dict[str, Any]) -> Dict[st
 # ============================================================================
 def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(IEEE_FULL_W, 3.36), gridspec_kw={"width_ratios": [1.06, 1.10]}
+        1, 2, figsize=(IEEE_FULL_W, 2.58), gridspec_kw={"width_ratios": [1.06, 1.10]}
     )
-    fig.subplots_adjust(left=0.145, right=0.988, bottom=0.145, top=0.790, wspace=0.24)
+    fig.subplots_adjust(left=0.136, right=0.988, bottom=0.154, top=0.730, wspace=0.24)
 
     style_axes(ax1, grid_axis="x", minor=False)
     ax1.set_xscale("log")
@@ -557,31 +557,31 @@ def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
         ("Centered-AE ", h_cal, "Centered_AE", "#555555", "#bdbdbd"),
         ("Cent.-CATCH ", h_cal, "Centered_CATCH", PAL["sota"], PAL["sota_fill"]),
     ]
-    y_cal = np.array([14.4, 13.4, 12.4, 11.4, 10.4, 9.4, 8.4, 5.4, 4.4, 3.4, 2.4, 1.4, 0.4])
+    y_cal = np.array([16.8, 15.6, 14.4, 13.2, 12.0, 10.8, 9.6, 5.1, 3.9, 2.7, 1.5, 0.3, -0.9])
     halo = dict(boxstyle="square,pad=0.05", fc="white", ec="none", alpha=0.90)
 
     ax1.axvline(0.5, color="#222222", lw=0.95, ls="--", zorder=2)
-    ax1.text(0.56, 15.25, "0.5% target", ha="left", va="top",
-             fontsize=7.5, color="#222222", fontweight="bold")
-    ax1.axhline(6.9, color="#555555", lw=0.85, ls="--", zorder=2)
-    ax1.text(0.56, 7.15, f"Archive-118 (med $n_{{\\mathrm{{cal}}}}={ncal_a}$)", ha="left", va="bottom",
-             fontsize=7.5, color="#333333", fontweight="bold", bbox=halo, zorder=6)
-    ax1.text(0.56, 6.62, f"Holdout-131 (med $n_{{\\mathrm{{cal}}}}={ncal_h:,}$)", ha="left", va="top",
-             fontsize=7.5, color=PAL["zca"], fontweight="bold", bbox=halo, zorder=6)
+    ax1.text(0.56, 17.8, "0.5% target", ha="left", va="top",
+             fontsize=7.0, color="#222222", fontweight="bold")
+    ax1.axhline(7.55, color="#555555", lw=0.85, ls="--", zorder=2)
+    ax1.text(0.56, 7.85, f"Archive-118 (med $n_{{\\mathrm{{cal}}}}={ncal_a}$)", ha="left", va="bottom",
+             fontsize=6.8, color="#333333", fontweight="bold", bbox=halo, zorder=6)
+    ax1.text(0.56, 7.20, f"Holdout-131 (med $n_{{\\mathrm{{cal}}}}={ncal_h:,}$)", ha="left", va="top",
+             fontsize=6.8, color=PAL["zca"], fontweight="bold", bbox=halo, zorder=6)
 
     for (lbl, src, key, ec, fc), yv in zip(rows_cal, y_cal):
         hf, tf = float(src[key]["hFPR_pct"]), float(src[key]["tFPR_pct"])
-        ax1.plot([hf, tf], [yv, yv], color=fc, lw=3.0, solid_capstyle="round", zorder=3)
-        ax1.scatter([hf], [yv], s=32, marker="o", fc="white", ec=ec, lw=1.35, zorder=5)
-        ax1.scatter([tf], [yv], s=34, marker="D", fc=fc, ec=ec, lw=1.1, zorder=6)
+        ax1.plot([hf, tf], [yv, yv], color=fc, lw=2.6, solid_capstyle="round", zorder=3)
+        ax1.scatter([hf], [yv], s=26, marker="o", fc="white", ec=ec, lw=1.25, zorder=5)
+        ax1.scatter([tf], [yv], s=28, marker="D", fc=fc, ec=ec, lw=1.0, zorder=6)
         hi = max(hf, tf)
         txt = f"{hf:.1f}→{tf:.1f}%" if hi >= 3.0 else f"{hf:.2f}→{tf:.2f}%"
-        ax1.text(hi * 1.18, yv, txt, ha="left", va="center", fontsize=7.5,
+        ax1.text(hi * 1.18, yv, txt, ha="left", va="center", fontsize=6.1,
                  fontweight="bold" if key == "Control_QuotientGaussian" else "normal",
                  color=ec if key == "Control_QuotientGaussian" else "#333333", zorder=6)
 
-    ax1.set_yticks(y_cal); ax1.set_yticklabels([r[0].strip() for r in rows_cal], fontsize=7.5)
-    ax1.set_xlim(0.42, 120.0); ax1.set_ylim(-0.35, 15.5)
+    ax1.set_yticks(y_cal); ax1.set_yticklabels([r[0].strip() for r in rows_cal], fontsize=6.1)
+    ax1.set_xlim(0.42, 120.0); ax1.set_ylim(-1.45, 18.0)
     ax1.set_xticks([0.5, 1, 2, 5, 10, 25]); ax1.get_xaxis().set_major_formatter(mticker.FormatStrFormatter("%g"))
     ax1.set_xlabel("Mean FPR: hFPR (open) → tFPR (filled) (%, log)")
     ax1.set_title("(a) Two-Regime Calibration Split (cal0.005)", pad=6)
@@ -621,7 +621,7 @@ def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
                      ha="center", va="bottom", fontsize=7.5, fontweight="bold", color="#111111",
                      bbox=dict(boxstyle="square,pad=0.02", fc="white", ec="none", alpha=0.90), zorder=7)
         else:
-            y_off = 0.042 if c_i == 1 else 0.028
+            y_off = 0.042 if c_i == 1 else 0.058
             ax2.text(c_i, null_v + y_off, r"$\mathbb{E}[\mathrm{pA@5}]$" + f"={null_v:.3f}",
                      ha="center", va="bottom", fontsize=7.5, fontweight="bold", color="#111111", bbox=halo, zorder=7)
 
@@ -630,16 +630,16 @@ def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
     x_q0 = x_c[0] - (len(dur_models) - 1) / 2.0 * bw
     ax2.annotate(
         f"ZCA {q_short:.3f}\n(+{q_short - n_short:.2f} vs " + r"$\mathbb{E}$" + ")",
-        xy=(x_q0, q_short), xytext=(x_c[0] + 0.14, 0.975),
+        xy=(x_q0, q_short), xytext=(x_c[0] + 0.14, 1.00),
         ha="center", va="center", fontsize=7.5, fontweight="bold", color=PAL["zca"],
         arrowprops=dict(arrowstyle="-|>", lw=0.65, color=PAL["zca"], shrinkB=3), zorder=8,
     )
     q_long_excer = float(by_model(ed["long_gt256"]["models"])["Quotient-ZCA"]["Exc_ER"])
-    ax2.text(x_c[2], 0.912, f"ZCA Exc.ER +{q_long_excer:.2f}", ha="center", va="center",
-             fontsize=7.5, fontweight="bold", color=PAL["zca"], bbox=halo, zorder=7)
+    ax2.text(x_c[2], 0.908, f"ZCA Exc.ER +{q_long_excer:.2f}", ha="center", va="center",
+             fontsize=7.0, fontweight="bold", color=PAL["zca"], bbox=halo, zorder=7)
 
     ax2.set_xticks(x_c); ax2.set_xticklabels([c[1] for c in cohorts], fontsize=7.5)
-    ax2.set_xlim(-0.52, 2.55); ax2.set_ylim(0.0, 1.13); ax2.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    ax2.set_xlim(-0.52, 2.55); ax2.set_ylim(0.0, 1.17); ax2.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     ax2.set_ylabel("Archive-118 Stratified pA@5", fontsize=7.9)
     ax2.set_title(r"(b) Stratified pA@5 vs. Bernoulli $\mathbb{E}[\mathrm{pA@5}]$", pad=6)
 
@@ -658,10 +658,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Generate pure-vector IEEE TNNLS Quotient Normal-Memory figures.")
     parser.add_argument(
         "--figs", nargs="*", choices=["1", "2", "3", "4", "5"], default=None,
-        help="Optional subset of figure numbers to regenerate (default: clean and build all 5).",
+        help="Optional subset of figure numbers to regenerate (default: clean and build active manuscript figs 1,2,3,5).",
     )
     args = parser.parse_args(argv)
-    targets = set(args.figs) if args.figs else {"1", "2", "3", "4", "5"}
+    targets = set(args.figs) if args.figs else {"1", "2", "3", "5"}
 
     setup_ieee_style()
     if args.figs is None:
