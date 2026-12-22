@@ -265,7 +265,7 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
     yt[5].set_color(PAL["multilag_dark"]); yt[6].set_color(PAL["multilag_dark"])
     ax1.set_xlim(0.0, 1.30); ax1.set_xticks([0.0, 0.25, 0.50, 0.75, 1.00])
     ax1.set_ylim(-0.62, y_pos[-1] + 0.62)
-    ax1.set_xlabel("pA@5 (retrospective) | tFPR% (cal0.005)")
+    ax1.set_xlabel("pA@5 | tFPR% (cal0.005)")
     ax1.set_title("(a) Representation & Geometry Attribution", pad=6)
 
     # --- Panel (b): Precision-Operator Robustness vs Null-Space Trade-off ---
@@ -293,10 +293,10 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
     ax2a_r.spines["right"].set_linewidth(0.75)
 
     ax2a_r.bar(x_op + 0.17, h_fprs, width=0.28, color=PAL["multilag_fill"], edgecolor=PAL["multilag_dark"],
-               lw=0.8, alpha=0.88, zorder=2, label="Hold-131 tFPR (%)")
+               lw=0.8, alpha=0.88, zorder=2, label="Holdout-131 tFPR (%)")
     ax2a.plot(x_op - 0.15, h_pas, color=PAL["zca"], lw=1.25, ls="-", zorder=4)
     ax2a.scatter(x_op - 0.15, h_pas, s=38, marker="D", fc=PAL["zca_fill"], ec=PAL["zca"],
-                 lw=1.0, zorder=5, label="Hold-131 pA@5")
+                 lw=1.0, zorder=5, label="Holdout-131 pA@5")
     ax2a.scatter([x_op[0] - 0.15], [h_pas[0]], s=110, marker="*", fc=PAL["zca_fill"], ec=PAL["zca"],
                  lw=1.0, zorder=6)
 
@@ -331,9 +331,9 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
 
     w_b = 0.34
     ax2b.bar(x_op - w_b / 2, s3_anom, width=w_b, color=PAL["zcarand_fill"], edgecolor=PAL["zcarand"],
-             lw=0.85, zorder=3, label="S3c Null Anomaly (pA@5)")
+             lw=0.85, zorder=3, label="S3 Quiet-Axis Fault (pA@5)")
     ax2b.bar(x_op + w_b / 2, s3_drift, width=w_b, color=PAL["sota_fill"], edgecolor=PAL["sota"],
-             lw=0.85, hatch="///", zorder=3, label="S3e Benign Drift (tFPR %)")
+             lw=0.85, hatch="///", zorder=3, label="S3 Benign Drift (tFPR %)")
 
     for xi, an, dr in zip(x_op, s3_anom, s3_drift):
         if int(xi) == 3:

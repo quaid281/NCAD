@@ -33,12 +33,12 @@ Q(\mathbf{X}_t) &= \mathbf{P}_W \mathbf{X}_t^{(64)} = \mathbf{X}_t^{(64)} - \mat
 \end{aligned}
 \label{eq:quotient_map}
 \end{equation}
-Because $\mathbf{P}_W$ is idempotent and annihilates the constant subspace, two windows match after centering if and only if they differ by a constant offset. Thus $Q$ is a maximal invariant under $G_{\mathbf{c}}$: every translation-invariant causal detector factors through~\eqref{eq:quotient_map} while preserving dynamics. Double precision avoids cancellation under $+15\sigma$ shifts; orthogonal rotations $\mathbf{R} \in O(K)$ satisfy equivariance $Q(\mathbf{X}\mathbf{R}) = Q(\mathbf{X})\mathbf{R}$.
+Because $\mathbf{P}_W$ projects onto zero-mean windows and cancels every constant shift, two windows match after centering if and only if they differ by a constant offset. Thus $Q$ is a maximal invariant under $G_{\mathbf{c}}$: every translation-invariant causal detector factors through~\eqref{eq:quotient_map} while preserving dynamics. Double precision avoids rounding error under $+15\sigma$ shifts, and orthogonal channel rotations $\mathbf{R} \in O(K)$ commute with centering: $Q(\mathbf{X}\mathbf{R}) = Q(\mathbf{X})\mathbf{R}$.
 
 Four operational properties follow from~\eqref{eq:quotient_map} and permanent memory, verified in Section~\ref{sec:results}:
 \begin{enumerate}[label=\arabic*), leftmargin=*, nosep, itemsep=1pt]
     \item \emph{Offset invariance:} Constant shifts cancel in real arithmetic and within float tolerance ($\le 1.4\times 10^{-6}$ relative error at $+15\sigma$).
-    \item \emph{Step recovery at $t_0 + 63$:} After a step at $t_0$, the transient spans $[t_0, t_0 + 62]$; counterfactual parity resumes at $t_0 + 63$ within float tolerance, while onset alarms depend on encoder, head, and cutoff.
+    \item \emph{Step recovery at $t_0 + 63$:} After a step at $t_0$, the transient spans $[t_0, t_0 + 62]$; exact unshifted scores resume at $t_0 + 63$ within float tolerance, while onset alarms depend on encoder, head, and cutoff.
     \item \emph{64-step DC plateau boundary:} Constant offsets past $t_0 + 63$ without dynamical changes match nominal data.
     \item \emph{Permanent memory:} Removing sliding 256-step contexts eliminates explicit context adaptation, though sustained recall still depends on representation and cutoff.
 \end{enumerate}
@@ -73,14 +73,14 @@ To catch shocks and multi-cycle shifts, we pool seven causal statistics across $
 Stacking all seven vectors gives $\mathbf{p}_t \in \mathbb{R}^{224}$, mapped linearly to 31 pre-sphere coordinates $\mathbf{u}_t = \mathbf{W}_{\mathrm{out}}\mathbf{p}_t + \mathbf{b}_{\mathrm{out}}$.
 
 \subsubsection{Stage 1 VICReg Conditioning and Inverse-Gnomonic Lift}
-Stage~1 trains the encoder for six epochs with the standard VICReg variance-covariance loss \cite{bardes2022vicreg} ($\lambda_{\mathrm{cov}} = 0.04$, variance floor $10^{-4}$). On each centered minibatch, a hinge term keeps every coordinate's standard deviation near one, while a squared off-diagonal covariance penalty decorrelates coordinate pairs without needing negative samples. Zero-epoch knockouts skip Stage~1 training.
+Stage~1 trains the encoder for six epochs with the standard VICReg loss \cite{bardes2022vicreg} ($\lambda_{\mathrm{cov}} = 0.04$, variance floor $10^{-4}$). On each minibatch, a hinge term keeps each coordinate's standard deviation near one while an off-diagonal penalty decorrelates pairs without negative samples. Untrained controls skip Stage~1.
 
 Freezing the encoder, one float64 pass over $\mathcal{X}_{\mathrm{tr}}$ fits mean $\bar{\mathbf{u}}$ and a single shared root-mean-square (RMS) scale $\rho_u$ across all 31 coordinates (clamped below at $10^{-2}$). Using one shared scalar instead of per-axis scaling stops quiet axes from magnifying drift. Standardizing $\mathbf{u}_t^{\mathrm{s}} = (\mathbf{u}_t - \bar{\mathbf{u}})/\rho_u$, Stage~C applies an anchored inverse-gnomonic lift onto $\mathbb{S}_+^{31} \subset \mathbb{S}^{31}$ with anchor $\sqrt{d - 1} = \sqrt{31}$.
 \begin{equation}
 \mathbf{z}_t = \frac{\bigl[\mathbf{u}_t^{\mathrm{s}};\; \sqrt{d - 1}\bigr]}{\max\!\left(\bigl\|\bigl[\mathbf{u}_t^{\mathrm{s}};\; \sqrt{d - 1}\bigr]\bigr\|_2,\; 10^{-6}\right)} \in \mathbb{S}^{d-1}.
 \label{eq:gnomonic}
 \end{equation}
-Unit-norm projection erases vector length and becomes singular at zero. Appending the fixed anchor keeps unit norm while encoding pre-sphere latent magnitude monotonically as latitude. A standardized latent vector with norm equal to $\sqrt{31}$ maps to $45^\circ$ latitude, large norms approach the equator ($0^\circ$), and collapsed latents pull toward the north pole ($90^\circ$). All latitude claims apply strictly to pre-sphere coordinates $\mathbf{u}_t^{\mathrm{s}}$ rather than raw telemetry amplitude, because nonlinear layers, LN, and biases mediate raw-to-latent scaling.
+Unit-norm projection erases vector length and divides by zero on flat signals. Appending the fixed anchor keeps unit norm while encoding pre-sphere latent magnitude monotonically as latitude. A standardized latent vector with norm equal to $\sqrt{31}$ maps to $45^\circ$ latitude, large norms approach the equator ($0^\circ$), and collapsed latents pull toward the north pole ($90^\circ$). All latitude claims apply strictly to pre-sphere coordinates $\mathbf{u}_t^{\mathrm{s}}$ rather than raw telemetry amplitude, because nonlinear layers, LN, and biases mediate raw-to-latent scaling.
 
 \subsection{Zero-Post-Hoc Permanent Normal-Memory Heads}
 \label{subsec:heads}
@@ -88,7 +88,7 @@ Unit-norm projection erases vector length and becomes singular at zero. Appendin
 Given frozen training embeddings $\mathcal{Z}_{\mathrm{tr}} = \{\mathbf{z}_n\}_{n=1}^{N_{\mathrm{tr}}} \subset \mathbb{S}^{31}$, we pair the encoder with flagship Quotient-ZCA or Quotient-DSM using zero post-hoc transforms (Algorithm~\ref{alg:qmem}).
 
 \subsubsection{Flagship Head A: Closed-Form Resolvent Quotient-ZCA}
-Standard whitening divides by tiny eigenvalues, amplifying benign noise along nearly empty axes. Our resolvent head acts as a regularized spectral-distance operator that whitens active directions while damping near-null axes toward zero. On $\mathcal{Z}_{\mathrm{tr}}$ in float64, we compute mean $\bar{\mathbf{z}}$, eigendecomposition $\hat{\boldsymbol{\Sigma}} = \mathbf{V}\operatorname{diag}(\lambda_1, \dots, \lambda_d)\mathbf{V}^\top$, and its positive part $\hat{\boldsymbol{\Sigma}}_+ = \mathbf{V}\operatorname{diag}(\lambda_1^+, \dots, \lambda_d^+)\mathbf{V}^\top$ with $\lambda_i^+ = \max(\lambda_i, 0)$. Setting $u = 10^{-3}$ defines a resolvent-damped square-root precision generalizing ZCA whitening \cite{kessy2018optimal} and Mahalanobis OOD scoring \cite{lee2018simple}.
+Standard whitening divides by tiny eigenvalues, amplifying benign noise along nearly empty (near-null) directions. Our resolvent head computes a damped Mahalanobis distance that whitens active directions while suppressing near-zero-variance axes toward zero. On $\mathcal{Z}_{\mathrm{tr}}$ in float64, we compute mean $\bar{\mathbf{z}}$, eigendecomposition $\hat{\boldsymbol{\Sigma}} = \mathbf{V}\operatorname{diag}(\lambda_1, \dots, \lambda_d)\mathbf{V}^\top$, and its positive part $\hat{\boldsymbol{\Sigma}}_+ = \mathbf{V}\operatorname{diag}(\lambda_1^+, \dots, \lambda_d^+)\mathbf{V}^\top$ with $\lambda_i^+ = \max(\lambda_i, 0)$. Setting $u = 10^{-3}$ defines a resolvent-damped square-root precision generalizing ZCA whitening \cite{kessy2018optimal} and Mahalanobis OOD scoring \cite{lee2018simple}.
 \begin{equation}
 \begin{aligned}
 \boldsymbol{\Omega}^{1/2} &= \hat{\boldsymbol{\Sigma}}_+^{1/2}(\hat{\boldsymbol{\Sigma}}_+ + u\mathbf{I})^{-1} = \mathbf{V}\operatorname{diag}\!\left(\frac{\sqrt{\lambda_i^+}}{\lambda_i^+ + u}\right)\mathbf{V}^\top, \\
@@ -111,7 +111,7 @@ Because every spectral gain satisfies $\sqrt{\lambda_i^+}/(\lambda_i^+ + u) \le 
 At $u = 10^{-3}$, the latent Lipschitz constant is $15.81$ (at most $1.26$ change for a $0.08$ latent shift, a latent-space guarantee rather than a raw-input bound). The axis bound directly explains Probe~S3 ($0.341$ for Resolvent versus $2.506$ for Ridge and $9.419$ for Ledoit--Wolf at $\lambda_{31} = 1.9\!\times\!10^{-5}$, $\delta = 0.08$). Because embeddings and $\bar{\mathbf{z}}$ lie in the unit ball, the score ceiling is $1/\sqrt{u} \approx 31.62$ (observed max 15.14 across 804 runs, 47.9\% of the bound). Unlike ridge or Ledoit--Wolf shrinkage \cite{ledoit2004shrinkage}, near-null damping suppresses benign drift and anomalies alike along empty axes, trading null-space sensitivity for drift stability with zero Stage-2 backpropagation.
 
 \subsubsection{Complementary Head B: Multi-Scale Score Field (Quotient-DSM)}
-To model curved support on $\mathbb{S}^{31}$, Quotient-DSM trains a two-hidden-layer (three-linear-layer) SiLU score MLP ($33 \to 64 \to 64 \to 32$, 8{,}416 weights) over log-uniform noise $\sigma \in [0.05, 0.30]$ with normalized log-scale $\tilde{\sigma} \in [-1, 1]$. Sampling $\mathbf{z} \in \mathcal{Z}_{\mathrm{tr}}$, $\log\sigma$, and $\boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_d)$ defines the DSM loss \cite{vincent2011connection, song2019generative} and deployment score ($\sigma_{\min} = 0.05$).
+To model curved, non-elliptical normal clusters on $\mathbb{S}^{31}$, Quotient-DSM uses a two-hidden-layer SiLU score MLP ($33 \to 64 \to 64 \to 32$, 8{,}416 weights). It trains over log-uniform noise $\sigma \in [0.05, 0.30]$ with normalized log-scale $\tilde{\sigma} \in [-1, 1]$. Sampling $\mathbf{z} \in \mathcal{Z}_{\mathrm{tr}}$, $\log\sigma$, and $\boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \mathbf{I}_d)$ defines the DSM loss \cite{vincent2011connection, song2019generative} and deployment score ($\sigma_{\min} = 0.05$).
 \begin{equation}
 \begin{aligned}
 \mathcal{L}_{\mathrm{DSM}}(\phi) &= \mathbb{E}_{\mathbf{z},\, \log\sigma,\, \boldsymbol{\varepsilon}}\!\left[\frac{1}{d}\left\|\mathbf{f}_\phi(\mathbf{z} + \sigma\boldsymbol{\varepsilon},\, \sigma) + \boldsymbol{\varepsilon}\right\|_2^2\right], \\
@@ -119,12 +119,12 @@ s_t^{\mathrm{DSM}} &= \frac{1}{\sigma_{\min}}\left\|\mathbf{f}_\phi(\mathbf{z}_t
 \end{aligned}
 \label{eq:dsm_loss}
 \end{equation}
-Score magnitude measures the strength of the local log-density gradient of the smoothed nominal distribution; symmetric stationary points in low-density gaps can yield small norms (Probe~S2).
+Score magnitude measures the strength of the local log-density gradient of the smoothed normal distribution; symmetric empty gaps between clusters can have near-zero gradients and small scores (Probe~S2).
 
 \subsection{Parameters, Complexity, and Memory}
 \label{subsec:complexity}
 
-Pre-freeze Dev-19 screening also tested a linear level monitor (GaugeSubspaceLevel) and two-timescale fusion (TwoTimescaleFusion) for plateaus past 64 steps; both failed under 3D Daphnet rotations (Section~\ref{subsec:res_ablations}). Encoder weights equal $P_{\mathrm{enc}}(K) = 32K + 10{,}751$ (mean 11.7k Archive-118, 10.9k Holdout-131). Adding the 8{,}416-weight MLP gives $P_{\mathrm{DSM}}(K) = 32K + 19{,}167$ (20.1k and 19.3k). Per-step cost stays constant in $T$ at $O(WKF + WF^2 + d^2)$ for ZCA and $O(WKF + WF^2 + dH + H^2)$ for DSM, using 241.4k and 248.7k multiply--accumulate (MAC) operations at $K = 9$. Eager PyTorch peaks at 36.0 kibibytes (KiB) in Block~3, while an analytical fused microcontroller estimate drops to 16.5~KiB with 51.5~KiB (ZCA) and 76.0~KiB (DSM) storage, distinct from desktop CPU timing (Section~\ref{sec:results}).
+Pre-freeze Dev-19 screening also tested a linear level monitor and a two-timescale fusion head for plateaus past 64 steps; both failed under 3D Daphnet rotations (Section~\ref{subsec:res_ablations}). Encoder weights equal $P_{\mathrm{enc}}(K) = 32K + 10{,}751$ (mean 11.7k Archive-118, 10.9k Holdout-131). Adding the 8{,}416-weight MLP gives $P_{\mathrm{DSM}}(K) = 32K + 19{,}167$ (20.1k and 19.3k). Per-step cost stays constant in $T$ at $O(WKF + WF^2 + d^2)$ for ZCA and $O(WKF + WF^2 + dH + H^2)$ for DSM, requiring 241.4k and 248.7k multiply--accumulate (MAC) operations at $K = 9$. Standard PyTorch peaks at 36.0 kibibytes (KiB) in Block~3, whereas a fused microcontroller layout needs 16.5~KiB with 51.5~KiB for ZCA and 76.0~KiB for DSM (distinct from Section~\ref{sec:results} CPU timing).
 
 \begin{algorithm}[t]
 \caption{Galilean Quotient Normal-Memory Fit and Deployment}

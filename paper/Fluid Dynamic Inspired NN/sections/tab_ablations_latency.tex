@@ -24,7 +24,7 @@
 \cmidrule(lr){2-5} \cmidrule(lr){6-9}
 \textbf{Variant / Control} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{Macro9 $\uparrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{Macro3 $\uparrow$}} \\
 \midrule
-\textbf{Quotient-ZCA (QuotSphere + Resolvent)} & 0.809 & \underline{0.580} & 5.52 & 0.775 & \bfseries 0.846 & \underline{0.650} & 1.42 & 0.667 \\
+\textbf{Quotient-ZCA (Quotient-Sphere + Resolvent)} & 0.809 & \underline{0.580} & 5.52 & 0.775 & \bfseries 0.846 & \underline{0.650} & 1.42 & 0.667 \\
 \addlinespace[1.5pt]
 No-Sphere ($u = 10^{-3}$, unscaled $\mathbb{R}^{31}$) & 0.765 & 0.528 & 7.12 & 0.711 & 0.823 & 0.647 & 2.88 & \underline{0.678} \\
 No-Sphere (ScaleNorm, Dev-19 $\alpha^* = 0.01$) & 0.772 & 0.533 & 6.59 & 0.721 & 0.838 & 0.642 & 1.72 & \bfseries 0.678 \\
@@ -74,5 +74,5 @@ Centered-MultiLag & 64 & 0.0 & \bfseries 0.69 & \bfseries 0.19 & 9.14 & \bfserie
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Numeric \textbf{bold} and \underline{underlined} entries mark best and second-best values across all rows in each panel (flagship plus retrospective controls; bold row labels identify primary flagship/alternative models; HO-131 pA@5: Truncated-Pinv $0.8424 >$ Ridge $0.8418$; Macro3: ScaleNorm $0.6779 >$ unscaled $0.6778$). Panel (a): shared VICReg checkpoint; scale-controlled No-Sphere freezes damping on Dev-19 (SharedAlpha: 0.762 pA@5 and 5.70\% tFPR on Arch-118; 0.826 and 1.22\% on HO-131). Panel (b): Intel i9-14900KF 1-thread CPU (15 warm-up, 60 timed mean) and RTX 5090 GPU (50 warm-up, 300 synchronized), float32 with float64 causal centering inside every timed pass (31.2-fold unrounded mean and 33.2-fold median CPU speedup over Centered-TimesNet; $^{\ast}$joint Stage~1 plus dual heads).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Numeric \textbf{bold} and \underline{underlined} entries mark best and second-best values across all rows in each panel (flagship plus follow-up controls; bold row labels mark primary models; Holdout-131 pA@5: Truncated-Pinv $0.8424 >$ Ridge $0.8418$; Macro3: ScaleNorm $0.6779 >$ unscaled $0.6778$). Panel (a): shared VICReg encoder; damping-matched No-Sphere freezes damping on Dev-19 (SharedAlpha: 0.762 pA@5 and 5.70\% tFPR on Archive-118; 0.826 and 1.22\% on Holdout-131). Panel (b): Intel i9-14900KF 1-thread CPU (15 warm-up, 60 timed mean) and RTX 5090 GPU (50 warm-up, 300 synchronized), float32 with float64 causal centering inside every timed pass (31.2-fold mean and 33.2-fold median CPU speedup over Centered-TimesNet; $^{\ast}$joint Stage~1 plus dual heads).}
 \end{table*}
