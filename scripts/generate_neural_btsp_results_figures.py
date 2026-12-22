@@ -510,9 +510,9 @@ def build_fig3_theory_and_ghl(preview_dir: Path | None = None) -> None:
     # --- Panel (b): Residual-decomposition readout trade-off ---
     style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
     readouts = [
-        ("Somatic_d_eff", "Somatic\n" + r"($\mathbf{d}_{\mathrm{eff}}$)"),
-        ("PlasticCorr_Norm", "PlasticCorr\n" + r"($\|\Delta \mathbf{y}^{\mathrm{pl}}\|_2$)"),
-        ("Fusion_Som_Dy", "Fusion\n(Som + Dy)"),
+        ("Somatic_d_eff", "Effective err.\n" + r"($\mathbf{d}_{\mathrm{eff}}$)"),
+        ("PlasticCorr_Norm", "Plastic corr.\n" + r"($\|\Delta \mathbf{y}^{\mathrm{pl}}\|_2$)"),
+        ("Fusion_Som_Dy", "Fusion\n(Eff. + Plast.)"),
     ]
     x = np.arange(len(readouts))
     w = 0.25

@@ -145,6 +145,8 @@ def extract_clean_sentences(text: str):
     text = re.sub(r"\$.*?\$", " ", text)
     # Remove section/caption/label macros
     text = re.sub(r"\\(?:section|subsection|subsubsection|paragraph|caption|label)\*?\{.*?\}", " ", text)
+    # Remove enumerate/itemize optional bracket options before stripping macros
+    text = re.sub(r"\\begin\{(?:enumerate|itemize)\}\[[^\]]*\]", " ", text)
     # Remove citation and cross-reference macros
     text = re.sub(r"\\[a-zA-Z]+\{.*?\}", " ", text)
     # Remove standalone LaTeX commands
@@ -331,38 +333,71 @@ def scan_file(file_path: Path, active_tabs: set[str] | None = None):
             "context": f"Monotonous sentence lengths (mean: {mu:.1f} words, std: {sigma:.1f}, N={len(sentence_lengths)})"
         })
 
-    # P2 Readability: number-dense sentences (> 6 standalone numbers) in prose sections
+    # P2 Readability (Rule 2 & Rule 5): number-dense (>5), stacked parens (>=3), stacked semicolons (>=2)
     if not file_path.name.startswith("tab_") and file_path.name not in ("01_preamble.tex", "02_title.tex"):
         for s_text, s_len in sentences:
-            nums = re.findall(r"(?<![A-Za-z0-9_])\d+(?:\.\d+)?%?", s_text)
-            if len(nums) > 6:
+            nums = re.findall(r"(?<![A-Za-z0-9_@,-])\d+(?:,\d{3})*(?:\.\d+)?%?", s_text)
+            if len(nums) > 5:
                 issues.append({
                     "file": file_path.name,
                     "line": 1,
                     "category": "P2 Readability",
-                    "label": f"Number-dense sentence ({len(nums)} numbers)",
+                    "label": f"Number-dense sentence ({len(nums)} numbers > 5)",
+                    "match": s_text[:60] + "...",
+                    "context": s_text[:120]
+                })
+            s_no_markers = re.sub(r"\((?:[a-z]|i{1,3}|iv)\)", "", s_text)
+            prose_parens = re.findall(r"\([^()]{2,}\)", s_no_markers)
+            if len(prose_parens) >= 3:
+                issues.append({
+                    "file": file_path.name,
+                    "line": 1,
+                    "category": "P2 Readability",
+                    "label": f"Stacked parentheticals ({len(prose_parens)} in one sentence >= 3)",
+                    "match": s_text[:60] + "...",
+                    "context": s_text[:120]
+                })
+            if s_text.count(";") >= 2:
+                issues.append({
+                    "file": file_path.name,
+                    "line": 1,
+                    "category": "P2 Readability",
+                    "label": f"Stacked semicolons ({s_text.count(';')} in one sentence >= 2)",
                     "match": s_text[:60] + "...",
                     "context": s_text[:120]
                 })
 
-    # P2 Readability (Rules 14-16): bloated figure captions (>65 words), bloated \tiny footnotes (>85 words), and wall-of-text bullets (>155 words)
+    # P2 Readability (Rules 14-16 & 29): captions (>55 words), \tiny footnotes (>85 words), bullets (>155 words), tiny equations
     is_active_file = (
         not file_path.name.startswith("tab_")
         or active_tabs is None
         or file_path.name in active_tabs
     )
     if is_active_file:
+        for tiny_eq in re.finditer(
+            r"\\(?:scriptsize|tiny)\b[^{}\n]{0,40}\\begin\{(?:equation|align|gather)\*?\}|\\begin\{(?:equation|align|gather)\*?\}\s*\\(?:scriptsize|tiny)\b",
+            prose,
+            re.DOTALL,
+        ):
+            issues.append({
+                "file": file_path.name,
+                "line": prose[:tiny_eq.start()].count("\n") + 1,
+                "category": "P2 Readability",
+                "label": "Microscopic display equation (\\scriptsize/\\tiny, Rule 29)",
+                "match": tiny_eq.group(0).replace("\n", " ")[:60],
+                "context": tiny_eq.group(0).replace("\n", " ")[:120],
+            })
         for fig_m in re.finditer(r"\\begin\{figure\*?\}.*?\\end\{figure\*?\}", prose, re.DOTALL):
             cap_text = _extract_caption_text(fig_m.group(0))
             if cap_text is not None:
                 cap_clean = re.sub(r"\\[a-zA-Z]+\*?|\$[^$]*\$|[{}_^~]", " ", cap_text)
                 cap_words = [w for w in cap_clean.split() if len(w) > 1]
-                if len(cap_words) > 65:
+                if len(cap_words) > 55:
                     issues.append({
                         "file": file_path.name,
                         "line": 1,
                         "category": "P2 Readability",
-                        "label": f"Overlong figure caption ({len(cap_words)} words > 65)",
+                        "label": f"Overlong figure caption ({len(cap_words)} words > 55)",
                         "match": " ".join(cap_words[:10]) + "...",
                         "context": cap_text.strip()[:120],
                     })
@@ -410,12 +445,18 @@ def scan_file(file_path: Path, active_tabs: set[str] | None = None):
             prose,
             flags=re.DOTALL,
         )
+        _NON_PROSE_PREFIX = re.compile(
+            r"^\\(?:section|subsection|subsubsection|paragraph|label|input|include|"
+            r"begin|end|centering|caption|bibliographystyle|bibliography|vspace|hspace|"
+            r"clearpage|newpage|item|title|author|thanks|maketitle)\b"
+        )
         for para in re.split(r"\n\s*\n", clean_body):
             p_str = para.strip()
-            if not p_str or p_str.startswith("\\"):
+            if not p_str or _NON_PROSE_PREFIX.match(p_str):
                 continue
             n_math = len(re.findall(r"\$[^$]+\$", p_str))
-            p_plain = re.sub(r"\$[^$]+\$|\\[a-zA-Z]+\*?(?:\[[^\]]*\])?(?:\{[^{}]*\})?", " ", p_str)
+            p_plain = re.sub(r"\\(?:noindent|emph|textbf|textit|IEEEPARstart)\b", " ", p_str)
+            p_plain = re.sub(r"\$[^$]+\$|\\[a-zA-Z]+\*?(?:\[[^\]]*\])?(?:\{[^{}]*\})?", " ", p_plain)
             p_words = re.findall(r"\b[A-Za-z0-9_-]+\b", p_plain)
             nw = len(p_words)
             if nw > 165:
@@ -427,7 +468,7 @@ def scan_file(file_path: Path, active_tabs: set[str] | None = None):
                     "match": " ".join(p_words[:10]) + "...",
                     "context": p_str[:120],
                 })
-            if nw >= 40 and (100.0 * n_math / nw) > 15.0:
+            if nw >= 25 and (100.0 * n_math / nw) > 15.0:
                 issues.append({
                     "file": file_path.name,
                     "line": 1,
@@ -437,7 +478,8 @@ def scan_file(file_path: Path, active_tabs: set[str] | None = None):
                     "context": p_str[:120],
                 })
 
-    return issues, word_count, em_dash_count, sentence_lengths
+    numbered_eq_count = len(re.findall(r"\\begin\{equation\}", prose)) if is_active_file else 0
+    return issues, word_count, em_dash_count, sentence_lengths, numbered_eq_count
 
 def _resolve_target_files(
     sections_dir: str | Path | None = None,
@@ -498,15 +540,27 @@ def run_scan(
 
     total_words = 0
     total_em_dashes = 0
+    total_numbered_eqs = 0
     all_issues = []
     all_sentence_lengths = []
 
     for fpath in target_files:
-        issues, words, em_dashes, s_lengths = scan_file(fpath, active_tabs=active_tabs)
+        issues, words, em_dashes, s_lengths, eq_count = scan_file(fpath, active_tabs=active_tabs)
         total_words += words
         total_em_dashes += em_dashes
+        total_numbered_eqs += eq_count
         all_issues.extend(issues)
         all_sentence_lengths.extend(s_lengths)
+
+    if total_numbered_eqs > 8:
+        all_issues.append({
+            "file": label,
+            "line": 1,
+            "category": "P2 Readability",
+            "label": f"Excess numbered display equations ({total_numbered_eqs} > 8, Rule 29)",
+            "match": f"{total_numbered_eqs} \\begin{{equation}} blocks",
+            "context": "Keep <= 8 core numbered display equations; move secondary steps inline.",
+        })
 
     em_dash_rate = total_em_dashes / (total_words / 1000) if total_words > 0 else 0
     global_cv, global_mu, global_sigma = compute_cadence_cv(all_sentence_lengths)
@@ -514,6 +568,7 @@ def run_scan(
     print(f"\n[+] Scanned {len(target_files)} section files.")
     print(f"    Total prose words: {total_words}")
     print(f"    Total em-dashes: {total_em_dashes} (guideline: 0)")
+    print(f"    Numbered display equations: {total_numbered_eqs} (guideline: <= 8)")
     if global_cv is not None:
         print(f"    Sentence Cadence (Burstiness): CV = {global_cv:.2f} (mean: {global_mu:.1f} words, std: {global_sigma:.1f}, N={len(all_sentence_lengths)})")
 

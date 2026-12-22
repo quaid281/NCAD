@@ -1,14 +1,14 @@
 \section{Datasets and Telemetry Suites}
 \label{sec:datasets}
 
-We evaluate 282 disjoint multivariate streams from 16 public benchmarks spanning five real-world domains ($K = 2$--$72$; $2{,}271$--$520{,}000$ test steps; Table~\ref{tab:datasets}).
+We evaluate 282 disjoint multivariate streams from 16 public benchmarks spanning five real-world domains across $K = 2$--$72$ channels and $2{,}271$--$520{,}000$ test steps (Table~\ref{tab:datasets}).
 
 \begin{enumerate}[label=\arabic*), leftmargin=*, nosep, itemsep=1.2pt]
-    \item \emph{Aerospace and Space Weather:} NASA satellite (SMAP) and Mars rover (MSL) telemetry \cite{Hundman2018b}, plus solar active-region traces (SWAN) \cite{angryk2020multivariate}.
-    \item \emph{Compute Clusters:} Server host metrics (SMD) \cite{su2019robust}, e-commerce application servers (PSM) \cite{abdulaal2021practical}, and Spark streaming cluster traces (Exathlon) \cite{jacob2021exathlon}.
-    \item \emph{Industrial Plants and Transit:} Gasoil Heating Loop chemical-plant cyberattacks with slow sensor ramps (GHL) \cite{filonov2016multivariate}, plus drinking-water quality (GECCO), pick-and-place automation (Genesis), and rail air-production sensors (Metro) \cite{zhou2026mtsbench}.
-    \item \emph{Physiology and Wearables:} Parkinson's gait accelerometers (Daphnet) \cite{bachlin2010wearable}, daily-activity wearables (OPPORTUNITY) \cite{roggen2010collecting}, and two-lead clinical electrocardiography (ECG) arrhythmias (MITDB, SVDB) \cite{moody2001impact, greenwald1990improved, goldberger2000physiobank}.
-    \item \emph{Finance and Security:} Payment fraud features (CreditCard) \cite{dalpozzolo2015calibrating} and 72-feature network intrusion flows (CICIDS) \cite{sharafaldin2018cicids}.
+    \item \emph{Aerospace and Space Weather:} SMAP NASA satellite and MSL Mars rover telemetry \cite{Hundman2018b}, plus SWAN solar active-region traces \cite{angryk2020multivariate}.
+    \item \emph{Compute Clusters:} SMD server host metrics \cite{su2019robust}, PSM e-commerce application servers \cite{abdulaal2021practical}, and Exathlon Spark streaming clusters \cite{jacob2021exathlon}.
+    \item \emph{Industrial Plants and Transit:} GHL Gasoil Heating Loop chemical-plant cyberattacks with slow sensor ramps \cite{filonov2016multivariate}, plus GECCO drinking-water quality, Genesis pick-and-place automation, and Metro rail air-production sensors \cite{zhou2026mtsbench}.
+    \item \emph{Physiology and Wearables:} Daphnet Parkinson's gait accelerometers \cite{bachlin2010wearable}, OPPORTUNITY daily-activity wearables \cite{roggen2010collecting}, and MITDB and SVDB two-lead clinical electrocardiography (ECG) arrhythmias \cite{moody2001impact, greenwald1990improved, goldberger2000physiobank}.
+    \item \emph{Finance and Security:} CreditCard payment fraud features \cite{dalpozzolo2015calibrating} and CICIDS 72-feature network intrusion flows \cite{sharafaldin2018cicids}.
 \end{enumerate}
 
 Each stream trains its own model on its healthy opening segment and tests on the later part of that same stream ($\mathcal{X}_{\mathrm{te}}$); we never train on one suite and test on another. Four disjoint groups separate datasets seen during design from sealed checks (Table~\ref{tab:datasets}). Dev-19 was used to try ideas and pick settings. Archive-118 (containing Pooled-35 and Active-11) comes from earlier tests; since CA-NeuralBTSP was designed after viewing NeuralBTSP's Archive-118 scores, good results there alone could reflect tuning to it. Prospective-131 holds three unseen datasets kept unused until all settings were final, giving an unbiased check. GHL-14 ($120{,}000$ train, $80{,}001$ test steps) separately tests ultra-slow fault ramps.

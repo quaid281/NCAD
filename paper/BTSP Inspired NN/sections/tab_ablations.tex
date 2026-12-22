@@ -10,12 +10,12 @@
 \midrule
 \textbf{NeuralBTSP} (A: V1 Base) & 5497 & 0.867 & 0.666 & 0.673 & 0.812 & 0.128 & 1.68 & 1.34 & 2.18 \\
 w/o Plasticity ($\eta \equiv 0$) & 5497 & 0.644 & 0.511 & 0.475 & \bfseries 0.913 & \underline{0.177} & 48.40 & 15.30 & 0.00 \\
-w/o Residual Competition ($\gamma_t \equiv 1$) & 5497 & 0.862 & 0.645 & 0.677 & 0.818 & 0.121 & 1.51 & 1.17 & 2.16 \\
+w/o Readout Competition ($\gamma_t \equiv 1$) & 5497 & 0.862 & 0.645 & 0.677 & 0.818 & 0.121 & 1.51 & 1.17 & 2.16 \\
 True Single-Pop. (In-Place) & 5497 & \bfseries 0.899 & \underline{0.726} & 0.717 & \underline{0.886} & 0.129 & 1.66 & 1.21 & 2.18 \\
-w/o Plateau Gate ($g_{\mathrm{plat}} \equiv 1$) & 5497 & 0.827 & 0.631 & 0.648 & 0.831 & 0.146 & 10.36 & 4.07 & 1.82 \\
+w/o Slow-Error Gate ($g_{\mathrm{plat}} \equiv 1$) & 5497 & 0.827 & 0.631 & 0.648 & 0.831 & 0.146 & 10.36 & 4.07 & 1.82 \\
 w/o Milstein Bounds & 5497 & 0.858 & 0.661 & 0.663 & 0.806 & 0.127 & 1.64 & 1.56 & 6.40 \\
 w/o Meta-BPTT (Fixed) & 5497 & 0.847 & 0.632 & 0.664 & 0.769 & 0.150 & 2.10 & 1.51 & 2.08 \\
-Linear LOO CA3 & 23854 & 0.884 & 0.695 & 0.692 & 0.828 & 0.118 & 1.36 & 1.26 & 1.85 \\
+Linear LOO Peer Enc. & 23854 & 0.884 & 0.695 & 0.692 & 0.828 & 0.118 & 1.36 & 1.26 & 1.85 \\
 \addlinespace[2pt]
 B: V1 + Sigmoid Rate Only & 5497 & 0.861 & 0.655 & 0.662 & 0.796 & 0.128 & 1.66 & 1.37 & 2.16 \\
 C: V1 + Per-Chan. Rate Only (ReLU) & 5525 & 0.846 & 0.649 & 0.675 & 0.830 & \bfseries 0.188 & 5.48 & 2.35 & 2.17 \\
