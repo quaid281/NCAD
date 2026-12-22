@@ -11,9 +11,9 @@ Benchmark flaws long masked their fragility. Point adjustment \cite{kim2022towar
 \subsection{Online Monitors, Adaptive Filters, and Fast Weights}
 \label{subsec:rel_online}
 
-Statistical process control handles drift directly. Hotelling's $T^2$ \cite{hotelling1947multivariate}, CUSUM \cite{page1954continuous}, MEWMA \cite{lowry1992multivariate}, and online Projection Approximation Subspace Tracking (PAST) \cite{yang1995past} update reference statistics step by step. Adaptive conformal recalibrators \cite{barber2023conformal, xu2023spci, angelopoulos2023conformalpid} adjust thresholds online to maintain error coverage. Yet linear maps miss nonlinear sensor couplings, and unclamped baselines absorb gradual faults.
+Statistical process control handles drift directly. Hotelling's $T^2$ \cite{hotelling1947multivariate}, CUSUM \cite{page1954continuous}, MEWMA \cite{lowry1992multivariate}, and online Projection Approximation Subspace Tracking (PAST) \cite{yang1995past} update reference statistics step by step. Adaptive conformal recalibrators \cite{barber2023conformal, xu2023spci, angelopoulos2023conformalpid} adjust thresholds online to keep false alarms near a target rate. Yet linear maps miss nonlinear sensor couplings, and unbounded baselines absorb gradual faults.
 
-Fast-weight programmers \cite{schmidhuber1992learning}, differentiable Hebbian layers \cite{miconi2018differentiable}, delta-rule linear Transformers \cite{schlag2021linear, yang2024deltanet}, and test-time training layers \cite{sun2025ttt} update inner-loop weights online. Because they overwrite one store without a permanent healthy reference or hard weight ceiling, weights can grow unchecked and fire false-alarm bursts when earlier modes return.
+Fast-weight programmers \cite{schmidhuber1992learning}, differentiable Hebbian layers \cite{miconi2018differentiable}, delta-rule linear Transformers \cite{schlag2021linear, yang2024deltanet}, and test-time training layers \cite{sun2025ttt} update online weights during inference. Because they overwrite a single set of weights without a permanent healthy reference or hard weight ceiling, weights can grow unchecked and fire false-alarm bursts when earlier modes return.
 
 \subsection{Behavioral-Timescale Synaptic Plasticity}
 \label{subsec:rel_btsp}
