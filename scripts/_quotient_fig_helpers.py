@@ -307,7 +307,7 @@ def build_fig1_architecture(ctrl: Dict[str, Any] | None = None) -> Dict[str, Any
     ax.text(9.5, 9.0, r"$\mathbf{P}_W \mathbf{X}_t = \mathbf{X}_t - \mathbf{1}_W\boldsymbol{\mu}_W^\top$",
             ha="center", va="center", fontsize=7.5, fontweight="bold", color=PAL["zca"], zorder=4)
     ax.text(9.5, 6.5, "Maximal additive invariant", ha="center", va="center", fontsize=7.5, color="#333333", zorder=4)
-    ax.text(9.5, 2.6, r"Exact $+15\sigma$ offset invariance", ha="center", va="center",
+    ax.text(9.5, 2.6, r"$+15\sigma$ inv. (tol. ≤ 1.4e-6)", ha="center", va="center",
             fontsize=7.5, color=PAL["zca"], style="italic", zorder=4)
 
     wire_halo = dict(boxstyle="square,pad=0.04", fc="white", ec="none", alpha=0.92)
