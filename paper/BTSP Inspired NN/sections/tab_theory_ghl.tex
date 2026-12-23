@@ -1,12 +1,12 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3.0pt}
-\caption{Residual-Split Readout Trade-Off Across Fast-Onset Suites and GHL-14}
+\setlength{\tabcolsep}{2.5pt}
+\caption{Diagnostic Audits: (a) Residual-Split Trade-Off, (b) Directional Spectral Blind-Spot Probe, and (c) Causal Adaptive Thresholds}
 \label{tab:theory_ghl}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.3] S[table-format=1.2] @{}}
 \toprule
-& \multicolumn{3}{c}{Dev-19 ($n=19$)} & \multicolumn{3}{c}{Active-11 ($n=11$)} & \multicolumn{3}{c}{GHL-14 ($n=14$)} \\
+& \multicolumn{3}{c}{(a) Dev-19 ($n=19$)} & \multicolumn{3}{c}{Active-11 ($n=11$)} & \multicolumn{3}{c}{GHL-14 ($n=14$)} \\
 \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
 {Decomposed Signal Readout} & {pAUC@5\%} & {ER} & {FPR (\%)} & {pAUC@5\%} & {ER} & {FPR (\%)} & {pAUC@5\%} & {ER} & {FPR (\%)} \\
 \midrule
@@ -16,6 +16,35 @@ Weight displacement ($\|\mathbf{W}_{\mathrm{btsp}}\|_F$) & 0.113 & 0.177 & 9.86 
 Fusion (effective + plastic) & \underline{0.671} & \bfseries 0.660 & 10.83 & \underline{0.626} & \bfseries 0.816 & \underline{39.82} & \underline{0.351} & \underline{0.264} & 6.41 \\
 \bottomrule
 \end{tabular*}
+\vspace{2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.2] S[table-format=2.2] S[table-format=2.1] S[table-format=2.1] S[table-format=2.1] S[table-format=2.1] @{}}
+\toprule
+& \multicolumn{3}{c}{(b) Real Pooled-35 ($n=35$, 3 seeds)} & \multicolumn{4}{c}{Equal-Norm Directional Detection Rate (\%)} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-8}
+{Score Filter (Identical CA Residuals)} & {pAUC@5\% $\uparrow$} & {Test FPR (\%) $\downarrow$} & {FPR p95 (\%) $\downarrow$} & {Zero ($A{=}2$)} & {Zero ($A{=}4$)} & {Low ($A{=}2$)} & {High ($A{=}2$)} \\
+\midrule
+\textbf{Resolvent ($F=0$, default)} & \bfseries 0.889 & \bfseries 0.99 & \bfseries 3.49 & 1.0 & 1.0 & 19.8 & \bfseries 46.3 \\
+Resolvent ($F=0.25$) & \underline{0.888} & \underline{1.06} & \bfseries 3.49 & 1.4 & 9.6 & 19.8 & \underline{45.7} \\
+Resolvent ($F=1.0$) & 0.863 & 5.23 & 43.70 & 76.2 & \underline{95.0} & 65.8 & 43.9 \\
+InvSqrt ($\delta$) & 0.861 & 6.22 & 55.01 & \underline{90.4} & \underline{95.0} & \underline{91.8} & 36.8 \\
+InvSqrt ($10^{-3}$) & 0.846 & 8.99 & 77.10 & \bfseries 95.5 & \bfseries 95.8 & \bfseries 91.9 & 17.6 \\
+Raw $L_2$ Norm & 0.837 & 4.61 & 32.30 & 39.3 & 94.9 & 36.3 & 36.3 \\
+\bottomrule
+\end{tabular*}
+\vspace{2pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.2] S[table-format=1.2] S[table-format=1.2] S[table-format=1.3] S[table-format=2.2] @{}}
+\toprule
+& & \multicolumn{2}{c}{(c) Fixed $p_{99.5}$} & \multicolumn{4}{c}{Causal Adaptive (Ungated, $\theta_{t-1}$)} & \multicolumn{2}{c}{Causal Adaptive (Gated)} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-8} \cmidrule(lr){9-10}
+{Model (Pooled-35, 3 seeds)} & {pAUC@5\% $\uparrow$} & {ER $\uparrow$} & {Test FPR (\%)} & {ER $\uparrow$} & {Test FPR (\%)} & {p95 (\%)} & {Hold FPR (\%)} & {ER $\uparrow$} & {Test FPR (\%)} \\
+\midrule
+\textbf{CA-NeuralBTSP} & \bfseries 0.889 & 0.776 & \bfseries 0.99 & 0.765 & \underline{0.53} & \underline{0.80} & \bfseries 0.56 & \bfseries 0.950 & \underline{7.75} \\
+\textbf{NeuralBTSP} & 0.867 & 0.812 & 1.68 & \bfseries 0.774 & 0.59 & 0.94 & 0.75 & \underline{0.939} & 8.56 \\
+Online LOO NLMS & \bfseries 0.889 & \underline{0.828} & \underline{1.02} & \underline{0.773} & \bfseries 0.51 & \bfseries 0.74 & \underline{0.66} & 0.938 & \bfseries 7.38 \\
+Lite-RelTrans & 0.707 & 0.610 & 10.68 & 0.637 & 0.68 & 1.19 & 1.25 & 0.868 & 12.50 \\
+Frozen NeuralBTSP ($\eta{\equiv}0$) & 0.644 & \bfseries 0.913 & 48.40 & 0.732 & 1.99 & 3.61 & 3.94 & 0.899 & 17.49 \\
+\bottomrule
+\end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per cohort \textbf{bold} (ties bolded); second-best \underline{underlined}. All readouts share one frozen NeuralBTSP forward pass and each fits its own independent causal $\mathcal{X}_{\mathrm{cal}}$ $99.5$th-percentile threshold $\tau_{99.5}$ (Fusion takes the pointwise maximum of cutoff-normalized effective-error and plastic-correction streams before fitting its own $\tau_{99.5}$). ER denotes event recall; FPR denotes test false-positive rate.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per column \textbf{bold} (ties bolded); second-best \underline{underlined}. (a) Single frozen NeuralBTSP forward pass with independent $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs. (b) Equal-norm injections $\pm A\mathbf{q}_i$ on holdout residuals along zero-variance ($n=22$), low-damped ($n=34$), and high-variance ($n=35$) eigenvectors. (c) Trailing-window streaming 99.5th-percentile threshold ($W_{\mathrm{thr}}=2{,}000$, step 16, pre-observation $\theta_{t-1}$, fallback $10^{-6}$); pAUC@5\% is identical across rules.}
 \end{table*}

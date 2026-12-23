@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.4pt}
-\caption{Controlled Component Ablations and CA-NeuralBTSP Component Isolation Under Shared Canonical Phase-1 Weights (Pooled-35)}
+\caption{Controlled Component Ablations, CA-NeuralBTSP Isolation, and Follow-Up Circuit Controls (Pooled-35, Shared Phase-1)}
 \label{tab:ablations}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=5.0] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=2.2] S[table-format=1.2] @{}}
 \toprule
@@ -13,20 +13,24 @@ w/o Plasticity ($\eta \equiv 0$) & 5497 & 0.644 & 0.511 & 0.475 & \bfseries 0.91
 w/o Readout Competition ($\gamma_t \equiv 1$) & 5497 & 0.862 & 0.645 & 0.677 & 0.818 & 0.121 & 1.51 & 1.17 & 2.16 \\
 True Single-Pop. (In-Place) & 5497 & \bfseries 0.899 & \underline{0.726} & 0.717 & \underline{0.886} & 0.129 & 1.66 & 1.21 & 2.18 \\
 w/o Slow-Error Gate ($g_{\mathrm{plat}} \equiv 1$) & 5497 & 0.827 & 0.631 & 0.648 & 0.831 & 0.146 & 10.36 & 4.07 & 1.82 \\
-w/o Milstein Bounds & 5497 & 0.858 & 0.661 & 0.663 & 0.806 & 0.127 & 1.64 & 1.56 & 6.40 \\
+w/o Milstein Bounds (Additive Update) & 5497 & 0.858 & 0.661 & 0.663 & 0.806 & 0.127 & 1.64 & 1.56 & 6.40 \\
 w/o Meta-BPTT (Fixed) & 5497 & 0.847 & 0.632 & 0.664 & 0.769 & 0.150 & 2.10 & 1.51 & 2.08 \\
 Linear LOO Peer Enc. & 23854 & 0.884 & 0.695 & 0.692 & 0.828 & 0.118 & 1.36 & 1.26 & 1.85 \\
-\addlinespace[2pt]
+\addlinespace[1.5pt]
 B: V1 + Sigmoid Rate Only & 5497 & 0.861 & 0.655 & 0.662 & 0.796 & 0.128 & 1.66 & 1.37 & 2.16 \\
 C: V1 + Per-Chan. Rate Only (ReLU) & 5525 & 0.846 & 0.649 & 0.675 & 0.830 & \bfseries 0.188 & 5.48 & 2.35 & 2.17 \\
 D: V1 + Per-Chan. Thresh. Only & 5525 & 0.831 & 0.644 & 0.634 & 0.810 & 0.142 & 9.22 & 2.90 & 1.75 \\
 E: V1 + Per-Chan. Comp. Only & 5497 & 0.868 & 0.671 & 0.688 & 0.778 & 0.110 & 1.31 & 0.97 & 2.17 \\
 F: V1 + Revised P2 Only (s1) & 5497 & 0.889 & \bfseries 0.728 & 0.738 & 0.822 & 0.101 & 1.20 & 0.94 & 2.24 \\
-H: V1 + Per-Chan. Comp. + Rev. P2 (s1) & 5497 & \underline{0.892} & 0.711 & \bfseries 0.748 & 0.783 & 0.085 & \underline{1.01} & 0.76 & 2.24 \\
-$\text{G}_{\mathrm{s4}}$: CA Budget-Matched (s4) & 5553 & 0.890 & 0.708 & \underline{0.745} & 0.786 & 0.082 & 1.07 & \underline{0.75} & 2.23 \\
-G: \textbf{CA-NeuralBTSP} (Full, s1) & 5553 & 0.889 & 0.707 & 0.743 & 0.776 & 0.080 & \bfseries 0.99 & \bfseries 0.73 & 2.27 \\
+H: V1 + Per-Chan. Comp. + Rev. P2 (s1) & 5497 & \underline{0.892} & 0.711 & \bfseries 0.748 & 0.783 & 0.085 & 1.01 & 0.76 & 2.24 \\
+$\text{G}_{\mathrm{s4}}$: CA, Phase-2 Compute Matched to A (s4) & 5553 & 0.890 & 0.708 & 0.745 & 0.786 & 0.082 & 1.07 & 0.75 & 2.23 \\
+G: \textbf{CA-NeuralBTSP} (Full, s1) & 5553 & 0.889 & 0.707 & 0.743 & 0.776 & 0.080 & 0.99 & 0.73 & 2.27 \\
+\addlinespace[1.5pt]
+$\text{H}_{\mathrm{sig}}$: H + Global Sigmoid $\eta$ (Follow-Up) & 5497 & \underline{0.892} & 0.714 & \underline{0.747} & 0.781 & 0.084 & 1.03 & 0.75 & 2.23 \\
+CA + Clipped Delta (Scaled, $W_{\max}\boldsymbol{\Delta}$) & 5553 & 0.889 & 0.699 & 0.744 & 0.760 & 0.075 & \bfseries 0.89 & \bfseries 0.67 & 2.46 \\
+CA + Clipped Delta (Unscaled, $\boldsymbol{\Delta}$) & 5553 & 0.891 & 0.699 & 0.743 & 0.764 & 0.083 & \underline{0.96} & \underline{0.72} & 2.41 \\
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Top: drop-one ablations of NeuralBTSP (A); bottom: CA-NeuralBTSP isolation (s4: stride 4, $L_{\mathrm{ep}}\le 128$, 93.3k steps; s1: stride 1, $L_{\mathrm{ep}}\le 192$, 428.9k steps). Plastic rows share one Phase-1 checkpoint per (stream, seed) across $\{42, 123, 456\}$ ($0.0\%$ non-finite), matching Table~\ref{tab:online_controls}; $\max|\mathbf{W}|$ reports stream-means of per-run peak magnitudes (global max $\le 2.500$ for bounded BTSP). Best \textbf{bold}; second-best \underline{underlined}.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Top: drop-one ablations of NeuralBTSP (A); middle: CA-NeuralBTSP isolation (s4: stride 4, $L_{\mathrm{ep}}\le 128$, 93.3k steps; s1: stride 1, $L_{\mathrm{ep}}\le 192$, 428.9k steps); bottom: follow-up controls on identical Phase-1 checkpoints ($\{42, 123, 456\}$, $0.0\%$ non-finite). $\max|\mathbf{W}|$ reports stream-means of per-run peak magnitudes (global max $\le 2.500$ for bounded/clipped rows). Best \textbf{bold}; second-best \underline{underlined} (ties marked).}
 \end{table*}

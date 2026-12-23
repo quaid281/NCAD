@@ -1,8 +1,8 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.2pt}
-\caption{Synthetic Physical Stress Probes ($K = 9$, Three Seeds) and Stream- vs.\ Dataset-Clustered Statistical Contrasts (cal0.005)}
+\setlength{\tabcolsep}{2.0pt}
+\caption{Synthetic Stress Probes ($K = 9$), Paired Statistical Contrasts (cal0.005), and Follow-Up Exact VUS \& Miss-Aware Delay}
 \label{tab:probes_stats}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -36,7 +36,7 @@ NCAD ($W = 320$, 265.5k) & 0.000 & 0.017 & 0.444 & 0.002 & 0.001 & 0.490 & 0.57 
 Linear level monitor$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \bfseries 1.000 & \bfseries 0.572 & 0.839 & 0.72 & 0.00 & {--} & {--} \\
 \bottomrule
 \end{tabular*}
-\vspace{4pt}
+\vspace{3pt}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
     l l l r c r r c S[table-format=1.3]
@@ -51,19 +51,20 @@ Linear level monitor$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \
 \midrule
 \multirow{10}{*}{Archive-118}
  & Quotient-DSM vs.\ Quotient-ZCA & pA@5 & $+0.011$ & $[-0.001,\, +0.026]$ & 0.812 & $-0.007$ & $[-0.060,\, +0.029]$ & 0.961 \\
- & Quotient-ZCA vs.\ Quotient-ZCA-Rand & tFPR (pp) & $-0.55$ & $[-1.54,\, +0.43]$ & 0.018 & $-0.56$ & $[-1.75,\, +0.61]$ & 0.324 \\
- & Quotient-DSM vs.\ Quotient-DSM-Rand & pA@5 & $+0.213$ & $[+0.164,\, +0.264]$ & $2.6\!\times\!10^{-10}$ & $+0.301$ & $[+0.187,\, +0.419]$ & 0.004 \\
- & Quotient-DSM vs.\ Quotient-FrozenDSM & tFPR (pp) & $-1.81$ & $[-3.63,\, -0.38]$ & $4.8\!\times\!10^{-4}$ & $-1.17$ & $[-2.49,\, -0.25]$ & 0.016 \\
+ & Centered vs.\ Uncentered (6-ep.) & pA@5 & $+0.068$ & $[+0.037,\, +0.102]$ & $3.4\!\times\!10^{-4}$ & $+0.167$ & $[+0.044,\, +0.339]$ & 0.004 \\
+ & Centered vs.\ Uncentered (6-ep.) & tFPR (pp) & $-11.52$ & $[-16.70,\, -6.81]$ & $3.5\!\times\!10^{-4}$ & $-18.27$ & $[-41.47,\, -2.41]$ & 0.016 \\
+ & Ridge vs.\ Resolvent (Dev-19 tuned) & pA@5 & $+0.019$ & $[+0.007,\, +0.033]$ & 0.0055 & $+0.025$ & $[+0.012,\, +0.037]$ & 0.004 \\
  & Quotient-ZCA vs.\ Centered-MultiLag & pA@5 & $+0.059$ & $[+0.014,\, +0.106]$ & 0.045 & $+0.089$ & $[-0.035,\, +0.237]$ & 0.332 \\
  & Quotient-ZCA vs.\ Centered-Brenier & pA@5 & $+0.085$ & $[+0.046,\, +0.127]$ & $5.9\!\times\!10^{-5}$ & $+0.097$ & $[+0.003,\, +0.198]$ & 0.082 \\
  & Quotient-ZCA vs.\ Centered-AE & pA@5 & $+0.167$ & $[+0.118,\, +0.219]$ & $1.2\!\times\!10^{-9}$ & $+0.174$ & $[+0.048,\, +0.326]$ & 0.020 \\
  & Quotient-ZCA vs.\ NCAD & pA@5 & $+0.212$ & $[+0.154,\, +0.269]$ & $2.7\!\times\!10^{-9}$ & $+0.311$ & $[+0.170,\, +0.452]$ & 0.008 \\
  & Quotient-ZCA vs.\ Centered-TimesNet & pA@5 & $+0.420$ & $[+0.357,\, +0.481]$ & $1.2\!\times\!10^{-16}$ & $+0.435$ & $[+0.352,\, +0.526]$ & 0.004 \\
  & Quotient-ZCA vs.\ Centered-CATCH & tFPR (pp) & $-17.78$ & $[-22.17,\, -13.46]$ & $1.2\!\times\!10^{-15}$ & $-11.80$ & $[-17.85,\, -5.83]$ & 0.004 \\
-\addlinespace[2pt]
-\multirow{7}{*}{Holdout-131}
+\addlinespace[1.5pt]
+\multirow{8}{*}{Holdout-131}
  & Quotient-ZCA vs.\ Quotient-DSM & pA@5 & $+0.035$ & $[+0.022,\, +0.049]$ & $1.1\!\times\!10^{-6}$ & $+0.035$ & $[+0.002,\, +0.079]$ & 0.250 \\
- & Quotient-ZCA vs.\ Quotient-ZCA-Rand & tFPR (pp) & $-0.54$ & $[-0.77,\, -0.32]$ & $6.3\!\times\!10^{-8}$ & $-0.39$ & $[-0.69,\, -0.11]$ & 0.250 \\
+ & Centered vs.\ Uncentered (6-ep.) & pA@5 & $+0.057$ & $[+0.038,\, +0.079]$ & $5.4\!\times\!10^{-10}$ & $+0.060$ & $[+0.015,\, +0.117]$ & 0.250 \\
+ & Ridge vs.\ Resolvent (Dev-19 tuned) & pA@5 & $+0.016$ & $[+0.005,\, +0.028]$ & 0.0077 & $+0.024$ & $[+0.000,\, +0.053]$ & 0.250 \\
  & Quotient-ZCA vs.\ Centered-AE & pA@5 & $+0.026$ & $[+0.006,\, +0.046]$ & 0.0013 & $+0.050$ & $[+0.001,\, +0.127]$ & 0.250 \\
  & Quotient-ZCA vs.\ Centered-Brenier & pA@5 & $+0.097$ & $[+0.064,\, +0.133]$ & $5.2\!\times\!10^{-7}$ & $+0.053$ & $[-0.034,\, +0.160]$ & 1.000 \\
  & Quotient-ZCA vs.\ Centered-MultiLag & pA@5 & $+0.096$ & $[+0.062,\, +0.130]$ & $1.0\!\times\!10^{-7}$ & $+0.080$ & $[+0.035,\, +0.128]$ & 0.250 \\
@@ -71,6 +72,37 @@ Linear level monitor$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \
  & Quotient-ZCA vs.\ Centered-CATCH & pA@5 & $+0.282$ & $[+0.238,\, +0.326]$ & $1.9\!\times\!10^{-18}$ & $+0.234$ & $[+0.119,\, +0.361]$ & 0.250 \\
 \bottomrule
 \end{tabular*}
+\vspace{3pt}
+\begin{tabular*}{\textwidth}{
+    @{\extracolsep{\fill}}
+    l l
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=2.1]
+    S[table-format=3.1]
+    S[table-format=3.1]
+    S[table-format=2.1]
+    S[table-format=2.1]
+    S[table-format=3.1]
+    S[table-format=3.1]
+    @{}
+}
+\toprule
+\multicolumn{11}{@{}l}{\textbf{(c) Follow-Up Exact VUS ($W = 64$) \cite{paparrizos2022volume} and Miss-Aware Detection Delay (Quotient-ZCA vs.\ Ridge Mahalanobis, $u = 10^{-3}$, Three Seeds)}} \\
+\midrule
+& & \multicolumn{2}{c}{\textbf{Exact VUS ($W = 64$)}} & \multicolumn{4}{c}{\textbf{Frozen cal0.005 ($p_{99.5}$)}} & \multicolumn{3}{c}{\textbf{Static SPOT ($q = 10^{-3}$)}} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-8} \cmidrule(lr){9-11}
+\textbf{Cohort} & \textbf{Model} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{VUS-ROC $\uparrow$}} & {\textbf{Miss (\%) $\downarrow$}} & {\textbf{Cond.\ (st)}} & {\textbf{Cens.\ (st) $\downarrow$}} & {\textbf{$\le 64$ (\%) $\uparrow$}} & {\textbf{Miss (\%) $\downarrow$}} & {\textbf{Cond.\ (st)}} & {\textbf{Cens.\ (st) $\downarrow$}} \\
+\midrule
+\multirow{2}{*}{Archive-118 ($n = 117$)}
+ & Quotient-ZCA & 0.243 & 0.668 & 28.5 & 103.6 & 143.5 & 53.7 & 44.3 & 126.3 & 206.6 \\
+ & Ridge ($u = 10^{-3}$) & \bfseries 0.252 & \bfseries 0.678 & \bfseries 27.4 & 96.5 & \bfseries 134.2 & \bfseries 56.4 & \bfseries 41.1 & 137.8 & \bfseries 180.6 \\
+\addlinespace[1.5pt]
+\multirow{2}{*}{Holdout-131 ($n = 131$)}
+ & Quotient-ZCA & 0.281 & 0.690 & 24.3 & 90.5 & 135.3 & 43.0 & 39.1 & 121.7 & 197.3 \\
+ & Ridge ($u = 10^{-3}$) & \bfseries 0.317 & \bfseries 0.712 & \bfseries 21.0 & 90.8 & \bfseries 119.4 & \bfseries 45.4 & \bfseries 36.7 & 114.9 & \bfseries 196.6 \\
+\bottomrule
+\end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} (a) After 320: recall on steps $[320, 800)$; B1: nominal FPR (\%) and shift gap (rel.\ err.\ $\le 1.4\!\times\!10^{-6}$; NCAD $0.116 = 62\%$ of $\tau$); B2: steps until 16 quiet steps ($^{\ddagger}$0--2 alarms; $^{\dagger}$CPU ref.). (b) Stream CI: 4{,}000-resample bootstrap, Holm $p$ ($m = 18$ Archive-118, $m = 13$ Holdout-131). Cluster CI: 4{,}000 hierarchical resamples on dataset means (Ds.\ $\Delta$); Clust.\ $p$: sign-flip permutation ($G = 9$ min $0.004$, $G = 3$ min $0.250$).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} (a) After 320: recall on $[320, 800)$; B1 rel.\ err.\ $\le 1.4\!\times\!10^{-6}$ (NCAD $0.116 = 62\%$ of $\tau$); B2: steps to 16 quiet steps ($^{\ddagger}$0--2 alarms; $^{\dagger}$CPU ref.). (b) 4{,}000-resample stream bootstrap + Holm $p$ ($m = 18$ primary Archive-118, $m = 13$ Holdout-131, $m = 3$ follow-up families); hierarchical cluster CI + sign-flip $p$ ($G = 9$ min $0.004$, $G = 3$ min $0.250$). (c) Exact VUS \cite{paparrizos2022volume}; Cond.: mean delay on detected events only (unbolded because misses bias it down); Cens.: missed events assigned full event duration; $\le 64$: share detected within 64 steps.}
 \end{table*}
