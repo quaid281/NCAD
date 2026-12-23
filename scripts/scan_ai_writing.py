@@ -32,6 +32,7 @@ P0_PATTERNS = {
     "Codebase relative path": r"\b(?:reports|scripts|src|mTSBench_data|data|benchmarks|tests)[\/\\][a-zA-Z0-9_\-\.\/\\]+",
     "Raw artifact filename": r"\b[a-zA-Z0-9_\-]+\.(?:csv|tsv|py|sh|json|pt|pth)\b",
     "Significance inflation": r"\b(?:game[- ]changer|groundbreaking|revolutionary|unprecedented|paradigm\s+shift|transformative)\b",
+    "Meta-prompting phrasing": r"\b(?:plain[- ]english|in\s+plain\s+language|in\s+simple\s+terms)\b",
 }
 
 # P0: Unanchored comparative assertions (comparatives without numerical evidence on the line)
