@@ -47,6 +47,7 @@ This reference manual compiles the complete methodology from Dr. Andrey Churkin'
      ax.set_ylim(y_median - plotting_range / 2, y_median + plotting_range / 2)
      ```
   4. **Never call `plt.tight_layout()`** when preserving locked square geometry or 3D box aspect ratios, as `tight_layout()` mutates the subplot box dimensions unpredictably.
+  5. **Zero Left/Right Whitespace (Tight Horizontal Crop):** Always export with `bbox_inches="tight", pad_inches=0.02` and verify that left and right empty margins are `<= 2.0%` (target `~0–1%`) via `verify_vector_figure.py --require-tight-sides`. Because Matplotlib writes a full-canvas background `<path>`/`<rect>` into SVGs, Inkscape's `--export-area-drawing` can keep blank side gutters; `trim_pdf_horizontal_margins()` in `ieee_vector_style.py` crops the PDF `mediabox`/`cropbox` tightly to the non-background ink bounds (leaving `1.5 pt` breathing room so ticks and borders never clip). In LaTeX, place figures edge-to-edge (`width=\columnwidth` or `width=\textwidth`).
 
 ### 4. Simplify, Declutter & Visual Hierarchy
 - **Grid Lines**:

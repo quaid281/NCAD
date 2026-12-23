@@ -26,6 +26,7 @@ import torch.nn.functional as F
 from src.models.neural_btsp import (
     TwoPopNeuralBTSPModel,
     _build_whitener_from_residuals,
+    _phase2_episodes,
     _uni_ema_traces_numba,
 )
 from src.models.online_adaptive_baselines import (
@@ -37,17 +38,6 @@ from src.models.online_adaptive_baselines import (
     _fit_loo_ridge_init,
     _to_asinh,
 )
-
-
-def _backbone_phase1_param_count(backbone: TwoPopNeuralBTSPModel) -> int:
-    """Count static Phase-1 encoder + readout parameters (excluding unused Phase-2 slots)."""
-    p1 = [
-        backbone.ch_emb, backbone.mix_w, backbone.w_base, backbone.b_base,
-        *backbone.node_mlp.parameters(), *backbone.ca3_mlp.parameters(),
-    ]
-    if backbone.uni_proj is not None and backbone.logit_lam_uni is not None:
-        p1.extend([backbone.logit_lam_uni, *backbone.uni_proj.parameters()])
-    return int(sum(p.numel() for p in p1))
 
 
 def _load_or_fit_phase1_backbone(
@@ -70,28 +60,6 @@ def _load_or_fit_phase1_backbone(
         p.requires_grad_(False)
     backbone.eval()
     return p1_val_mse
-
-
-def _build_meta_episodes(
-    backbone: TwoPopNeuralBTSPModel, x_sel: np.ndarray, x_q: np.ndarray, device: torch.device,
-) -> Tuple[Optional[torch.Tensor], Optional[torch.Tensor], Optional[torch.Tensor]]:
-    """Build disjoint nominal Phase-2 meta-learning episodes matching ``TwoPopNeuralBTSPModel``."""
-    ep_y, ep_yb, ep_phi = [], [], []
-    meta_blks = [b for b in (x_sel[:: backbone.meta_stride], x_q[:: backbone.meta_stride]) if len(b) >= 16]
-    if not meta_blks:
-        return None, None, None
-    l_ep = min(128, min(len(b) for b in meta_blks))
-    with torch.no_grad():
-        for blk in meta_blks:
-            bt = torch.from_numpy(np.ascontiguousarray(backbone._standardize(blk))).unsqueeze(0).to(device)
-            ye, yb, ph = backbone.encode_ca3(bt)
-            for s in range(0, len(blk) - l_ep + 1, 32):
-                ep_y.append(ye[0, s : s + l_ep])
-                ep_yb.append(yb[0, s : s + l_ep])
-                ep_phi.append(ph[0, s : s + l_ep])
-    if not ep_y:
-        return None, None, None
-    return torch.stack(ep_y, dim=0), torch.stack(ep_yb, dim=0), torch.stack(ep_phi, dim=0)
 
 
 @njit(cache=True)
@@ -419,10 +387,11 @@ class BoundedDeltaFWP(NeuralDeltaFWP):
             self.backbone, tr_wins, sel_wins, q_wins, device, p1_epochs, seed, phase1_source
         )
         x_sel, x_q = sel_wins[:, -1, :].astype(np.float32, copy=False), q_wins[:, -1, :].astype(np.float32, copy=False)
-        bat_y, bat_yb, bat_phi = _build_meta_episodes(self.backbone, x_sel, x_q, device)
+        episodes = _phase2_episodes(self.backbone, x_sel, x_q, device)
 
         p2_meta_mse = p1_val_mse
-        if bat_y is not None and bat_yb is not None and bat_phi is not None and p2_epochs > 0:
+        if episodes is not None and p2_epochs > 0:
+            bat_y, bat_yb, bat_phi = episodes
             opt2 = torch.optim.AdamW([self.raw_eta, self.raw_rho], lr=2e-2)
             warm = min(8, bat_y.shape[1] // 4)
             mse_st = torch.mean((bat_y[:, warm:] - bat_yb[:, warm:]) ** 2).detach() + 1e-4
@@ -502,7 +471,7 @@ class SinglePopPlasticBTSP(nn.Module):
 
     def param_count(self) -> int:
         p2 = [self.logit_lam_d, self.logit_lam_p, self.logit_lam_e, self.raw_eta, self.raw_theta, self.raw_rho]
-        return _backbone_phase1_param_count(self.backbone) + int(sum(p.numel() for p in p2))
+        return int(sum(p.numel() for p in self.backbone.phase1_parameters() + p2))
 
     def encode_ca3(self, x_seq: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         return self.backbone.encode_ca3(x_seq)
@@ -551,10 +520,11 @@ class SinglePopPlasticBTSP(nn.Module):
         w0_t, b0_t, w_bound = self._init_readout_and_bound()
         self.w_bound_ = w_bound
         x_sel, x_q = sel_wins[:, -1, :].astype(np.float32, copy=False), q_wins[:, -1, :].astype(np.float32, copy=False)
-        bat_y, bat_yb, bat_phi = _build_meta_episodes(self.backbone, x_sel, x_q, device)
+        episodes = _phase2_episodes(self.backbone, x_sel, x_q, device)
 
         p2_meta_mse = p1_val_mse
-        if bat_y is not None and bat_yb is not None and bat_phi is not None and p2_epochs > 0:
+        if episodes is not None and p2_epochs > 0:
+            bat_y, bat_yb, bat_phi = episodes
             p2_params = [self.logit_lam_d, self.logit_lam_p, self.logit_lam_e, self.raw_eta, self.raw_theta, self.raw_rho]
             opt2 = torch.optim.AdamW(p2_params, lr=2e-2)
             warm = min(8, bat_y.shape[1] // 4)

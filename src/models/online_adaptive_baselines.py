@@ -9,23 +9,29 @@ from numba import njit
 import torch
 import torch.nn as nn
 
-from src.models.neural_btsp import TwoPopNeuralBTSPModel, _build_whitener_from_residuals, _uni_ema_traces_numba
+from src.models._jepa_utils import carry_forward_missing
+from src.models.neural_btsp import (
+    TwoPopNeuralBTSPModel,
+    _build_whitener_from_residuals,
+    _fit_standardizer,
+    _phase2_episodes,
+    _training_tail,
+    _uni_ema_traces_numba,
+)
 
 _UNI_L0 = float(1.0 / (1.0 + np.exp(-0.5)))
 _UNI_L1 = float(1.0 / (1.0 + np.exp(-2.6)))
 
 
 def _extract_tr_moments(tr_wins: np.ndarray, k_ch: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    x_tr = (
-        tr_wins[:, -min(16, tr_wins.shape[1]) :, :].reshape(-1, k_ch)
-        if tr_wins.shape[1] > 1 else tr_wins[:, -1, :]
-    ).astype(np.float32, copy=False)
-    return x_tr, x_tr.mean(axis=0).astype(np.float32), np.maximum(x_tr.std(axis=0), 1e-4).astype(np.float32)
+    x_tr = _training_tail(tr_wins)
+    return (x_tr, *_fit_standardizer(x_tr))
 
 
 def _to_asinh(x_raw: np.ndarray, x_mu: np.ndarray, x_sd: np.ndarray) -> np.ndarray:
+    """Standardize and compress ``(T, K)`` readings, carrying the last finite value over gaps."""
     x_std = (x_raw.astype(np.float64, copy=False) - x_mu.astype(np.float64)) / x_sd.astype(np.float64)
-    return np.ascontiguousarray(np.arcsinh(x_std), dtype=np.float64)
+    return np.ascontiguousarray(np.arcsinh(carry_forward_missing(torch.from_numpy(x_std), dim=0).numpy()), dtype=np.float64)
 
 
 def _fit_loo_ridge_init(y_tr: np.ndarray, alpha: float = 1e-2) -> Tuple[np.ndarray, np.ndarray]:
@@ -306,8 +312,8 @@ class _BaseOnlineAdaptiveBaseline:
     grid: Tuple[float, ...] = ()
     hp_name: str = "hp"
 
-    def __init__(self, input_dim: int) -> None:
-        self.input_dim = int(input_dim)
+    def __init__(self, input_dim: int, gain_floor: float = 0.0) -> None:
+        self.input_dim, self.gain_floor = int(input_dim), float(gain_floor)
         self.x_mu_: Optional[np.ndarray] = None
         self.x_sd_: Optional[np.ndarray] = None
         self._whiten: Optional[Dict[str, np.ndarray]] = None
@@ -336,7 +342,7 @@ class _BaseOnlineAdaptiveBaseline:
                 best_mse, best_hp, best_res = mse, float(hp), (rs, rq)
         assert best_res is not None
         self.selected_hp_ = best_hp
-        self._whiten = _build_whitener_from_residuals([best_res[0], best_res[1]])
+        self._whiten = _build_whitener_from_residuals([best_res[0], best_res[1]], gain_floor=self.gain_floor)
         self.telemetry_ = {f"selected_{self.hp_name}": best_hp, "sel_q_mse": best_mse}
         return dict(self.telemetry_)
 
@@ -393,9 +399,11 @@ class NeuralDeltaFWP(nn.Module):
     """Matched-capacity Neural DeltaNet FWP sharing frozen Phase-1 LOO CA3 encoder."""
 
     def __init__(
-        self, input_dim: int, d_node: int = 16, d_ca3: int = 24, eta_l1: float = 0.05, meta_stride: int = 4
+        self, input_dim: int, d_node: int = 16, d_ca3: int = 24, eta_l1: float = 0.05, meta_stride: int = 4,
+        gain_floor: float = 0.0,
     ) -> None:
         super().__init__()
+        self.gain_floor = float(gain_floor)
         self.backbone = TwoPopNeuralBTSPModel(
             input_dim=input_dim, d_node=d_node, d_ca3=d_ca3, eta_l1=eta_l1, meta_stride=meta_stride
         )
@@ -405,13 +413,7 @@ class NeuralDeltaFWP(nn.Module):
         self.telemetry_: Dict[str, float] = {}
 
     def phase1_param_count(self) -> int:
-        p1 = [
-            self.backbone.ch_emb, self.backbone.mix_w, self.backbone.w_base, self.backbone.b_base,
-            *self.backbone.node_mlp.parameters(), *self.backbone.ca3_mlp.parameters(),
-        ]
-        if self.backbone.uni_proj is not None and self.backbone.logit_lam_uni is not None:
-            p1.extend([self.backbone.logit_lam_uni, *self.backbone.uni_proj.parameters()])
-        return int(sum(p.numel() for p in p1) + 2)
+        return int(sum(p.numel() for p in self.backbone.phase1_parameters()) + 2)
 
     def _eta_rho_float(self) -> Tuple[float, float]:
         return float((0.95 * torch.sigmoid(self.raw_eta)).item()), float((0.02 * torch.sigmoid(self.raw_rho)).item())
@@ -439,21 +441,11 @@ class NeuralDeltaFWP(nn.Module):
         self.backbone.eval()
 
         x_sel, x_q = sel_wins[:, -1, :].astype(np.float32, copy=False), q_wins[:, -1, :].astype(np.float32, copy=False)
-        ep_y, ep_yb, ep_phi = [], [], []
-        meta_blks = [b for b in (x_sel[:: self.backbone.meta_stride], x_q[:: self.backbone.meta_stride]) if len(b) >= 16]
-        if meta_blks:
-            l_ep = min(128, min(len(b) for b in meta_blks))
-            with torch.no_grad():
-                for blk in meta_blks:
-                    ye, yb, ph = self.backbone.encode_ca3(
-                        torch.from_numpy(np.ascontiguousarray(self.backbone._standardize(blk))).unsqueeze(0).to(device)
-                    )
-                    for s in range(0, len(blk) - l_ep + 1, 32):
-                        ep_y.append(ye[0, s : s + l_ep]); ep_yb.append(yb[0, s : s + l_ep]); ep_phi.append(ph[0, s : s + l_ep])
+        episodes = _phase2_episodes(self.backbone, x_sel, x_q, device)
 
         p2_meta_mse = p1_val_mse
-        if ep_y and p2_epochs > 0:
-            bat_y, bat_yb, bat_phi = torch.stack(ep_y, 0), torch.stack(ep_yb, 0), torch.stack(ep_phi, 0)
+        if episodes is not None and p2_epochs > 0:
+            bat_y, bat_yb, bat_phi = episodes
             opt2 = torch.optim.AdamW([self.raw_eta, self.raw_rho], lr=2e-2)
             warm = min(8, bat_y.shape[1] // 4)
             mse_st = torch.mean((bat_y[:, warm:] - bat_yb[:, warm:]) ** 2).detach() + 1e-4
@@ -472,7 +464,7 @@ class NeuralDeltaFWP(nn.Module):
         yq, ybq, phq = self.backbone._encode_ca3_batched(x_q)
         ds_p, _ = _delta_fwp_rollout_numba(ys, ybs, phs, eta_v, rho_v)
         dq_p, _ = _delta_fwp_rollout_numba(yq, ybq, phq, eta_v, rho_v)
-        self._whiten = _build_whitener_from_residuals([ds_p, dq_p])
+        self._whiten = _build_whitener_from_residuals([ds_p, dq_p], gain_floor=self.gain_floor)
         y_ref = np.concatenate([ys[min(16, len(ys) // 4) :], yq[min(16, len(yq) // 4) :]], axis=0)
         p_ref = np.concatenate([ds_p[min(16, len(ds_p) // 4) :], dq_p[min(16, len(dq_p) // 4) :]], axis=0)
         self.w_skill_ = float(np.clip(1.0 - float(np.mean(p_ref * p_ref)) / (float(np.var(y_ref, axis=0).mean()) + 1e-6), 0.0, 1.0))

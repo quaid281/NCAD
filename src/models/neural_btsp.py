@@ -1,6 +1,9 @@
 """Two-Compartment, Two-Population Differentiable Neural BTSP Architecture.
 
-Grounded in Magee (2026, Nature Neuroscience) and Milstein et al. (2021):
+Inspired by Magee (2026, Nature Neuroscience) and Milstein et al. (2021). The update is a
+gated, bounded delta rule, not a biophysical BTSP model: the sign of the prediction-error
+trace ``q`` picks potentiation or depression, and the current weight only scales the step.
+In Milstein et al. the current weight itself sets the direction.
   1. Leave-One-Out CA3 encoder (exact zero self-leakage for K >= 2; causal
      multi-scale traces for K = 1) operating on scale-preserving ``asinh(x)``.
   2. EC3 distal sensory target ``y_ec3 = asinh(x)`` across all K channels,
@@ -8,8 +11,8 @@ Grounded in Magee (2026, Nature Neuroscience) and Milstein et al. (2021):
   3. Coexisting stabilized (``w_base``) and plastic (``W_btsp(t), b_btsp(t)``)
      CA1 populations with OLM feedback, leaky apical dendritic voltage ``V_d``,
      presynaptic eligibility trace ``e``, regenerative plateau gate ``g_plat``,
-     and Milstein-Magee bidirectional weight-dependent synaptic updates bounded
-     structurally inside ``[-w_max, +w_max]``.
+     and error-signed saturating updates bounded structurally inside
+     ``[-w_max, +w_max]``.
   4. Two-phase training + meta-learning of biophysical plasticity parameters via
      exact TorchScript BPTT on disjoint nominal ``(X_sel, X_q)`` episodes.
 """
@@ -24,6 +27,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from src.models._jepa_utils import carry_forward_missing
 from src.scoring.btsp_monodict import _fit_resolvent_whitener
 
 
@@ -305,19 +309,20 @@ def _build_whitener_from_residuals(
     d_blocks: list[np.ndarray],
     v_blocks: Optional[list[np.ndarray]] = None,
     min_warm: int = 16,
+    gain_floor: float = 0.0,
 ) -> dict[str, Any]:
     """Fit centered somatic ``d_eff`` (and optional ``V_d``) resolvent whitener on nominal blocks."""
     d_cat = np.concatenate([b[min(min_warm, max(0, len(b) // 4)) :] for b in d_blocks if len(b) > 0], axis=0)
     k_ch = d_cat.shape[1]
     ones_mask = np.ones(k_ch, dtype=bool)
-    mu_d, w_d = _fit_resolvent_whitener(d_cat.astype(np.float64), ones_mask)
+    mu_d, w_d = _fit_resolvent_whitener(d_cat.astype(np.float64), ones_mask, gain_floor)
     out: dict[str, Any] = {
         "mu_d": mu_d.astype(np.float64),
         "w_d": w_d.astype(np.float64),
     }
     if v_blocks is not None:
         v_cat = np.concatenate([b[min(min_warm, max(0, len(b) // 4)) :] for b in v_blocks if len(b) > 0], axis=0)
-        mu_v, w_v = _fit_resolvent_whitener(v_cat.astype(np.float64), ones_mask)
+        mu_v, w_v = _fit_resolvent_whitener(v_cat.astype(np.float64), ones_mask, gain_floor)
         sc_d_nom = np.linalg.norm((d_cat - mu_d[None, :]) @ w_d, axis=1)
         sc_v_nom = np.linalg.norm((v_cat - mu_v[None, :]) @ w_v, axis=1)
         out["mu_v"] = mu_v.astype(np.float64)
@@ -325,6 +330,98 @@ def _build_whitener_from_residuals(
         out["q_d"] = float(max(np.quantile(sc_d_nom, 0.995), 1e-6))
         out["q_v"] = float(max(np.quantile(sc_v_nom, 0.995), 1e-6))
     return out
+
+
+def _fit_standardizer(x_tr: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Return per-sensor training mean and floored standard deviation."""
+    if not np.isfinite(x_tr).all():
+        raise ValueError("Training readings contain NaN or Inf; impute or drop them before fitting.")
+    return x_tr.mean(axis=0).astype(np.float32), np.maximum(x_tr.std(axis=0), 1e-4).astype(np.float32)
+
+
+def _training_tail(tr_wins: np.ndarray) -> np.ndarray:
+    """Flatten the last 16 steps of each training window, which tile the block at stride 16."""
+    return tr_wins[:, -min(16, tr_wins.shape[1]) :, :].reshape(-1, tr_wins.shape[2]).astype(np.float32, copy=False)
+
+
+@torch.inference_mode()
+def _phase1_selection_mse(model: nn.Module, x_sel: np.ndarray, device: torch.device) -> float:
+    """Frozen-readout error on ``X_sel``, kept in time order for the K=1 traces."""
+    model.eval()
+    sel_t = torch.from_numpy(np.ascontiguousarray(model._standardize(x_sel))).to(device)
+    y_e, y_b, _ = model.encode_ca3(sel_t.unsqueeze(0) if model.input_dim == 1 else sel_t.unsqueeze(1))
+    return float(F.mse_loss(y_b, y_e).item())
+
+
+def fit_phase1_backbone(
+    model: nn.Module, tr_wins: np.ndarray, sel_wins: np.ndarray, device: torch.device, p1_epochs: int = 30, seed: int = 42,
+) -> Tuple[Dict[str, torch.Tensor], np.ndarray, np.ndarray, float]:
+    """Train the CA3->CA1 backbone strictly on ``tr_wins`` and keep the best ``sel_wins`` checkpoint."""
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    model.to(device)
+    x_tr, x_sel = _training_tail(tr_wins), sel_wins[:, -1, :].astype(np.float32, copy=False)
+    model.x_mu_, model.x_sd_ = _fit_standardizer(x_tr)
+    if model.input_dim == 1:
+        # EMA traces need consecutive samples, so each window stays one stride-1 sequence.
+        seqs, warm = tr_wins, min(16, tr_wins.shape[1] // 4)
+    else:
+        seqs, warm = (x_tr[np.linspace(0, len(x_tr) - 1, 6000, dtype=int)] if len(x_tr) > 6000 else x_tr)[:, None, :], 0
+    tr_t = torch.from_numpy(np.ascontiguousarray(model._standardize(seqs))).to(device)
+    params = model.phase1_parameters()
+    for p in params:
+        p.requires_grad_(True)
+    opt = torch.optim.AdamW(params, lr=5e-3, weight_decay=1e-3)
+    best_val, best_state = float("inf"), {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    bs = min(256, max(16, len(tr_t) // 8))
+    for _ in range(p1_epochs):
+        model.train()
+        perm = torch.randperm(len(tr_t), device=device)
+        for i in range(0, len(perm), bs):
+            opt.zero_grad(set_to_none=True)
+            y_e, y_b, _ = model.encode_ca3(tr_t[perm[i : i + bs]])
+            F.mse_loss(y_b[:, warm:], y_e[:, warm:]).backward()
+            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            opt.step()
+        val = _phase1_selection_mse(model, x_sel, device)
+        if val < best_val:
+            best_val, best_state = val, {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    model.load_state_dict({k: v.to(device) for k, v in best_state.items()})
+    for p in params:
+        p.requires_grad_(False)
+    return best_state, model.x_mu_, model.x_sd_, best_val
+
+
+@torch.no_grad()
+def _phase2_episodes(
+    model: nn.Module, x_sel: np.ndarray, x_q: np.ndarray, device: torch.device
+) -> Optional[Tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
+    """Slice frozen ``(y, y_base, phi)`` into Phase-2 episodes, or return None if both blocks are too short."""
+    stride = 1 if model.input_dim == 1 else model.meta_stride
+    blocks = [b for b in (x_sel[::stride], x_q[::stride]) if len(b) >= 16]
+    if not blocks:
+        return None
+    l_ep, episodes = min(128, min(len(b) for b in blocks)), []
+    for blk in blocks:
+        enc = model.encode_ca3(torch.from_numpy(np.ascontiguousarray(model._standardize(blk))).unsqueeze(0).to(device))
+        episodes.extend(tuple(a[0, s : s + l_ep] for a in enc) for s in range(0, len(blk) - l_ep + 1, 32))
+    y, y_base, phi = (torch.stack(parts, dim=0) for parts in zip(*episodes))
+    return y, y_base, phi
+
+
+def _fit_score_filters(
+    model: nn.Module, enc_sel: Tuple[np.ndarray, np.ndarray, np.ndarray], enc_q: Tuple[np.ndarray, np.ndarray, np.ndarray]
+) -> float:
+    """Fit the frozen and plastic score filters on ``(X_sel, X_q)`` and return the clipped nominal R^2."""
+    for attr, plastic in (("_whiten_nopl", False), ("_whiten_pl", True)):
+        runs = [model._rollout_np(*enc, enable_plasticity=plastic) for enc in (enc_sel, enc_q)]
+        v_blocks = [r[1] for r in runs] if getattr(model, "score_vd", False) else None
+        setattr(model, attr, _build_whitener_from_residuals(
+            [r[0] for r in runs], v_blocks, gain_floor=getattr(model, "gain_floor", 0.0)))
+    y_ref = np.concatenate([e[0][min(16, len(e[0]) // 4) :] for e in (enc_sel, enc_q)], axis=0)
+    p_ref = np.concatenate([r[2][min(16, len(r[2]) // 4) :] for r in runs], axis=0)
+    r2 = 1.0 - float(np.mean(p_ref * p_ref)) / (float(np.var(y_ref, axis=0).mean()) + 1e-6)
+    return float(np.clip(r2, 0.0, 1.0))
 
 
 class TwoPopNeuralBTSPModel(nn.Module):
@@ -343,6 +440,7 @@ class TwoPopNeuralBTSPModel(nn.Module):
         unbounded_hebbian: bool = False,
         score_vd: bool = False,
         skip_meta_bptt: bool = False,
+        gain_floor: float = 0.0,
     ) -> None:
         super().__init__()
         self.input_dim = int(input_dim)
@@ -356,6 +454,7 @@ class TwoPopNeuralBTSPModel(nn.Module):
         self.unbounded_hebbian = bool(unbounded_hebbian)
         self.score_vd = bool(score_vd)
         self.skip_meta_bptt = bool(skip_meta_bptt)
+        self.gain_floor = float(gain_floor)
 
         self.ch_emb = nn.Parameter(torch.randn(self.input_dim, self.d_node) * 0.2)
         self.node_mlp = nn.Sequential(
@@ -395,6 +494,13 @@ class TwoPopNeuralBTSPModel(nn.Module):
         self.w_skill_: float = 0.0
         self.telemetry_: dict[str, float] = {}
 
+    def phase1_parameters(self) -> list[nn.Parameter]:
+        """Backbone parameters trained in Phase 1 and frozen afterwards."""
+        params = [self.ch_emb, self.mix_w, self.w_base, self.b_base, *self.node_mlp.parameters(), *self.ca3_mlp.parameters()]
+        if self.uni_proj is not None and self.logit_lam_uni is not None:
+            params += [self.logit_lam_uni, *self.uni_proj.parameters()]
+        return params
+
     def encode_ca3(self, x_seq: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Compute EC3 targets ``y_ec3``, stable CA1 baseline ``y_base``, and CA3 features ``phi``."""
         bsz, n_steps, k_ch = x_seq.shape
@@ -419,8 +525,13 @@ class TwoPopNeuralBTSPModel(nn.Module):
         return y_ec3, y_base, phi
 
     def _standardize(self, x_raw: np.ndarray) -> np.ndarray:
+        """Standardize ``(..., T, K)`` readings and carry the last finite value over any gap.
+
+        The online traces never forget a NaN, so gaps must be closed before the rollout.
+        """
         assert self.x_mu_ is not None and self.x_sd_ is not None
-        return ((x_raw.astype(np.float32, copy=False) - self.x_mu_) / self.x_sd_).astype(np.float32)
+        x_norm = ((x_raw.astype(np.float32, copy=False) - self.x_mu_) / self.x_sd_).astype(np.float32)
+        return carry_forward_missing(torch.from_numpy(x_norm), dim=-2).numpy()
 
     @torch.inference_mode()
     def _encode_ca3_batched(
@@ -510,71 +621,14 @@ class TwoPopNeuralBTSPModel(nn.Module):
         np.random.seed(seed)
         self.to(device)
 
-        if self.input_dim > 1 and tr_wins.shape[1] > 1:
-            n_tail = min(16, tr_wins.shape[1])
-            x_tr_full = tr_wins[:, -n_tail:, :].reshape(-1, self.input_dim).astype(np.float32, copy=False)
-        else:
-            x_tr_full = tr_wins[:, -1, :].astype(np.float32, copy=False)
         x_sel = sel_wins[:, -1, :].astype(np.float32, copy=False)
         x_q = q_wins[:, -1, :].astype(np.float32, copy=False)
-
-        self.x_mu_ = x_tr_full.mean(axis=0).astype(np.float32)
-        self.x_sd_ = np.maximum(x_tr_full.std(axis=0), 1e-4).astype(np.float32)
-
-        p1_params = [self.ch_emb, self.mix_w, self.w_base, self.b_base] + list(self.node_mlp.parameters()) + list(self.ca3_mlp.parameters())
-        if self.uni_proj is not None and self.logit_lam_uni is not None:
-            p1_params = p1_params + [self.logit_lam_uni] + list(self.uni_proj.parameters())
-
-        sel_t = torch.from_numpy(np.ascontiguousarray(self._standardize(x_sel))).to(device)
         if run_phase1:
-            x_tr = x_tr_full[np.linspace(0, len(x_tr_full) - 1, 6000, dtype=int)] if len(x_tr_full) > 6000 else x_tr_full
-            tr_t = torch.from_numpy(np.ascontiguousarray(self._standardize(x_tr))).to(device)
-            for p in p1_params:
-                p.requires_grad_(True)
-
-            # Phase 1: Train stable CA3->CA1 backbone strictly on x_tr; checkpoint best on x_sel
-            opt1 = torch.optim.AdamW(p1_params, lr=5e-3, weight_decay=1e-3)
-            best_val = float("inf")
-            best_state = {k: v.detach().cpu().clone() for k, v in self.state_dict().items()}
-            bs = min(256, max(16, len(tr_t) // 8))
-            for _ in range(p1_epochs):
-                self.train()
-                if self.input_dim == 1:
-                    opt1.zero_grad(set_to_none=True)
-                    y_e, y_b, _ = self.encode_ca3(tr_t.unsqueeze(0))
-                    loss = F.mse_loss(y_b[:, 4:], y_e[:, 4:])
-                    loss.backward()
-                    torch.nn.utils.clip_grad_norm_(p1_params, 1.0)
-                    opt1.step()
-                else:
-                    perm = torch.randperm(len(tr_t), device=device)
-                    for i in range(0, len(perm), bs):
-                        b = tr_t[perm[i : i + bs]].unsqueeze(1)
-                        opt1.zero_grad(set_to_none=True)
-                        y_e, y_b, _ = self.encode_ca3(b)
-                        loss = F.mse_loss(y_b, y_e)
-                        loss.backward()
-                        torch.nn.utils.clip_grad_norm_(p1_params, 1.0)
-                        opt1.step()
-
-                self.eval()
-                with torch.inference_mode():
-                    sv_t = sel_t.unsqueeze(0) if self.input_dim == 1 else sel_t.unsqueeze(1)
-                    ye_s, yb_s, _ = self.encode_ca3(sv_t)
-                    v_mse = float(F.mse_loss(yb_s, ye_s).item())
-                    if v_mse < best_val:
-                        best_val = v_mse
-                        best_state = {k: v.detach().cpu().clone() for k, v in self.state_dict().items()}
-
-            self.load_state_dict({k: v.to(device) for k, v in best_state.items()})
+            best_val = fit_phase1_backbone(self, tr_wins, sel_wins, device, p1_epochs=p1_epochs, seed=seed)[3]
         else:
-            self.eval()
-            with torch.inference_mode():
-                sv_t = sel_t.unsqueeze(0) if self.input_dim == 1 else sel_t.unsqueeze(1)
-                ye_s, yb_s, _ = self.encode_ca3(sv_t)
-                best_val = float(F.mse_loss(yb_s, ye_s).item())
-
-        for p in p1_params:
+            self.x_mu_, self.x_sd_ = _fit_standardizer(_training_tail(tr_wins))
+            best_val = _phase1_selection_mse(self, x_sel, device)
+        for p in self.phase1_parameters():
             p.requires_grad_(False)
 
         # Phase 2: Freeze backbone; meta-learn (or fix) BTSP parameters on disjoint nominal (x_sel, x_q)
@@ -588,26 +642,12 @@ class TwoPopNeuralBTSPModel(nn.Module):
                 self.raw_theta.fill_(-0.31)    # softplus ~ 0.55
                 self.raw_rho.fill_(-2.20)      # 0.02 * sigmoid ~ 0.002
         else:
-            ep_y, ep_yb, ep_phi = [], [], []
             self.eval()
-            meta_blks = [b for b in (x_sel[:: self.meta_stride], x_q[:: self.meta_stride]) if len(b) >= 16]
-            if meta_blks:
-                l_ep = min(128, min(len(b) for b in meta_blks))
-                with torch.no_grad():
-                    for blk in meta_blks:
-                        bt = torch.from_numpy(np.ascontiguousarray(self._standardize(blk))).unsqueeze(0).to(device)
-                        ye, yb, ph = self.encode_ca3(bt)
-                        for s in range(0, len(blk) - l_ep + 1, 32):
-                            ep_y.append(ye[0, s : s + l_ep])
-                            ep_yb.append(yb[0, s : s + l_ep])
-                            ep_phi.append(ph[0, s : s + l_ep])
-
-            if ep_y:
-                bat_y = torch.stack(ep_y, dim=0)
-                bat_yb = torch.stack(ep_yb, dim=0)
-                bat_phi = torch.stack(ep_phi, dim=0)
+            episodes = _phase2_episodes(self, x_sel, x_q, device)
+            if episodes is not None:
+                bat_y, bat_yb, bat_phi = episodes
                 p2_params = [self.logit_lam_d, self.logit_lam_p, self.logit_lam_e, self.raw_eta, self.raw_theta, self.raw_rho]
-                opt2 = torch.optim.AdamW(p2_params, lr=2e-2)
+                opt2 = torch.optim.AdamW(p2_params, lr=2e-2, weight_decay=1e-2)
                 warm = min(8, bat_y.shape[1] // 4)
                 mse_st = torch.mean((bat_y[:, warm:] - bat_yb[:, warm:]) ** 2).detach() + 1e-4
                 for _ in range(p2_epochs):
@@ -635,23 +675,8 @@ class TwoPopNeuralBTSPModel(nn.Module):
                     opt2.step()
                 p2_meta_mse = float(mse_pl.detach().item())
 
-        # Fit disjoint nominal somatic d_eff whiteners & continuous skill weight R^2_meta
-        ys, ybs, phs = self._encode_ca3_batched(x_sel)
-        yq, ybq, phq = self._encode_ca3_batched(x_q)
-        ds_p, vs_p, ps_p, _, _ = self._rollout_np(ys, ybs, phs, enable_plasticity=True)
-        dq_p, vq_p, pq_p, _, _ = self._rollout_np(yq, ybq, phq, enable_plasticity=True)
-        self._whiten_pl = _build_whitener_from_residuals([ds_p, dq_p], [vs_p, vq_p] if self.score_vd else None)
-
-        ds_n, vs_n, _, _, _ = self._rollout_np(ys, ybs, phs, enable_plasticity=False)
-        dq_n, vq_n, _, _, _ = self._rollout_np(yq, ybq, phq, enable_plasticity=False)
-        self._whiten_nopl = _build_whitener_from_residuals([ds_n, dq_n], [vs_n, vq_n] if self.score_vd else None)
-
-        y_ref = np.concatenate([ys[min(16, len(ys) // 4) :], yq[min(16, len(yq) // 4) :]], axis=0)
-        p_ref = np.concatenate([ps_p[min(16, len(ps_p) // 4) :], pq_p[min(16, len(pq_p) // 4) :]], axis=0)
-        mse_full = float(np.mean(p_ref * p_ref))
-        var_full = float(np.var(y_ref, axis=0).mean()) + 1e-6
-        r2_meta = float(1.0 - mse_full / var_full)
-        self.w_skill_ = float(np.clip(r2_meta, 0.0, 1.0))
+        # Fit score filters and the nominal skill R^2 on the same disjoint blocks
+        self.w_skill_ = _fit_score_filters(self, self._encode_ca3_batched(x_sel), self._encode_ca3_batched(x_q))
 
         eta_v = float(F.relu(self.raw_eta).item())
         theta_v = float(F.softplus(self.raw_theta).item())
@@ -672,18 +697,20 @@ class TwoPopNeuralBTSPModel(nn.Module):
             raise RuntimeError("TwoPopNeuralBTSPModel must be fit via fit_two_phase before scoring.")
         n_steps = len(wins)
         if n_steps == 0:
-            return np.zeros(0, dtype=np.float32), {"max_abs_w": 0.0, "mean_plat_gate": 0.0}
+            return np.zeros(0, dtype=np.float32), {"max_abs_w": 0.0, "mean_plat_gate": 0.0, "missing_rate": 0.0}
 
         x_raw = wins[:, -1, :].astype(np.float32, copy=False)
+        info = {"missing_rate": float(np.mean(~np.isfinite(x_raw)))}
         ye, yb, ph = self._encode_ca3_batched(x_raw)
         d_eff, vd, _, max_w, mean_g = self._rollout_np(ye, yb, ph, enable_plasticity=enable_plasticity)
+        info.update(max_abs_w=float(max_w), mean_plat_gate=float(mean_g))
         wh = self._whiten_pl if enable_plasticity else self._whiten_nopl
         sc_d = np.linalg.norm((d_eff - wh["mu_d"][None, :]) @ wh["w_d"], axis=1).astype(np.float32)
         if bool(getattr(self, "score_vd", False)) and "w_v" in wh:
             sc_v = np.linalg.norm((vd - wh["mu_v"][None, :]) @ wh["w_v"], axis=1).astype(np.float32)
             sc_out = np.maximum(sc_d / float(wh["q_d"]), sc_v / float(wh["q_v"])).astype(np.float32)
-            return sc_out, {"max_abs_w": float(max_w), "mean_plat_gate": float(mean_g)}
-        return sc_d, {"max_abs_w": float(max_w), "mean_plat_gate": float(mean_g)}
+            return sc_out, info
+        return sc_d, info
 
 
 __all__ = [
@@ -692,4 +719,5 @@ __all__ = [
     "_btsp_rollout_numba",
     "_uni_ema_traces_jit",
     "_uni_ema_traces_numba",
+    "fit_phase1_backbone",
 ]

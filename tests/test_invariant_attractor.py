@@ -21,6 +21,7 @@ from src.models.invariant_attractor import (
     QuotientGaussianControl,
     QuotientMultiscaleEncoder,
     QuotientScoreAttractor,
+    QuotientZCA,
     TwoTimescaleInvariantFusion,
     galilean_window_center,
     local_galilean_multilag_residual,
@@ -478,4 +479,21 @@ def test_global_score_ceiling_and_scale_normalized_resolvent() -> None:
     assert np.all(m_z.score_latents(torch.zeros((8, 31))) == 0.0)
 
 
+def test_quotient_zca_matches_archived_control_without_score_network() -> None:
+    """The standalone flagship reproduces the archived control arm for the same seed."""
+    w_tr = _make_coupled_windows(n_win=48, win_len=64, k_ch=6, seed=31)
+    w_te = _make_coupled_windows(n_win=16, win_len=64, k_ch=6, seed=37)
+    torch.manual_seed(42)
+    ref = QuotientScoreAttractor(input_dim=6).to(CPU)
+    ref.fit_nominal(w_tr, seed=42, vicreg_epochs=6, dsm_epochs=2)
+    z_tr = ref.encode_windows(w_tr)
+    expected = QuotientGaussianControl().fit_latents(z_tr).score_latents(ref.encode_windows(w_te))
 
+    det = QuotientZCA(input_dim=6)
+    with pytest.raises(RuntimeError, match="fitted"):
+        det.score_windows(w_te)
+    det.fit(w_tr, seed=42)
+    np.testing.assert_allclose(det.score_windows(w_te), expected, atol=1e-5, rtol=1e-5)
+    assert det.n_params == ref.encoder_params == 32 * 6 + 10_751
+    evals = torch.linalg.eigvalsh(torch.cov(z_tr.double().T))
+    assert det.n_damped_axes == int((evals < 1e-3).sum()) > 0

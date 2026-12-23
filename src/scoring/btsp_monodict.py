@@ -77,16 +77,26 @@ def compute_anova_slow_gate(
 
 
 def _fit_resolvent_whitener(
-    residuals: np.ndarray, active_mask: np.ndarray
+    residuals: np.ndarray, active_mask: np.ndarray, gain_floor: float = 0.0
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Fit centered resolvent covariance inverse square root strictly on X_fit."""
+    """Fit centered resolvent covariance inverse square root strictly on X_fit.
+
+    The gain ``sqrt(lam) / (lam + u)`` vanishes as ``lam -> 0``, so faults confined to a
+    sensor that was constant in training are nearly invisible. ``gain_floor`` in ``[0, 1]``
+    lifts damped directions (``lam < u``) to that fraction of the peak gain ``1 / (2 sqrt(u))``.
+    """
+    if not 0.0 <= gain_floor <= 1.0:
+        raise ValueError(f"gain_floor must lie in [0, 1], got {gain_floor}.")
     mu_r = residuals.mean(axis=0).astype(np.float64)
     xc = residuals.astype(np.float64, copy=False) - mu_r[None, :]
     cov = np.atleast_2d((xc.T @ xc) / float(max(len(xc) - 1, 1)))
     ev, evec = np.linalg.eigh(cov)
     ev = np.maximum(ev, 0.0)
     u_reg = max(2e-2, 0.05 * float(np.median(ev) + 1e-4))
-    w_sqrt = evec @ np.diag(np.sqrt(ev) / (ev + u_reg)) @ evec.T
+    gain = np.sqrt(ev) / (ev + u_reg)
+    if gain_floor > 0.0:
+        gain = np.where(ev < u_reg, np.maximum(gain, 0.5 * gain_floor / np.sqrt(u_reg)), gain)
+    w_sqrt = evec @ np.diag(gain) @ evec.T
     act_f = active_mask.astype(np.float64)
     w_sqrt = w_sqrt * act_f[:, None] * act_f[None, :]
     return mu_r.astype(np.float32), w_sqrt.astype(np.float32)

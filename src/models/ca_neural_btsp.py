@@ -1,17 +1,18 @@
-"""Cell-Autonomous Scale-Free Two-Population Neural BTSP Architecture (V2).
+"""Cell-Autonomous Two-Population Neural BTSP Architecture (V2).
 
 Upgrades ``TwoPopNeuralBTSPModel`` strictly inside the biological fast-weight
 plasticity layer while reusing the exact zero-self-leakage LOO CA3 encoder and
 preserving Propositions 1-3 identically:
   1. Cell-autonomous per-channel stabilized vs. plastic competition (``mix_g_k``)
      eliminating cross-channel crosstalk when a subset of sensors shifts regime.
-  2. Scale-free neuron-autonomous apical dendritic plateau gating
+  2. Per-channel plateau gating with a scale-adaptive threshold
      ``g_plat_k(t) = sigmoid(4 * (sqrt(V_{d,k}(t)^2 + 1e-6) - theta_k * sigma_{nom,k}))``,
      where ``sigma_{nom,k}`` is channel k's nominal stabilized residual RMS on
-     ``X_sel``, resolving the raw-unit threshold starvation on low-MSE streams.
+     ``X_sel``. Only the threshold follows the channel scale: the slope 4 stays in raw
+     units, so very quiet channels keep a nearly constant gate close to 0.5.
   3. Smooth strictly positive per-channel plasticity rate
      ``eta_k = 0.95 * sigmoid(raw_eta_k)`` (eliminating dead-ReLU collapse)
-     with fast learnable trace initialization and exact Milstein-Magee
+     with fast learnable trace initialization and the same error-signed
      convex-combination bounded updates (``|W|, |b| < w_max``).
 """
 
@@ -25,7 +26,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from src.models.neural_btsp import TwoPopNeuralBTSPModel, _build_whitener_from_residuals
+from src.models.neural_btsp import TwoPopNeuralBTSPModel, _fit_score_filters
 
 
 @torch.jit.script
@@ -232,7 +233,7 @@ def _ca_btsp_rollout_numba(
 
 
 class CellAutonomousNeuralBTSPModel(nn.Module):
-    """Cell-Autonomous Scale-Free Two-Population Neural BTSP (V2)."""
+    """Cell-Autonomous Two-Population Neural BTSP with scale-adaptive gate thresholds (V2)."""
 
     def __init__(
         self,
@@ -241,6 +242,7 @@ class CellAutonomousNeuralBTSPModel(nn.Module):
         d_ca3: int = 24,
         w_max: float = 2.5,
         eta_l1: float = 0.01,
+        gain_floor: float = 0.0,
     ) -> None:
         super().__init__()
         self.input_dim = int(input_dim)
@@ -248,6 +250,7 @@ class CellAutonomousNeuralBTSPModel(nn.Module):
         self.d_ca3 = int(d_ca3)
         self.w_max = float(w_max)
         self.eta_l1 = float(eta_l1)
+        self.gain_floor = float(gain_floor)
 
         # Canonical zero-self-leakage LOO CA3 encoder (reused without duplication)
         self.backbone = TwoPopNeuralBTSPModel(
@@ -269,12 +272,7 @@ class CellAutonomousNeuralBTSPModel(nn.Module):
         self.telemetry_: dict[str, float] = {}
 
     def param_count(self) -> int:
-        p1 = [
-            self.backbone.ch_emb, self.backbone.mix_w, self.backbone.w_base, self.backbone.b_base,
-            *self.backbone.node_mlp.parameters(), *self.backbone.ca3_mlp.parameters(),
-        ]
-        if self.backbone.uni_proj is not None and self.backbone.logit_lam_uni is not None:
-            p1.extend([self.backbone.logit_lam_uni, *self.backbone.uni_proj.parameters()])
+        p1 = self.backbone.phase1_parameters()
         p2 = [self.logit_lam_d, self.logit_lam_p, self.logit_lam_e, self.raw_eta, self.raw_theta, self.raw_rho]
         return int(sum(p.numel() for p in p1) + sum(p.numel() for p in p2))
 
@@ -345,10 +343,10 @@ class CellAutonomousNeuralBTSPModel(nn.Module):
 
         x_sel = sel_wins[:, -1, :].astype(np.float32, copy=False)
         x_q = q_wins[:, -1, :].astype(np.float32, copy=False)
-        ys, ybs, phs = self.backbone._encode_ca3_batched(x_sel)
-        yq, ybq, phq = self.backbone._encode_ca3_batched(x_q)
+        enc_sel, enc_q = self.backbone._encode_ca3_batched(x_sel), self.backbone._encode_ca3_batched(x_q)
+        ys, ybs, _ = enc_sel
 
-        # Per-channel nominal residual RMS strictly on X_sel for scale-free plateau gating
+        # Per-channel nominal residual RMS strictly on X_sel for the scale-adaptive gate threshold
         warm_s = min(16, max(0, len(ys) // 4))
         sig_np = np.sqrt(np.mean((ys[warm_s:] - ybs[warm_s:]) ** 2, axis=0) + 1e-4).astype(np.float32)
         with torch.no_grad():
@@ -356,7 +354,7 @@ class CellAutonomousNeuralBTSPModel(nn.Module):
 
         # Phase 2: Exact stride-1 BPTT on disjoint nominal (X_sel, X_q) episodes
         ep_y, ep_yb, ep_phi = [], [], []
-        blk_pairs = [(by, byb, bph) for by, byb, bph in ((ys, ybs, phs), (yq, ybq, phq)) if len(by) >= 16]
+        blk_pairs = [(by, byb, bph) for by, byb, bph in (enc_sel, enc_q) if len(by) >= 16]
         if blk_pairs:
             l_ep = min(192, min(len(b[0]) for b in blk_pairs))
             for b_y, b_yb, b_ph in blk_pairs:
@@ -376,7 +374,7 @@ class CellAutonomousNeuralBTSPModel(nn.Module):
                 self.logit_lam_d, self.logit_lam_p, self.logit_lam_e,
                 self.raw_eta, self.raw_theta, self.raw_rho,
             ]
-            opt2 = torch.optim.AdamW(p2_params, lr=3e-2)
+            opt2 = torch.optim.AdamW(p2_params, lr=3e-2, weight_decay=1e-2)
             warm = min(12, bat_y.shape[1] // 4)
             mse_st = torch.mean((bat_y[:, warm:] - bat_yb[:, warm:]) ** 2).detach() + 1e-4
             for _ in range(p2_epochs):
@@ -403,18 +401,7 @@ class CellAutonomousNeuralBTSPModel(nn.Module):
                 opt2.step()
             p2_meta_mse = float(mse_pl.detach().item())
 
-        ds_p, _, ps_p, _, _ = self._rollout_np(ys, ybs, phs, enable_plasticity=True)
-        dq_p, _, pq_p, _, _ = self._rollout_np(yq, ybq, phq, enable_plasticity=True)
-        self._whiten_pl = _build_whitener_from_residuals([ds_p, dq_p])
-
-        ds_n, _, _, _, _ = self._rollout_np(ys, ybs, phs, enable_plasticity=False)
-        dq_n, _, _, _, _ = self._rollout_np(yq, ybq, phq, enable_plasticity=False)
-        self._whiten_nopl = _build_whitener_from_residuals([ds_n, dq_n])
-
-        y_ref = np.concatenate([ys[min(16, len(ys) // 4) :], yq[min(16, len(yq) // 4) :]], axis=0)
-        p_ref = np.concatenate([ps_p[min(16, len(ps_p) // 4) :], pq_p[min(16, len(pq_p) // 4) :]], axis=0)
-        r2_meta = float(1.0 - float(np.mean(p_ref * p_ref)) / (float(np.var(y_ref, axis=0).mean()) + 1e-6))
-        self.w_skill_ = float(np.clip(r2_meta, 0.0, 1.0))
+        self.w_skill_ = _fit_score_filters(self, enc_sel, enc_q)
 
         with torch.no_grad():
             eta_mean = float((0.95 * torch.sigmoid(self.raw_eta)).mean().item())
@@ -436,14 +423,16 @@ class CellAutonomousNeuralBTSPModel(nn.Module):
         if self._whiten_pl is None or self._whiten_nopl is None:
             raise RuntimeError("CellAutonomousNeuralBTSPModel must be fit via fit_two_phase before scoring.")
         if len(wins) == 0:
-            return np.zeros(0, dtype=np.float32), {"max_abs_w": 0.0, "mean_plat_gate": 0.0}
+            return np.zeros(0, dtype=np.float32), {"max_abs_w": 0.0, "mean_plat_gate": 0.0, "missing_rate": 0.0}
 
         x_raw = wins[:, -1, :].astype(np.float32, copy=False)
         ye, yb, ph = self.backbone._encode_ca3_batched(x_raw)
         d_eff, _, _, max_w, mean_g = self._rollout_np(ye, yb, ph, enable_plasticity=enable_plasticity)
         wh = self._whiten_pl if enable_plasticity else self._whiten_nopl
         sc_d = np.linalg.norm((d_eff - wh["mu_d"][None, :]) @ wh["w_d"], axis=1).astype(np.float32)
-        return sc_d, {"max_abs_w": float(max_w), "mean_plat_gate": float(mean_g)}
+        return sc_d, {
+            "max_abs_w": float(max_w), "mean_plat_gate": float(mean_g), "missing_rate": float(np.mean(~np.isfinite(x_raw))),
+        }
 
 
 __all__ = [

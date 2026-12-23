@@ -4,11 +4,17 @@
 Evaluates ``CA_NeuralBTSP_V2`` (plus matched online-adaptive & fast-weight arms)
 under exact 5-block causal trailing + X_cal p99.5 protocol parity, sharing one
 frozen Phase-1 LOO CA3 backbone across neural fast-weight arms per (stream, seed).
+
+``--gain-floor`` applies one score-filter floor to every arm. Choose it on Dev-19 only: run
+``--suite dev19 --gain-floor F`` for each candidate F (including 0), then
+``--suite dev19 --select-gain-floor F1 F2 ...`` freezes the winner. Other suites reject a
+nonzero floor that differs from the frozen one.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 from pathlib import Path
@@ -76,6 +82,41 @@ def _resolve_suite(suite: str) -> list[tuple[str, str]]:
     if suite == "prospective131":
         return discover_prospective_streams(("cicids", "MITDB", "SVDB"))
     raise ValueError(f"Unknown suite: {suite}")
+
+
+GAIN_FLOOR_JSON = ROOT / "reports" / "ca_neural_btsp_v2_gain_floor_frozen.json"
+
+
+def _default_prefix(suite: str, gain_floor: float) -> str:
+    return f"reports/ca_neural_btsp_v2_{suite}" + (f"_gf{gain_floor:g}" if gain_floor > 0.0 else "")
+
+
+def select_gain_floor(floors: list[float]) -> dict[str, Any]:
+    """Freeze the Dev-19 floor with the highest CA pA@5; ties within 1e-6 go to the lower tFPR."""
+    n_dev, table = len(_resolve_suite("dev19")), []
+    for floor in sorted(set(floors)):
+        path = ROOT / f"{_default_prefix('dev19', floor)}_real.csv"
+        if not path.exists():
+            raise FileNotFoundError(f"Missing {path}; run --suite dev19 --gain-floor {floor:g} first.")
+        df = pd.read_csv(path)
+        ca = df[df["arm"] == "CA_NeuralBTSP_V2"].groupby("stream")[["exact_pauc_05", "test_fpr", "hold_fpr", "event_recall"]].mean()
+        if len(ca) != n_dev:
+            raise RuntimeError(f"{path.name} covers {len(ca)} of {n_dev} Dev-19 streams; finish that run first.")
+        table.append({"gain_floor": floor, **ca.mean().to_dict()})
+    best = max(r["exact_pauc_05"] for r in table)
+    chosen = min((r for r in table if best - r["exact_pauc_05"] <= 1e-6), key=lambda r: r["test_fpr"])
+    frozen = {"gain_floor": chosen["gain_floor"], "rule": "Dev-19 max CA pA@5, tie-break lower tFPR", "sweep": table}
+    atomic_write_json(frozen, GAIN_FLOOR_JSON)
+    return frozen
+
+
+def _check_gain_floor_is_frozen(suite: str, gain_floor: float) -> None:
+    """Refuse to evaluate a floor that Dev-19 did not select."""
+    if suite == "dev19" or gain_floor == 0.0:
+        return
+    frozen = json.loads(GAIN_FLOOR_JSON.read_text(encoding="utf-8"))["gain_floor"] if GAIN_FLOOR_JSON.exists() else None
+    if frozen is None or abs(float(frozen) - gain_floor) > 1e-12:
+        raise SystemExit(f"--gain-floor {gain_floor:g} is not the Dev-19 frozen value ({frozen}); run --select-gain-floor first.")
 
 
 def _score_and_eval(
@@ -213,9 +254,18 @@ def main() -> None:
     parser.add_argument("--num-shards", type=int, default=1)
     parser.add_argument("--merge-shards", action="store_true")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--gain-floor", type=float, default=0.0, help="Score-filter gain floor in [0, 1] for every arm.")
+    parser.add_argument("--select-gain-floor", nargs="+", type=float, default=None, help="Freeze the best of these finished Dev-19 floors.")
     args = parser.parse_args()
 
-    out_prefix = ROOT / (args.out_prefix if args.out_prefix else f"reports/ca_neural_btsp_v2_{args.suite}")
+    if args.select_gain_floor is not None:
+        if args.suite != "dev19":
+            parser.error("--select-gain-floor requires --suite dev19")
+        print(f"Frozen gain floor {select_gain_floor(args.select_gain_floor)['gain_floor']:g} -> {GAIN_FLOOR_JSON}", flush=True)
+        return
+    gain_floor = float(args.gain_floor)
+    _check_gain_floor_is_frozen(args.suite, gain_floor)
+    out_prefix = ROOT / (args.out_prefix if args.out_prefix else _default_prefix(args.suite, gain_floor))
     out_real = Path(f"{out_prefix}_real.csv")
     out_repr = Path(f"{out_prefix}_repr.csv")
     out_json = Path(f"{out_prefix}_summary.json")
@@ -241,6 +291,9 @@ def main() -> None:
 
     real_rows: list[dict[str, Any]] = pd.read_csv(out_real).to_dict("records") if out_real.exists() else []
     repr_rows: list[dict[str, Any]] = pd.read_csv(out_repr).to_dict("records") if out_repr.exists() else []
+    # Rows written before the floor existed carry no value, which means a floor of 0.
+    if any(float(np.nan_to_num(r.get("gain_floor", 0.0))) != gain_floor for r in real_rows):
+        raise SystemExit(f"{out_real} holds rows for a different gain floor; use another --out-prefix.")
     done_keys = {(str(r["stream"]), int(r["seed"]), str(r["arm"])) for r in real_rows}
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -277,7 +330,7 @@ def main() -> None:
         for arm_name, cls in (("OnlineLOO_NLMS", OnlineLOO_NLMS), ("OnlineLOO_RLS", OnlineLOO_RLS)):
             if arm_name in arms and any((s_key, sd, arm_name) not in done_keys for sd in args.seeds):
                 tf = time.perf_counter()
-                obj = cls(input_dim=k_ch)
+                obj = cls(input_dim=k_ch, gain_floor=gain_floor)
                 tel_c = obj.fit(tr_w, sel_w_blk, q_w_blk)
                 fit_c = time.perf_counter() - tf
                 ts = time.perf_counter()
@@ -292,11 +345,11 @@ def main() -> None:
         for sd in args.seeds:
             if not any((s_key, sd, a) not in done_keys for a in arms):
                 continue
-            meta = {"stream": s_key, "dataset": ds, "k_channels": k_ch, "seed": sd}
+            meta = {"stream": s_key, "dataset": ds, "k_channels": k_ch, "seed": sd, "gain_floor": gain_floor}
 
             if any((s_key, sd, a) not in done_keys for a in neural_arms):
                 tf1 = time.perf_counter()
-                m_v1 = TwoPopNeuralBTSPModel(input_dim=k_ch).to(device)
+                m_v1 = TwoPopNeuralBTSPModel(input_dim=k_ch, gain_floor=gain_floor).to(device)
                 p2_v1 = 45 if "NeuralBTSP_V1" in arms else 1
                 tel_v1 = m_v1.fit_two_phase(tr_w, sel_w_blk, q_w_blk, device, p1_epochs=30, p2_epochs=p2_v1, seed=sd)
                 fit_v1 = time.perf_counter() - tf1
@@ -317,7 +370,7 @@ def main() -> None:
 
                 if any(a in arms and (s_key, sd, a) not in done_keys for a in ("CA_NeuralBTSP_V2", "CA_NeuralBTSP_V2_NoPlast")):
                     tf2 = time.perf_counter()
-                    m_v2 = CellAutonomousNeuralBTSPModel(input_dim=k_ch).to(device)
+                    m_v2 = CellAutonomousNeuralBTSPModel(input_dim=k_ch, gain_floor=gain_floor).to(device)
                     tel_v2 = m_v2.fit_two_phase(tr_w, sel_w_blk, q_w_blk, device, seed=sd, phase1_source=m_v1)
                     fit_v2 = fit_v1 + (time.perf_counter() - tf2)
                     for arm, pl in (("CA_NeuralBTSP_V2", True), ("CA_NeuralBTSP_V2_NoPlast", False)):
@@ -347,7 +400,7 @@ def main() -> None:
 
                 if "NeuralDeltaFWP" in arms and (s_key, sd, "NeuralDeltaFWP") not in done_keys:
                     tfd = time.perf_counter()
-                    dfwp = NeuralDeltaFWP(input_dim=k_ch).to(device)
+                    dfwp = NeuralDeltaFWP(input_dim=k_ch, gain_floor=gain_floor).to(device)
                     tel_d = dfwp.fit_two_phase(tr_w, sel_w_blk, q_w_blk, device, seed=sd, phase1_source=m_v1)
                     fit_d = fit_v1 + (time.perf_counter() - tfd)
                     ts = time.perf_counter()

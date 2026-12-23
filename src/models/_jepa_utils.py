@@ -129,6 +129,26 @@ def to_device_tensor(arr: ArrayLike, model: nn.Module, dtype: torch.dtype = torc
     return arr.to(device=_model_device(model), dtype=dtype)
 
 
+def carry_forward_missing(x: torch.Tensor, dim: int, *, backfill: bool = False) -> torch.Tensor:
+    """Replace NaN/Inf readings with the last finite reading along time axis ``dim``.
+
+    A gap with no earlier reading becomes 0, or the first finite reading when ``backfill`` is
+    set. Backfilling looks ahead along ``dim``, so use it only inside a window that is scored
+    at its final step. Fully finite inputs are returned as is.
+    """
+    ok = torch.isfinite(x)
+    if bool(ok.all()):
+        return x
+    shape = [1] * x.ndim
+    shape[dim] = x.shape[dim]
+    pos = torch.arange(x.shape[dim], device=x.device).view(shape)
+    last = torch.where(ok, pos, -1).cummax(dim=dim).values
+    if backfill:
+        last = torch.where(last < 0, ok.int().argmax(dim=dim, keepdim=True), last)
+    filled = x.gather(dim, last.clamp_min(0))
+    return torch.where(torch.isfinite(filled) & (last >= 0), filled, torch.zeros_like(x))
+
+
 def _model_device(model: nn.Module) -> torch.device:
     """Return the device of the first parameter of *model*."""
     try:

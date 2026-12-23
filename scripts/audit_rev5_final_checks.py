@@ -208,7 +208,7 @@ def _check4_scalenorm_selection(rev3: dict[str, Any]) -> dict[str, Any]:
         "code_references": {
             "alpha_grid": "scripts/run_quotient_rev3_controls.py:69", "selection_fn": "scripts/run_quotient_rev3_controls.py:165-200",
             "objective_and_tiebreak_lines": "scripts/run_quotient_rev3_controls.py:192-194",
-            "shared_alpha_line": "scripts/run_quotient_rev3_controls.py:182", "u_eff_formulas": "scripts/_quotient_rev3_helpers.py:67-87",
+            "shared_alpha_line": "scripts/run_quotient_rev3_controls.py:182", "u_eff_formulas": "scripts/_quotient_rev3_helpers.py:67-91",
         },
         "selection_rule": dsel["selection_rule"], "alpha_grid": dsel["alpha_grid"], "alpha_star": dsel["alpha_star"],
         "alpha_shared": dsel["alpha_shared"], "dev19_trace_stats": dsel["dev19_trace_stats"], "recomputed_verification": recomp,

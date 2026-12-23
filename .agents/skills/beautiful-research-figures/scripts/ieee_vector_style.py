@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Iterable, List, Optional, Sequence, Tuple, Union
 
@@ -334,6 +335,127 @@ def vectorize_figure_collections(fig: plt.Figure) -> int:
     return unrasterized_count
 
 
+def trim_pdf_horizontal_margins(
+    pdf_path: Union[str, Path],
+    pad_pt: float = 1.5,
+    diff_threshold: int = 7,
+    dpi: int = 150,
+    bg_rgb: Optional[Tuple[float, float, float]] = None,
+    min_trim_px: int = 2,
+) -> dict:
+    """
+    Tightly crop excess left and right whitespace from a single-page PDF figure
+    by updating its MediaBox and CropBox to match the actual non-background ink
+    extent (with `pad_pt` breathing room so strokes and tick labels never clip).
+
+    Solves Matplotlib's full-canvas background patch trap where Inkscape's
+    `--export-area-drawing` preserves blank side gutters.
+    """
+    target = Path(pdf_path).resolve()
+    if not target.exists():
+        return {"trimmed": False, "reason": f"File not found: {target}"}
+
+    inkscape_bin = find_inkscape_executable()
+    if not inkscape_bin:
+        return {"trimmed": False, "reason": "Inkscape executable not found"}
+
+    try:
+        from PIL import Image
+        from pypdf import PdfReader, PdfWriter
+    except ImportError as exc:
+        return {"trimmed": False, "reason": f"Missing dependency: {exc}"}
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        probe_png = Path(tmp_dir) / "margin_probe.png"
+        subprocess.run(
+            [
+                inkscape_bin,
+                str(target),
+                "--export-type=png",
+                f"--export-dpi={dpi}",
+                f"--export-filename={probe_png}",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        arr = np.asarray(Image.open(probe_png).convert("RGB"))
+
+    h, w, _ = arr.shape
+    if w <= 0 or h <= 0:
+        return {"trimmed": False, "reason": "Empty rendered image"}
+
+    if bg_rgb is not None:
+        bg = np.array([int(round(c * 255)) for c in bg_rgb[:3]], dtype=np.int16)
+    else:
+        corners = np.array([arr[0, 0], arr[0, -1], arr[-1, 0], arr[-1, -1]], dtype=np.int16)
+        if np.max(np.ptp(corners, axis=0)) <= 4:
+            bg = np.median(corners, axis=0).astype(np.int16)
+        else:
+            bg = np.array([255, 255, 255], dtype=np.int16)
+
+    ink_mask = np.any(np.abs(arr.astype(np.int16) - bg[None, None, :]) > diff_threshold, axis=2)
+    cols = np.where(np.any(ink_mask, axis=0))[0]
+    if cols.size == 0:
+        return {"trimmed": False, "reason": "No foreground ink detected"}
+
+    left_px = int(cols.min())
+    right_px = int(w - 1 - cols.max())
+    left_pct_before = round(left_px / w * 100.0, 2)
+    right_pct_before = round(right_px / w * 100.0, 2)
+
+    reader = PdfReader(str(target))
+    if len(reader.pages) == 0:
+        return {"trimmed": False, "reason": "PDF has zero pages"}
+
+    page = reader.pages[0]
+    mb = page.mediabox
+    pw = float(mb.width)
+    x0 = float(mb.left)
+    x1 = x0 + pw
+    pad_px = (float(pad_pt) / pw) * w if pw > 0 else 0.0
+
+    if left_px <= pad_px + min_trim_px and right_px <= pad_px + min_trim_px:
+        return {
+            "trimmed": False,
+            "orig_width_pt": round(pw, 2),
+            "new_width_pt": round(pw, 2),
+            "left_pct_before": left_pct_before,
+            "right_pct_before": right_pct_before,
+        }
+
+    new_left = float(max(x0, x0 + (left_px / w) * pw - float(pad_pt)))
+    new_right = float(min(x1, x0 + ((cols.max() + 1) / w) * pw + float(pad_pt)))
+    if new_right <= new_left:
+        return {"trimmed": False, "reason": "Invalid trimmed width"}
+
+    y0 = float(mb.bottom)
+    y1 = float(mb.top)
+    page.mediabox.lower_left = (new_left, y0)
+    page.mediabox.upper_right = (new_right, y1)
+    page.cropbox.lower_left = (new_left, y0)
+    page.cropbox.upper_right = (new_right, y1)
+
+    writer = PdfWriter()
+    writer.add_page(page)
+    tmp_pdf = target.with_suffix(".trim_tmp.pdf")
+    try:
+        with open(tmp_pdf, "wb") as f:
+            writer.write(f)
+        tmp_pdf.replace(target)
+    finally:
+        if tmp_pdf.exists():
+            tmp_pdf.unlink()
+
+    return {
+        "trimmed": True,
+        "orig_width_pt": round(pw, 2),
+        "new_width_pt": round(new_right - new_left, 2),
+        "left_pct_before": left_pct_before,
+        "right_pct_before": right_pct_before,
+    }
+
+
 def save_true_vector_figure(
     fig: plt.Figure,
     out_stem: Union[str, Path],
@@ -342,12 +464,18 @@ def save_true_vector_figure(
     inkscape_postprocess_pdf: bool = False,
     ensure_pure_vector: bool = True,
     ensure_outside_legend: bool = True,
+    bbox_inches_tight: bool = True,
+    pad_inches: float = 0.02,
+    trim_horizontal_whitespace: bool = True,
+    horizontal_pad_pt: float = 1.5,
 ) -> dict:
     """
     Save `fig` to `.svg`, `.pdf` (true vector), and optionally `.png` preview.
     Automatically un-rasterizes `Colorbar.solids` and collection artists when
-    `ensure_pure_vector=True`, and relocates any interior legend outside the
-    plotting area when `ensure_outside_legend=True`.
+    `ensure_pure_vector=True`, relocates any interior legend outside the
+    plotting area when `ensure_outside_legend=True`, and eliminates left/right
+    whitespace using tight bounding boxes (`bbox_inches="tight"`) plus PDF
+    horizontal margin trimming (`trim_horizontal_whitespace=True`).
     """
     stem_path = Path(out_stem)
     stem_path.parent.mkdir(parents=True, exist_ok=True)
@@ -359,14 +487,15 @@ def save_true_vector_figure(
 
     saved_paths = {}
     facecolor = fig.get_facecolor()
+    tight_kwargs = {"bbox_inches": "tight", "pad_inches": pad_inches} if bbox_inches_tight else {}
 
     for ext in formats:
         ext_clean = ext.lstrip(".").lower()
         target = stem_path.with_suffix(f".{ext_clean}")
         if ext_clean == "png":
-            fig.savefig(target, dpi=png_dpi, facecolor=facecolor)
+            fig.savefig(target, dpi=png_dpi, facecolor=facecolor, **tight_kwargs)
         else:
-            fig.savefig(target, facecolor=facecolor)
+            fig.savefig(target, facecolor=facecolor, **tight_kwargs)
         saved_paths[ext_clean] = str(target.resolve())
 
     if inkscape_postprocess_pdf and "svg" in saved_paths:
@@ -385,6 +514,14 @@ def save_true_vector_figure(
                 text=True,
             )
             saved_paths["pdf"] = str(pdf_target)
+
+    if trim_horizontal_whitespace and "pdf" in saved_paths:
+        bg_rgb = tuple(float(c) for c in to_rgb(facecolor))
+        trim_pdf_horizontal_margins(
+            saved_paths["pdf"],
+            pad_pt=horizontal_pad_pt,
+            bg_rgb=bg_rgb,
+        )
 
     return saved_paths
 

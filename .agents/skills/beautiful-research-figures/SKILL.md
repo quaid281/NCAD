@@ -63,7 +63,12 @@ Never treat `plt.savefig()` as the final step. Every research figure follows fou
   ax.set_xlim(x_median - plotting_range / 2.0, x_median + plotting_range / 2.0)
   ax.set_ylim(y_median - plotting_range / 2.0, y_median + plotting_range / 2.0)
   ```
-- **Avoid `plt.tight_layout()` on locked-aspect or 3D figures**: `tight_layout()` overrides square plotting areas and fails on 3D projections.
+- **MANDATORY RULE — ZERO LEFT/RIGHT WHITESPACE (TIGHT HORIZONTAL CROP & FULL-WIDTH PLACEMENT)**:
+  - **NEVER** leave blank white margins on the left or right edges of an exported `.svg`, `.pdf`, or `.png` graph (`left_pct <= 2.0%` and `right_pct <= 2.0%`, target `~0–1%`).
+  - Always export via `save_true_vector_figure()` (which defaults to `bbox_inches="tight"`, `pad_inches=0.02`, and post-export `trim_pdf_horizontal_margins(..., horizontal_pad_pt=1.5)`).
+  - **Watch for Matplotlib's full-canvas background patch trap**: Matplotlib writes a white `<path>`/`<rect>` covering the whole canvas, so Inkscape's `--export-area-drawing` treats that empty patch as part of the drawing and preserves blank side gutters. Trim the PDF `mediabox`/`cropbox` to the tight ink bounding box via `trim_pdf_horizontal_margins()` whenever side whitespace exceeds `1.5–2 pt`.
+  - **Edge-to-edge LaTeX inclusion**: In two-column manuscripts, include figures at `width=\columnwidth` (single column) or `width=\textwidth` (double column), avoiding arbitrary shrinks (e.g., `0.72\textwidth`) that create empty white gutters beside the plot.
+  - Note: Do **not** call `plt.tight_layout()` on locked-aspect or 3D figures; `tight_layout()` overrides square plotting areas and fails on 3D projections. Use `bbox_inches="tight"` at save time (and explicit `fig.subplots_adjust(...)` for multi-panel alignment) instead.
 
 ### Principle 4: Simplify, Declutter & Visual Hierarchy (`zorder`) + STRICT EXTERNAL-ONLY LEGENDS
 - **Subtle Dual-Hierarchy Grids**: Help readers trace values without visual clutter by using thin, highly transparent gridlines strictly behind the data:
@@ -118,11 +123,11 @@ Never treat `plt.savefig()` as the final step. Every research figure follows fou
 ## 3. Executable Helpers & Examples
 
 - **Style & Vector Export Helper**: [`scripts/ieee_vector_style.py`](./scripts/ieee_vector_style.py)
-  Provides `apply_churkin_style()`, `set_centered_zoom_limits()`, `style_subtle_grid()`, `place_top_horizontal_legend()`, `compute_surface_facecolors()`, and `save_true_vector_figure()`.
-- **Vector Purity & IEEE Font Validator**: [`scripts/verify_vector_figure.py`](./scripts/verify_vector_figure.py)
-  Run via CLI to verify that any `.svg` or `.pdf` figure contains true vector paths/text, zero unintended raster `<image>` leaks, and IEEE-compliant scaled font sizes:
+  Provides `apply_churkin_style()`, `set_centered_zoom_limits()`, `style_subtle_grid()`, `place_top_horizontal_legend()`, `compute_surface_facecolors()`, `trim_pdf_horizontal_margins()`, and `save_true_vector_figure()` (with automatic `bbox_inches="tight"` and zero left/right PDF margin trimming enabled by default).
+- **Vector Purity, Side-Margin & IEEE Font Validator**: [`scripts/verify_vector_figure.py`](./scripts/verify_vector_figure.py)
+  Run via CLI to verify that any `.svg` or `.pdf` figure contains true vector paths/text, zero unintended raster `<image>` leaks, **zero excess left/right whitespace (`<= 2.0%` per side)**, and IEEE-compliant scaled font sizes:
   ```powershell
-  & "C:\Users\andre\anaconda3\envs\pinknoise\python.exe" .agents/skills/beautiful-research-figures/scripts/verify_vector_figure.py path/to/figure.svg --target-width-in 3.15
+  & "C:\Users\andre\anaconda3\envs\pinknoise\python.exe" .agents/skills/beautiful-research-figures/scripts/verify_vector_figure.py path/to/figure.pdf --target-width-in 7.16 --require-tight-sides
   ```
 - **Complete 2D & 3D Reference Implementations**:
   - [`examples/beautiful_2d_scatter_regression.py`](./examples/beautiful_2d_scatter_regression.py)

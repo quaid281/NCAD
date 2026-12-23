@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 from sklearn.metrics import roc_auc_score
 import torch
 
-from src.models import TwoPopNeuralBTSPModel
+from src.models import CellAutonomousNeuralBTSPModel, TwoPopNeuralBTSPModel
 from src.models.neural_btsp import (
     _btsp_rollout_jit,
     _btsp_rollout_numba,
@@ -14,6 +15,7 @@ from src.models.neural_btsp import (
     _uni_ema_traces_numba,
 )
 from src.scoring import PCASPEBaseline
+from src.scoring.btsp_monodict import _fit_resolvent_whitener
 
 
 def _make_wins(series: np.ndarray, stride: int = 1, w_len: int = 320) -> np.ndarray:
@@ -242,3 +244,46 @@ def test_ablation_flags_causality_and_unbounded_behavior() -> None:
         sc_b, _ = m.score_block(te_pert, enable_plasticity=True)
         assert np.all(np.isfinite(sc_a))
         assert np.array_equal(sc_a[:110], sc_b[:110])
+
+
+def test_gain_floor_lifts_only_damped_directions() -> None:
+    """The floor reopens near-constant directions and leaves high-variance gains untouched."""
+    rng = np.random.default_rng(3)
+    sd = np.array([0.0, 0.01, 1.0, 5.0])
+    x = np.linalg.qr(rng.normal(size=(4000, 4)))[0] * np.sqrt(3999.0) * sd
+    ones = np.ones(4, dtype=bool)
+    base = np.linalg.eigvalsh(np.cov(x.T))
+    delta = max(2e-2, 0.05 * float(np.median(base) + 1e-4))
+    peak = 0.5 / np.sqrt(delta)
+
+    g0 = np.linalg.norm(_fit_resolvent_whitener(x, ones)[1], axis=1)
+    g1 = np.linalg.norm(_fit_resolvent_whitener(x, ones, 0.5)[1], axis=1)
+    assert g0[0] < 1e-6
+    np.testing.assert_allclose(g1[:2], 0.5 * peak, rtol=1e-2)
+    np.testing.assert_allclose(g1[2:], g0[2:], rtol=1e-5)
+    with pytest.raises(ValueError, match="gain_floor"):
+        _fit_resolvent_whitener(x, ones, 1.5)
+
+
+@pytest.mark.parametrize("cls", [TwoPopNeuralBTSPModel, CellAutonomousNeuralBTSPModel])
+def test_models_forward_gain_floor_to_dead_sensor(cls) -> None:
+    rng = np.random.default_rng(5)
+    s = np.sin(np.arange(2000)[:, None] / np.array([9.0, 14.0, 23.0])) + 0.1 * rng.normal(size=(2000, 3))
+    s[:, 2] = 0.0
+    wins = _make_wins(s[:1000], 8), _make_wins(s[700:1300]), _make_wins(s[1000:1700])
+    gains = []
+    for floor in (0.0, 0.5):
+        m = cls(3, d_node=8, d_ca3=8, gain_floor=floor)
+        m.fit_two_phase(*wins, torch.device("cpu"), p1_epochs=2, p2_epochs=2)
+        gains.append(float(np.linalg.norm(m._whiten_pl["w_d"][2])))
+    assert gains[1] > 5.0 * gains[0]
+
+
+def test_univariate_phase1_trains_on_consecutive_samples() -> None:
+    """A period-16 signal is constant at stride 16, so it is learnable only in time order."""
+    rng = np.random.default_rng(17)
+    s = (np.sin(2.0 * np.pi * np.arange(5000) / 16.0) + 0.05 * rng.normal(size=5000))[:, None]
+    m = TwoPopNeuralBTSPModel(input_dim=1)
+    m.fit_two_phase(_make_wins(s[:3000], 16), _make_wins(s[2800:3700]), _make_wins(s[3500:4400]), torch.device("cpu"), p2_epochs=1)
+    y, y_base, _ = m._encode_ca3_batched(s[4400:])
+    assert np.mean((y - y_base)[16:] ** 2) < 0.25 * np.var(y)

@@ -24,9 +24,11 @@ import torch.nn.functional as F
 from src.models.neural_btsp import (
     TwoPopNeuralBTSPModel,
     _btsp_rollout_jit,
-    _build_whitener_from_residuals,
+    _fit_score_filters,
+    _phase2_episodes,
     _uni_ema_traces_jit,
     _uni_ema_traces_numba,
+    fit_phase1_backbone,
 )
 
 ABLATION_VARIANTS: tuple[str, ...] = (
@@ -192,18 +194,7 @@ def _btsp_ablation_rollout_numba(
 
 def _p1_parameters(model: nn.Module) -> List[nn.Parameter]:
     """Return Phase-1 CA3->CA1 backbone parameters for either nonlinear or LinearLOO model."""
-    if isinstance(model, LinearLOONeuralBTSPModel):
-        params: List[nn.Parameter] = [model.w_base, model.b_base]
-        if model.input_dim > 1:
-            assert model.w_loo is not None and model.b_loo is not None
-            return params + [model.w_loo, model.b_loo]
-        assert model.uni_ca3_proj is not None and model.logit_lam_uni is not None
-        return params + [model.logit_lam_uni] + list(model.uni_ca3_proj.parameters())
-    assert isinstance(model, TwoPopNeuralBTSPModel)
-    params = [model.ch_emb, model.mix_w, model.w_base, model.b_base] + list(model.node_mlp.parameters()) + list(model.ca3_mlp.parameters())
-    if model.uni_proj is not None and model.logit_lam_uni is not None:
-        params = params + [model.logit_lam_uni] + list(model.uni_proj.parameters())
-    return params
+    return model.phase1_parameters()
 
 
 class AblationNeuralBTSPModel(TwoPopNeuralBTSPModel):
@@ -276,6 +267,15 @@ class LinearLOONeuralBTSPModel(nn.Module):
         self._whiten_nopl: Optional[dict[str, np.ndarray]] = None
         self.w_skill_, self.telemetry_ = 0.0, {}
 
+    def phase1_parameters(self) -> List[nn.Parameter]:
+        """Backbone parameters trained in Phase 1 and frozen afterwards."""
+        params: List[nn.Parameter] = [self.w_base, self.b_base]
+        if self.input_dim > 1:
+            assert self.w_loo is not None and self.b_loo is not None
+            return params + [self.w_loo, self.b_loo]
+        assert self.uni_ca3_proj is not None and self.logit_lam_uni is not None
+        return params + [self.logit_lam_uni, *self.uni_ca3_proj.parameters()]
+
     def _phi_and_base(self, phi_raw: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         phi = phi_raw / torch.sqrt(1.0 + torch.mean(phi_raw * phi_raw, dim=-1, keepdim=True))
         y_base = torch.sum(self.w_base.view(1, 1, self.input_dim, self.d_ca3) * phi, dim=-1) + self.b_base.view(1, 1, self.input_dim)
@@ -331,56 +331,6 @@ class LinearLOONeuralBTSPModel(nn.Module):
         return TwoPopNeuralBTSPModel.score_block(self, wins, enable_plasticity=enable_plasticity)  # type: ignore[arg-type]
 
 
-def fit_phase1_backbone(
-    model: nn.Module, tr_wins: np.ndarray, sel_wins: np.ndarray, device: torch.device, p1_epochs: int = 30, seed: int = 42,
-) -> Tuple[Dict[str, torch.Tensor], np.ndarray, np.ndarray, float]:
-    """Train Phase-1 CA3->CA1 backbone strictly on ``tr_wins`` and checkpoint on ``sel_wins``."""
-    torch.manual_seed(seed)
-    np.random.seed(seed)
-    model.to(device)
-    k_ch = int(model.input_dim)
-    x_tr_full = (tr_wins[:, -min(16, tr_wins.shape[1]) :, :].reshape(-1, k_ch) if (k_ch > 1 and tr_wins.shape[1] > 1) else tr_wins[:, -1, :]).astype(np.float32, copy=False)
-    x_sel = sel_wins[:, -1, :].astype(np.float32, copy=False)
-    x_mu, x_sd = x_tr_full.mean(axis=0).astype(np.float32), np.maximum(x_tr_full.std(axis=0), 1e-4).astype(np.float32)
-    model.x_mu_, model.x_sd_ = x_mu, x_sd
-    x_tr = x_tr_full[np.linspace(0, len(x_tr_full) - 1, 6000, dtype=int)] if len(x_tr_full) > 6000 else x_tr_full
-    tr_t = torch.from_numpy(np.ascontiguousarray(model._standardize(x_tr))).to(device)
-    sel_t = torch.from_numpy(np.ascontiguousarray(model._standardize(x_sel))).to(device)
-    p1_params = _p1_parameters(model)
-    for p in p1_params:
-        p.requires_grad_(True)
-    opt1 = torch.optim.AdamW(p1_params, lr=5e-3, weight_decay=1e-3)
-    best_val, best_state = float("inf"), {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-    bs = min(256, max(16, len(tr_t) // 8))
-    for _ in range(p1_epochs):
-        model.train()
-        if k_ch == 1:
-            opt1.zero_grad(set_to_none=True)
-            y_e, y_b, _ = model.encode_ca3(tr_t.unsqueeze(0))
-            F.mse_loss(y_b[:, 4:], y_e[:, 4:]).backward()
-            torch.nn.utils.clip_grad_norm_(p1_params, 1.0)
-            opt1.step()
-        else:
-            perm = torch.randperm(len(tr_t), device=device)
-            for i in range(0, len(perm), bs):
-                opt1.zero_grad(set_to_none=True)
-                y_e, y_b, _ = model.encode_ca3(tr_t[perm[i : i + bs]].unsqueeze(1))
-                F.mse_loss(y_b, y_e).backward()
-                torch.nn.utils.clip_grad_norm_(p1_params, 1.0)
-                opt1.step()
-        model.eval()
-        with torch.inference_mode():
-            ye_s, yb_s, _ = model.encode_ca3(sel_t.unsqueeze(0) if k_ch == 1 else sel_t.unsqueeze(1))
-            v_mse = float(F.mse_loss(yb_s, ye_s).item())
-            if v_mse < best_val:
-                best_val = v_mse
-                best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
-    model.load_state_dict({k: v.to(device) for k, v in best_state.items()})
-    for p in p1_params:
-        p.requires_grad_(False)
-    return best_state, x_mu, x_sd, best_val
-
-
 def run_phase2_and_whiteners(
     model: nn.Module, sel_wins: np.ndarray, q_wins: np.ndarray, device: torch.device,
     p2_epochs: int = 45, p1_val_mse: float = 0.0, skip_phase2: bool = False,
@@ -396,20 +346,9 @@ def run_phase2_and_whiteners(
 
     p2_meta_mse = float(p1_val_mse)
     if not skip_phase2 and p2_epochs > 0:
-        ep_y, ep_yb, ep_phi = [], [], []
-        meta_blks = [b for b in (x_sel[:: model.meta_stride], x_q[:: model.meta_stride]) if len(b) >= 16]
-        if meta_blks:
-            l_ep = min(128, min(len(b) for b in meta_blks))
-            with torch.no_grad():
-                for blk in meta_blks:
-                    bt = torch.from_numpy(np.ascontiguousarray(model._standardize(blk))).unsqueeze(0).to(device)
-                    ye, yb, ph = model.encode_ca3(bt)
-                    for s in range(0, len(blk) - l_ep + 1, 32):
-                        ep_y.append(ye[0, s : s + l_ep])
-                        ep_yb.append(yb[0, s : s + l_ep])
-                        ep_phi.append(ph[0, s : s + l_ep])
-        if ep_y:
-            bat_y, bat_yb, bat_phi = torch.stack(ep_y, 0), torch.stack(ep_yb, 0), torch.stack(ep_phi, 0)
+        episodes = _phase2_episodes(model, x_sel, x_q, device)
+        if episodes is not None:
+            bat_y, bat_yb, bat_phi = episodes
             p2_params = [model.logit_lam_d, model.logit_lam_p, model.logit_lam_e, model.raw_eta, model.raw_theta, model.raw_rho]
             opt2 = torch.optim.AdamW(p2_params, lr=2e-2)
             warm = min(8, bat_y.shape[1] // 4)
@@ -431,18 +370,7 @@ def run_phase2_and_whiteners(
                 opt2.step()
             p2_meta_mse = float(mse_pl.detach().item())
 
-    ys, ybs, phs = model._encode_ca3_batched(x_sel)
-    yq, ybq, phq = model._encode_ca3_batched(x_q)
-    ds_p, _, ps_p, _, _ = model._rollout_np(ys, ybs, phs, enable_plasticity=True)
-    dq_p, _, pq_p, _, _ = model._rollout_np(yq, ybq, phq, enable_plasticity=True)
-    model._whiten_pl = _build_whitener_from_residuals([ds_p, dq_p])
-    ds_n, _, _, _, _ = model._rollout_np(ys, ybs, phs, enable_plasticity=False)
-    dq_n, _, _, _, _ = model._rollout_np(yq, ybq, phq, enable_plasticity=False)
-    model._whiten_nopl = _build_whitener_from_residuals([ds_n, dq_n])
-
-    y_ref = np.concatenate([ys[min(16, len(ys) // 4) :], yq[min(16, len(yq) // 4) :]], axis=0)
-    p_ref = np.concatenate([ps_p[min(16, len(ps_p) // 4) :], pq_p[min(16, len(pq_p) // 4) :]], axis=0)
-    model.w_skill_ = float(np.clip(1.0 - float(np.mean(p_ref * p_ref)) / (float(np.var(y_ref, axis=0).mean()) + 1e-6), 0.0, 1.0))
+    model.w_skill_ = _fit_score_filters(model, model._encode_ca3_batched(x_sel), model._encode_ca3_batched(x_q))
 
     use_pl_default = getattr(model, "enable_plasticity_default", True)
     model.telemetry_ = {

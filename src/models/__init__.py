@@ -105,6 +105,7 @@ from src.models.jepa import (
     jepa_vicreg_loss,
     von_neumann_operator_entropy_loss,
 )
+from src.models.invariant_attractor import QuotientScoreAttractor, QuotientZCA
 from src.models.laminar_jepa import LaminarEncoder, LaminarJEPAModel
 from src.models.neural_btsp import TwoPopNeuralBTSPModel
 from src.models.ca_neural_btsp import CellAutonomousNeuralBTSPModel
@@ -135,7 +136,9 @@ from src.models.memory import (
 )
 
 __all__ = [
-    # Primary Laminar-JEPA (L-JEPA) & Neural BTSP
+    # Paper flagships: Quotient-ZCA / Quotient-DSM, Neural BTSP, and Laminar-JEPA (L-JEPA)
+    "QuotientZCA",
+    "QuotientScoreAttractor",
     "LaminarJEPAModel",
     "LaminarEncoder",
     "TwoPopNeuralBTSPModel",

@@ -67,7 +67,11 @@ def make_tr_windows(train: np.ndarray, win_len: int = DEFAULT_WIN_LEN, max_tr_wi
 def fit_scale_norm_resolvent(
     z_tr: torch.Tensor, *, mode: str = "fixed", u_or_alpha: float = DEFAULT_U
 ) -> tuple[PrecisionMemory, dict[str, float]]:
-    """Fit exact float64 resolvent precision under fixed, scale_norm (alpha*tr/D), or trace_norm (u*tr)."""
+    """Fit exact float64 precision under fixed, scale_norm (alpha*tr/D), or trace_norm (u*tr) damping.
+
+    ``mode`` selects the resolvent operator by default; prefix it with ``ridge:`` for Ridge.
+    """
+    precision, _, mode = mode.rpartition(":")
     z64 = z_tr.detach().to(device="cpu", dtype=torch.float64)
     d_dim = int(z64.shape[1])
     zc = z64 - z64.mean(dim=0)
@@ -83,37 +87,50 @@ def fit_scale_norm_resolvent(
         u_eff = max(float(u_or_alpha) * tr_val, 1e-12)
     else:
         raise ValueError(f"Unknown resolvent scaling mode '{mode}'.")
-    mem = PrecisionMemory("resolvent", reg=u_eff).fit_latents(z_tr)
+    mem = PrecisionMemory(precision or "resolvent", reg=u_eff).fit_latents(z_tr)
     return mem, {"cov_trace": tr_val, "cov_trace_over_d": tr_over_d, "reg_u_eff": u_eff, "latent_dim": float(d_dim)}
 
 
 def fit_shared_vicreg_encoder(
-    tr_w: np.ndarray, k_ch: int, seed: int, device: torch.device, win_len: int = DEFAULT_WIN_LEN
+    tr_w: np.ndarray,
+    k_ch: int,
+    seed: int,
+    device: torch.device,
+    win_len: int = DEFAULT_WIN_LEN,
+    *,
+    vicreg_epochs: int = 6,
+    center: bool = True,
 ) -> tuple[QuotientScoreAttractor, float]:
     """Train ONE VICReg encoder (`dsm_epochs=0`), bitwise identical to `GeomPrecBundle` at W=64."""
     t0 = time.perf_counter()
     torch.manual_seed(int(seed))
     np.random.seed(int(seed))
-    model = QuotientScoreAttractor(input_dim=int(k_ch), win_len=int(win_len)).to(device)
-    model.fit_nominal(tr_w, val_windows=None, seed=int(seed), vicreg_epochs=6, dsm_epochs=0)
+    model = QuotientScoreAttractor(input_dim=int(k_ch), win_len=int(win_len), center=bool(center)).to(device)
+    model.fit_nominal(tr_w, val_windows=None, seed=int(seed), vicreg_epochs=int(vicreg_epochs), dsm_epochs=0)
     return model, float(time.perf_counter() - t0)
 
 
 @torch.inference_mode()
 def encode_pre_sphere_std(
-    model: QuotientScoreAttractor, windows: np.ndarray, device: torch.device,
-    win_len: int = DEFAULT_WIN_LEN, batch_size: int = ENC_BATCH,
+    model: QuotientScoreAttractor,
+    windows: np.ndarray,
+    device: torch.device,
+    win_len: int = DEFAULT_WIN_LEN,
+    batch_size: int = ENC_BATCH,
+    *,
+    center: bool | None = None,
 ) -> torch.Tensor:
     """Extract standardized pre-sphere latents `u_t^s in R^{31}` identically to `GeomPrecBundle`."""
     if len(windows) == 0:
         return torch.empty((0, model.latent_dim - 1), dtype=torch.float32)
     w_sl = windows[:, -int(win_len) :, :]
     enc = model.encoder
+    use_center = bool(getattr(enc, "center", True)) if center is None else bool(center)
     enc.eval()
     chunks: list[torch.Tensor] = []
     for i in range(0, len(w_sl), batch_size):
         xb = torch.from_numpy(np.ascontiguousarray(w_sl[i : i + batch_size], dtype=np.float32)).to(device)
-        xt, _ = galilean_window_center(xb, win_len=int(win_len))
+        xt, _ = galilean_window_center(xb, win_len=int(win_len), center=use_center)
         chunks.append(((enc.encode_raw(xt) - enc.u_mean) / enc.u_rms).detach().cpu())
     return torch.cat(chunks, dim=0)
 

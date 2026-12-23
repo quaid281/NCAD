@@ -1,8 +1,9 @@
 """Invariant Attractor package: permanent non-Context->Target memory of normal telemetry.
 
-Exposes three parsimonious, strictly causal, Galilean-aware mechanisms and a mandatory
-quadratic Gaussian control with zero ``src.scoring`` dependencies:
-  - Gem 1: ``QuotientScoreAttractor`` & ``QuotientGaussianControl``
+Exposes the Quotient-ZCA flagship and three strictly causal, Galilean-aware mechanisms with
+zero ``src.scoring`` dependencies:
+  - Flagship: ``QuotientZCA`` (encoder + closed-form ``QuotientGaussianControl`` head)
+  - Gem 1: ``QuotientScoreAttractor`` (Quotient-DSM)
   - Gem 2: ``GaugeSubspaceLevel``
   - Gem 3: ``TwoTimescaleInvariantFusion`` & ``local_galilean_multilag_residual``
 """
@@ -31,6 +32,7 @@ from src.models.invariant_attractor.quotient_score import (
     galilean_window_center,
     vicreg_var_cov_loss,
 )
+from src.models.invariant_attractor.quotient_zca import QuotientZCA
 
 __all__ = [
     "CausalDilatedDSBlock",
@@ -47,6 +49,7 @@ __all__ = [
     "QuotientGaussianControl",
     "QuotientMultiscaleEncoder",
     "QuotientScoreAttractor",
+    "QuotientZCA",
     "TwoTimescaleInvariantFusion",
     "galilean_window_center",
     "local_galilean_multilag_residual",

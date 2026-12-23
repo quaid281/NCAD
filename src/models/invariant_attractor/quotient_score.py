@@ -4,7 +4,7 @@ Implements ``galilean_window_center`` (float64 single-window mean subtraction),
 ``QuotientMultiscaleEncoder`` (<= 25k-param causal multiscale encoder to ``S^{d-1}``),
 ``DenoisingScoreMLP`` & ``QuotientScoreAttractor`` (single-term Multi-Scale DSM
 scored by ``||s_phi(z_t, sigma_min)||_2``), and ``QuotientGaussianControl``
-(mandatory resolvent-ZCA Mahalanobis control on identical ``z_t``).
+(closed-form resolvent-ZCA head on identical ``z_t``, deployed by ``QuotientZCA``).
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from src.models._jepa_utils import resolvent_precision, symmetric_sqrt_precision
+from src.models._jepa_utils import carry_forward_missing, resolvent_precision, symmetric_sqrt_precision
 
 DEFAULT_WIN_LEN: int = 64
 DEFAULT_LATENT_DIM: int = 32
@@ -28,16 +28,19 @@ DEFAULT_SIGMA_MAX: float = 0.30
 
 
 def galilean_window_center(
-    windows: torch.Tensor, win_len: Optional[int] = None
+    windows: torch.Tensor, win_len: Optional[int] = None, center: bool = True
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Center causal windows ``(B, W, K)`` in float64 using strictly within-window samples."""
+    """Center causal windows ``(B, W, K)`` in float64 using strictly within-window samples.
+
+    Missing readings are carried forward inside the window; ``center=False`` keeps raw levels.
+    """
     if windows.ndim != 3 or windows.shape[1] == 0 or windows.shape[2] == 0:
         raise ValueError(f"Expected non-empty 3D windows (B, W, K), got shape {tuple(windows.shape)}.")
     if win_len is not None and windows.shape[1] > int(win_len):
         windows = windows[:, -int(win_len) :, :]
-    x64 = windows.to(torch.float64)
+    x64 = carry_forward_missing(windows.to(torch.float64), dim=1, backfill=True)
     mu64 = x64.mean(dim=1, keepdim=True)
-    return (x64 - mu64).to(windows.dtype), mu64.squeeze(1)
+    return (x64 - mu64 if center else x64).to(windows.dtype), mu64.squeeze(1)
 
 
 def vicreg_var_cov_loss(u: torch.Tensor, eps: float = 1e-4) -> torch.Tensor:
@@ -75,16 +78,13 @@ class QuotientMultiscaleEncoder(nn.Module):
     """Compact causal multiscale encoder mapping centered windows to ``S^{d-1}``."""
 
     def __init__(
-        self,
-        input_dim: int,
-        latent_dim: int = DEFAULT_LATENT_DIM,
-        hidden_dim: int = DEFAULT_HIDDEN_DIM,
-        dilations: tuple[int, ...] = (1, 4, 16),
+        self, input_dim: int, latent_dim: int = DEFAULT_LATENT_DIM, hidden_dim: int = DEFAULT_HIDDEN_DIM,
+        dilations: tuple[int, ...] = (1, 4, 16), center: bool = True,
     ) -> None:
         super().__init__()
         if input_dim < 1 or latent_dim < 2:
             raise ValueError(f"Invalid dims input_dim={input_dim}, latent_dim={latent_dim}.")
-        self.input_dim, self.latent_dim, self.hidden_dim = int(input_dim), int(latent_dim), int(hidden_dim)
+        self.input_dim, self.latent_dim, self.hidden_dim, self.center = int(input_dim), int(latent_dim), int(hidden_dim), bool(center)
         self.in_proj = nn.Conv1d(self.input_dim, self.hidden_dim, kernel_size=1)
         self.blocks = nn.ModuleList([CausalDilatedDSBlock(self.hidden_dim, 3, d) for d in dilations])
         self.readout = nn.Linear(7 * self.hidden_dim, self.latent_dim - 1)
@@ -125,11 +125,48 @@ class QuotientMultiscaleEncoder(nn.Module):
         mean = u64.mean(dim=0)
         rms = torch.sqrt(torch.mean((u64 - mean) ** 2) + 1e-4)
         self.u_mean.copy_(mean.to(self.u_mean.dtype))
-        self.u_rms.copy_(torch.clamp(rms, min=1e-2).to(self.u_rms.dtype))
+        self.u_rms.copy_(rms.to(self.u_rms.dtype))
         self.scale_fitted.fill_(True)
 
+    def fit_stage1(
+        self, tr_t: torch.Tensor, np_rng: np.random.Generator, *, win_len: int, epochs: int, batch_size: int
+    ) -> torch.Tensor:
+        """Train on the VICReg variance-covariance terms, freeze the lift scale, return ``z_tr``."""
+        if epochs > 0 and len(tr_t) >= 4:
+            enc_opt = torch.optim.AdamW(self.parameters(), lr=1e-3, weight_decay=1e-2)
+            self.train()
+            for _ in range(int(epochs)):
+                perm = torch.from_numpy(np_rng.permutation(len(tr_t))).to(tr_t.device)
+                for i in range(0, len(perm), batch_size):
+                    idx = perm[i : i + batch_size]
+                    if len(idx) < 2:
+                        continue
+                    xt, _ = galilean_window_center(tr_t[idx], win_len=win_len, center=self.center)
+                    loss = vicreg_var_cov_loss(self.encode_raw(xt))
+                    if torch.isfinite(loss):
+                        enc_opt.zero_grad(set_to_none=True)
+                        loss.backward()
+                        torch.nn.utils.clip_grad_norm_(self.parameters(), 1.0)
+                        enc_opt.step()
+        self.eval()
+        with torch.inference_mode():
+            u_tr = torch.cat([self.encode_raw(galilean_window_center(tr_t[i : i + 512], win_len, self.center)[0]) for i in range(0, len(tr_t), 512)], dim=0)
+            self.fit_lift_scale(u_tr)
+            return self.lift_to_sphere(u_tr).detach()
+
+    @torch.inference_mode()
+    def encode_windows(self, windows: np.ndarray, win_len: int = DEFAULT_WIN_LEN, batch_size: int = 1024) -> torch.Tensor:
+        """Encode causal numpy windows ``(N, W, K)`` to host-memory ``z in S^{d-1}``."""
+        self.eval()
+        dev = self.u_mean.device
+        chunks = [
+            self(torch.from_numpy(np.ascontiguousarray(windows[i : i + batch_size], np.float32)).to(dev), win_len).cpu()
+            for i in range(0, len(windows), batch_size)
+        ]
+        return torch.cat(chunks, dim=0) if chunks else torch.empty((0, self.latent_dim))
+
     def forward(self, windows: torch.Tensor, win_len: Optional[int] = DEFAULT_WIN_LEN) -> torch.Tensor:
-        x_tilde, _ = galilean_window_center(windows, win_len=win_len)
+        x_tilde, _ = galilean_window_center(windows, win_len=win_len, center=self.center)
         return self.lift_to_sphere(self.encode_raw(x_tilde))
 
 
@@ -171,18 +208,13 @@ class QuotientScoreAttractor(nn.Module):
     """Gem 1: Single-window Galilean quotient attractor scored by ``||s_phi(z_t, sigma_min)||_2``."""
 
     def __init__(
-        self,
-        input_dim: int,
-        win_len: int = DEFAULT_WIN_LEN,
-        latent_dim: int = DEFAULT_LATENT_DIM,
-        hidden_dim: int = DEFAULT_HIDDEN_DIM,
-        score_hidden: int = DEFAULT_SCORE_HIDDEN,
-        sigma_min: float = DEFAULT_SIGMA_MIN,
-        sigma_max: float = DEFAULT_SIGMA_MAX,
+        self, input_dim: int, win_len: int = DEFAULT_WIN_LEN, latent_dim: int = DEFAULT_LATENT_DIM,
+        hidden_dim: int = DEFAULT_HIDDEN_DIM, score_hidden: int = DEFAULT_SCORE_HIDDEN,
+        sigma_min: float = DEFAULT_SIGMA_MIN, sigma_max: float = DEFAULT_SIGMA_MAX, center: bool = True,
     ) -> None:
         super().__init__()
-        self.win_len, self.latent_dim = int(win_len), int(latent_dim)
-        self.encoder = QuotientMultiscaleEncoder(input_dim, latent_dim, hidden_dim)
+        self.win_len, self.latent_dim, self.center = int(win_len), int(latent_dim), bool(center)
+        self.encoder = QuotientMultiscaleEncoder(input_dim, latent_dim, hidden_dim, center=self.center)
         self.score_net = DenoisingScoreMLP(latent_dim, score_hidden, sigma_min, sigma_max)
 
     @property
@@ -193,16 +225,9 @@ class QuotientScoreAttractor(nn.Module):
     def encoder_params(self) -> int:
         return int(sum(p.numel() for p in self.encoder.parameters()))
 
-    @torch.inference_mode()
     def encode_windows(self, windows: np.ndarray, batch_size: int = 1024) -> torch.Tensor:
         """Encode causal numpy windows ``(N, W, K)`` to ``z in S^{d-1}``."""
-        self.eval()
-        dev = next(self.parameters()).device
-        chunks = [
-            self.encoder(torch.from_numpy(np.ascontiguousarray(windows[i : i + batch_size], np.float32)).to(dev), self.win_len).detach().cpu()
-            for i in range(0, len(windows), batch_size)
-        ]
-        return torch.cat(chunks, dim=0) if chunks else torch.empty((0, self.latent_dim))
+        return self.encoder.encode_windows(windows, self.win_len, batch_size)
 
     def score_latents(self, z: torch.Tensor) -> torch.Tensor:
         """Deployment anomaly score: restoring-force norm ``||s_phi(z, sigma_min)||_2``."""
@@ -236,32 +261,7 @@ class QuotientScoreAttractor(nn.Module):
         rng = torch.Generator(device=device).manual_seed(int(seed))
         np_rng = np.random.default_rng(int(seed))
 
-        if vicreg_epochs > 0 and len(tr_t) >= 4:
-            enc_opt = torch.optim.AdamW(self.encoder.parameters(), lr=1e-3, weight_decay=1e-2)
-            self.encoder.train()
-            for _ in range(int(vicreg_epochs)):
-                perm = torch.from_numpy(np_rng.permutation(len(tr_t))).to(device)
-                for i in range(0, len(perm), bs):
-                    idx = perm[i : i + bs]
-                    if len(idx) < 2:
-                        continue
-                    xt, _ = galilean_window_center(tr_t[idx], win_len=self.win_len)
-                    loss = vicreg_var_cov_loss(self.encoder.encode_raw(xt))
-                    if torch.isfinite(loss):
-                        enc_opt.zero_grad(set_to_none=True)
-                        loss.backward()
-                        torch.nn.utils.clip_grad_norm_(self.encoder.parameters(), 1.0)
-                        enc_opt.step()
-
-        self.encoder.eval()
-        with torch.inference_mode():
-            u_tr = torch.cat(
-                [self.encoder.encode_raw(galilean_window_center(tr_t[i : i + 512], self.win_len)[0]).detach()
-                 for i in range(0, len(tr_t), 512)],
-                dim=0,
-            )
-            self.encoder.fit_lift_scale(u_tr)
-            z_tr = self.encoder.lift_to_sphere(u_tr).detach()
+        z_tr = self.encoder.fit_stage1(tr_t, np_rng, win_len=self.win_len, epochs=vicreg_epochs, batch_size=bs)
 
         z_val = self.encode_windows(val_windows, batch_size=512).to(device) if (val_windows is not None and len(val_windows) > 0) else None
         opt = torch.optim.AdamW(self.score_net.parameters(), lr=float(lr), weight_decay=1e-4)
@@ -305,10 +305,11 @@ class QuotientScoreAttractor(nn.Module):
 
 
 class QuotientGaussianControl:
-    """Mandatory classical control on identical ``z_t``: resolvent-ZCA Mahalanobis distance."""
+    """Closed-form resolvent-ZCA head of ``QuotientZCA`` (named for its original role as DSM control)."""
 
     def __init__(self, reg: float = 1e-3) -> None:
         self.reg = float(reg)
+        self.n_damped_axes_: int = 0
         self.z_bar_: Optional[torch.Tensor] = None
         self.omega_sqrt_: Optional[torch.Tensor] = None
 
@@ -320,6 +321,7 @@ class QuotientGaussianControl:
         zc = z64 - mean
         cov = (zc.T @ zc) / float(max(len(zc) - 1, 1))
         self.z_bar_ = mean
+        self.n_damped_axes_ = int((torch.linalg.eigvalsh(cov) < self.reg).sum())
         self.omega_sqrt_ = symmetric_sqrt_precision(resolvent_precision(cov, u=self.reg))
         return self
 
