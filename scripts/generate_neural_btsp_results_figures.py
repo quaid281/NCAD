@@ -234,10 +234,10 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
     fig, (ax1, ax2) = plt.subplots(
         1,
         2,
-        figsize=(7.16, 2.08),
-        gridspec_kw={"width_ratios": [1.26, 1.00]},
+        figsize=(7.16, 2.74),
+        gridspec_kw={"width_ratios": [1.22, 1.04]},
     )
-    fig.subplots_adjust(left=0.062, right=0.994, top=0.75, bottom=0.155, wspace=0.355)
+    fig.subplots_adjust(left=0.062, right=0.994, top=0.80, bottom=0.13, wspace=0.355)
 
     # --- Panel (a): Large-scale Test FPR vs pAUC@5% frontier ---
     style_subtle_grid(ax1, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
@@ -273,12 +273,12 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
         ax1.scatter([x], [y], s=sz, marker=mk, facecolor=fc, edgecolor=ec, lw=0.85, zorder=zo, label="_nolegend_")
 
     a_pos = {
-        "CA-NeuralBTSP": (7.5, 0.905, "left"),
-        "NeuralBTSP": (7.5, 0.825, "left"),
-        "NeuralDelta FWP": (2.8, 0.948, "left"),
-        "Online LOO NLMS": (1.68, 0.742, "left"),
+        "CA-NeuralBTSP": (9.2, 0.916, "left"),
+        "NeuralBTSP": (8.5, 0.822, "left"),
+        "NeuralDelta FWP": (2.3, 0.954, "left"),
+        "Online LOO NLMS": (1.82, 0.735, "left"),
         "NeuralBTSP (No Plast.)": (41.0, 0.780, "center"),
-        "Lite-RelTrans": (11.5, 0.650, "left"),
+        "Lite-RelTrans": (11.8, 0.650, "left"),
         "NCAD": (4.8, 0.595, "left"),
         "DCdetector": (13.0, 0.435, "left"),
         "PCA-LinPred-LN": (1.05, 0.430, "left"),
@@ -360,9 +360,10 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
     f1_vals = [float(onl_m.loc[k, "f1"]) for k, _ in arm_order]
     maxw_vals = [float(onl_m.loc[k, "max_abs_w"]) for k, _ in arm_order]
 
-    bar_h = 0.36
+    bar_h = 0.31
+    y_off = 0.195
     ax2.barh(
-        y_pos + bar_h / 2.0,
+        y_pos + y_off,
         pauc_vals,
         height=bar_h,
         color=CHURKIN_PURPLE_TEAL_FILLS[2],
@@ -372,7 +373,7 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
         zorder=3,
     )
     ax2.barh(
-        y_pos - bar_h / 2.0,
+        y_pos - y_off,
         f1_vals,
         height=bar_h,
         color=CHURKIN_PURPLE_TEAL_FILLS[0],
@@ -387,12 +388,12 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
         fw_p = "bold" if is_ours else "normal"
         col_p = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#222222"
         ax2.text(
-            pauc_v + 0.014,
-            idx + bar_h / 2.0,
+            pauc_v + 0.018,
+            idx + y_off,
             f"{pauc_v:.3f}",
             va="center",
             ha="left",
-            fontsize=6.4,
+            fontsize=6.3,
             fontweight=fw_p,
             color=col_p,
             zorder=5,
@@ -400,12 +401,12 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
         w_note = f"{f1_v:.3f} (max|W|={mw_v:.1f})"
         col = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#333333"
         ax2.text(
-            f1_v + 0.014,
-            idx - bar_h / 2.0,
+            f1_v + 0.018,
+            idx - y_off,
             w_note,
             va="center",
             ha="left",
-            fontsize=6.1,
+            fontsize=6.0,
             fontweight=fw_p,
             color=col,
             zorder=5,
@@ -414,11 +415,11 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
     ax2.set_yticks(y_pos)
     ax2.set_yticklabels([lbl for _, lbl in arm_order], fontsize=7.5)
     ax2.yaxis.set_minor_locator(plt.NullLocator())
-    ax2.set_xlim(0.0, 1.07)
+    ax2.set_xlim(0.0, 1.12)
     ax2.set_xticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax2.set_ylim(-0.58, len(arm_order) - 0.42)
+    ax2.set_ylim(-0.62, len(arm_order) - 0.38)
     ax2.set_xlabel("Score Value (Canonical Pooled-35 Streams)")
-    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.04, columnspacing=1.0, handletextpad=0.35)
+    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.03, columnspacing=1.0, handletextpad=0.35)
     ax2.set_title("(b) Matched Online Controls (Ranking & F1)", pad=20)
 
     _save_tight_fig_bundle(fig, "scale_and_online_tradeoff", preview_dir=preview_dir)
