@@ -5,7 +5,7 @@ Benign baseline shifts flood frozen detectors. False alarms erode trust and forc
 
 Earlier time-series anomaly detection (TSAD) studies often hid this collapse behind flawed benchmarks \cite{wu2023flawed}, point adjustment (crediting a fault from one hit) \cite{kim2022towards, garg2022evaluation}, and test-label tuning \cite{liu2024tsbad, sorbo2024navigating}. Untrained encoders \cite{dempster2020rocket} and centered classical controls were rarely tested on identical splits.
 
-Three bottlenecks block causal deployment without point adjustment. First, level-sensitive reconstructors such as TimesNet \cite{wu2023timesnet}, TranAD \cite{tuli2022tranad}, Anomaly Transformer \cite{xu2022anomaly}, and CATCH \cite{wu2025catch} mistake level shifts for faults, pushing nominal test false-positive rate (FPR), denoted tFPR, above 20\% on Archive-118 and to 100\% on drifting water telemetry while centered retraining ranks weakly.
+Three bottlenecks block causal deployment without point adjustment. First, level-sensitive reconstructors such as TimesNet \cite{wu2023timesnet}, TranAD \cite{tuli2022tranad}, Anomaly Transformer \cite{xu2022anomaly}, and CATCH \cite{wu2025catch} mistake level shifts for faults, pushing nominal test false-positive rate (FPR), denoted tFPR, above 20\% on Archive-118 and, for TimesNet and TranAD, to 100\% on drifting water telemetry, while centered retraining ranks weakly.
 
 Second, context-to-target models such as Neural Contextual Anomaly Detection (NCAD) \cite{carmona2021neural} and temporal predictive embeddings \cite{ennadir2025tsjepa, he2026scjepa, lecun2022path, assran2023self} compare a suspect slice against trailing context. Dynamic faults outlasting the context get absorbed, and 320-step horizons dilute short impulses.
 
