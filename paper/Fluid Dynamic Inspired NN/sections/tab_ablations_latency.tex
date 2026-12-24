@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.2pt}
-\caption{Follow-Up Centering, Geometry, Equal-Budget Precision, and Classical Controls (Evaluation Cohorts) and GECCO ($K = 9$) Efficiency}
+\caption{Follow-Up Centering, Geometry, Equal-Budget Precision, Classical Controls, GECCO ($K = 9$) Efficiency, and VICReg Objective Ablation}
 \label{tab:ablations}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -46,7 +46,9 @@ ROCKET-RandConv-ZCA \cite{dempster2020rocket} (0 backprop) & 0.608 & 0.417 & 8.8
 Centered-Raw-PCA-ZCA (0 backprop) & 0.423 & 0.221 & 8.29 & 0.394 & 0.756 & 0.570 & 3.11 & 0.546 \\
 \bottomrule
 \end{tabular*}
-\vspace{3pt}
+
+\vspace{2.5pt}
+
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
     l
@@ -78,6 +80,51 @@ Centered-AE & 64 & 12.6 & \underline{0.93} & \underline{0.31} & 9.21 & \underlin
 Centered-MultiLag & 64 & 0.0 & \bfseries 0.69 & \bfseries 0.19 & 9.14 & \bfseries 0.01 & \bfseries 0.04 & \bfseries 0.32 \\
 \bottomrule
 \end{tabular*}
+
 \vspace{1.5pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (Archive pA@1: Ridge $u$ $0.5831 > 4u$ $0.5828$; Holdout pA@5: Ridge $4u$ $0.84638 >$ ZCA $0.84636$; Macro3: ScaleNorm $0.6779 >$ unscaled $0.6778$). (a) Frozen defaults intact; Dev-19 equal-budget grid picks $\alpha^* = 0.3$; SharedAlpha No-Sphere: 0.762 pA@5 (5.70\% tFPR) Archive-118, 0.826 (1.22\%) Holdout-131. (b) i9-14900KF 1T CPU and RTX 5090 GPU with float64 centering (31.2$\times$ CPU speedup vs.\ TimesNet; $^{\ast}$joint Stage~1 + dual heads).}
+
+\setlength{\tabcolsep}{1.1pt}
+\begin{tabular*}{\textwidth}{
+    @{\extracolsep{\fill}}
+    l
+    S[table-format=1.0]
+    S[table-format=2.2]
+    S[table-format=2.2]
+    S[table-format=2.2]
+    S[table-format=1.2]
+    S[table-format=1.3]
+    S[table-format=1.2]
+    S[table-format=2.2]
+    S[table-format=3.2]
+    S[table-format=1.2]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=1.2]
+    @{}
+}
+\toprule
+\multicolumn{15}{@{}l}{\textbf{(c) Causal VICReg Objective Ablation: Pre-/Post-Sphere Rank $r_{\mathrm{eff}}$, Raw $\mathrm{tr}(\hat{\mathbf{C}})$, RMS Scale $\rho_u$, and Ranking (Three Seeds, cal0.005)}} \\
+\midrule
+& & \multicolumn{6}{c}{\textbf{Archive-118 ($n = 118$, Floor Hits 0.0\%)}} & \multicolumn{7}{c}{\textbf{HAI 22.04 ($K = 86$, Floor Hits 0.0\%, Pooled 58 Attacks)}} \\
+\cmidrule(lr){3-8} \cmidrule(lr){9-15}
+\textbf{Objective ($w_v, w_c$)} & {\textbf{Ep.}} & {\textbf{Pre $r$}} & {\textbf{Post $r$}} & {\textbf{$\mathrm{tr}(\hat{\mathbf{C}})$}} & {\textbf{$\rho_u$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{tFPR}} & {\textbf{Pre $r$}} & {\textbf{$\mathrm{tr}(\hat{\mathbf{C}})$}} & {\textbf{$\rho_u$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{SD}} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{tFPR}} \\
+\midrule
+NoTraining ($0, 0$) & 0 & 9.10 & 9.34 & 0.92 & 0.16 & 0.804 & 6.07 & 9.75 & 0.26 & 0.09 & 0.807 & 0.023 & 0.270 & 0.41 \\
+VarOnly ($1, 0$) & 1 & 4.08 & 4.51 & 6.64 & 0.43 & \bfseries 0.822 & \underline{5.02} & 2.31 & 3.18 & 0.32 & 0.754 & 0.039 & 0.218 & 0.52 \\
+VarOnly ($1, 0$) & 6 & 2.05 & 2.36 & 95.61 & 1.75 & 0.801 & \bfseries 4.95 & 1.15 & 137.27 & 2.10 & 0.645 & 0.019 & 0.123 & 0.59 \\
+\addlinespace[1pt]
+Joint ($1, 0.04$) & 1 & 4.14 & 4.55 & 6.17 & 0.42 & \underline{0.821} & 5.30 & 2.32 & 3.17 & 0.32 & 0.754 & 0.038 & 0.218 & 0.52 \\
+Joint ($1, 0.04$) & 3 & 3.65 & 3.75 & 18.89 & 0.77 & 0.817 & 5.21 & 2.63 & 12.07 & 0.62 & 0.719 & 0.005 & 0.193 & 0.55 \\
+\textbf{Joint Ref.\ ($1, 0.04$)} & 6 & 5.13 & 4.91 & 23.76 & 0.87 & 0.809 & 5.52 & 4.36 & 24.75 & 0.89 & 0.680 & 0.042 & 0.185 & 0.66 \\
+\addlinespace[1pt]
+CovOnly ($0, 0.04$)$^{\dagger}$ & 1 & 14.64 & 14.37 & 0.37 & 0.11 & 0.785 & 6.17 & 19.16 & 0.10 & 0.06 & \bfseries 0.820 & 0.024 & \underline{0.286} & \bfseries 0.39 \\
+CovOnly ($0, 0.04$)$^{\dagger}$ & 6 & 20.13 & 19.76 & 0.14 & 0.07 & 0.750 & 6.64 & 25.46 & 0.04 & 0.04 & 0.801 & 0.014 & \bfseries 0.295 & \underline{0.40} \\
+CovOnly ($0, 1.0$)$^{\dagger}$ & 1 & 14.66 & 14.38 & 0.37 & 0.10 & 0.784 & 6.18 & 19.23 & 0.10 & 0.06 & \underline{0.819} & 0.026 & 0.285 & \bfseries 0.39 \\
+\bottomrule
+\end{tabular*}
+
+\vspace{1pt}
+
+\noindent\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (tFPR \%; Archive pA@1: Ridge $u$ $0.5831 > 4u$ $0.5828$; Holdout pA@5: Ridge $4u$ $0.84638 >$ ZCA $0.84636$; Macro3: ScaleNorm $0.6779 >$ unscaled $0.6778$). (a) SharedAlpha No-Sphere: 0.762 (5.70\%) Archive, 0.826 (1.22\%) Holdout. (b) i9-14900KF 1T CPU / RTX 5090 GPU ($^{\ast}$joint fit). (c) $^{\dagger}$Exploratory CovOnly never replaces frozen Ref.\ (weight 1.0 ep.\ 6: 0.749 Archive, 0.799/0.296 HAI); Archive seed SD 0.005--0.015; HAI Post $r$ 1.36--26.41, VUS-PR SD 0.006--0.028; zero runs hit raw RMS $< 0.01$ ($\min\rho_u$: 0.014 Archive, 0.032 HAI, 0.043 Dev-19).}
 \end{table*}

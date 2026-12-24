@@ -537,7 +537,7 @@ def build_fig4_probes_latency(ab: Dict[str, Any], pl: Dict[str, Any]) -> Dict[st
 # ============================================================================
 # FIGURE 5: Two-Regime Calibration Split + Event-Duration Stratified pA@5
 # ============================================================================
-def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
+def build_fig5_datasets_calibration(st: Dict[str, Any], r3_core: Dict[str, Any]) -> Dict[str, Any]:
     fig, (ax1, ax2) = plt.subplots(
         1, 2, figsize=(IEEE_FULL_W, 2.58), gridspec_kw={"width_ratios": [1.06, 1.10]}
     )
@@ -547,23 +547,30 @@ def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
     ax1.set_xscale("log")
     a_cal = by_model(st["audit_1_hfpr_ptf1_shift"]["archive118"]["cal0.005"]["models"])
     h_cal = by_model(st["audit_1_hfpr_ptf1_shift"]["holdout131"]["cal0.005"]["models"])
+    a_r3 = by_model(r3_core["suites"]["archive118"]["cal0.005"]["stream_mean"], key="arm")
+    h_r3 = by_model(r3_core["suites"]["holdout131"]["cal0.005"]["stream_mean"], key="arm")
+    clean_key_map = {
+        "Control_QuotientGaussian": "Quotient_ZCA",
+        "Control_QuotientGaussian_FrozenEnc": "Quotient_ZCA_Rand",
+        "Centered_MultiLagDiff_ZeroPred": "Centered_MultiLag",
+    }
     ncal_a = int(st["audit_3_reproducibility"]["split_5block_verified"]["archive118"]["ranges"]["n_cal"][1])
     ncal_h = int(st["audit_3_reproducibility"]["split_5block_verified"]["holdout131"]["ranges"]["n_cal"][1])
 
     rows_cal = [
-        ("Quotient-ZCA", a_cal, "Control_QuotientGaussian", PAL["zca"], PAL["zca_fill"]),
-        ("Quotient-DSM", a_cal, "Gem1_QuotientScoreAttractor", PAL["dsm"], PAL["dsm_fill"]),
-        ("ZCA-Rand", a_cal, "Control_QuotientGaussian_FrozenEnc", PAL["zcarand"], PAL["zcarand_fill"]),
-        ("Cent.-MultiLag", a_cal, "Centered_MultiLagDiff_ZeroPred", PAL["multilag_dark"], PAL["multilag_fill"]),
-        ("Centered-AE", a_cal, "Centered_AE", "#555555", "#bdbdbd"),
-        ("Cent.-TimesNet", a_cal, "Centered_TimesNet", PAL["sota"], PAL["sota_fill"]),
-        ("Cent.-CATCH", a_cal, "Centered_CATCH", PAL["sota"], PAL["sota_fill"]),
-        ("Quotient-ZCA ", h_cal, "Control_QuotientGaussian", PAL["zca"], PAL["zca_fill"]),
-        ("Quotient-DSM ", h_cal, "Gem1_QuotientScoreAttractor", PAL["dsm"], PAL["dsm_fill"]),
-        ("ZCA-Rand ", h_cal, "Control_QuotientGaussian_FrozenEnc", PAL["zcarand"], PAL["zcarand_fill"]),
-        ("Cent.-MultiLag ", h_cal, "Centered_MultiLagDiff_ZeroPred", PAL["multilag_dark"], PAL["multilag_fill"]),
-        ("Centered-AE ", h_cal, "Centered_AE", "#555555", "#bdbdbd"),
-        ("Cent.-CATCH ", h_cal, "Centered_CATCH", PAL["sota"], PAL["sota_fill"]),
+        ("Quotient-ZCA", a_cal, a_r3, "Control_QuotientGaussian", PAL["zca"], PAL["zca_fill"]),
+        ("Quotient-DSM", a_cal, a_r3, "Gem1_QuotientScoreAttractor", PAL["dsm"], PAL["dsm_fill"]),
+        ("ZCA-Rand", a_cal, a_r3, "Control_QuotientGaussian_FrozenEnc", PAL["zcarand"], PAL["zcarand_fill"]),
+        ("Cent.-MultiLag", a_cal, a_r3, "Centered_MultiLagDiff_ZeroPred", PAL["multilag_dark"], PAL["multilag_fill"]),
+        ("Centered-AE", a_cal, a_r3, "Centered_AE", "#555555", "#bdbdbd"),
+        ("Cent.-TimesNet", a_cal, a_r3, "Centered_TimesNet", PAL["sota"], PAL["sota_fill"]),
+        ("Cent.-CATCH", a_cal, a_r3, "Centered_CATCH", PAL["sota"], PAL["sota_fill"]),
+        ("Quotient-ZCA ", h_cal, h_r3, "Control_QuotientGaussian", PAL["zca"], PAL["zca_fill"]),
+        ("Quotient-DSM ", h_cal, h_r3, "Gem1_QuotientScoreAttractor", PAL["dsm"], PAL["dsm_fill"]),
+        ("ZCA-Rand ", h_cal, h_r3, "Control_QuotientGaussian_FrozenEnc", PAL["zcarand"], PAL["zcarand_fill"]),
+        ("Cent.-MultiLag ", h_cal, h_r3, "Centered_MultiLagDiff_ZeroPred", PAL["multilag_dark"], PAL["multilag_fill"]),
+        ("Centered-AE ", h_cal, h_r3, "Centered_AE", "#555555", "#bdbdbd"),
+        ("Cent.-CATCH ", h_cal, h_r3, "Centered_CATCH", PAL["sota"], PAL["sota_fill"]),
     ]
     y_cal = np.array([16.8, 15.6, 14.4, 13.2, 12.0, 10.8, 9.6, 5.1, 3.9, 2.7, 1.5, 0.3, -0.9])
     halo = dict(boxstyle="square,pad=0.05", fc="white", ec="none", alpha=0.90)
@@ -577,11 +584,15 @@ def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
     ax1.text(0.56, 7.20, f"Holdout-131 (med $n_{{\\mathrm{{cal}}}}={ncal_h:,}$)", ha="left", va="top",
              fontsize=6.8, color=PAL["zca"], fontweight="bold", bbox=halo, zorder=6)
 
-    for (lbl, src, key, ec, fc), yv in zip(rows_cal, y_cal):
+    for (lbl, src, r3_src, key, ec, fc), yv in zip(rows_cal, y_cal):
         hf, tf = float(src[key]["hFPR_pct"]), float(src[key]["tFPR_pct"])
         ax1.plot([hf, tf], [yv, yv], color=fc, lw=2.6, solid_capstyle="round", zorder=3)
         ax1.scatter([hf], [yv], s=26, marker="o", fc="white", ec=ec, lw=1.25, zorder=5)
         ax1.scatter([tf], [yv], s=28, marker="D", fc=fc, ec=ec, lw=1.0, zorder=6)
+        r3_k = clean_key_map.get(key)
+        if r3_k and r3_k in r3_src:
+            cf = 100.0 * float(r3_src[r3_k]["clean_context_fpr"])
+            ax1.scatter([cf], [yv], s=22, marker="^", fc="#2ca25f", ec="#115e37", lw=0.85, zorder=7)
         hi = max(hf, tf)
         txt = f"{hf:.1f}→{tf:.1f}%" if hi >= 3.0 else f"{hf:.2f}→{tf:.2f}%"
         ax1.text(hi * 1.18, yv, txt, ha="left", va="center", fontsize=6.1,
@@ -591,7 +602,7 @@ def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
     ax1.set_yticks(y_cal); ax1.set_yticklabels([r[0].strip() for r in rows_cal], fontsize=6.1)
     ax1.set_xlim(0.42, 120.0); ax1.set_ylim(-1.45, 18.0)
     ax1.set_xticks([0.5, 1, 2, 5, 10, 25]); ax1.get_xaxis().set_major_formatter(mticker.FormatStrFormatter("%g"))
-    ax1.set_xlabel("Mean FPR: hFPR (open) → tFPR (filled) (%, log)")
+    ax1.set_xlabel("Mean FPR: hFPR (open), clean (tri.), tFPR (filled) (%, log)")
     ax1.set_title("(a) Two-Regime Calibration Split (cal0.005)", pad=6)
 
     # --- Panel (b): Event-Duration Stratified pA@5 vs Bernoulli E[pA@5] ---
@@ -654,11 +665,12 @@ def build_fig5_datasets_calibration(st: Dict[str, Any]) -> Dict[str, Any]:
     h2, l2 = ax2.get_legend_handles_labels()
     cal_extra = [
         Line2D([0], [0], marker="o", color="w", mfc="white", mec="#333333", mew=1.3, ms=5.5, label=r"hFPR ($X_{\mathrm{hold}}$)"),
+        Line2D([0], [0], marker="^", color="w", mfc="#2ca25f", mec="#115e37", mew=0.9, ms=5.4, label=r"$\mathrm{FPR}_{\mathrm{clean}}$ (audited)"),
         Line2D([0], [0], marker="D", color="w", mfc="#777777", mec="#333333", ms=5.2, label=r"tFPR ($X_{\mathrm{test}}$)"),
     ]
     fig.legend(h2 + cal_extra, l2 + [e.get_label() for e in cal_extra], loc="upper center",
-               bbox_to_anchor=(0.50, 0.998), ncol=5, frameon=False,
-               fontsize=7.5, columnspacing=0.68, handletextpad=0.28)
+               bbox_to_anchor=(0.50, 0.998), ncol=6, frameon=False,
+               fontsize=6.9, columnspacing=0.52, handletextpad=0.25)
     return save_vector_pair(fig, "fig5_datasets_calibration")
 
 
@@ -682,13 +694,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     st = load_json("quotient_reviewer_stats_audit.json")
     ctrl = load_json("quotient_rev3_controls.json")
     r2 = load_json("quotient_r2_audit_summary.json")
+    r3_core = load_json("quotient_r3_core_summary.json")
 
     builders = [
         ("1", lambda: build_fig1_architecture(ctrl)),
         ("2", lambda: build_fig2_regime_pareto(gt)),
         ("3", lambda: build_fig3_ablation_attribution(ab, ctrl, r2)),
         ("4", lambda: build_fig4_probes_latency(ab, pl)),
-        ("5", lambda: build_fig5_datasets_calibration(st)),
+        ("5", lambda: build_fig5_datasets_calibration(st, r3_core)),
     ]
     results: List[Dict[str, Any]] = [fn() for fid, fn in builders if fid in targets]
     print(json.dumps(results, indent=2))

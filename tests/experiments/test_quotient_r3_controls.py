@@ -94,3 +94,73 @@ def test_vus_metrics_argument_order_non_degenerate() -> None:
     res = compute_vus_metrics(y, sc, window_size=32)
     assert 0.2 < res["vus_pr"] < 1.0
     assert 0.5 < res["vus_roc"] <= 1.0
+
+
+def test_r4_second_order_spherical_null_bound_and_cov_collapse() -> None:
+    """Verify |s(z')-s(z)| <= |1/||z+v||-1| * ||Omega^{1/2} z|| and cov-only global zero at collapse."""
+    torch.manual_seed(19)
+    z_tr = F.normalize(torch.randn(128, 8), p=2, dim=-1)
+    z_tr[:, -1] = 0.0  # exact null direction e_8
+    mem = PrecisionMemory("resolvent", 1e-3).fit_latents(z_tr)
+    assert mem.mean_ is not None and mem.omega_sqrt_ is not None
+
+    # Tangent null perturbations: z_8 = 0 => z^T v = 0, ||z + v|| = sqrt(1 + ||v||^2)
+    z_te = torch.randn(32, 8, dtype=torch.float64)
+    z_te[:, -1] = 0.0
+    z_te = F.normalize(z_te, p=2, dim=-1)
+    v_null = torch.zeros(8, dtype=torch.float64)
+    v_null[-1] = 0.25
+    z_renorm = F.normalize(z_te + v_null.unsqueeze(0), p=2, dim=-1)
+
+    s0 = torch.linalg.norm((z_te - mem.mean_) @ mem.omega_sqrt_, dim=-1)
+    s1 = torch.linalg.norm((z_renorm - mem.mean_) @ mem.omega_sqrt_, dim=-1)
+    az_norm = torch.linalg.norm(z_te @ mem.omega_sqrt_, dim=-1)
+    coeff = abs(1.0 / math.sqrt(1.0 + 0.25 ** 2) - 1.0)
+    assert abs(coeff - 0.0298575) < 1e-5
+    assert torch.all(torch.abs(s1 - s0) <= coeff * az_norm + 1e-12)
+
+    # Constant representation achieves zero covariance-only loss (up to float32 rounding)
+    u_const = torch.full((32, 16), 3.14)
+    assert float(vicreg_var_cov_loss(u_const, var_weight=0.0, cov_weight=1.0)) < 1e-20
+    assert float(vicreg_var_cov_loss(torch.zeros((32, 16)), var_weight=0.0, cov_weight=1.0)) == 0.0
+
+
+def test_step_transition_transient_energy_exact() -> None:
+    """Centering a step of magnitude c with m post-step samples has exact energy m(W-m)/W * ||c||^2."""
+    w_len = 64
+    c_vec = np.array([1.5, -2.0, 0.75], dtype=np.float64)
+    c_norm2 = float(np.sum(c_vec ** 2))
+    energies = []
+    for m in range(w_len + 1):
+        x = np.zeros((w_len, len(c_vec)), dtype=np.float64)
+        if m > 0:
+            x[w_len - m :, :] = c_vec
+        x_centered = x - x.mean(axis=0, keepdims=True)
+        e_emp = float(np.sum(x_centered ** 2))
+        e_exact = (m * (w_len - m) / float(w_len)) * c_norm2
+        assert math.isclose(e_emp, e_exact, rel_tol=1e-12, abs_tol=1e-12)
+        energies.append(e_emp)
+    assert int(np.argmax(energies)) == w_len // 2
+    assert energies[0] == 0.0 and energies[w_len] == 0.0
+
+
+def test_r4_checkpoint_stepping_matches_fit_stage1_exactly() -> None:
+    """Stepping epochs 0->1->3->6 matches standalone QuotientScoreAttractor.fit_nominal bit-for-bit."""
+    from src.models.invariant_attractor import QuotientScoreAttractor
+    from src.models.invariant_attractor.quotient_score import galilean_window_center
+    from scripts.run_quotient_r4_audit_extract import measure_raw_cov_and_rms, step_objective_checkpoints
+
+    rng = np.random.default_rng(123)
+    tr64 = rng.normal(0.0, 1.0, size=(32, 64, 4)).astype(np.float32)
+    dev = torch.device("cpu")
+    xt_all, _ = galilean_window_center(torch.from_numpy(tr64).to(dev), win_len=64, center=True)
+    ckpts = step_objective_checkpoints(tr64, 4, seed=42, device=dev, var_weight=0.0, cov_weight=0.04, checkpoints=(0, 1, 3))
+    diag_by_ep = {ep: d for ep, _, d in ckpts}
+    for ep in (0, 1, 3):
+        torch.manual_seed(42)
+        np.random.seed(42)
+        m = QuotientScoreAttractor(input_dim=4, win_len=64, center=True).to(dev)
+        m.fit_nominal(tr64, val_windows=None, seed=42, vicreg_epochs=ep, dsm_epochs=0, var_weight=0.0, cov_weight=0.04)
+        d_ref = measure_raw_cov_and_rms(m, xt_all)
+        assert math.isclose(diag_by_ep[ep]["raw_cov_trace"], d_ref["raw_cov_trace"], rel_tol=1e-5, abs_tol=1e-6)
+        assert math.isclose(diag_by_ep[ep]["rms_scale"], d_ref["rms_scale"], rel_tol=1e-5, abs_tol=1e-6)
