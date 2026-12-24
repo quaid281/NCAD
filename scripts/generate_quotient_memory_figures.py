@@ -145,7 +145,7 @@ def build_fig2_regime_pareto(gt: Dict[str, Any]) -> Dict[str, Any]:
     ax2.text(0.54, 0.485, "0.5%\ntarget", ha="left", va="bottom",
              fontsize=7.5, color="#333333", fontweight="bold")
     labels_b = {
-        "Control_QuotientGaussian": (f"Quotient-ZCA (Flagship, {hold['Control_QuotientGaussian']['pauc_er_05']:.3f})", (11, 11), "left"),
+        "Control_QuotientGaussian": (f"Quotient-ZCA (Ref., {hold['Control_QuotientGaussian']['pauc_er_05']:.3f})", (11, 11), "left"),
         "Control_QuotientGaussian_FrozenEnc": ("ZCA-Rand", (11, 5), "left"),
         "Gem1_FrozenEnc": ("FrozenDSM", (11, -1), "left"),
         "Gem1_QuotientScoreAttractor": ("Quotient-DSM", (-14, 12), "right"),
@@ -169,7 +169,7 @@ def build_fig2_regime_pareto(gt: Dict[str, Any]) -> Dict[str, Any]:
     ax2.set_title("(b) Holdout-131 (n = 131, 14 models)", pad=6)
 
     fam_handles = [
-        Line2D([0], [0], marker="*", color="w", mfc=PAL["zca_fill"], mec=PAL["zca"], ms=10.5, label="Quotient-ZCA (Flagship)"),
+        Line2D([0], [0], marker="*", color="w", mfc=PAL["zca_fill"], mec=PAL["zca"], ms=10.5, label="Quotient-ZCA (Ref.)"),
         Line2D([0], [0], marker="D", color="w", mfc=PAL["dsm_fill"], mec=PAL["dsm"], ms=5.8, label="Quotient-DSM"),
         Line2D([0], [0], marker="o", color="w", mfc=PAL["zcarand_fill"], mec=PAL["zcarand"], ms=5.8, label="Quotient-ZCA-Rand"),
         Line2D([0], [0], marker="v", color="w", mfc=PAL["fdsm_fill"], mec=PAL["fdsm"], ms=5.8, label="Quotient-FrozenDSM"),
@@ -186,7 +186,7 @@ def build_fig2_regime_pareto(gt: Dict[str, Any]) -> Dict[str, Any]:
 # ============================================================================
 # FIGURE 3: Representation/Geometry Attribution + Precision-Operator Trade-off
 # ============================================================================
-def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) -> Dict[str, Any]:
+def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any], r2: Dict[str, Any]) -> Dict[str, Any]:
     fig = plt.figure(figsize=(IEEE_FULL_W, 2.96))
     gs = gridspec.GridSpec(
         2, 2, figure=fig, width_ratios=[1.20, 1.00], height_ratios=[1.0, 1.08],
@@ -215,7 +215,7 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
         ("No-Sphere (TraceNorm)", "NoSphere_TraceNorm"),
         ("No-Sphere (ScaleNorm)", "NoSphere_ScaleNorm"),
         ("Quotient-ZCA-Rand", "Control_QuotientGaussian_FrozenEnc"),
-        ("Quotient-ZCA (Flagship)", "QuotSphere_Fixed1e3"),
+        ("Quotient-ZCA (Ref.)", "QuotSphere_Fixed1e3"),
     ]
     y_pos = np.array([0.0, 1.18, 2.36, 4.18, 5.36, 6.60, 7.78, 9.55, 10.73])
     ax1.axhspan(y_pos[-1] - 0.54, y_pos[-1] + 0.54, color=PAL["zca_tint"], alpha=0.86, zorder=0)
@@ -269,53 +269,60 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
     ax1.set_title("(a) Representation & Geometry Attribution", pad=6)
 
     # --- Panel (b): Precision-Operator Robustness vs Null-Space Trade-off ---
+    r2_h = by_model(r2["ridge4u_benchmarks"]["holdout131"]["rules"]["cal0.005"]["overall"])
+    r2_s3 = {(r["scenario"], r["model"]): r for r in r2["probe_s3_ridge4u_and_null"]["scenarios_cal005"]}
+    s1_h_ext = {**s1_h, "Prec_Ridge4u": r2_h["Ridge_4u"]}
     ops = [
-        ("Resolvent\n(Flagship)", "Geom_QuotientSphere_Resolvent", "Resolvent_ZCA"),
+        ("Resolv.\n(Ref.)", "Geom_QuotientSphere_Resolvent", "Resolvent_ZCA"),
+        ("Ridge\n(4u)", "Prec_Ridge4u", "Ridge_4u"),
         ("Trunc.\nPinv", "Prec_TruncatedPinv", "Truncated_Pinv"),
-        ("Ridge", "Prec_RidgeMahalanobis", "Ridge_Mahalanobis"),
+        ("Ridge\n(u)", "Prec_RidgeMahalanobis", "Ridge_Mahalanobis"),
         ("Ledoit-\nWolf", "Prec_LedoitWolf", "Ledoit_Wolf"),
         ("Euclid.", "Prec_Euclidean", "Euclidean"),
     ]
     x_op = np.arange(len(ops), dtype=float)
     s3_rows = ab["suite3_synthetic_probes"]["S3_subspace_precision"]["rules"]["cal0.005"]
     s3_map = {(r["scenario"], r["model"]): r for r in s3_rows}
+    s3_map[("S3c_NullEig_v31_0p08", "Ridge_4u")] = r2_s3[("S3c_NullEig_v31_0p08", "Ridge_4u")]
+    s3_map[("S3e_NullDrift_v31_0p08_plus_v10", "Ridge_4u")] = r2_s3[("S3e_NullDrift_0p08", "Ridge_4u")]
     halo = dict(boxstyle="square,pad=0.04", fc="white", ec="none", alpha=0.90)
 
     style_axes(ax2a, grid_axis="y", minor=False, hide_right=False)
     ax2a.spines["right"].set_color(PAL["multilag_dark"])
     ax2a.axvspan(-0.44, 0.44, color=PAL["zca_tint"], alpha=0.75, zorder=0)
 
-    h_pas = [s1_h[k1]["pauc_er_05"] for _, k1, _ in ops]
-    h_fprs = [100.0 * s1_h[k1]["test_fpr"] for _, k1, _ in ops]
+    h_pas = [s1_h_ext[k1]["pauc_er_05"] for _, k1, _ in ops]
+    h_fprs = [100.0 * s1_h_ext[k1]["test_fpr"] for _, k1, _ in ops]
     ax2a_r = ax2a.twinx()
     ax2a_r.spines["top"].set_visible(False)
     ax2a_r.spines["right"].set_color(PAL["multilag_dark"])
     ax2a_r.spines["right"].set_linewidth(0.75)
 
-    ax2a_r.bar(x_op + 0.17, h_fprs, width=0.28, color=PAL["multilag_fill"], edgecolor=PAL["multilag_dark"],
+    ax2a_r.bar(x_op + 0.16, h_fprs, width=0.26, color=PAL["multilag_fill"], edgecolor=PAL["multilag_dark"],
                lw=0.8, alpha=0.88, zorder=2, label="Holdout-131 tFPR (%)")
-    ax2a.plot(x_op - 0.15, h_pas, color=PAL["zca"], lw=1.25, ls="-", zorder=4)
-    ax2a.scatter(x_op - 0.15, h_pas, s=38, marker="D", fc=PAL["zca_fill"], ec=PAL["zca"],
+    ax2a.plot(x_op - 0.14, h_pas, color=PAL["zca"], lw=1.25, ls="-", zorder=4)
+    ax2a.scatter(x_op - 0.14, h_pas, s=34, marker="D", fc=PAL["zca_fill"], ec=PAL["zca"],
                  lw=1.0, zorder=5, label="Holdout-131 pA@5")
-    ax2a.scatter([x_op[0] - 0.15], [h_pas[0]], s=110, marker="*", fc=PAL["zca_fill"], ec=PAL["zca"],
+    ax2a.scatter([x_op[0] - 0.14], [h_pas[0]], s=104, marker="*", fc=PAL["zca_fill"], ec=PAL["zca"],
                  lw=1.0, zorder=6)
 
     for xi, pa, fpr in zip(x_op, h_pas, h_fprs):
-        if int(xi) == 3:  # Ledoit-Wolf: place below-left of diamond clear of 3.4% bar
-            ax2a.text(xi - 0.34, pa - 0.014, f"{pa:.3f}", ha="center", va="top",
-                      fontsize=7.5, color=PAL["zca"], bbox=halo, zorder=7)
-        elif int(xi) == 4:  # Euclid.: place above-left clear of 0.9% bar
-            ax2a.text(xi - 0.28, pa + 0.016, f"{pa:.3f}", ha="center", va="bottom",
-                      fontsize=7.3, color=PAL["zca"], bbox=halo, zorder=7)
+        idx_i = int(xi)
+        if idx_i == 4:  # Ledoit-Wolf: place below-left of diamond clear of 3.4% bar
+            ax2a.text(xi - 0.30, pa - 0.015, f"{pa:.3f}", ha="center", va="top",
+                      fontsize=6.8, color=PAL["zca"], bbox=halo, zorder=7)
+        elif idx_i == 5:  # Euclid.: place above-left clear of 0.9% bar
+            ax2a.text(xi - 0.26, pa + 0.016, f"{pa:.3f}", ha="center", va="bottom",
+                      fontsize=6.8, color=PAL["zca"], bbox=halo, zorder=7)
         else:
-            ax2a.text(xi - 0.15, pa + 0.012, f"{pa:.3f}", ha="center", va="bottom",
-                      fontsize=7.3, fontweight="bold" if xi == 0 else "normal",
+            ax2a.text(xi - 0.14, pa + 0.013, f"{pa:.3f}", ha="center", va="bottom",
+                      fontsize=6.8, fontweight="bold" if idx_i == 0 else "normal",
                       color=PAL["zca"], zorder=7)
-        x_fpr = xi + 0.29 if int(xi) == 4 else xi + 0.18
+        x_fpr = xi + 0.25 if idx_i == 5 else xi + 0.17
         ax2a_r.text(x_fpr, fpr + 0.18, f"{fpr:.1f}%", ha="center", va="bottom",
-                    fontsize=7.3, color=PAL["multilag_dark"], zorder=7)
+                    fontsize=6.7, color=PAL["multilag_dark"], zorder=7)
 
-    ax2a.set_ylim(0.735, 0.898); ax2a.set_yticks([0.75, 0.80, 0.85])
+    ax2a.set_ylim(0.735, 0.902); ax2a.set_yticks([0.75, 0.80, 0.85])
     ax2a.set_ylabel("Holdout pA@5", color=PAL["zca"], fontsize=7.6)
     ax2a.tick_params(axis="y", colors=PAL["zca"], labelsize=7.5)
     ax2a_r.set_ylim(0.0, 5.4); ax2a_r.set_yticks([0, 2, 4])
@@ -336,22 +343,23 @@ def build_fig3_ablation_attribution(ab: Dict[str, Any], ctrl: Dict[str, Any]) ->
              lw=0.85, hatch="///", zorder=3, label="S3 Benign Drift (tFPR %)")
 
     for xi, an, dr in zip(x_op, s3_anom, s3_drift):
-        if int(xi) == 3:
-            ax2b.text(xi - 0.05, an + 0.035, f"{an:.2f}", ha="right", va="bottom",
-                      fontsize=7.2, color=PAL["zcarand"], fontweight="bold", zorder=6)
-            ax2b.text(xi + 0.05, dr + 0.035, "100%", ha="left", va="bottom",
-                      fontsize=7.2, color=PAL["sota"], fontweight="bold", zorder=6)
+        idx_i = int(xi)
+        if idx_i == 4:  # Ledoit-Wolf
+            ax2b.text(xi - 0.04, an + 0.035, f"{an:.2f}", ha="right", va="bottom",
+                      fontsize=6.7, color=PAL["zcarand"], fontweight="bold", zorder=6)
+            ax2b.text(xi + 0.04, dr + 0.035, "100%", ha="left", va="bottom",
+                      fontsize=6.7, color=PAL["sota"], fontweight="bold", zorder=6)
         else:
-            ax2b.text(xi - w_b / 2 - 0.04, an + 0.045, f"{an:.2f}", ha="center", va="bottom",
-                      fontsize=7.0, color=PAL["zcarand"],
+            ax2b.text(xi - w_b / 2 - 0.02, an + 0.04, f"{an:.2f}", ha="center", va="bottom",
+                      fontsize=6.3, color=PAL["zcarand"],
                       fontweight="bold" if an > 0.8 else "normal", zorder=6)
             dr_txt = "100%" if dr >= 0.995 else f"{100 * dr:.1f}%"
-            x_dr = xi + w_b / 2 + 0.06
-            ax2b.text(x_dr, dr + 0.035, dr_txt, ha="center", va="bottom", fontsize=6.9,
+            x_dr = xi + w_b / 2 + 0.03
+            ax2b.text(x_dr, dr + 0.045, dr_txt, ha="center", va="bottom", fontsize=5.8,
                       color=PAL["sota"], fontweight="bold" if dr > 0.1 else "normal",
-                      bbox=halo if dr > 0.1 else None, zorder=7)
+                      bbox=halo, zorder=7)
 
-    ax2b.set_xticks(x_op); ax2b.set_xticklabels([o[0] for o in ops], fontsize=7.5)
+    ax2b.set_xticks(x_op); ax2b.set_xticklabels([o[0] for o in ops], fontsize=6.6)
     ax2b.get_xticklabels()[0].set_fontweight("bold"); ax2b.get_xticklabels()[0].set_color(PAL["zca"])
     ax2b.set_xlim(-0.56, len(ops) - 0.42); ax2b.set_ylim(0.0, 1.24); ax2b.set_yticks([0.0, 0.5, 1.0])
     ax2b.set_ylabel("Probe S3 (pA@5 | tFPR)", fontsize=7.6)
@@ -673,11 +681,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     ab = load_json("quotient_reviewer_ablations.json")
     st = load_json("quotient_reviewer_stats_audit.json")
     ctrl = load_json("quotient_rev3_controls.json")
+    r2 = load_json("quotient_r2_audit_summary.json")
 
     builders = [
         ("1", lambda: build_fig1_architecture(ctrl)),
         ("2", lambda: build_fig2_regime_pareto(gt)),
-        ("3", lambda: build_fig3_ablation_attribution(ab, ctrl)),
+        ("3", lambda: build_fig3_ablation_attribution(ab, ctrl, r2)),
         ("4", lambda: build_fig4_probes_latency(ab, pl)),
         ("5", lambda: build_fig5_datasets_calibration(st)),
     ]

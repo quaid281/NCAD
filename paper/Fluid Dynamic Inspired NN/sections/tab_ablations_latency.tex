@@ -67,7 +67,7 @@ Centered-Raw-PCA-ZCA (0 backprop) & 0.423 & 0.221 & 8.29 & 0.394 & 0.756 & 0.570
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
 \textbf{Model} & {\textbf{$W$}} & {\textbf{Params (k)}} & {\textbf{GPU $\downarrow$}} & {\textbf{CPU-1T $\downarrow$}} & {\textbf{Peak $\downarrow$}} & {\textbf{$\Delta$VRAM $\downarrow$}} & {\textbf{Archive-118 $\downarrow$}} & {\textbf{Holdout-131 $\downarrow$}} \\
 \midrule
-\textbf{Quotient-ZCA (Flagship)} & 64 & 11.0 & 1.38 & 0.61 & \bfseries 8.22 & 0.10 & {2.51$^{*}$} & {4.66$^{*}$} \\
+\textbf{Quotient-ZCA (Ref.)} & 64 & 11.0 & 1.38 & 0.61 & \bfseries 8.22 & 0.10 & {2.51$^{*}$} & {4.66$^{*}$} \\
 Quotient-ZCA-Rand (0-ep.) & 64 & 11.0 & 1.37 & 0.54 & \bfseries 8.22 & 0.10 & \underline{0.11} & \underline{0.94} \\
 \textbf{Quotient-DSM (Alt.)} & 64 & 19.5 & 1.61 & 0.76 & \underline{8.26} & 0.13 & {2.51$^{*}$} & {4.66$^{*}$} \\
 Quotient-FrozenDSM (0-ep.\ enc.) & 64 & 19.5 & 1.58 & 0.57 & \underline{8.26} & 0.13 & 1.91 & 3.72 \\
@@ -78,6 +78,6 @@ Centered-AE & 64 & 12.6 & \underline{0.93} & \underline{0.31} & 9.21 & \underlin
 Centered-MultiLag & 64 & 0.0 & \bfseries 0.69 & \bfseries 0.19 & 9.14 & \bfseries 0.01 & \bfseries 0.04 & \bfseries 0.32 \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Numeric \textbf{bold}/\underline{underlined} mark best/second-best per panel (Archive pA@1: Ridge $u$ $0.5831 >$ Ridge $4u$ $0.5828$; Holdout pA@5: Ridge $4u$ $0.84638 >$ Quotient-ZCA $0.84636$; Macro3: ScaleNorm $0.6779 >$ unscaled $0.6778$; Centered-Untrained is Quotient-ZCA-Rand in Tables~\ref{tab:arch118}--\ref{tab:holdout131}). Panel (a): follow-up diagnostics keep frozen defaults intact; Dev-19 equal-budget grid picks $\alpha^* = 0.3$ for both Resolvent and Ridge; SharedAlpha No-Sphere gives 0.762 pA@5 (5.70\% tFPR) Archive-118 and 0.826 (1.22\%) Holdout-131. Panel (b): Intel i9-14900KF 1-thread CPU and RTX 5090 GPU with float64 causal centering per pass (31.2$\times$ mean CPU speedup over Centered-TimesNet; $^{\ast}$joint Stage~1 + dual heads).}
+\vspace{1.5pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (Archive pA@1: Ridge $u$ $0.5831 > 4u$ $0.5828$; Holdout pA@5: Ridge $4u$ $0.84638 >$ ZCA $0.84636$; Macro3: ScaleNorm $0.6779 >$ unscaled $0.6778$). (a) Frozen defaults intact; Dev-19 equal-budget grid picks $\alpha^* = 0.3$; SharedAlpha No-Sphere: 0.762 pA@5 (5.70\% tFPR) Archive-118, 0.826 (1.22\%) Holdout-131. (b) i9-14900KF 1T CPU and RTX 5090 GPU with float64 centering (31.2$\times$ CPU speedup vs.\ TimesNet; $^{\ast}$joint Stage~1 + dual heads).}
 \end{table*}

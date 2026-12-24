@@ -43,7 +43,7 @@ def galilean_window_center(
     return (x64 - mu64 if center else x64).to(windows.dtype), mu64.squeeze(1)
 
 
-def vicreg_var_cov_loss(u: torch.Tensor, eps: float = 1e-4) -> torch.Tensor:
+def vicreg_var_cov_loss(u: torch.Tensor, eps: float = 1e-4, *, var_weight: float = 1.0, cov_weight: float = 0.04) -> torch.Tensor:
     """Variance-covariance anti-collapse regularizer (Bardes et al., 2022)."""
     if u.ndim != 2 or u.shape[0] < 2:
         return u.new_zeros(())
@@ -53,7 +53,7 @@ def vicreg_var_cov_loss(u: torch.Tensor, eps: float = 1e-4) -> torch.Tensor:
     cov = (u_c.T @ u_c) / float(max(u_c.shape[0] - 1, 1))
     off_diag = cov - torch.diag(torch.diag(cov))
     cov_loss = (off_diag * off_diag).sum() / float(max(u_c.shape[1], 1))
-    return var_loss + 0.04 * cov_loss
+    return float(var_weight) * var_loss + float(cov_weight) * cov_loss
 
 
 class CausalDilatedDSBlock(nn.Module):
@@ -129,10 +129,11 @@ class QuotientMultiscaleEncoder(nn.Module):
         self.scale_fitted.fill_(True)
 
     def fit_stage1(
-        self, tr_t: torch.Tensor, np_rng: np.random.Generator, *, win_len: int, epochs: int, batch_size: int
+        self, tr_t: torch.Tensor, np_rng: np.random.Generator, *, win_len: int, epochs: int, batch_size: int,
+        var_weight: float = 1.0, cov_weight: float = 0.04,
     ) -> torch.Tensor:
         """Train on the VICReg variance-covariance terms, freeze the lift scale, return ``z_tr``."""
-        if epochs > 0 and len(tr_t) >= 4:
+        if epochs > 0 and len(tr_t) >= 4 and (var_weight > 0.0 or cov_weight > 0.0):
             enc_opt = torch.optim.AdamW(self.parameters(), lr=1e-3, weight_decay=1e-2)
             self.train()
             for _ in range(int(epochs)):
@@ -142,7 +143,7 @@ class QuotientMultiscaleEncoder(nn.Module):
                     if len(idx) < 2:
                         continue
                     xt, _ = galilean_window_center(tr_t[idx], win_len=win_len, center=self.center)
-                    loss = vicreg_var_cov_loss(self.encode_raw(xt))
+                    loss = vicreg_var_cov_loss(self.encode_raw(xt), var_weight=float(var_weight), cov_weight=float(cov_weight))
                     if torch.isfinite(loss):
                         enc_opt.zero_grad(set_to_none=True)
                         loss.backward()
@@ -243,16 +244,9 @@ class QuotientScoreAttractor(nn.Module):
         return self.score_latents(z).detach().cpu().numpy().astype(np.float32)
 
     def fit_nominal(
-        self,
-        tr_windows: np.ndarray,
-        val_windows: Optional[np.ndarray] = None,
-        *,
-        seed: int = 42,
-        vicreg_epochs: int = 6,
-        dsm_epochs: int = 60,
-        batch_size: int = 128,
-        lr: float = 2e-3,
-        patience: int = 12,
+        self, tr_windows: np.ndarray, val_windows: Optional[np.ndarray] = None, *, seed: int = 42,
+        vicreg_epochs: int = 6, dsm_epochs: int = 60, batch_size: int = 128, lr: float = 2e-3, patience: int = 12,
+        var_weight: float = 1.0, cov_weight: float = 0.04,
     ) -> "QuotientScoreAttractor":
         """Fit anti-collapsed encoder (optional VICReg) and DSM score field strictly on ``X_tr``."""
         device = next(self.parameters()).device
@@ -261,7 +255,7 @@ class QuotientScoreAttractor(nn.Module):
         rng = torch.Generator(device=device).manual_seed(int(seed))
         np_rng = np.random.default_rng(int(seed))
 
-        z_tr = self.encoder.fit_stage1(tr_t, np_rng, win_len=self.win_len, epochs=vicreg_epochs, batch_size=bs)
+        z_tr = self.encoder.fit_stage1(tr_t, np_rng, win_len=self.win_len, epochs=vicreg_epochs, batch_size=bs, var_weight=var_weight, cov_weight=cov_weight)
 
         z_val = self.encode_windows(val_windows, batch_size=512).to(device) if (val_windows is not None and len(val_windows) > 0) else None
         opt = torch.optim.AdamW(self.score_net.parameters(), lr=float(lr), weight_decay=1e-4)

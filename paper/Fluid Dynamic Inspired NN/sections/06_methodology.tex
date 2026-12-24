@@ -7,8 +7,8 @@ Offline fitting stays separate from streaming (Stages~1--2 in Fig.~\ref{fig:arch
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.79\textwidth]{figures/fig1_quotient_memory_arch.pdf}
-\caption{Galilean Quotient Normal-Memory separating offline fit (dashed) from frozen inference (solid). Stage~A removes constant offsets ($\mathbf{P}_W \mathbf{X}_t$, $+15\sigma$ invariance within tolerance $\le 1.4\!\times\!10^{-6}$), Stage~B encodes causal features ($R = 43$), Stage~C lifts pre-sphere norm onto $\mathbb{S}^{31}$, and Stage~D scores Quotient-ZCA (11.7k, bound $31.62$) or Quotient-DSM (20.1k, two-hidden-layer SiLU MLP). VICReg labels denote its variance and covariance terms only.}
+\includegraphics[width=0.77\textwidth]{figures/fig1_quotient_memory_arch.pdf}
+\caption{Galilean Quotient Normal-Memory separating offline fit (dashed) from frozen inference (solid). Stage~A removes constant offsets ($\mathbf{P}_W \mathbf{X}_t$, $+15\sigma$ error $\le 1.4\!\times\!10^{-6}$), Stage~B encodes causal features ($R = 43$), Stage~C lifts pre-sphere norm onto $\mathbb{S}^{31}$, and Stage~D scores Quotient-ZCA (11.7k, ceiling $31.62$) or Quotient-DSM (20.1k, SiLU MLP). VICReg labels denote its variance and covariance terms only.}
 \label{fig:arch}
 \end{figure*}
 
@@ -74,7 +74,7 @@ Plain unit-norm projection erases length and fails on flat signals. Appending th
 
 Given frozen training embeddings $\mathcal{Z}_{\mathrm{tr}} = \{\mathbf{z}_n\}_{n=1}^{N_{\mathrm{tr}}} \subset \mathbb{S}^{31}$, we pair the encoder with Quotient-ZCA or Quotient-DSM with no post-processing filters (Algorithm~\ref{alg:qmem}).
 
-\subsubsection{Flagship Head A: Closed-Form Resolvent Quotient-ZCA}
+\subsubsection{Reference Head A: Closed-Form Resolvent Quotient-ZCA}
 Standard whitening divides by tiny eigenvalues and magnifies benign drift along near-null directions. Our resolvent head computes a damped Mahalanobis distance that whitens active axes while suppressing near-zero-variance axes toward zero. On $\mathcal{Z}_{\mathrm{tr}}$ in float64, we compute mean $\bar{\mathbf{z}}$, eigendecomposition $\hat{\boldsymbol{\Sigma}} = \mathbf{V}\operatorname{diag}(\lambda_1, \dots, \lambda_d)\mathbf{V}^\top$, and its positive part $\hat{\boldsymbol{\Sigma}}_+$ with $\lambda_i^+ = \max(\lambda_i, 0)$. Setting $u = 10^{-3}$ defines a resolvent square-root precision generalizing ZCA whitening \cite{kessy2018optimal} and Mahalanobis OOD scoring \cite{lee2018simple}.
 \begin{equation}
 \begin{aligned}
@@ -91,7 +91,7 @@ Equivalently, $s_t^{\mathrm{ZCA}} = \|\mathbf{q}^*\|_2$ solves the Tikhonov inve
 \end{equation}
 This head is damped ZCA rather than strict whitening: a training eigenvalue maps to $\lambda^2/(\lambda + u)^2$, approaching one only well above $u$.
 
-Together, the sphere lift and spectral damping cap how sharply any latent perturbation can move the score. Every spectral gain peaks at $1/(2\sqrt{u})$ when an eigenvalue equals the damping floor. Writing $s$ for the resolvent score on lifted pairs, both global changes and eigenvector shifts along axis $\mathbf{v}_i$ obey bounded Lipschitz limits.
+Together, the sphere lift and spectral damping bound how sharply any latent perturbation moves the score, with spectral gain peaking at $1/(2\sqrt{u})$ at eigenvalue $u$.
 \begin{equation}
 \begin{aligned}
 |s(\mathbf{z}) - s(\mathbf{z}')| &\le \frac{\|\mathbf{z} - \mathbf{z}'\|_2}{2\sqrt{u}} \le \frac{\|\mathbf{u}^{\mathrm{s}} - \mathbf{u}^{\mathrm{s}\prime}\|_2}{2\sqrt{(d-1)u}}, \\
@@ -99,11 +99,11 @@ Together, the sphere lift and spectral damping cap how sharply any latent pertur
 \end{aligned}
 \label{eq:lipschitz}
 \end{equation}
-Equality holds for pure eigen-axis shifts at the training mean and can also hold away from the mean when transformed residual and perturbation align. At default damping, the global constants are 15.81 on the sphere and 2.84 in pre-sphere coordinates (neither bounds raw telemetry directly), and unit-ball geometry caps every score at 31.62.
+Equality holds for eigen-axis shifts at $\bar{\mathbf{z}}$ or under alignment. At $u = 10^{-3}$, the global Lipschitz constants are 15.81 on $\mathbb{S}^{31}$ and 2.84 pre-sphere (neither bounds raw telemetry directly), and unit-ball geometry caps scores at 31.62.
 
-Global score boundedness is not exclusive to the resolvent. Because unit-sphere residuals have norm at most two, standard Ridge Mahalanobis obeys $s_R(\mathbf{z}) \le 2/\sqrt{u}$ (ceiling 63.25 at default damping) and matches our 31.62 ceiling and 15.81 Lipschitz bound under fourfold damping $4u = 4\times 10^{-3}$. The resolvent's distinct property is its nonmonotonic spectral gain, which peaks at eigenvalue $u$ and vanishes smoothly toward zero.
+Boundedness is neither exclusive to the resolvent nor scale-independent, since joint score and cutoff scaling preserves every decision. Because unit-sphere residuals obey $\|\mathbf{z} - \bar{\mathbf{z}}\|_2 \le 2$, Ridge Mahalanobis obeys $s_R(\mathbf{z}) \le 2/\sqrt{u}$ (ceiling 63.25 at $u$) and matches our 31.62 ceiling and 15.81 Lipschitz bound under fourfold damping $4u = 4\times 10^{-3}$. Resolvent's distinct trait is its nonmonotonic gain vanishing at $\lambda_i = 0$, improving cutoff-normalized stability $|s(\mathbf{z}+\mathbf{v}) - s(\mathbf{z})|/\tau$ along quiet axes (Probes~S3/S3f).
 
-This vanishing gain establishes a second exact blind spot alongside Stage~A's offset invariance. For positive damping, spectral gain vanishes if and only if an eigenvalue vanishes, so $\ker(\boldsymbol{\Omega}^{1/2}) = \ker(\hat{\boldsymbol{\Sigma}}_+)$. Under rank-deficient training covariance, $s^{\mathrm{ZCA}}$ is a seminorm: any ambient null perturbation $\mathbf{v} \in \ker(\hat{\boldsymbol{\Sigma}}_+)$ leaves $s^{\mathrm{ZCA}}(\mathbf{z} + \mathbf{v}) = s^{\mathrm{ZCA}}(\mathbf{z})$ unchanged, and zero covariance collapses every score to zero. A sensor constant during training that faults exclusively along an inactive latent axis stays invisible there, whereas boundedness-matched Ridge ($4u$) shifts by $\|\mathbf{v}\|_2 / \sqrt{4u}$ (Probe~S3f in Section~\ref{sec:results}). Unlike Ridge or Ledoit--Wolf \cite{ledoit2004shrinkage}, resolvent trades covariance-null sensitivity for quiet-axis drift stability with zero Stage-2 backpropagation.
+That vanishing gain defines a second invariance boundary alongside Stage~A. Under rank-deficient covariance, $\boldsymbol{\Omega}^{1/2}$ induces a seminorm on latent residuals $\mathbf{r} = \mathbf{z} - \bar{\mathbf{z}}$ whose kernel equals $\ker(\hat{\boldsymbol{\Sigma}}_+)$, collapsing scores to zero if $\hat{\boldsymbol{\Sigma}}_+ = \mathbf{0}$. Writing $s(\mathbf{X}) = \|\boldsymbol{\Omega}^{1/2}(\Phi(E_\theta(\mathbf{P}_W \mathbf{X})) - \bar{\mathbf{z}})\|_2$, two sufficient conditions enforce identical scores: equal centered windows ($\mathbf{P}_W \mathbf{X}_1 = \mathbf{P}_W \mathbf{X}_2$, built into Stage~A) or lifted differences in $\ker(\hat{\boldsymbol{\Sigma}}_+)$ (induced by Stage~D). For $\mathbf{v} \in \ker(\hat{\boldsymbol{\Sigma}}_+)$, invariance is exact on ambient vectors and on-sphere pairs with $2\mathbf{z}^\top \mathbf{v} + \|\mathbf{v}\|_2^2 = 0$, whereas renormalizing off-sphere shifts onto $\mathbb{S}^{31}$ can slightly rescale active axes (Probe~S3f). Matched Ridge ($4u$) instead obeys $|s_R(\mathbf{z} + \mathbf{v}) - s_R(\mathbf{z})| \le \|\mathbf{v}\|_2/\sqrt{4u}$ (attained at $\bar{\mathbf{z}}$ or under alignment), so resolvent trades exact-null sensitivity for quiet-axis drift suppression without Stage-2 backpropagation.
 
 \subsubsection{Complementary Head B: Multi-Scale Score Field (Quotient-DSM)}
 To model curved normal clusters on $\mathbb{S}^{31}$, Quotient-DSM uses a two-hidden-layer SiLU score MLP of width $H = 64$ ($33 \to 64 \to 64 \to 32$, 8{,}416 weights). It trains over log-uniform noise $\sigma \in [0.05, 0.30]$ with normalized log-scale $\tilde{\sigma} \in [-1, 1]$ \cite{vincent2011connection, song2019generative} ($\sigma_{\min} = 0.05$).
@@ -119,9 +119,9 @@ This score is a gradient-magnitude heuristic rather than an anomaly probability;
 \subsection{Parameters, Complexity, and Memory}
 \label{subsec:complexity}
 
-Both detectors run in constant time per step regardless of length $T$. The encoder uses $32K + 10{,}751$ weights, averaging 11.7k on Archive-118 and 10.9k on Holdout-131. Adding the 8{,}416-weight score MLP yields 20.1k and 19.3k for Quotient-DSM. Per-step work scales as $O(WKF + WF^2 + d^2)$ for Quotient-ZCA and $O(WKF + WF^2 + dH + H^2)$ for Quotient-DSM, totaling 241.4k and 248.7k multiply--accumulate (MAC) operations at $K = 9$.
+Both detectors run in constant time per step regardless of $T$. The encoder uses $32K + 10{,}751$ weights, averaging 11.7k on Archive-118 and 10.9k on Holdout-131. Adding the 8{,}416-weight score MLP brings Quotient-DSM to 20.1k and 19.3k. Step complexity scales as $O(WKF + WF^2 + d^2)$ for Quotient-ZCA and $O(WKF + WF^2 + dH + H^2)$ for Quotient-DSM, totaling 241.4k and 248.7k multiply--accumulate (MAC) operations at $K = 9$.
 
-At $K = 9$, static storage starts with 43.12 kibibytes (KiB) for encoder weights and 0.40~KiB for float64 auxiliary buffers. Those auxiliary buffers hold the 144-byte scaler, 256-byte pre-sphere statistics, and 8-byte cutoff. Adding 8.25~KiB of float64 ZCA memory ($\bar{\mathbf{z}}$ and $\boldsymbol{\Omega}^{1/2}$) yields 51.77~KiB static storage for Quotient-ZCA, while 32.88~KiB of float32 DSM weights gives 76.39~KiB for Quotient-DSM. Working activations peak at 36.0~KiB in PyTorch or 16.5~KiB in a fused microcontroller layout, plus 2.25~KiB for the float32 ring buffer. Fused totals reach 70.5~KiB for Quotient-ZCA and 95.1~KiB for Quotient-DSM, excluding runtime and input/output buffers (timing in Section~\ref{sec:results}).
+At $K = 9$, static storage totals 51.77 kibibytes (KiB) for Quotient-ZCA (43.12~KiB encoder, 0.40~KiB auxiliary stats, and 8.25~KiB ZCA memory). Replacing ZCA memory with the float32 MLP raises Quotient-DSM storage to 76.39~KiB. Working activations peak at 36.0~KiB in PyTorch, with an analytical static-layout estimate of 16.5~KiB for a fused microcontroller buffer plus 2.25~KiB for the float32 ring buffer. Estimated fused totals reach 70.5~KiB and 95.1~KiB, excluding runtime and input/output buffers (timing in Section~\ref{sec:results}).
 
 \begin{algorithm}[t]
 \caption{Galilean Quotient Normal-Memory Fit and Deployment}

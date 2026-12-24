@@ -93,7 +93,7 @@ def build_hai_quotient_split(data_dir: Path, cfg: dict[str, Any]) -> dict[str, A
     tr64 = np.ascontiguousarray(tr_cat, dtype=np.float32)
     del tr_arrays, all_tr_w, tr_cat
 
-    def _load_tail_windows(fname: str) -> tuple[np.ndarray, np.ndarray]:
+    def _load_tail_windows(fname: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         x, y, cols = load_hai_csv(data_dir / fname)
         if cols != feat_cols or not np.isfinite(x).all():
             raise ValueError(f"Invalid HAI file: {fname}")
@@ -102,25 +102,29 @@ def build_hai_quotient_split(data_dir: Path, cfg: dict[str, Any]) -> dict[str, A
         start_idx = max(0, align_from - w_len)
         xw = DataLoader.create_windows(xs[start_idx:], w_len, step=1, copy=False)
         yt = y[align_from - 1 :]
-        assert len(xw) == len(yt), f"{fname}: len(xw)={len(xw)} != len(yt)={len(yt)}"
-        return xw, yt
+        pos = (y > 0).astype(np.int64)
+        cs = np.concatenate(([0], np.cumsum(pos)))
+        win_pos = cs[align_from:] - cs[: len(y) - align_from + 1]
+        clean_mask = win_pos == 0
+        assert len(xw) == len(yt) == len(clean_mask), f"{fname}: len mismatch"
+        return xw, yt, clean_mask
 
-    x_sel, y_sel = _load_tail_windows(sp["X_sel_file"])
+    x_sel, y_sel, _ = _load_tail_windows(sp["X_sel_file"])
     if np.any(y_sel > 0):
         raise ValueError("X_sel file unexpectedly contains attacks.")
     sel_idx = np.linspace(0, len(x_sel) - 1, min(max_sel, len(x_sel)), dtype=int)
     sel64 = np.ascontiguousarray(x_sel[sel_idx], dtype=np.float32)
     del x_sel, y_sel
 
-    cal64, y_cal = _load_tail_windows(sp["X_cal_file"])
-    hold64, y_hold = _load_tail_windows(sp["X_hold_file"])
+    cal64, y_cal, _ = _load_tail_windows(sp["X_cal_file"])
+    hold64, y_hold, _ = _load_tail_windows(sp["X_hold_file"])
     if np.any(y_cal > 0) or np.any(y_hold > 0):
         raise ValueError("X_cal or X_hold unexpectedly contains attacks.")
 
     tests: list[dict[str, Any]] = []
     for fname in sp["X_test_files"]:
-        tw, ty = _load_tail_windows(fname)
-        tests.append({"file": fname, "windows": tw, "y": ty, "segs": _fast_segs(ty)})
+        tw, ty, cm = _load_tail_windows(fname)
+        tests.append({"file": fname, "windows": tw, "y": ty, "clean_mask": cm, "segs": _fast_segs(ty)})
 
     return {
         "k_channels": len(feat_cols or []),
@@ -158,17 +162,18 @@ def _score_metric_row(
     hold_s: np.ndarray,
     te_s: np.ndarray,
     y_te: np.ndarray,
+    clean_mask: np.ndarray,
     segs: list[tuple[int, int]],
     fit_sec: float,
     score_sec: float,
     *,
     compute_vus: bool = False,
 ) -> list[dict[str, Any]]:
-    """Compute cal0.005 and SPOT metrics (both 11-budget pA@5 and exact pAUC@5%)."""
+    """Compute cal0.005 and SPOT metrics (11-budget pA@5, exact pAUC@5%, VUS, and clean-context FPR)."""
     pa5, pa1 = _pauc_er_grid_11(te_s, y_te, segs)
     ex = exact_pauc_er(te_s, y_te, segs)
     ex5, ex1 = float(ex["exact_pauc_05"]), float(ex["exact_pauc_01"])
-    vus = compute_vus_metrics(te_s, y_te, window_size=DEFAULT_WIN_LEN) if compute_vus else {"vus_pr": float("nan"), "vus_roc": float("nan")}
+    vus = compute_vus_metrics(y_te, te_s, window_size=DEFAULT_WIN_LEN) if compute_vus else {"vus_pr": float("nan"), "vus_roc": float("nan")}
 
     tau_cal = float(_rate_threshold(cal_s, 0.005))
     tau_spot = float(thresholds(cal_s)[0]["SPOT"])
@@ -179,6 +184,7 @@ def _score_metric_row(
         pred = (te_s > tau).astype(np.int8)
         hold_fpr = float(np.mean(hold_s > tau))
         test_fpr = float(np.mean(pred[nom_mask] > 0)) if np.any(nom_mask) else float("nan")
+        clean_fpr = float(np.mean(pred[clean_mask] > 0)) if np.any(clean_mask) else float("nan")
         tp = float(np.sum((pred > 0) & pos_mask))
         fp = float(np.sum((pred > 0) & nom_mask))
         fn = float(np.sum((pred == 0) & pos_mask))
@@ -190,7 +196,7 @@ def _score_metric_row(
             "exact_pauc_05": ex5, "exact_pauc_01": ex1,
             "vus_pr": float(vus["vus_pr"]), "vus_roc": float(vus["vus_roc"]),
             "event_recall": float(dly["event_recall"]), "f1": float(f1),
-            "hold_fpr": hold_fpr, "test_fpr": test_fpr,
+            "hold_fpr": hold_fpr, "test_fpr": test_fpr, "clean_context_fpr": clean_fpr,
             "n_events": float(dly["n_events"]), "n_detected": float(dly["n_detected"]),
             "miss_rate": float(dly["miss_rate"]),
             "cond_delay": float(dly["cond_delay_mean"]),
@@ -239,12 +245,13 @@ def _record_arm_across_files(
     fit_sec: float, score_sec: float, rows: list[dict[str, Any]],
 ) -> None:
     for ts, tinfo in zip(te_scores, tests):
-        rows.extend(_score_metric_row(arm, seed, tinfo["file"], cal_s, hold_s, ts, tinfo["y"], tinfo["segs"], fit_sec, score_sec, compute_vus=True))
+        rows.extend(_score_metric_row(arm, seed, tinfo["file"], cal_s, hold_s, ts, tinfo["y"], tinfo["clean_mask"], tinfo["segs"], fit_sec, score_sec, compute_vus=True))
     # Pooled 58-attack concatenation across test1..4
     te_all = np.concatenate(te_scores, axis=0)
     y_all = np.concatenate([t["y"] for t in tests], axis=0)
+    cm_all = np.concatenate([t["clean_mask"] for t in tests], axis=0)
     segs_all = _fast_segs(y_all)
-    rows.extend(_score_metric_row(arm, seed, "POOLED_58", cal_s, hold_s, te_all, y_all, segs_all, fit_sec, score_sec, compute_vus=False))
+    rows.extend(_score_metric_row(arm, seed, "POOLED_58", cal_s, hold_s, te_all, y_all, cm_all, segs_all, fit_sec, score_sec, compute_vus=True))
 
 
 def run_hai_eval(data_dir: Path, cfg_path: Path, out_csv: Path, out_json: Path, device: torch.device) -> dict[str, Any]:
@@ -365,7 +372,7 @@ def run_hai_eval(data_dir: Path, cfg_path: Path, out_csv: Path, out_json: Path, 
         atomic_write_csv(pd.DataFrame(rows), out_csv)
 
     df = pd.DataFrame(rows)
-    mcols = ["pA@5", "pA@1", "exact_pauc_05", "exact_pauc_01", "vus_pr", "vus_roc", "event_recall", "f1", "hold_fpr", "test_fpr", "miss_rate", "cond_delay", "censored_delay", "det_le64", "max_score_test", "fit_sec", "score_sec"]
+    mcols = ["pA@5", "pA@1", "exact_pauc_05", "exact_pauc_01", "vus_pr", "vus_roc", "event_recall", "f1", "hold_fpr", "test_fpr", "clean_context_fpr", "miss_rate", "cond_delay", "censored_delay", "det_le64", "max_score_test", "fit_sec", "score_sec"]
     summary: dict[str, Any] = {
         "frozen_config": cfg,
         "k_channels": k_ch,

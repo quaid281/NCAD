@@ -385,7 +385,7 @@ def build_fig1_architecture(ctrl: Dict[str, Any] | None = None) -> Dict[str, Any
     arrow(ax, (66.95, 16.4), (67.8, 16.4), PAL["dsm"], lw=1.2, hl=3.0, hw=1.8)
 
     rbox(ax, 67.8, 22.1, 21.9, 13.7, fc="white", ec=PAL["zca"], lw=1.35, rad=0.5, z=3)
-    ax.text(78.75, 34.1, "Flagship: Quotient-ZCA", ha="center", va="center",
+    ax.text(78.75, 34.1, "Ref.: Quotient-ZCA", ha="center", va="center",
             fontsize=7.4, fontweight="bold", color=PAL["zca"], zorder=4)
     ax.text(78.75, 31.0, r"Closed-form $\Omega^{1/2}$ (11.7k)", ha="center", va="center",
             fontsize=7.3, color="#444444", zorder=4)
