@@ -24,7 +24,7 @@
 \cmidrule(lr){2-5} \cmidrule(lr){6-9}
 \textbf{Variant / Control} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{Macro9 $\uparrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{Macro3 $\uparrow$}} \\
 \midrule
-\textbf{Quotient-ZCA (Centered, 6-ep., $u = 10^{-3}$)} & 0.809 & 0.580 & 5.52 & 0.775 & \underline{0.846} & 0.650 & 1.42 & 0.667 \\
+\textbf{Quotient-ZCA (Centered, 6-ep., $u = 10^{-3}$)} & 0.809 & 0.580 & 5.52 & 0.775 & 0.846 & 0.650 & 1.42 & 0.667 \\
 Uncentered-Trained (6-ep., no $Q$) & 0.741 & 0.518 & 17.03 & 0.608 & 0.789 & 0.542 & 1.86 & 0.607 \\
 Uncentered-Untrained (0-ep., no $Q$) & 0.710 & 0.485 & 21.81 & 0.547 & 0.762 & 0.519 & 2.96 & 0.637 \\
 \addlinespace[1.5pt]
@@ -35,7 +35,8 @@ Unit-Sphere ($u = 10^{-3}$, $\mathbf{u}_t^{\mathrm{s}}/\|\mathbf{u}_t^{\mathrm{s
 \addlinespace[1.5pt]
 Resolvent (Dev-19 tuned, $\alpha^* = 0.3$) & 0.794 & 0.553 & 5.33 & 0.752 & 0.831 & 0.618 & 1.16 & 0.645 \\
 Ridge Mahalanobis ($(\hat{\boldsymbol{\Sigma}} + u\mathbf{I})^{-1}$, $u = 10^{-3}$) & \bfseries 0.824 & \bfseries 0.583 & 5.31 & \bfseries 0.789 & 0.842 & \bfseries 0.653 & 1.82 & 0.676 \\
-Ridge (Dev-19 tuned, $\alpha^* = 0.3$) & 0.813 & \underline{0.582} & 5.33 & 0.777 & \bfseries 0.847 & \underline{0.652} & 1.47 & 0.669 \\
+Ridge (boundedness-matched, $4u = 4\times 10^{-3}$) & 0.812 & \underline{0.583} & 5.31 & 0.776 & \underline{0.846} & 0.651 & 1.45 & 0.668 \\
+Ridge (Dev-19 tuned, $\alpha^* = 0.3$) & 0.813 & 0.582 & 5.33 & 0.777 & \bfseries 0.847 & \underline{0.652} & 1.47 & 0.669 \\
 Truncated-Pinv ($\lambda_i \ge u$) & \underline{0.814} & 0.563 & 5.40 & 0.779 & 0.842 & 0.645 & 1.47 & 0.667 \\
 Ledoit--Wolf Shrinkage \cite{ledoit2004shrinkage} & 0.813 & 0.568 & 5.98 & \underline{0.780} & 0.796 & 0.604 & 3.43 & 0.659 \\
 Euclidean ($\mathbf{I}_d$ on $\mathbb{S}^{31}$) & 0.701 & 0.454 & \underline{5.23} & 0.629 & 0.774 & 0.546 & \underline{0.93} & 0.620 \\
@@ -78,5 +79,5 @@ Centered-MultiLag & 64 & 0.0 & \bfseries 0.69 & \bfseries 0.19 & 9.14 & \bfserie
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Numeric \textbf{bold}/\underline{underlined} mark best/second-best per panel (Macro3: ScaleNorm $0.6779 >$ unscaled $0.6778$; Centered-Untrained is Quotient-ZCA-Rand in Tables~\ref{tab:arch118}--\ref{tab:holdout131}). Panel (a): follow-up diagnostics keep frozen defaults intact; Dev-19 equal-budget grid selects $\alpha^* = 0.3$ for both Resolvent and Ridge; SharedAlpha No-Sphere gives 0.762 pA@5 (5.70\% tFPR) Archive-118 and 0.826 (1.22\%) Holdout-131. Panel (b): Intel i9-14900KF 1-thread CPU and RTX 5090 GPU with float64 causal centering per pass (31.2$\times$ mean CPU speedup over Centered-TimesNet; $^{\ast}$joint Stage~1 + dual heads).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Numeric \textbf{bold}/\underline{underlined} mark best/second-best per panel (Archive pA@1: Ridge $u$ $0.5831 >$ Ridge $4u$ $0.5828$; Holdout pA@5: Ridge $4u$ $0.84638 >$ Quotient-ZCA $0.84636$; Macro3: ScaleNorm $0.6779 >$ unscaled $0.6778$; Centered-Untrained is Quotient-ZCA-Rand in Tables~\ref{tab:arch118}--\ref{tab:holdout131}). Panel (a): follow-up diagnostics keep frozen defaults intact; Dev-19 equal-budget grid picks $\alpha^* = 0.3$ for both Resolvent and Ridge; SharedAlpha No-Sphere gives 0.762 pA@5 (5.70\% tFPR) Archive-118 and 0.826 (1.22\%) Holdout-131. Panel (b): Intel i9-14900KF 1-thread CPU and RTX 5090 GPU with float64 causal centering per pass (31.2$\times$ mean CPU speedup over Centered-TimesNet; $^{\ast}$joint Stage~1 + dual heads).}
 \end{table*}

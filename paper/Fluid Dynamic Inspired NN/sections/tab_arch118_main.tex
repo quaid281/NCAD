@@ -45,11 +45,11 @@ NCAD & 0.597 & 0.344 & 0.131 & 0.436 & 0.056 & 0.037 & 3.83 & \bfseries 3.57 & 0
 DCdetector & 0.437 & 0.260 & 0.158 & 0.449 & 0.066 & 0.081 & 8.60 & 10.23 & 0.330 & 0.364 & 1.10 & {--} \\
 PCA-LinPred-LN & 0.422 & 0.246 & 0.121 & 0.365 & 0.004 & 0.028 & \bfseries 1.84 & 5.18 & 0.310 & 0.376 & \underline{0.35} & {--} \\
 Anomaly Transformer & 0.353 & 0.182 & 0.168 & 0.578 & 0.123 & 0.127 & 13.42 & 20.32 & 0.260 & 0.315 & 97.73 & {--} \\
-TimesNet & 0.327 & 0.186 & 0.238 & 0.663 & 0.150 & \bfseries 0.173 & 26.45 & 33.06 & 0.237 & 0.284 & 100.00 & 648.9 \\
+TimesNet (causal per-window) & 0.325 & 0.176 & {--} & 0.658 & {--} & \bfseries 0.176 & 25.68 & 30.59 & 0.236 & 0.281 & 100.00 & 648.9 \\
 CATCH & 0.324 & 0.211 & \underline{0.250} & 0.595 & 0.155 & \underline{0.167} & 24.56 & 27.42 & 0.257 & 0.272 & 14.99 & 48.1 \\
 TranAD & 0.322 & 0.187 & 0.238 & 0.642 & 0.152 & 0.158 & 25.41 & 29.95 & 0.233 & 0.266 & 100.00 & {--} \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (pA@5: Quotient-ZCA $0.8094 >$ Quotient-FrozenDSM $0.8092$; controls in Table~\ref{tab:ablations}(a)). Ranking, ER, Exc.ER, Pt-F1: $n = 117$; hFPR, tFPR: $n = 118$. Macro9 averages 9 datasets equally; Ex.\ SMAP excludes SMAP ($n = 78$); GECCO is cal0.005 tFPR (\%). Uncentered TimesNet pools Fourier periods across each evaluation batch (Section~\ref{subsec:exp_baselines}). Params (k): neural weights (0.0 MultiLag family; 0 trained Quotient-ZCA-Rand; 8.4k Quotient-FrozenDSM).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (pA@5: Quotient-ZCA $0.8094 >$ Quotient-FrozenDSM $0.8092$; controls in Table~\ref{tab:ablations}(a)). Ranking, ER, Exc.ER, Pt-F1: $n = 117$; hFPR, tFPR: $n = 118$. Macro9 averages 9 datasets equally; Ex.\ SMAP excludes SMAP ($n = 78$); GECCO is cal0.005 tFPR (\%). TimesNet uses strictly causal per-window period selection (original batch-pooled code: 0.327 pA@5, 33.06\% tFPR; PR-AUC/Exc.ER omitted in causal rerun). Params (k): neural weights (0.0 MultiLag family; 0 trained Quotient-ZCA-Rand; 8.4k Quotient-FrozenDSM).}
 \end{table*}
