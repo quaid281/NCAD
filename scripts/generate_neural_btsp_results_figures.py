@@ -582,26 +582,29 @@ def build_fig3_theory_and_ghl(preview_dir: Path | None = None) -> None:
 
 def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
     """Create Fig. 4: A->B->C->A->B->Fault trajectories + A->B->A & A->B->C->A->B bursts."""
-    mr_path = ROOT / "reports" / "tnnls_r2_multiregime.json"
-    with open(mr_path, "r", encoding="utf-8") as fh:
-        mr = json.load(fh)
+    mr = json.loads((ROOT / "reports" / "tnnls_r2_multiregime.json").read_text(encoding="utf-8"))
+    r2_reg = json.loads((ROOT / "reports" / "btsp_r2_hsig_clip_casingle_regime.json").read_text(encoding="utf-8"))
+    r3_tr = json.loads((ROOT / "reports" / "btsp_r3_fig4_trajectories.json").read_text(encoding="utf-8"))
 
     aba_agg = pd.DataFrame(mr["aba_4000"]["aggregate_stats"]).set_index("model")
     abc_agg = pd.DataFrame(mr["abcab_5800"]["aggregate_stats"]).set_index("model")
-    traj = mr["abcab_5800"]["trajectories"]
-    steps = np.asarray(traj["steps"], dtype=float)
+    for name in ("Hsig_Clip", "CA_SinglePop"):
+        aba_agg.loc[name] = pd.DataFrame(r2_reg["aba_4000"]["aggregate_stats"]).set_index("model").loc[name]
+        abc_agg.loc[name] = pd.DataFrame(r2_reg["abcab_5800"]["aggregate_stats"]).set_index("model").loc[name]
 
-    def _med_curve(model_key: str) -> np.ndarray:
-        s = pd.Series(traj["models"][model_key]["median"], dtype=float)
-        # Mild 3-bin rolling max strictly for crisp peak visibility on stride-2 trace
+    traj = mr["abcab_5800"]["trajectories"]
+    steps_old = np.asarray(traj["steps"], dtype=float)
+    steps_new = np.asarray(r3_tr["steps"], dtype=float)
+
+    def _med_curve(src_dict: dict[str, Any], model_key: str) -> np.ndarray:
+        s = pd.Series(src_dict["models"][model_key]["median"], dtype=float)
         return s.rolling(3, center=True, min_periods=1).max().to_numpy()
 
     _apply_ieee_style()
-    fig = plt.figure(figsize=(7.16, 2.02))
-    # Custom positions: wide y-label gutter between (a) and (b), tight shared-y gap between (b) and (c)
-    ax1 = fig.add_axes([0.058, 0.165, 0.376, 0.595])
-    ax2 = fig.add_axes([0.584, 0.165, 0.194, 0.595])
-    ax3 = fig.add_axes([0.796, 0.165, 0.198, 0.595], sharey=ax2)
+    fig = plt.figure(figsize=(7.16, 2.28))
+    ax1 = fig.add_axes([0.058, 0.145, 0.372, 0.635])
+    ax2 = fig.add_axes([0.586, 0.145, 0.192, 0.635])
+    ax3 = fig.add_axes([0.796, 0.145, 0.198, 0.635], sharey=ax2)
 
     # --- Panel (a): Extended A->B->C->A->B->Fault 10-seed median trajectories ---
     style_subtle_grid(ax1, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
@@ -613,10 +616,10 @@ def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ax1.axvspan(5350, 5549, color="#fdebe8", alpha=0.85, zorder=0)
 
     ax1.axhline(1.0, color="#333333", ls=":", lw=0.95, zorder=2, label=r"Cutoff ($\tau_{99.5}$)")
-    ax1.plot(steps, _med_curve("NoPlast"), color="#8a8a8a", ls="--", lw=0.90, zorder=2, label="No Plast.")
-    ax1.plot(steps, _med_curve("BoundedDeltaFWP"), color=SUNSET_RAMP[2], lw=0.95, alpha=0.90, zorder=3, label="BoundedDelta FWP")
-    ax1.plot(steps, _med_curve("TrueSinglePop"), color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.00, alpha=0.95, zorder=4, label="True Single-Pop.")
-    ax1.plot(steps, _med_curve("CA_NeuralBTSP"), color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.25, zorder=5, label="CA-NeuralBTSP")
+    ax1.plot(steps_old, _med_curve(traj, "NoPlast"), color="#8a8a8a", ls="--", lw=0.85, zorder=2, label="No Plast.")
+    ax1.plot(steps_new, _med_curve(r3_tr, "CA_SinglePop"), color=SUNSET_RAMP[2], lw=1.00, alpha=0.95, zorder=3, label="CA Single-Pop.")
+    ax1.plot(steps_new, _med_curve(r3_tr, "Hsig_Clip"), color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.05, alpha=0.95, zorder=4, label=r"$\mathrm{H}_{\mathrm{sig}}$-Clip")
+    ax1.plot(steps_old, _med_curve(traj, "CA_NeuralBTSP"), color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.25, zorder=5, label="CA-NeuralBTSP")
 
     lbl_box = {"boxstyle": "round,pad=0.14", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.86}
     ax1.text(400, 6.22, "A", ha="center", va="top", fontsize=6.8, fontweight="bold", color="#333333", bbox=lbl_box, zorder=6)
@@ -633,7 +636,7 @@ def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ax1.set_yticks([0, 2, 4, 6])
     ax1.set_xlabel("Streaming Step t")
     ax1.set_ylabel(r"Score $s_t / \tau_{99.5}$ (10-seed med.)")
-    _place_tight_top_legend(ax1, ncol=3, y_anchor=1.015, columnspacing=0.45, handletextpad=0.22, handlelength=1.1)
+    _place_tight_top_legend(ax1, ncol=3, y_anchor=1.015, columnspacing=0.42, handletextpad=0.22, handlelength=1.05)
     ax1.set_title(r"(a) Extended $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B\!\to\!\mathrm{Fault}$", pad=23)
 
     bar_models = [
@@ -642,52 +645,36 @@ def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
         ("NoCompetition", "No Competition"),
         ("OnlineLOO_NLMS", "Online LOO NLMS"),
         ("BoundedRefNLMS", "BoundedRef NLMS"),
+        ("CA_SinglePop", "CA Single-Pop."),
         ("NeuralBTSP", "NeuralBTSP"),
         ("CA_NeuralBTSP", "CA-NeuralBTSP"),
+        ("Hsig_Clip", r"$\mathrm{H}_{\mathrm{sig}}$-Clip"),
     ]
     yp = np.arange(len(bar_models))
-    bh = 0.36
+    bh = 0.37
 
     # --- Panel (b): Original A->B->A->Fault forgetting burst & post-fault recovery ---
     style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
     aba_ret = [100.0 * float(aba_agg.loc[m, "return_a_burst100_fpr_mean"]) for m, _ in bar_models]
     aba_post = [100.0 * float(aba_agg.loc[m, "post_fault_recovery_fpr_mean"]) for m, _ in bar_models]
 
-    ax2.barh(
-        yp + bh / 2.0,
-        aba_ret,
-        height=bh,
-        color=CHURKIN_PURPLE_TEAL_FILLS[0],
-        edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0],
-        lw=0.70,
-        label="Ret.-A",
-        zorder=3,
-    )
-    ax2.barh(
-        yp - bh / 2.0,
-        aba_post,
-        height=bh,
-        color=CHURKIN_PURPLE_TEAL_FILLS[2],
-        edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2],
-        lw=0.70,
-        label="Post-Fault",
-        zorder=3,
-    )
+    ax2.barh(yp + bh / 2.0, aba_ret, height=bh, color=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.68, label="Ret.-A", zorder=3)
+    ax2.barh(yp - bh / 2.0, aba_post, height=bh, color=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2], lw=0.68, label="Post-Fault", zorder=3)
     for i, (ra, pf) in enumerate(zip(aba_ret, aba_post)):
         is_ours = i >= len(bar_models) - 2
         fw = "bold" if is_ours else "normal"
         col = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#222222"
-        ax2.text(ra + 0.32, i + bh * 0.54, f"{ra:.1f}%", va="center", ha="left", fontsize=5.8, fontweight=fw, color=col, zorder=5)
-        ax2.text(pf + 0.32, i - bh * 0.54, f"{pf:.1f}%", va="center", ha="left", fontsize=5.8, fontweight=fw, color=col, zorder=5)
+        ax2.text(ra + 0.32, i + bh * 0.54, f"{ra:.1f}%", va="center", ha="left", fontsize=5.6, fontweight=fw, color=col, zorder=5)
+        ax2.text(pf + 0.32, i - bh * 0.54, f"{pf:.1f}%", va="center", ha="left", fontsize=5.6, fontweight=fw, color=col, zorder=5)
 
     ax2.set_yticks(yp)
-    ax2.set_yticklabels([lbl for _, lbl in bar_models], fontsize=7.2)
+    ax2.set_yticklabels([lbl for _, lbl in bar_models], fontsize=6.9)
     ax2.yaxis.set_minor_locator(plt.NullLocator())
-    ax2.set_xlim(0.0, 17.5)
+    ax2.set_xlim(0.0, 17.8)
     ax2.set_xticks([0, 5, 10, 15])
     ax2.set_ylim(-0.58, len(bar_models) - 0.42)
     ax2.set_xlabel("FPR (%, lower better)")
-    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.04, columnspacing=0.45, handletextpad=0.25, handlelength=0.95)
+    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.03, columnspacing=0.42, handletextpad=0.22, handlelength=0.90)
     ax2.set_title(r"(b) $A\!\to\!B\!\to\!A$ Bursts", pad=19)
 
     # --- Panel (c): Extended A->B->C->A->B Reference A vs Overwritten B contrast ---
@@ -695,41 +682,23 @@ def build_fig4_aba_regime_switching(preview_dir: Path | None = None) -> None:
     abc_ret_a = [100.0 * float(abc_agg.loc[m, "return_a_burst100_fpr_mean"]) for m, _ in bar_models]
     abc_ret_b = [100.0 * float(abc_agg.loc[m, "return_b_burst100_fpr_mean"]) for m, _ in bar_models]
 
-    ax3.barh(
-        yp + bh / 2.0,
-        abc_ret_a,
-        height=bh,
-        color=CHURKIN_PURPLE_TEAL_FILLS[0],
-        edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0],
-        lw=0.70,
-        label="Ret.-A (ref.)",
-        zorder=3,
-    )
-    ax3.barh(
-        yp - bh / 2.0,
-        abc_ret_b,
-        height=bh,
-        color=SUNSET_RAMP[2],
-        edgecolor=SUNSET_LOW_PLATEAU,
-        lw=0.70,
-        label="Ret.-B (overwr.)",
-        zorder=3,
-    )
+    ax3.barh(yp + bh / 2.0, abc_ret_a, height=bh, color=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.68, label="Ret.-A (ref.)", zorder=3)
+    ax3.barh(yp - bh / 2.0, abc_ret_b, height=bh, color=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, lw=0.68, label="Ret.-B (overwr.)", zorder=3)
     for i, (ra, rb) in enumerate(zip(abc_ret_a, abc_ret_b)):
         is_ours = i >= len(bar_models) - 2
         fw = "bold" if is_ours else "normal"
         col_a = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#222222"
         col_b = SUNSET_LOW_PLATEAU if is_ours else "#333333"
-        ax3.text(ra + 0.55, i + bh * 0.54, f"{ra:.1f}%", va="center", ha="left", fontsize=5.8, fontweight=fw, color=col_a, zorder=5)
-        ax3.text(rb + 0.55, i - bh * 0.54, f"{rb:.1f}%", va="center", ha="left", fontsize=5.8, fontweight=fw, color=col_b, zorder=5)
+        ax3.text(ra + 0.55, i + bh * 0.54, f"{ra:.1f}%", va="center", ha="left", fontsize=5.6, fontweight=fw, color=col_a, zorder=5)
+        ax3.text(rb + 0.55, i - bh * 0.54, f"{rb:.1f}%", va="center", ha="left", fontsize=5.6, fontweight=fw, color=col_b, zorder=5)
 
     plt.setp(ax3.get_yticklabels(), visible=False)
     ax3.yaxis.set_minor_locator(plt.NullLocator())
     ax3.tick_params(axis="y", which="both", left=False, right=False, length=0)
-    ax3.set_xlim(0.0, 35.5)
+    ax3.set_xlim(0.0, 35.8)
     ax3.set_xticks([0, 10, 20, 30])
     ax3.set_xlabel("100-Step Burst FPR (%)")
-    _place_tight_top_legend(ax3, ncol=2, x_anchor=0.47, y_anchor=1.04, columnspacing=0.28, handletextpad=0.20, handlelength=0.80)
+    _place_tight_top_legend(ax3, ncol=2, x_anchor=0.47, y_anchor=1.03, columnspacing=0.25, handletextpad=0.18, handlelength=0.78)
     ax3.set_title(r"(c) $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B$", pad=19)
 
     _save_tight_fig_bundle(fig, "aba_regime_switching", preview_dir=preview_dir)

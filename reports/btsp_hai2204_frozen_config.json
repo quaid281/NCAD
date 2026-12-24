@@ -1,0 +1,50 @@
+{
+  "experiment": "btsp_hai2204_untouched_eval",
+  "frozen_before_data_extraction": true,
+  "dataset": {
+    "name": "HAI 22.04",
+    "source": "github.com/icsdataset/hai (official Kaggle mirror icsdataset/hai-security-dataset due to GitHub LFS budget)",
+    "license": "CC BY-SA 4.0",
+    "n_channels": 86,
+    "n_train_files": 6,
+    "n_test_files": 4,
+    "expected_total_attacks": 58,
+    "independent_testbeds_G": 1,
+    "excluded_same_testbed": ["HAIEnd 23.05", "HAI 23.05", "HAI 21.03", "HAI 20.07"],
+    "note": "Four test recordings from one ICS testbed (G=1); never counted as multiple independent datasets."
+  },
+  "split_protocol": {
+    "type": "file_level_5block_strictly_causal",
+    "X_tr_files": ["train1.csv", "train2.csv", "train3.csv"],
+    "X_sel_q_file": "train4.csv",
+    "X_sel_q_gap_steps": 64,
+    "X_sel_q_tail_windows": 2048,
+    "X_cal_file": "train5.csv",
+    "X_hold_file": "train6.csv",
+    "X_test_files": ["test1.csv", "test2.csv", "test3.csv", "test4.csv"],
+    "standardizer_fit_only_on": "X_tr",
+    "standardizer_sd_floor": 1e-6,
+    "window_C": 256,
+    "window_S": 64,
+    "window_W": 320,
+    "tr_stride": 16,
+    "mapping": "trailing",
+    "threshold_rule": "X_cal empirical p99.5 (rate=0.005)",
+    "test_state_reset_per_file": true
+  },
+  "model_defaults": {
+    "arms": [
+      "CA_NeuralBTSP_V2",
+      "CA_NeuralBTSP_V2_NoPlast",
+      "NeuralBTSP_V1",
+      "NeuralDeltaFWP",
+      "OnlineLOO_NLMS",
+      "OnlineLOO_RLS"
+    ],
+    "gain_floor": 0.0,
+    "seeds": [42, 123, 456],
+    "p1_epochs": 30,
+    "p2_epochs": 45,
+    "shared_phase1_per_seed": true
+  }
+}

@@ -8,7 +8,7 @@
 \toprule
 {Suite} & {Model} & {pAUC@5\% $\uparrow$} & {Mac.@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Hold FPR (\%) $\downarrow$} \\
 \midrule
-\multirow{13}{*}{Archive-118 ($n=118$)}
+\multirow{15}{*}{Archive-118 ($n=118$)}
  & \textbf{CA-NeuralBTSP} & \underline{0.851} & 0.818 & \bfseries 0.662 & 0.700 & 0.053 & 3.73 & \underline{1.63} \\
  & \textbf{NeuralBTSP} & 0.825 & 0.804 & 0.626 & 0.695 & 0.082 & 3.72 & \bfseries 1.56 \\
  & NeuralDelta FWP & \bfseries 0.862 & \underline{0.832} & \bfseries 0.662 & \underline{0.736} & 0.060 & \underline{2.14} & 2.12 \\
@@ -22,8 +22,10 @@
  & TimesNet & 0.325 & 0.236 & 0.176 & 0.658 & \bfseries 0.176 & 30.59 & 25.68 \\
  & CATCH$^{\dagger}$ & 0.324 & 0.257 & 0.211 & 0.595 & \underline{0.167} & 27.42 & 24.56 \\
  & TranAD$^{\dagger}$ & 0.322 & 0.233 & 0.187 & 0.642 & 0.158 & 29.95 & 25.41 \\
+ & \emph{Null: Analytical i.i.d.\ random} & 0.772 & 0.634 & 0.541 & {--} & {--} & {--} & {--} \\
+ & \emph{Null: Circular-shift (NLMS)} & 0.603 & 0.495 & 0.415 & {--} & {--} & {--} & {--} \\
 \addlinespace[2pt]
-\multirow{9}{*}{Tuning-Excluded-131 ($n=131$)}
+\multirow{11}{*}{Tuning-Excluded-131 ($n=131$)}
  & \textbf{NeuralBTSP} & \bfseries 0.855 & 0.637 & \underline{0.631} & 0.685 & 0.061 & 0.82 & 0.62 \\
  & \textbf{CA-NeuralBTSP} & 0.842 & \underline{0.648} & 0.566 & 0.605 & 0.016 & \bfseries 0.60 & \bfseries 0.55 \\
  & NeuralDelta FWP & 0.843 & 0.641 & 0.597 & 0.664 & 0.033 & 0.74 & 0.58 \\
@@ -33,8 +35,10 @@
  & NCAD$^{\dagger}$ & 0.665 & 0.522 & 0.382 & 0.474 & 0.036 & 0.96 & 0.70 \\
  & CATCH$^{\dagger}$ & 0.554 & 0.426 & 0.352 & 0.668 & \bfseries 0.205 & 10.67 & 2.34 \\
  & PCA-LinPred-LN$^{\dagger}$ & 0.513 & 0.419 & 0.259 & 0.447 & 0.057 & 2.56 & 0.83 \\
+ & \emph{Null: Analytical i.i.d.\ random} & 0.853 & 0.684 & 0.542 & {--} & {--} & {--} & {--} \\
+ & \emph{Null: Circular-shift (NLMS)} & 0.800 & 0.635 & 0.435 & {--} & {--} & {--} & {--} \\
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per suite \textbf{bold} (equal best bolded); second-best \underline{underlined}. Rows average seeds $\{42, 123, 456\}$ under causal $\mathcal{X}_{\mathrm{cal}}$ $99.5$th-percentile cutoffs without point adjustment. Mac.@5\% averages equally across datasets (9 Archive-118; 3 Tuning-Excluded-131). $^{\dagger}$Legacy 12-point FPR grid (mean gap $\approx 0.005$ at 5\%, $0.011$ at 1\% vs.\ exact sweep; raw scores unavailable); small differences are approximate. Mean trainable params: NeuralBTSP/CA $5{,}481$/$5{,}536$ (Archive-118) and $3{,}808$/$3{,}816$ (Tuning-Excluded-131).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best detector per suite \textbf{bold}; second-best \underline{underlined}. Rows average seeds $\{42, 123, 456\}$ under causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs without point adjustment. Mac.@5\% weights datasets equally (9 Archive-118; 3 Tuning-Excluded-131). Null rows give analytical i.i.d.\ expectation (empirical within $0.003$) and 50-shift NLMS circular-shift null; Early-64 pAUC@5\% on Archive-118 is $0.706$ CA / $0.671$ NeuralBTSP / $0.711$ FWP / $0.696$ NLMS vs.\ $0.410$ null ($0.540$ / $0.539$ / $0.534$ / $0.489$ vs.\ $0.412$ Tuning-Excluded-131). $^{\dagger}$Legacy 12-point grid (mean gap $\approx 0.005$ at 5\%, $0.011$ at 1\%; raw scores unavailable). Mean params: NeuralBTSP/CA $5{,}481$/$5{,}536$ (Archive) and $3{,}808$/$3{,}816$ (TE).}
 \end{table*}
