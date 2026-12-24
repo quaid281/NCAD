@@ -1,15 +1,11 @@
 \section{Methodology}
 \label{sec:method}
 
-To see the data flow, follow one 64-step window from a nine-sensor water-quality stream through four stages (Fig.~\ref{fig:arch}).
-
-\emph{Stage~A (Quotient Map)} subtracts each sensor's window mean in float64 without scaling variance. The window stays $64 \times 9$, but constant offsets are gone. \emph{Stage~B (Multiscale Causal Encoder)} lifts the nine sensors to 32 feature channels, runs three dilated blocks, and pools seven statistics per channel. The resulting 224 values map linearly to 31 coordinates. \emph{Stage~C (Anchored Inverse-Gnomonic Lift)} centers these coordinates, divides them by one training scalar, appends a fixed anchor, and normalizes the result to unit length. This gives a point on $\mathbb{S}^{31} \subset \mathbb{R}^{32}$ whose latitude encodes magnitude. \emph{Stage~D (Permanent Normal Memory)} compares that point with a frozen training summary and returns one score.
-
-Everything is fitted offline. Stage~1 trains the encoder for six epochs on the variance and covariance terms of VICReg \cite{bardes2022vicreg}, then freezes it. Stage~2 fits closed-form resolvent ZCA (Quotient-ZCA, zero backpropagation) or multi-scale DSM (Quotient-DSM) and locks one cutoff. Deployment is a single forward pass with zero post-processing.
+Tracing one 64-step window from a nine-sensor water stream shows the four stages (Fig.~\ref{fig:arch}). \emph{Stage~A (Quotient Map)} removes each sensor's window mean in float64 without scaling variance, keeping shape $64 \times 9$. \emph{Stage~B (Multiscale Causal Encoder)} lifts the nine sensors to 32 channels across three dilated blocks and pools seven statistics per channel (224 values) linearly to 31 coordinates. \emph{Stage~C (Anchored Inverse-Gnomonic Lift)} centers those coordinates, scales by one training scalar, appends a fixed anchor, and normalizes to $\mathbb{S}^{31} \subset \mathbb{R}^{32}$ so latitude encodes magnitude. \emph{Stage~D (Permanent Normal Memory)} scores that point against a frozen training summary via closed-form resolvent ZCA (Quotient-ZCA, zero backpropagation) or multi-scale DSM (Quotient-DSM). Stage~1 fits the encoder for six epochs under VICReg variance--covariance terms \cite{bardes2022vicreg} and freezes it; deployment runs a single forward pass with zero post-processing.
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.69\textwidth]{figures/fig1_quotient_memory_arch.pdf}
+\includegraphics[width=\textwidth]{figures/fig1_quotient_memory_arch.pdf}
 \caption{Galilean Quotient Normal-Memory separating offline fit (dashed) from frozen inference (solid). Stage~A removes constant offsets ($\mathbf{P}_W \mathbf{X}_t$, $+15\sigma$ error $\le 1.4\!\times\!10^{-6}$), Stage~B encodes causal features ($R = 43$), Stage~C lifts pre-sphere norm onto $\mathbb{S}^{31}$, and Stage~D scores Quotient-ZCA (11.7k, ceiling $31.62$) or Quotient-DSM (20.1k, SiLU MLP). VICReg labels denote its variance and covariance terms only.}
 \label{fig:arch}
 \end{figure*}
@@ -101,13 +97,7 @@ Together, the sphere lift and spectral damping bound how sharply any latent pert
 \end{aligned}
 \label{eq:lipschitz}
 \end{equation}
-At $u = 10^{-3}$, the score changes by at most 15.81 times any move on $\mathbb{S}^{31}$ and 2.84 times any move in standardized pre-sphere coordinates, and it never exceeds 31.62. Neither rate bounds raw inputs directly. These bounds are also not unique to the resolvent. Ridge with the same $u$ caps scores at 63.25, and Ridge at $4u = 4\times 10^{-3}$ matches both the 31.62 ceiling and the 15.81 rate. Nor are they scale-independent, since scaling score and cutoff together leaves every decision unchanged.
-
-Resolvent differs in how it treats quiet axes. Its gain falls back to zero as training variance $\lambda_i$ vanishes, so benign drift there barely moves the cutoff-normalized score $|s(\mathbf{z}+\mathbf{v}) - s(\mathbf{z})|/\tau$ (Probes~S3/S3f).
-
-The same property creates a second blind spot alongside Stage~A. Two windows score identically if they match after centering (Stage~A), or if their embeddings differ only along directions without training variance, $\ker(\hat{\boldsymbol{\Sigma}}_+)$ (Stage~D). If the whole covariance vanishes, every score collapses to zero.
-
-The Stage~D invariance is exact when a null shift $\mathbf{v}$ is added directly to the embedding, or when both embeddings already lie on the sphere. Renormalizing a shifted embedding back onto the sphere also rescales its active coordinates, so a small change leaks through. For shifts tangent to the sphere, the leak is second order, at most about $\frac{1}{2}\|\mathbf{v}\|_2^2\|\boldsymbol{\Omega}^{1/2}\mathbf{z}\|_2$. At shift size 0.25, that is 2.99\% of $\|\boldsymbol{\Omega}^{1/2}\mathbf{z}\|_2$ (Probe~S3f). Matched Ridge ($4u$) does respond to null shifts, by up to $\|\mathbf{v}\|_2/\sqrt{4u}$, but suppresses quiet-axis drift less. Neither head needs Stage-2 backpropagation.
+At $u = 10^{-3}$, scores change by at most 15.81 times moves on $\mathbb{S}^{31}$ and 2.84 times moves in standardized pre-sphere coordinates, capped at 31.62 (neither bounds raw inputs). Ridge at $4u = 4\times 10^{-3}$ shares this 31.62 ceiling and 15.81 rate (fixed Ridge at $u$ caps at 63.25), and joint scaling of scores and cutoffs leaves alarms unchanged. Resolvent differs on quiet axes: its gain vanishes as $\lambda_i \to 0$, keeping cutoff-normalized drift shifts $|s(\mathbf{z}+\mathbf{v}) - s(\mathbf{z})|/\tau$ small (Probes~S3/S3f) while creating a second blind spot along $\ker(\hat{\boldsymbol{\Sigma}}_+)$ (zero covariance collapses all scores). Ambient null shifts are ignored exactly; renormalizing tangent shifts onto $\mathbb{S}^{31}$ leaks a second-order scaling term up to $\frac{1}{2}\|\mathbf{v}\|_2^2\|\boldsymbol{\Omega}^{1/2}\mathbf{z}\|_2$ (2.99\% at $\|\mathbf{v}\|_2 = 0.25$, Probe~S3f), whereas matched Ridge ($4u$) moves up to $\|\mathbf{v}\|_2/\sqrt{4u}$ but suppresses quiet drift less. Neither head uses Stage-2 backpropagation.
 
 \subsubsection{Complementary Head B: Multi-Scale Score Field (Quotient-DSM)}
 To model curved normal clusters on $\mathbb{S}^{31}$, Quotient-DSM uses a two-hidden-layer SiLU score MLP of width $H = 64$ ($33 \to 64 \to 64 \to 32$, 8{,}416 weights). It trains over log-uniform noise $\sigma \in [0.05, 0.30]$ with normalized log-scale $\tilde{\sigma} \in [-1, 1]$ \cite{vincent2011connection, song2019generative} ($\sigma_{\min} = 0.05$).

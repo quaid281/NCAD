@@ -6,14 +6,14 @@ On the untouched 86-channel plant, bounded plasticity prevents ranking collapse 
 \subsection{Large-Scale Comparison Against Static and Online Baselines}
 \label{subsec:res_scale}
 
-Online plasticity keeps false alarms low where frozen deep models collapse (Fig.~\ref{fig:scale_frontier}(a), Table~\ref{tab:main_scale}).
+Online plasticity keeps false alarms low where frozen deep models collapse (Fig.~\ref{fig:scale_frontier}, Table~\ref{tab:main_scale}).
 
-\begin{figure*}[!t]
+\begin{figure}[!t]
 \centering
-\includegraphics[width=0.59\textwidth]{figures/scale_and_online_tradeoff.pdf}
-\caption{Operating frontier and online-control comparison. (a) Three-seed $\mathrm{pAUC}@5\%$ versus log test FPR across Archive-118 (circles) and the tuning-excluded cohort (TE, 131 streams; diamonds), with CA-NeuralBTSP as stars. (b) Pooled-35 $\mathrm{pAUC}@5\%$, point-wise F1, and peak online weight magnitude $\max |\mathbf{W}|$.}
+\includegraphics[width=\columnwidth]{figures/scale_frontier.pdf}
+\caption{Three-seed $\mathrm{pAUC}@5\%$ versus log test FPR across Archive-118 (circles) and the tuning-excluded cohort (TE, 131 streams; diamonds), with CA-NeuralBTSP as stars.}
 \label{fig:scale_frontier}
-\end{figure*}
+\end{figure}
 
 \input{sections/tab_main_scale.tex}
 
@@ -29,8 +29,6 @@ Real separation concentrates at 1\% FPR and Early-64. NeuralBTSP leads adaptive 
 
 CICIDS remains a weak point. Peer models score 0.129--0.193 there vs.\ 0.265 analytical expectation, and both neural BTSP models trail NLMS (0.242) and Lite-128Dial-RelTrans (0.265). This cohort is mainly an ECG replication.
 
-\subsubsection{Companion Frozen Detector} Companion work \cite{williams2026quotient} scores frozen zero-phase component analysis (ZCA) detector Quotient-ZCA on the same 249 streams. It trails all four adaptive models on Archive-118 (0.809 pAUC@5\%, 5.52\% FPR). On Tuning-Excluded-131 it hits 0.846 at 1.42\% FPR (one-percent 0.650; macro 0.667) on the legacy grid.
-
 \subsubsection{Onset Speed, Fault Duration, and Calibration Length} Plastic synapses alert at onset and go quiet on long plateaus. We audit seeds $\{123, 456\}$, covering 724 Archive-118 events (67.8\% short) and 37,701 Tuning-Excluded-131 events (51.9\% short), and count misses as failures. On Archive-118, CA-NeuralBTSP flags 48.4\% of events within 64 steps and 56.0\% within 128 (NeuralBTSP 58.2\%). On Tuning-Excluded-131, it catches 46.5\% within 128 steps.
 
 Longer faults are caught more often but flagged for less of their duration. From short bursts to long plateaus on Archive-118, CA-NeuralBTSP ER climbs from 0.593 to 0.832 while point recall drops from 0.200 to 0.035. On Tuning-Excluded-131, its point recall drops from 0.055 to 0.010, vs.\ 0.051 to 0.041 for NeuralBTSP.
@@ -40,7 +38,14 @@ Short calibration drives variance. On Archive-118, 64.4\% of streams hold under 
 \subsection{Matched Online Controls and Untouched HAI 22.04 Plant}
 \label{subsec:res_online}
 
-\subsubsection{Canonical Pooled-35 and GHL-14 Controls} When classical filters and unbounded fast weights share our compressed peer inputs and covariance filter, they reach comparable observed fault ranking (Table~\ref{tab:online_controls}(a), Fig.~\ref{fig:scale_frontier}(b)). On Dev-19, CA-NeuralBTSP cleared selection at 0.782 pAUC@5\% versus 0.756 for NeuralDelta FWP and 0.730 for Online LOO NLMS. On Pooled-35, the top six adaptive methods cluster between 0.867 and 0.891, with no significant pairwise differences detected among the top five ($p_{\mathrm{Holm}} = 1.0$).
+\subsubsection{Canonical Pooled-35 and GHL-14 Controls} When classical filters and unbounded fast weights share our compressed peer inputs and covariance filter, they reach comparable observed fault ranking (Table~\ref{tab:online_controls}(a), Fig.~\ref{fig:online_controls}). On Dev-19, CA-NeuralBTSP cleared selection at 0.782 pAUC@5\% versus 0.756 for NeuralDelta FWP and 0.730 for Online LOO NLMS. On Pooled-35, the top six adaptive methods cluster between 0.867 and 0.891, with no significant pairwise differences detected among the top five ($p_{\mathrm{Holm}} = 1.0$).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/online_controls_bar.pdf}
+\caption{Pooled-35 matched online-control comparison showing $\mathrm{pAUC}@5\%$, point-wise F1, and peak online weight magnitude $\max |\mathbf{W}|$.}
+\label{fig:online_controls}
+\end{figure}
 
 False alarms and weight size separate these close rankers. Among the top six, CA-NeuralBTSP has the lowest mean test FPR at 0.99\% ($p_{\mathrm{Holm}} < 0.005$ vs.\ NeuralBTSP and both FWPs) and the tightest 95th-percentile tail at 3.49\%. It also leads macro ranking at 0.892 under the 5\% cap and 0.706 under the 1\% cap. Its fast weights stay capped at 2.27 versus 5.25 for NeuralDelta FWP ($p_{\mathrm{Holm}} < 10^{-8}$) and 10.92 for RLS. NeuralBTSP keeps top online F1 at 0.128 ($p_{\mathrm{Holm}} \le 0.016$), and PAST-PCA trades ranking for 0.46\% FPR.
 
@@ -60,7 +65,7 @@ Faster adaptation narrows matched excess. CA-NeuralBTSP scores 0.867 at five-per
 
 Across 347,894 aligned healthy points, NeuralBTSP posts the lightest false-alarm load at 36.5 false episodes per 10,000 steps and 12.2\% episode precision. Other adaptive models fire 40.6--46.0 false episodes per 10,000 steps at 6.9\%--9.5\% precision. Most are isolated spikes averaging 1.02--1.25 steps. CA-NeuralBTSP reaches comparable ranking to NLMS (0.863 vs.\ 0.865; ER 0.667 vs.\ 0.638), ahead of FWP (0.853). Both BTSP models keep every weight below $W_{\max} = 2.5$: three-seed mean peaks are 2.497 and 2.493, and global maxima across all seeds and files are 2.498 and 2.497. Deterministic NLMS reaches 4.29 (mean equals global maximum), whereas FWP averages 8.00 across seeds and reaches 8.69 global maximum.
 
-Per-file ranking dips on test2 and peaks on test4. RLS spans 0.803--0.970 and NeuralBTSP 0.781--0.935. CA-NeuralBTSP spans 0.766--0.919, while disabled plasticity falls to 0.303--0.746 and misses all seven test1 attacks. Because HAI 22.04 is one plant ($G = 1$), this test validates high-dimensional operation without isolating recurring regimes or claiming CA-NeuralBTSP beats NeuralBTSP or RLS.
+Per-file ranking dips on the second test file and peaks on the fourth: RLS spans 0.803--0.970, while NeuralBTSP and CA-NeuralBTSP span 0.766--0.935. Disabled plasticity falls to 0.303--0.746 and misses all seven opening-file attacks. Because HAI 22.04 is one plant ($G = 1$), this test validates high-dimensional operation without isolating recurring regimes or claiming CA-NeuralBTSP beats NeuralBTSP or RLS.
 
 \subsection{Architectural Ablations and Follow-Up Circuit Controls}
 \label{subsec:res_ablations}
@@ -92,7 +97,7 @@ GHL-14 shows the cost of absorption (Table~\ref{tab:theory_ghl}(a), Fig.~\ref{fi
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.59\textwidth]{figures/theory_phase_boundary.pdf}
+\includegraphics[width=\textwidth]{figures/theory_phase_boundary.pdf}
 \caption{Slow-ramp boundary and residual-split trade-off. (a) Linearized boundary~\eqref{eq:prop3_mucrit} (solid) versus empirical internal-threshold transition (dashed) separating absorbed ramps (teal) from escapes (purple). (b) GHL-14 slow-ramp recovery versus Active-11 drift FPR across readouts.}
 \label{fig:theory_boundary}
 \end{figure*}
@@ -107,7 +112,7 @@ Protection covers only the frozen reference. Returning to overwritten Regime B r
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.59\textwidth]{figures/aba_regime_switching.pdf}
+\includegraphics[width=\textwidth]{figures/aba_regime_switching.pdf}
 \caption{Nonlinear multi-regime switching (10 seeds, $K=8$) including reduced-complexity $\text{H}_{\mathrm{sig}}$-Clip and matched CA Single-Pop. (a) Median $s_t/\tau_{99.5}$ on $A\to B\to C\to A\to B\to\text{Fault}$. (b) $A\to B\to A$ Return-$A$ burst and post-fault FPR. (c) Extended Return-$A$ (retained reference) vs.\ Return-$B$ (overwritten) 100-step burst FPR.}
 \label{fig:aba_switch}
 \end{figure*}
@@ -131,7 +136,7 @@ Naive \emph{Adaptive Gated} is unsuitable because it discards upper-tail healthy
 \subsection{Efficiency, Zero-Plasticity Audit, and Sensor Coupling}
 \label{subsec:res_audit}
 
-Batched throughput and single-step latency diverge sharply by channel count. Archive-118 averages 0.120 s batched scoring and 16.4 s fit for NeuralBTSP, vs.\ 0.134 s and 27.9 s for CA-NeuralBTSP. Both outpace FWP at 0.162 s and TimesNet at 6.70 s, tracking NLMS at 0.103 s. Against our per-channel inverse-covariance RLS ($K$ matrices of size $(K-1)\times(K-1)$), CA-NeuralBTSP runs six times faster batched on Pooled-35 (0.282 s vs.\ 1.772 s). On HAI, CA-NeuralBTSP takes 23.5 s and NeuralBTSP 20.0 s, 37 and 43 times faster than RLS at 863.5 s. Tuning-Excluded-131 averages 0.645 s for CA-NeuralBTSP and 0.822 s for NeuralBTSP.
+Batched throughput and single-step latency diverge by channel count. On Archive-118, NeuralBTSP averages 0.120 s batched scoring and 16.4 s fit, vs.\ 0.134 s and 27.9 s for CA-NeuralBTSP. Both outpace FWP at 0.162 s and TimesNet at 6.70 s while tracking NLMS at 0.103 s. On Pooled-35, CA-NeuralBTSP runs six times faster batched than RLS (0.282 s vs.\ 1.772 s). On HAI, CA-NeuralBTSP takes 23.5 s and NeuralBTSP 20.0 s, 37 and 43 times faster than RLS at 863.5 s. Tuning-Excluded-131 averages 0.645 s for CA-NeuralBTSP and 0.822 s for NeuralBTSP.
 
 Single-step CPU streaming narrows margins (one thread, 2,000 steps). At 25 channels, NLMS takes 4.5 microseconds and RLS 23.1, vs.\ 137.0 for CA-NeuralBTSP and 139.6 for NeuralBTSP. At 86 channels on HAI, cubic RLS crosses 1,026.5 microseconds (p95 1,644.8). NeuralBTSP takes 183.4 microseconds (5.6 times faster, p95 693.5). CA-NeuralBTSP takes 422.2 (2.4 times faster; NLMS 28.2).
 
@@ -140,8 +145,8 @@ Sigmoid plasticity removes exact zero-rate collapse ($\eta = 0$). NeuralBTSP sta
 \subsection{Discussion and Limitations}
 \label{subsec:res_discussion}
 
-Three findings guide deployment. First, the online adaptive architecture beats static reconstructors on Archive-118 and prevents multi-day collapse on HAI 22.04 while keeping weights inside $[-2.5, +2.5]$. Faster per-channel adaptation trades duration F1 (0.016 tuning-excluded; 0.021 HAI) for onset sharpness and lower FPR, whereas slower NeuralBTSP keeps higher F1 (0.061 and 0.122) and stronger above-chance HAI separation. Second, ablations map each core module to its target property: plasticity suppresses drift, a frozen reference preserves return stability, slow-error gating damps spikes, and bounded updates cap weights. Smooth saturation, per-channel rates, and per-channel thresholds are replaceable on Pooled-35 and switching. Third, weight caps bound parameters without guaranteeing bounded FPR past~\eqref{eq:capacity_bound}.
+Three findings guide deployment. First, bounded online adaptation outperforms static reconstructors on Archive-118 and prevents multi-day collapse on HAI 22.04 while keeping weights inside $[-2.5, +2.5]$. Faster per-channel updates trade duration F1 (0.016 tuning-excluded, 0.021 HAI) for onset sharpness and lower FPR, while slower NeuralBTSP keeps higher F1 (0.061 and 0.122) and stronger above-chance HAI separation. Second, ablations link each module to its role: plasticity suppresses drift, a frozen reference protects returns, slow-error gating damps spikes, and bounded updates cap weights, while smooth saturation and per-channel rates or thresholds are replaceable on Pooled-35 and switching. Third, weight caps bound parameters without guaranteeing bounded FPR past~\eqref{eq:capacity_bound}.
 
-Seven Archive-118 outliers drive CA-NeuralBTSP's 95th-percentile FPR tail (16.25\% vs.\ 4.33\% FWP). Four suffer calibration drift across both models (SMAP G-7 and three Daphnet runs, 16.2\%--76.8\% FPR). Three short-calibration SMAP streams (R-1, D-5, B-1; $n_{\mathrm{cal}} \le 343$) hit ceiling~\eqref{eq:capacity_bound} (channel ceilings 4.99--6.60). Weight saturation hits 38.1\% of B-1 and 92.9\% of D-5 steps, while bias saturates on R-1. CA-NeuralBTSP hits 39.4\%--100.0\% FPR there, whereas FWP scales weights to 10.23 and holds FPR to 1.3\%--2.1\%.
+Seven Archive-118 outliers drive CA-NeuralBTSP's 95th-percentile FPR tail at 16.25\% vs.\ 4.33\% for FWP. Four suffer calibration drift across both models (SMAP G-7 and three Daphnet runs, 16.2\%--76.8\% FPR). Three short-calibration SMAP streams (R-1, D-5, B-1; $n_{\mathrm{cal}} \le 343$) hit ceiling~\eqref{eq:capacity_bound} at channel ceilings 4.99--6.60. Weight saturation hits 38.1\% of B-1 and 92.9\% of D-5 steps, while bias saturates on R-1. CA-NeuralBTSP reaches 39.4\%--100.0\% FPR there, whereas FWP scales weights to 10.23 and holds FPR at 1.3\%--2.1\%.
 
-Scope limits remain clear. Synthetic switching isolates recurrence, while HAI 22.04 tests one plant ($G = 1$) without recurring regimes; multi-plant validation ($G \ge 2$) remains open. Long ECG faults dominate Tuning-Excluded-131 (125/131 streams) and inflate five-percent chance, peer prediction trails on CICIDS (0.129--0.193), and reading plastic corrections for GHL-14 raises drift FPR. Isolated spikes still fire 36--46 false episodes per 10,000 steps at 0.45\%--0.53\% FPR without debouncing. Uncoupled faults, coordinated shifts, transfer, and onset-latched persistence remain open.
+Scope limits remain clear. Synthetic switching isolates recurrence and HAI 22.04 tests one plant ($G = 1$), leaving multi-plant validation ($G \ge 2$) open. Long ECG faults dominate Tuning-Excluded-131 (125/131 streams) and lift five-percent chance, peer prediction trails on CICIDS (0.129--0.193), and plastic readouts for GHL-14 raise drift FPR. Isolated spikes still fire 36--46 false episodes per 10,000 steps without debouncing; uncoupled faults, coordinated shifts, and onset-latched persistence remain open.

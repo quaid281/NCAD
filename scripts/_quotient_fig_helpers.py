@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REPORTS = ROOT / "reports"
 OUT_DIR = ROOT / "paper" / "Fluid Dynamic Inspired NN" / "figures"
 IEEE_FULL_W = 7.16
+IEEE_COL_W = 3.50
 
 PAL: Dict[str, str] = {
     "zca": "#5e3582", "zca_fill": "#9470bc", "zca_tint": "#f4effa",
@@ -249,8 +250,8 @@ def draw_sphere_lift(ax: plt.Axes, cx: float, cy: float, rx: float, ry: float,
 # FIGURE 1: Four-Stage Quotient Normal-Memory Architecture (2-Phase vs Frozen)
 # ============================================================================
 def build_fig1_architecture(ctrl: Dict[str, Any] | None = None) -> Dict[str, Any]:
-    fig, ax = plt.subplots(figsize=(IEEE_FULL_W, 2.40))
-    fig.subplots_adjust(left=0.004, right=0.996, bottom=0.006, top=0.905)
+    fig, ax = plt.subplots(figsize=(IEEE_FULL_W, 2.14))
+    fig.subplots_adjust(left=0.004, right=0.996, bottom=0.006, top=0.900)
     ax.set_xlim(0.0, 100.0)
     ax.set_ylim(0.0, 41.2)
     ax.axis("off")

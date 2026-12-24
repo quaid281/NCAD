@@ -8,20 +8,12 @@ An unsupervised monitor scores $K$-sensor snapshots $\mathbf{x}_t \in \mathbb{R}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.71\textwidth]{figures/neural_btsp_architecture.pdf}
+\includegraphics[width=\textwidth]{figures/neural_btsp_architecture.pdf}
 \caption{NeuralBTSP architecture and CA-NeuralBTSP extension. (a) Compressed targets $\mathbf{y}_t$ feed a zero-diagonal peer encoder ($\mathbf{M}_{kk}=0$) and competing frozen ($\mathbf{W}_{\mathrm{base}}$) and fast ($\mathbf{W}_{\mathrm{btsp}}(t)$) readouts, with an isolated slow-error loop gating bounded updates. (b) Per-channel CA-NeuralBTSP extensions.}
 \label{fig:neural_btsp_arch}
 \end{figure*}
 
-To see the data flow, follow one reading from a 38-sensor server stream through three stages (Fig.~\ref{fig:neural_btsp_arch}).
-
-\noindent\emph{Predict:} The reading is standardized and compressed into 38 targets. A peer encoder (CA3) then builds 24 features for each sensor from the other 37 sensors, giving $\boldsymbol{\Phi}_t \in \mathbb{R}^{38 \times 24}$. Two readouts (CA1) use these features. The frozen readout $\mathbf{W}_{\mathrm{base}}$ predicts each target and leaves static error $\mathbf{d}_t^{\mathrm{st}}$, while the online readout adds a correction for recent shifts. A competition gate blends their errors into one effective error per sensor, $\mathbf{d}_t^{\mathrm{eff}} \in \mathbb{R}^{38}$.
-
-\noindent\emph{Score:} A fixed $38 \times 38$ filter $\mathbf{W}_d$ reduces these errors to one score $s_t$, which raises an alarm if $s_t > \tau_{99.5}$.
-
-\noindent\emph{Adapt:} Only after scoring does the online readout change, so an update affects later readings but never the current score. The loop carries five states: fast weights and biases capped at $W_{\max} = 2.5$, smoothed error, eligibility (smoothed features), and gated error traces.
-
-All other parameters are fitted offline. Phase 1 fits and freezes the encoder and $\mathbf{W}_{\mathrm{base}}$, and Phase 2 tunes the gating constants. Deployment uses no labels and no backpropagation.
+To trace the data flow, follow one 38-sensor server reading through three stages (Fig.~\ref{fig:neural_btsp_arch}). \emph{Predict:} Standardized, compressed readings enter a peer encoder (CA3) that builds 24 peer features per sensor ($\boldsymbol{\Phi}_t \in \mathbb{R}^{38 \times 24}$). Frozen readout $\mathbf{W}_{\mathrm{base}}$ yields static error $\mathbf{d}_t^{\mathrm{st}}$, an online readout predicts recent shifts, and a competition gate blends them into $\mathbf{d}_t^{\mathrm{eff}} \in \mathbb{R}^{38}$. \emph{Score:} Fixed $38 \times 38$ filter $\mathbf{W}_d$ outputs scalar $s_t$, alarming if $s_t > \tau_{99.5}$. \emph{Adapt:} After scoring, the loop updates five states: fast weights and biases capped at $W_{\max} = 2.5$, smoothed error, eligibility, and gated error traces. Phase 1 fits and freezes the encoder and $\mathbf{W}_{\mathrm{base}}$, Phase 2 tunes gating constants, and deployment runs without labels or backpropagation.
 
 \subsection{Leave-One-Out Peer Encoder (CA3) and Compressed Targets}
 \label{subsec:ca3_encoder}
@@ -127,11 +119,9 @@ Adaptation cannot remove a shift beyond ceiling $C_{t,k}$, so part of the error 
 
 \noindent\emph{Isolation, Blind Spots, and Observation-Only Limit:} Zeroing $\operatorname{diag}(\mathbf{M})$ removes direct self-input from peer features, leaving three blind spots: opposite-sign cancellation, coordinated shifts along healthy correlations, and null-space damping in~\eqref{eq:spectral_filter}. Separately, if slow healthy drift ($H_0$) and a slow fault ($H_1$) share identical observation distributions, $P(\mathbf{X}_{1:T} \mid H_0) = P(\mathbf{X}_{1:T} \mid H_1)$, any observation-only rule $A(\mathbf{X}_{1:T})$ satisfies $P(A = 1 \mid H_0) = P(A = 1 \mid H_1)$; plasticity only trades drift alarms against missed ramps.
 
-\noindent\emph{Residual Split and Slow-Ramp Scaling:} The static error splits exactly into what adaptation leaves and what it absorbs, $\mathbf{d}_t^{\mathrm{st}} = \mathbf{d}_t^{\mathrm{pl}} + \Delta \mathbf{y}_t^{\mathrm{pl}}$. A slow ramp drains from the first part into the second. Whether it still opens the slow-error gate depends on a race: adaptation absorbs the ramp with effective gain $\kappa = W_{\max}\eta g^*$, while leak $\rho$ forgets part of the correction at every step.
+\noindent\emph{Residual Split and Slow-Ramp Scaling:} Static error splits exactly into remaining and absorbed parts, $\mathbf{d}_t^{\mathrm{st}} = \mathbf{d}_t^{\mathrm{pl}} + \Delta \mathbf{y}_t^{\mathrm{pl}}$. Under a slow ramp, online adaptation absorbs drift with effective gain $\kappa = W_{\max}\eta g^*$ while leak $\rho$ forgets part of the correction at every step. We linearize a ramp of rate $\dot{\mu}$ over channel fraction $\chi$ and horizon $T$ assuming near-zero weights, small drives, steady features, constant gate $g^*$, and competition favoring the adaptive readout. Settled competition $\gamma^* < 1$ scales the effective slope by $[\rho + (1-\gamma^*)\kappa]/(\rho+\kappa)$. The linearized loop is locally stable when $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$, checked per channel in CA-NeuralBTSP without claiming global nonlinear stability.
 
-We estimate the outcome by linearizing the update for a ramp of rate $\dot{\mu}$ over a fraction $\chi$ of channels and horizon $T$. The estimate assumes near-zero weights, small drives, steady peer features, a constant gate $g^*$, and $\gamma_t \approx 1$. If competition instead settles at $\gamma^* < 1$, the effective slope becomes $\frac{\rho + (1-\gamma^*)\kappa}{\rho+\kappa}\dot{\mu}$. The linearized loop is locally stable when $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$. We check this condition per channel in CA-NeuralBTSP, but it does not establish global nonlinear stability.
-
-Two ramp rates open the gate. Above $\dot{\mu}_{\mathrm{crit,lin}}$, the ramp outpaces adaptation. Above $\dot{\mu}_{\mathrm{cap}}$, it exceeds weight ceiling $C_k$ within the horizon:
+A ramp opens the slow-error gate when its slope either outpaces adaptation above $\dot{\mu}_{\mathrm{crit,lin}}$ or exceeds the weight ceiling above $\dot{\mu}_{\mathrm{cap}}$:
 \begin{equation}
 \begin{aligned}
 \dot{\mu}_{\mathrm{crit,lin}} &= \frac{\theta_{\mathrm{plat}} / \sqrt{\chi}}{\frac{\rho}{\rho + \kappa}\bigl(T - \frac{\lambda_d}{1 - \lambda_d}\bigr) + \frac{\kappa}{(\rho + \kappa)^2}\bigl(1 + \frac{\rho\lambda_p}{1 - \lambda_p}\bigr)}, \\
@@ -139,6 +129,6 @@ Two ramp rates open the gate. Above $\dot{\mu}_{\mathrm{crit,lin}}$, the ramp ou
 \end{aligned}
 \label{eq:prop3_mucrit}
 \end{equation}
-Our approximate boundary is the smaller rate, $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$, which Section~\ref{subsec:res_theory} tests. It has two limits. It marks when the internal gate~\eqref{eq:plateau_gate} reaches its midpoint, not when an alarm fires. Its rates are also in compressed residual units, so they do not convert directly to raw sensor units. CA-NeuralBTSP gates each channel separately and needs no fraction $\chi$.
+yielding approximate boundary $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$, tested in Section~\ref{subsec:res_theory}. It marks the internal gate midpoint~\eqref{eq:plateau_gate} in compressed residual units rather than an alarm cutoff or raw sensor rate; CA-NeuralBTSP gates per channel without channel-fraction scaling.
 
 \noindent\emph{Computational Complexity:} Trainable parameters scale quadratically with channel width, totaling 3,436--14,526 across two to 86 sensors (3,800--5,500 on main cohorts; 3,441 univariate): $K^2 + 42K + 3{,}348$ for NeuralBTSP and $K^2 + 44K + 3{,}346$ for CA-NeuralBTSP. Mutable online adaptation state stores 51 scalars per sensor (excluding frozen Phase-1 weights, covariance filter, and univariate buffers). In float64, this takes 28.7 kibibytes at 72 channels and 34.3 kibibytes at 86 channels, with per-step cost quadratic in peer mixing and linear in feature width.

@@ -1,37 +1,18 @@
 \section{Related Work}
 \label{sec:related}
 
-We group prior TSAD work by what a detector compares each window against: its own reconstruction, its recent past, or a fixed summary of normal data. A fourth line of work concerns how scores become alarms.
+Prior TSAD detectors differ in what they compare each window against (reconstruction, trailing context, or fixed normal memory) and how scores become alarms.
 
-\subsection{Reconstruction and Window Normalization}
+\subsection{Reconstruction, Window Normalization, and Sliding Context}
 \label{subsec:rel_recon}
 
-Most deep detectors score how poorly they reconstruct a window. TimesNet \cite{wu2023timesnet} uses 2D convolutions, TranAD \cite{tuli2022tranad} adversarial transformers, Anomaly Transformer \cite{xu2022anomaly} attention discrepancy, and CATCH \cite{wu2025catch} frequency patches. Models that see raw levels can flag a setpoint change even when the dynamics stay normal. Recent audits also find that deep detectors often trail simpler methods \cite{liu2024tsbad, zhou2026mtsbench}.
+Reconstruction models score window mismatch: TimesNet \cite{wu2023timesnet} uses 2D convolutions, TranAD \cite{tuli2022tranad} adversarial transformers, Anomaly Transformer \cite{xu2022anomaly} attention discrepancy, and CATCH \cite{wu2025catch} frequency patches. Raw-level models flag harmless setpoint shifts, and recent audits show deep detectors often trail simpler baselines \cite{liu2024tsbad, zhou2026mtsbench}. Per-window RevIN \cite{kim2022revin} and window-wise LN \cite{ba2016layernormalization} subtract the mean and divide by window spread, dulling surges and magnifying flatline noise. We keep mean subtraction and drop division.
 
-Per-window normalization is a common remedy for shifting levels. RevIN \cite{kim2022revin}, or LN \cite{ba2016layernormalization} applied to a whole window, subtracts a mean and divides by a spread. The subtraction removes the offset. The division also dulls surges and amplifies noise on flat signals. We keep the subtraction and drop the division.
+Context models compare against nearby history. NCAD \cite{carmona2021neural} contrasts trailing context with its extension, DCdetector \cite{yang2023dcdetector} contrasts attention views, and Joint-Embedding Predictive Architecture (JEPA) methods \cite{lecun2022path, assran2023self} predict masked or exponential moving-average (EMA) latents \cite{ennadir2025tsjepa, he2026scjepa}. Moving references absorb sustained faults. Physics-inspired optimal-transport (OT) flows \cite{brenier1991polar, lipman2023flow} and Helmholtz--Hodge / port-Hamiltonian ordinary differential equations (ODEs) \cite{bhatia2013helmholtz, vanderschaft2014port} learn state dynamics. Section~\ref{sec:exp} retrains both on centered 64-step windows.
 
-\subsection{Sliding-Context and Dynamics Models}
-\label{subsec:rel_context}
-
-Context-based models use nearby data as the reference. NCAD \cite{carmona2021neural} contrasts trailing context with its extension, and DCdetector \cite{yang2023dcdetector} contrasts two attention views. Joint-Embedding Predictive Architecture (JEPA) methods \cite{lecun2022path, assran2023self} predict masked or exponential moving-average (EMA) targets in latent space \cite{ennadir2025tsjepa, he2026scjepa}. A reference that moves with the stream tolerates drift, but a fault that outlasts the context becomes part of that reference.
-
-Physics-inspired models learn how states evolve. Examples include optimal-transport (OT) flow \cite{brenier1991polar, lipman2023flow} and dissipative Helmholtz--Hodge and port-Hamiltonian ordinary differential equations (ODEs) \cite{bhatia2013helmholtz, vanderschaft2014port}. We retrain both kinds on centered 64-step windows (Section~\ref{sec:exp}) to test whether richer dynamics help once offsets are gone.
-
-\subsection{Fixed Normal Memory and Untrained Features}
+\subsection{Fixed Normal Memory, Untrained Features, and Calibration}
 \label{subsec:rel_memory}
 
-A fixed memory cannot absorb a fault, because it never changes after training. Hotelling's $T^2$ \cite{hotelling1947multivariate} is the classical form: it measures distance from the training mean, scaled by covariance. Ledoit--Wolf shrinkage \cite{ledoit2004shrinkage} stabilizes that covariance, ZCA whitening \cite{kessy2018optimal} decorrelates the data, and Mahalanobis OOD scoring \cite{lee2018simple} applies the same distance to deep features. Inverting small eigenvalues magnifies noise along quiet axes. Tikhonov regularization \cite{tikhonov1977solutions} limits this effect, and our resolvent head goes further by taking the gain to zero where training variance vanishes.
+Fixed normal memories never update after training, preventing fault absorption. Hotelling's $T^2$ \cite{hotelling1947multivariate}, Ledoit--Wolf shrinkage \cite{ledoit2004shrinkage}, ZCA whitening \cite{kessy2018optimal}, and Mahalanobis OOD scoring \cite{lee2018simple} scale distance by training covariance, though small eigenvalues amplify quiet-axis noise. Tikhonov regularization \cite{tikhonov1977solutions} limits inversion; our resolvent head takes gain to zero where training variance vanishes. Deep support vector data description (SVDD) \cite{ruff2018deep} and compact-sphere learners \cite{mou2026roca} risk collapse, countered by VICReg \cite{bardes2022vicreg}, while score matching \cite{hyvarinen2005estimation} and multi-scale DSM \cite{vincent2011connection, song2019generative, song2021scorebased} estimate log-density gradients linked to Fokker--Planck drift \cite{risken1996fokker}. Random Convolutional Kernel Transform (ROCKET) \cite{dempster2020rocket} shows random kernels can suffice, motivating zero-epoch controls.
 
-Learned memories bring other risks. Deep support vector data description (SVDD) \cite{ruff2018deep} and compact-sphere learners \cite{mou2026roca} pull normal data together and can collapse to a constant, a failure that regularizers such as VICReg \cite{bardes2022vicreg} counteract. Score-based detectors learn the gradient of the log-density through score matching \cite{hyvarinen2005estimation} or multi-scale DSM \cite{vincent2011connection, song2019generative, song2021scorebased}, which links to Fokker--Planck drift \cite{risken1996fokker}. Training is not always needed: Random Convolutional Kernel Transform (ROCKET) \cite{dempster2020rocket} classifies time series accurately with random kernels, which motivates our zero-epoch controls.
-
-\subsection{Causal Evaluation and Static Calibration}
-\label{subsec:rel_calib}
-
-Evaluation choices can hide false alarms. Point adjustment \cite{kim2022towards, garg2022evaluation}, tolerance buffers \cite{sorbo2024navigating}, and flawed benchmarks \cite{wu2023flawed} can all make random alarms look useful. We use causal scoring without point adjustment and add surface metrics \cite{paparrizos2022volume} as a check.
-
-Static cutoffs come from empirical quantiles, conformal bounds \cite{barber2023conformal}, or extreme value theory (EVT), which fits a peaks-over-threshold (POT) tail \cite{balkema1974residual, grimshaw1993computing}. Streaming Peaks-Over-Threshold (SPOT) \cite{siffer2017anomaly} brings the EVT approach to streams. A frozen cutoff works only while calibration scores resemble test scores, so Section~\ref{subsec:res_regimes_calib} measures how often that fails.
-
-\subsection{Remaining Gap}
-\label{subsec:rel_gap}
-
-Each reference fails differently under a baseline shift. Raw-level reconstruction reacts to the offset, sliding context can absorb the fault, and a fixed memory inherits any offset in its inputs. We remove the offset before encoding and then score against a permanent memory, so benign shifts cancel while the reference stays fixed. The price is explicit: a constant plateau longer than the window cancels too (Section~\ref{sec:method}).
+Point adjustment \cite{kim2022towards, garg2022evaluation}, tolerance buffers \cite{sorbo2024navigating}, and flawed benchmarks \cite{wu2023flawed} obscure false alarms. We use causal scoring alongside surface metrics \cite{paparrizos2022volume}. Frozen cutoffs use quantiles, conformal bounds \cite{barber2023conformal}, or extreme value theory (EVT) tails \cite{balkema1974residual, grimshaw1993computing}. Streaming Peaks-Over-Threshold (SPOT) \cite{siffer2017anomaly} brings peaks-over-threshold (POT) fits to streams. Pre-encoder mean centering plus a permanent memory avoids both offset alarms and fault absorption, at the explicit cost of canceling plateaus past $W$ steps (Section~\ref{sec:method}).

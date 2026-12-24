@@ -370,8 +370,8 @@ def build_figure(preview_png: Path | None = None) -> None:
         }
     )
 
-    # Native IEEE two-column width (7.16 in), compact balanced height (2.56 in)
-    fig, ax = plt.subplots(figsize=(7.16, 2.56))
+    # Native IEEE two-column width (7.16 in), balanced height (2.36 in)
+    fig, ax = plt.subplots(figsize=(7.16, 2.36))
     fig.subplots_adjust(left=0.0, right=1.0, top=1.0, bottom=0.0)
     ax.set_xlim(0.0, 14.32)
     ax.set_ylim(0.0, 5.56)
