@@ -3,11 +3,11 @@
 
 Continual anomaly detection trades adaptation speed against fault visibility. NeuralBTSP manages this trade-off by pairing a frozen reference readout with a capped online readout gated by persistent error.
 
-Online adaptation suppresses drift alarms. On Archive-118 it cuts FPR sixfold over disabled plasticity (CA-NeuralBTSP 0.851 pAUC@5\%), and on HAI 22.04 disabling plasticity drops CA-NeuralBTSP from 0.863 to 0.397. Because simpler filters and unbounded fast weights rank comparably on Archive-118 and RLS leads HAI 22.04 at 0.909, adaptation itself drives most ranking gains.
+Online adaptation suppresses drift alarms. On Archive-118 it cuts FPR sixfold over disabled plasticity (CA-NeuralBTSP 0.851 pAUC@5\%), and on HAI 22.04 disabling plasticity drops CA-NeuralBTSP from 0.863 to 0.397. Simpler filters and unbounded fast weights rank comparably on Archive-118 with lower mean FPR, and RLS leads HAI 22.04 at 0.909, so adaptation itself drives most ranking gains.
 
-The frozen reference and weight cap add guarantees ranking hides. Against matched CA Single-Pop., dual memory cuts extended Return-A bursts from 3.20\% to 0.60\%. On HAI 22.04, weights stay below 2.5 versus 38.78 for RLS while NeuralBTSP runs 5.6 times faster per step. Reduced-complexity $\text{H}_{\mathrm{sig}}$-Clip keeps Pooled-35 ranking (0.893) and low return bursts (0.30\%), showing per-channel rates, thresholds, and smooth saturation are replaceable here.
+The frozen reference adds retention that ranking hides. Against matched CA Single-Pop., dual memory cuts extended Return-A bursts from 3.20\% to 0.60\%. On HAI 22.04, weights stay below 2.5 against 38.78 for RLS, and NeuralBTSP runs 5.6 times faster per step. Reduced-complexity $\text{H}_{\mathrm{sig}}$-Clip keeps Pooled-35 ranking (0.893) and low return bursts (0.30\%), so per-channel rates, thresholds, and smooth saturation are replaceable here.
 
-On Tuning-Excluded-131, long faults lift five-percent analytical chance to 0.853, making pAUC@1\% and Early-64 informative. All online error scores miss GHL-14 ramps, weight caps cannot bound FPR past~\eqref{eq:capacity_bound}, and HAI 22.04 is one plant ($G = 1$). Future work targets debouncing, adaptive capacity, multi-plant tests ($G \ge 2$), and external ramp context.
+Long faults lift five-percent analytical chance to 0.853 on the mostly ECG Tuning-Excluded-131 and to 0.834 on HAI 22.04. The one-percent and onset scores are more informative there. All online error scores miss GHL-14 ramps, weight caps cannot bound FPR past~\eqref{eq:capacity_bound}, and HAI 22.04 is one plant ($G = 1$). Future work targets debouncing, adaptive capacity, multi-plant tests ($G \ge 2$), and external ramp context.
 
 \section*{Acknowledgment}
 We thank the mTSBench and HAI benchmark maintainers.
