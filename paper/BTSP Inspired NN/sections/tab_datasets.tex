@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3.0pt}
-\caption{Summary of All 282 mTSBench Streams and Pre-Registered Untouched HAI 22.04 Plant Evaluation}
+\caption{Summary of All 282 mTSBench Streams and Pre-Specified Untouched HAI 22.04 Plant Evaluation}
 \label{tab:datasets}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} ll S[table-format=2.0] S[table-format=2.0] S[table-format=7.0] S[table-format=6.0] S[table-format=5.0] S[table-format=2.1] @{}}
 \toprule
@@ -30,7 +30,7 @@
 {GHL-14 ($n=14$)}
  & GHL (chemical plant) & 14 & 16 & 120000 & 80001 & 26 & 0.6 \\
 \addlinespace[1.5pt]
-\multirow{3}{*}{Prospective-131 ($n=131$)}
+\multirow{3}{*}{Tuning-Excluded-131 ($n=131$)}
  & MITDB (ECG) & 47 & 2 & 125025 & 520000 & 6840 & 5.2 \\
  & SVDB (ECG) & 78 & 2 & 42224 & 184320 & 14629 & 7.1 \\
  & CICIDS (network) & 6 & 72 & 47514 & 204723 & 16317 & 6.7 \\
@@ -40,5 +40,5 @@
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} mTSBench lengths and anomaly rates report per-dataset medians; Events counts raw intervals on $\ell[0{:}T]$ (aligned $\ell[319{:}]$ omits 12 Archive-118 and 85 Prospective-131 warmup intervals). Pooled-35 is an Archive-118 subset (Daphnet 1, Exathlon 13, GECCO 1, OPPORTUNITY 2, PSM 1, SMD 17). $^{\ddagger}$Pre-registered untouched plant ($G=1$, 18 constant training channels): six healthy files (1,004,402 total pts) partitioned by file across the five causal blocks and four test files (361,200 total pts, median 84,600, 58 attacks).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} mTSBench lengths and anomaly rates report per-dataset medians; Events counts raw intervals on $\ell[0{:}T]$ (aligned $\ell[319{:}]$ omits 12 Archive-118 and 85 Tuning-Excluded-131 warmup intervals). Pooled-35 is an Archive-118 subset (Daphnet 1, Exathlon 13, GECCO 1, OPPORTUNITY 2, PSM 1, SMD 17). $^{\ddagger}$Pre-specified untouched plant ($G=1$, 18 constant training channels): six healthy files (1,004,402 total pts) partitioned by file across the five causal blocks and four test files (361,200 total pts, median 84,600, 58 attacks).}
 \end{table*}

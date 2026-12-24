@@ -254,7 +254,7 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
         return "#b8b8b8", "#4e4e4e"
 
     ax1.scatter([], [], s=24, marker="o", facecolor="#ffffff", edgecolor="#4e4e4e", lw=0.95, label="Archive-118 (n=118)")
-    ax1.scatter([], [], s=24, marker="D", facecolor="#ffffff", edgecolor="#4e4e4e", lw=0.95, label="Prospective-131 (n=131)")
+    ax1.scatter([], [], s=24, marker="D", facecolor="#ffffff", edgecolor="#4e4e4e", lw=0.95, label="Tuning-Excluded-131 (n=131)")
     ax1.scatter([], [], s=26, marker="o", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.95, label="NeuralBTSP / CA-NeuralBTSP")
     ax1.scatter([], [], s=26, marker="o", facecolor=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, lw=0.95, label="Online LOO NLMS / FWP")
 
@@ -307,12 +307,12 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
         )
 
     p_pos = {
-        "NeuralBTSP": (0.40, 0.946, "left", "NeuralBTSP (P)"),
-        "CA-NeuralBTSP": (0.40, 0.748, "left", "CA-NeuralBTSP (P)"),
-        "Online LOO NLMS": (0.40, 0.628, "left", "Online LOO\nNLMS (P)"),
-        "Lite-128Dial-RelTrans": (8.8, 0.668, "right", "Lite-128Dial (P)"),
-        "NCAD": (1.42, 0.598, "left", "NCAD (P)"),
-        "CATCH": (14.8, 0.556, "left", "CATCH (P)"),
+        "NeuralBTSP": (0.40, 0.946, "left", "NeuralBTSP (TE)"),
+        "CA-NeuralBTSP": (0.40, 0.748, "left", "CA-NeuralBTSP (TE)"),
+        "Online LOO NLMS": (0.40, 0.628, "left", "Online LOO\nNLMS (TE)"),
+        "Lite-128Dial-RelTrans": (8.8, 0.668, "right", "Lite-128Dial (TE)"),
+        "NCAD": (1.42, 0.598, "left", "NCAD (TE)"),
+        "CATCH": (14.8, 0.556, "left", "CATCH (TE)"),
     }
     for lbl, x, y in pts_p:
         if lbl in p_pos:
@@ -341,7 +341,7 @@ def build_fig2_scale_and_online(preview_dir: Path | None = None) -> None:
     ax1.set_xlabel("Test False-Positive Rate (%, log scale, lower is better)")
     ax1.set_ylabel("Event-Ranking pAUC@5%")
     _place_tight_top_legend(ax1, ncol=2, y_anchor=1.015, columnspacing=0.65, handletextpad=0.25)
-    ax1.set_title("(a) Large-Scale Frontier: Archive-118 & Prospective-131", pad=23)
+    ax1.set_title("(a) Large-Scale Frontier: Archive-118 & Tuning-Excluded-131", pad=23)
 
     # --- Panel (b): Pooled-35 Canonical Matched Online-Adaptive Controls (8 methods) ---
     style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)

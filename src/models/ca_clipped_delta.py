@@ -61,6 +61,7 @@ def ca_clipped_delta_rollout_torch(
     w_max: float,
     drive_scale: float,
     warm: int = 0,
+    per_ch_theta: bool = True,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Pure PyTorch reference rollout for exact autograd verification and unit tests."""
     bsz, n_steps, k_ch = y_ec3.shape
@@ -76,7 +77,8 @@ def ca_clipped_delta_rollout_torch(
     d_eff_list, vd_list, d_pl_list = [], [], []
     loss_terms = []
     lam_d_b, lam_e_b = lam_d.view(1, k_ch), lam_e.view(1, 1, d_ca3)
-    eta_b, theta_b = eta.view(1, k_ch), theta.view(1, k_ch)
+    eta_b = eta.view(1, k_ch) if eta.ndim == 1 and eta.numel() == k_ch else eta.view(1, 1).expand(1, k_ch)
+    theta_b = theta.view(1, k_ch) if per_ch_theta else theta.view(1, 1)
     one_m_p, one_m_rho = 1.0 - lam_p, 1.0 - rho
 
     for t in range(n_steps):
@@ -95,8 +97,12 @@ def ca_clipped_delta_rollout_torch(
 
         e = lam_e_b * e + (1.0 - lam_e_b) * phi_t
         if t > 4:
-            vm = torch.sqrt(vd * vd + 1e-6)
-            gp = torch.sigmoid(torch.clamp(4.0 * (vm - theta_b), -40.0, 40.0))
+            if per_ch_theta:
+                vm = torch.sqrt(vd * vd + 1e-6)
+                gp = torch.sigmoid(torch.clamp(4.0 * (vm - theta_b), -40.0, 40.0))
+            else:
+                vm = torch.sqrt(torch.mean(vd * vd, dim=-1, keepdim=True) + 1e-6)
+                gp = torch.sigmoid(torch.clamp(4.0 * (vm - theta_b), -40.0, 40.0))
             q = lam_p * q + one_m_p * (gp * d_pl)
             e_sq = torch.sum(e * e, dim=-1, keepdim=True) + 1.0
             drv_w = eta_b.unsqueeze(-1) * (q.unsqueeze(-1) * e) / e_sq
@@ -123,8 +129,9 @@ def ca_clipped_delta_bptt_numba(
     w_max: float,
     drive_scale: float,
     warm: int,
+    per_ch_theta: bool = True,
 ) -> tuple[float, np.ndarray, float, np.ndarray, np.ndarray, np.ndarray, float]:
-    """Exact forward + reverse-mode BPTT adjoint for the clipped delta rule in the CA circuit."""
+    """Exact forward + reverse-mode BPTT adjoint for the clipped delta rule in the CA / Hsig-Clip circuit."""
     bsz, n_steps, k_ch = y_ec3.shape
     d_ca3 = phi_all.shape[3]
     one_m_p, one_m_rho = 1.0 - lam_p, 1.0 - rho
@@ -152,6 +159,7 @@ def ca_clipped_delta_bptt_numba(
 
         ep_loss = 0.0
         for t in range(n_steps):
+            vd_sq = 0.0
             for k in range(k_ch):
                 dst = float(y_ec3[b, t, k]) - float(y_base[b, t, k])
                 dot_w = bh[t, k]
@@ -165,12 +173,14 @@ def ca_clipped_delta_bptt_numba(
                 deff = (1.0 - mg) * dst + mg * dpl
                 v = lam_d[k] * vdh[t, k] + (1.0 - lam_d[k]) * deff
                 mgh[t, k], deffh[t, k], vdh[t + 1, k] = mg, deff, v
+                vd_sq += v * v
                 for d in range(d_ca3):
                     eh[t + 1, k, d] = lam_e[d] * eh[t, k, d] + (1.0 - lam_e[d]) * float(phi_all[b, t, k, d])
             if t > 4:
+                gp_glob = 0.0 if per_ch_theta else _sig_clamp(4.0 * (np.sqrt(vd_sq / float(k_ch) + 1e-6) - theta[0]))
                 for k in range(k_ch):
                     vm = np.sqrt(vdh[t + 1, k] * vdh[t + 1, k] + 1e-6)
-                    gp = _sig_clamp(4.0 * (vm - theta[k]))
+                    gp = _sig_clamp(4.0 * (vm - theta[k])) if per_ch_theta else gp_glob
                     qk = lam_p * qh[t, k] + one_m_p * (gp * dplh[t, k])
                     gph[t, k], qh[t + 1, k] = gp, qk
                     esq = 1.0
@@ -203,6 +213,8 @@ def ca_clipped_delta_bptt_numba(
         for t in range(n_steps - 1, -1, -1):
             adj_dpl = (2.0 * inv_norm) * dplh[t] if t >= warm else np.zeros(k_ch)
             if t > 4:
+                vrms = 1.0 if per_ch_theta else np.sqrt(float(np.sum(vdh[t + 1] * vdh[t + 1])) / float(k_ch) + 1e-6)
+                adj_gp_glob = 0.0
                 for k in range(k_ch):
                     qk, esq = qh[t + 1, k], esqh[t, k]
                     inv_esq = eta[k] / esq
@@ -234,10 +246,20 @@ def ca_clipped_delta_bptt_numba(
                     aprod = adj_qk * one_m_p
                     adj_dpl[k] += aprod * gp
                     adj_gp = aprod * dpl
-                    dz = adj_gp * gp * (1.0 - gp) * 4.0
-                    g_th[k] -= dz
-                    vm = np.sqrt(vdh[t + 1, k] * vdh[t + 1, k] + 1e-6)
-                    adj_vd[k] += dz * (vdh[t + 1, k] / vm)
+                    if per_ch_theta:
+                        dz = adj_gp * gp * (1.0 - gp) * 4.0
+                        g_th[k] -= dz
+                        vm = np.sqrt(vdh[t + 1, k] * vdh[t + 1, k] + 1e-6)
+                        adj_vd[k] += dz * (vdh[t + 1, k] / vm)
+                    else:
+                        adj_gp_glob += adj_gp
+                if not per_ch_theta:
+                    gp = gph[t, 0]
+                    dz = adj_gp_glob * gp * (1.0 - gp) * 4.0
+                    g_th[0] -= dz
+                    cvd = dz / (float(k_ch) * vrms)
+                    for k in range(k_ch):
+                        adj_vd[k] += cvd * vdh[t + 1, k]
 
             for k in range(k_ch):
                 for d in range(d_ca3):
@@ -288,6 +310,7 @@ class _CAClippedDeltaBPTTFn(torch.autograd.Function):
         w_max: float,
         drive_scale: float,
         warm: int,
+        per_ch_theta: bool = True,
     ) -> torch.Tensor:
         loss, gld, glp, gle, get, gth, grh = ca_clipped_delta_bptt_numba(
             y_np,
@@ -302,6 +325,7 @@ class _CAClippedDeltaBPTTFn(torch.autograd.Function):
             w_max,
             drive_scale,
             warm,
+            per_ch_theta,
         )
         ctx.grads_np = (gld, glp, gle, get, gth, grh)
         ctx.dev, ctx.dtp = lam_d.device, lam_d.dtype
@@ -312,7 +336,7 @@ class _CAClippedDeltaBPTTFn(torch.autograd.Function):
         s = float(grad_out.detach().item())
         gld, glp, gle, get, gth, grh = ctx.grads_np
         t = lambda a: torch.tensor(a * s, device=ctx.dev, dtype=ctx.dtp)
-        return (t(gld), t(glp), t(gle), t(get), t(gth), t(grh), None, None, None, None, None, None)
+        return (t(gld), t(glp), t(gle), t(get), t(gth), t(grh), None, None, None, None, None, None, None)
 
 
 @njit(cache=True)
@@ -328,8 +352,9 @@ def ca_clipped_delta_rollout_numba(
     rho: float,
     w_max: float,
     drive_scale: float,
+    per_ch_theta: bool = True,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float, float, float]:
-    """Full-resolution causal Numba rollout for clipped delta inside the CA circuit."""
+    """Full-resolution causal Numba rollout for clipped delta inside the CA / Hsig-Clip circuit."""
     n_steps, k_ch = y_ec3.shape
     d_ca3 = phi_all.shape[2]
     e, w_pl = np.zeros((k_ch, d_ca3)), np.zeros((k_ch, d_ca3))
@@ -342,6 +367,7 @@ def ca_clipped_delta_rollout_numba(
     any_eta = bool(np.any(eta > 0.0))
 
     for t in range(n_steps):
+        vd_sq = 0.0
         for k in range(k_ch):
             dst = y_ec3[t, k] - y_base[t, k]
             dot_w = b_pl[k]
@@ -352,14 +378,16 @@ def ca_clipped_delta_rollout_numba(
             deff = (1.0 - mg) * dst + mg * dpl
             v = lam_d[k] * vd[k] + (1.0 - lam_d[k]) * deff
             vd[k] = v
+            vd_sq += v * v
             d_eff_out[t, k], vd_out[t, k], d_pl_out[t, k], mix_g_out[t, k] = deff, v, dpl, mg
             for d in range(d_ca3):
                 e[k, d] = lam_e[d] * e[k, d] + (1.0 - lam_e[d]) * phi_all[t, k, d]
         if any_eta and t > 4:
+            gp_glob = 0.0 if per_ch_theta else _sig_clamp(4.0 * (np.sqrt(vd_sq / float(k_ch) + 1e-6) - theta[0]))
             step_g = 0.0
             for k in range(k_ch):
                 vm = np.sqrt(vd[k] * vd[k] + 1e-6)
-                gp = _sig_clamp(4.0 * (vm - theta[k]))
+                gp = _sig_clamp(4.0 * (vm - theta[k])) if per_ch_theta else gp_glob
                 step_g += gp
                 qk = lam_p * q[k] + one_m_p * (gp * d_pl_out[t, k])
                 q[k] = qk
@@ -405,8 +433,10 @@ def fit_ca_clipped_delta_phase2(
     *,
     drive_scale: float,
     p2_epochs: int = 45,
+    per_ch_eta: bool = True,
+    per_ch_theta: bool = True,
 ) -> tuple[dict[str, Any], dict[str, float]]:
-    """Train Phase-2 clipped-delta CA parameters under exact CA_Full schedule/hyperparameters."""
+    """Train Phase-2 clipped-delta CA or Hsig-Clip parameters under the revised Phase-2 schedule."""
     torch.manual_seed(seed)
     np.random.seed(seed)
     t_start = time.perf_counter()
@@ -414,8 +444,8 @@ def fit_ca_clipped_delta_phase2(
     logit_lam_d = torch.nn.Parameter(torch.full((k_ch,), 0.4, device=p2_dev))
     logit_lam_p = torch.nn.Parameter(torch.tensor(0.0, device=p2_dev))
     logit_lam_e = torch.nn.Parameter(torch.full((d_ca3,), 0.0, device=p2_dev))
-    raw_eta = torch.nn.Parameter(torch.full((k_ch,), -1.2, device=p2_dev))
-    raw_theta = torch.nn.Parameter(torch.full((k_ch,), -0.5, device=p2_dev))
+    raw_eta = torch.nn.Parameter(torch.full((k_ch,), -1.2, device=p2_dev) if per_ch_eta else torch.tensor(-1.2, device=p2_dev))
+    raw_theta = torch.nn.Parameter(torch.full((k_ch,), -0.5, device=p2_dev) if per_ch_theta else torch.tensor(-0.5, device=p2_dev))
     raw_rho = torch.nn.Parameter(torch.tensor(-4.5, device=p2_dev))
     sig_nom_t = torch.from_numpy(sig_nom_np.astype(np.float32)).to(p2_dev)
     sig_nom_f64 = np.ascontiguousarray(sig_nom_np, dtype=np.float64)
@@ -448,8 +478,9 @@ def fit_ca_clipped_delta_phase2(
         mse_pl = torch.tensor(mse_st, device=p2_dev)
         for _ in range(p2_epochs):
             opt2.zero_grad(set_to_none=True)
-            eta_vec = 0.95 * torch.sigmoid(raw_eta)
-            th_vec = F.softplus(raw_theta) * sig_nom_t
+            eta_raw_t = 0.95 * torch.sigmoid(raw_eta)
+            eta_vec = eta_raw_t if per_ch_eta else eta_raw_t.expand(k_ch)
+            th_vec = (F.softplus(raw_theta) * sig_nom_t) if per_ch_theta else F.softplus(raw_theta).expand(k_ch)
             mse_pl = _CAClippedDeltaBPTTFn.apply(
                 torch.sigmoid(logit_lam_d),
                 torch.sigmoid(logit_lam_p),
@@ -463,6 +494,7 @@ def fit_ca_clipped_delta_phase2(
                 float(p1_cpu.w_max),
                 float(drive_scale),
                 warm,
+                per_ch_theta,
             )
             loss2 = (mse_pl / mse_st) + 0.01 * torch.mean(eta_vec)
             loss2.backward()
@@ -473,9 +505,11 @@ def fit_ca_clipped_delta_phase2(
 
     p2_sec = time.perf_counter() - t_start
     with torch.no_grad():
-        eta_np = (0.95 * torch.sigmoid(raw_eta)).cpu().numpy().astype(np.float64)
-        alpha_th_np = F.softplus(raw_theta).cpu().numpy().astype(np.float64)
-        th_np = alpha_th_np * sig_nom_f64
+        eta_base = 0.95 * torch.sigmoid(raw_eta)
+        eta_np = (eta_base if per_ch_eta else eta_base.expand(k_ch)).cpu().numpy().astype(np.float64)
+        alpha_th_base = F.softplus(raw_theta)
+        alpha_th_np = (alpha_th_base if per_ch_theta else alpha_th_base.expand(k_ch)).cpu().numpy().astype(np.float64)
+        th_np = (alpha_th_np * sig_nom_f64) if per_ch_theta else alpha_th_np.copy()
         params = {
             "lam_d": torch.sigmoid(logit_lam_d).cpu().numpy().astype(np.float64),
             "lam_p": float(torch.sigmoid(logit_lam_p).item()),
@@ -487,6 +521,8 @@ def fit_ca_clipped_delta_phase2(
             "rho": float(0.02 * torch.sigmoid(raw_rho).item()),
             "w_max": float(p1_cpu.w_max),
             "drive_scale": float(drive_scale),
+            "per_ch_theta": bool(per_ch_theta),
+            "per_ch_eta": bool(per_ch_eta),
         }
         p2_param_cnt = int(sum(p.numel() for p in p2_params))
     tel = {
@@ -533,6 +569,7 @@ def rollout_ca_clipped_delta_blocks(
             params["rho"],
             params["w_max"],
             params["drive_scale"],
+            bool(params.get("per_ch_theta", True)),
         )
         dt = time.perf_counter() - tb
         ro[bk] = {"d_st": ye - yb, "d_eff": de, "vd": vd, "d_pl": dp, "mix_g": mg, "mean_g": np.array([gm])}

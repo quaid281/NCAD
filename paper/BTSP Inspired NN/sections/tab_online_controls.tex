@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
-\caption{Matched Online-Adaptive Controls on (a) Canonical Pooled-35 / GHL-14 and (b) Pre-Registered Untouched HAI 22.04}
+\caption{Matched Online-Adaptive Controls on (a) Canonical Pooled-35 / GHL-14 and (b) Pre-Specified Untouched HAI 22.04}
 \label{tab:online_controls}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.2] S[table-format=3.1] S[table-format=2.2] S[table-format=1.3] @{}}
 \toprule
@@ -21,21 +21,21 @@ Online PAST-PCA & 0.840 & 0.699 & 0.717 & 0.046 & \bfseries 0.46 & 122.7 & \bfse
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.1] S[table-format=1.3] S[table-format=1.2] S[table-format=1.2] S[table-format=2.1] S[table-format=3.1] @{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.1] S[table-format=1.3] S[table-format=1.2] S[table-format=2.1] S[table-format=2.2] S[table-format=3.1] @{}}
 \toprule
-& \multicolumn{9}{c}{(b) Pre-Registered Untouched HAI 22.04 ($K=86$, 4 test files, 58 attacks pooled, $G=1$ plant, 3 seeds, $F=0$)} \\
+& \multicolumn{9}{c}{(b) Pre-Specified Untouched HAI 22.04 ($K=86$, 4 test files, 58 attacks pooled, $G=1$ plant, 3 seeds, $F=0$)} \\
 \cmidrule(lr){2-10}
-{Method (Frozen Defaults)} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Caught (/58)} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Hold FPR (\%) $\downarrow$} & {Delay (pts) $\downarrow$} & {Score (s) $\downarrow$} \\
+{Method (Frozen Defaults)} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Caught (/58)} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Delay (pts) $\downarrow$} & {$\max|\mathbf{W}|$} & {Score (s) $\downarrow$} \\
 \midrule
-Online LOO RLS & \bfseries 0.909 & \underline{0.704} & \underline{0.724} & \underline{42.0} & \underline{0.063} & 0.48 & 0.48 & 58.5 & 863.5 \\
-\textbf{NeuralBTSP} & \underline{0.877} & \bfseries 0.722 & \bfseries 0.759 & \bfseries 44.0 & \bfseries 0.122 & \underline{0.45} & \bfseries 0.43 & \bfseries 49.9 & \bfseries 20.0 \\
-Online LOO NLMS & 0.865 & 0.630 & 0.638 & 37.0 & 0.032 & 0.49 & 0.48 & 58.1 & 31.2 \\
-\textbf{CA-NeuralBTSP} & 0.863 & 0.627 & 0.667 & 38.7 & 0.021 & 0.47 & 0.48 & 71.8 & \underline{23.5} \\
-NeuralDelta FWP & 0.853 & 0.622 & 0.638 & 37.0 & 0.042 & \bfseries 0.43 & \underline{0.46} & \underline{55.4} & 31.7 \\
-\addlinespace[1.5pt]
-CA-NeuralBTSP (No Plast.) & 0.397 & 0.342 & 0.132 & 7.7 & 0.076 & 0.00 & 0.00 & 63.3 & 16.5 \\
+Online LOO RLS & \bfseries 0.909 & \underline{0.704} & \underline{0.724} & \underline{42.0} & \underline{0.063} & 0.48 & 58.5 & 38.78 & 863.5 \\
+\textbf{NeuralBTSP} & \underline{0.877} & \bfseries 0.722 & \bfseries 0.759 & \bfseries 44.0 & \bfseries 0.122 & \underline{0.45} & \bfseries 49.9 & \underline{2.50} & \bfseries 20.0 \\
+Online LOO NLMS & 0.865 & 0.630 & 0.638 & 37.0 & 0.032 & 0.49 & 58.1 & 4.29 & 31.2 \\
+\textbf{CA-NeuralBTSP} & 0.863 & 0.627 & 0.667 & 38.7 & 0.021 & 0.47 & 71.8 & \bfseries 2.49 & \underline{23.5} \\
+NeuralDelta FWP & 0.853 & 0.622 & 0.638 & 37.0 & 0.042 & \bfseries 0.43 & \underline{55.4} & 8.00 & 31.7 \\
+\midrule
+\emph{Static control:} CA (No Plast.) & 0.397 & 0.342 & 0.132 & 7.7 & 0.076 & 0.00 & 63.3 & 0.00 & 16.5 \\
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best adaptive method per panel \textbf{bold}; second-best \underline{underlined} (Panel (b) excludes disabled plasticity from metric ranking because it misses 50.3/58 attacks). Neural methods share one Phase-1 checkpoint per (stream, seed), read identical $\operatorname{asinh}$-compressed LOO inputs, fit covariance filter~\eqref{eq:spectral_filter} ($F=0$), and use causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs. Delay averages caught events only. Panel (a) $\max|\mathbf{W}|$ reports stream-means of per-run peak magnitudes (global max $\le 2.500$ for bounded BTSP vs.\ $21.43$ for NeuralDelta FWP and $40.64$ for RLS); on GHL-14 (seed 42), every online predictor yields $0.000$ calibrated ER.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best adaptive method per panel \textbf{bold}; second-best \underline{underlined} (static control separated by rule). Neural methods share one Phase-1 checkpoint per (stream, seed), read identical $\operatorname{asinh}$-compressed LOO inputs, fit covariance filter~\eqref{eq:spectral_filter} ($F=0$), and use causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs. Delay averages caught events only. Panel (b) Hold FPR spans $0.43\%$--$0.48\%$ across adaptive models ($0.00\%$ static); $\max|\mathbf{W}|$ reports 3-seed mean peak magnitude across test files (global max $2.498$/$2.497$ for NeuralBTSP/CA vs.\ $8.69$ FWP and $38.78$ RLS). Panel (a) $\max|\mathbf{W}|$ reports stream-means (global max $\le 2.500$ bounded vs.\ $21.43$ FWP and $40.64$ RLS); on GHL-14 (seed 42), every online predictor yields $0.000$ calibrated ER.}
 \end{table*}
