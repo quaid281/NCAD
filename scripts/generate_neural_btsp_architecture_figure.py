@@ -487,6 +487,7 @@ def build_figure(preview_png: Path | None = None) -> None:
 
     # Soma competition gate & convex mixer
     _op_node(ax, 9.26, 3.78, r"$\sigma$", radius=0.18, fc=C_TEAL_LT, ec=C_TEAL, txt_color=C_TEAL, fontsize=8.6)
+    ax.text(9.26, 4.24, r"$\Delta\|\mathbf{d}\|^2$", fontsize=6.9, color=C_TEAL, fontweight="bold", ha="center", va="bottom", zorder=8)
     ax.text(9.60, 3.92, r"$\gamma_t$", fontsize=7.8, color=C_TEAL, fontweight="bold", ha="center", va="bottom", zorder=8)
     _op_node(ax, 9.98, 3.78, r"$\oplus$", radius=0.19, fc=C_TEAL_LT, ec=C_TEAL, txt_color=C_TEAL, fontsize=9.0)
     ax.text(9.98, 3.14, "Blend", fontsize=7.4, color=C_TEAL, fontweight="bold", ha="center", va="top", zorder=7)
@@ -523,7 +524,8 @@ def build_figure(preview_png: Path | None = None) -> None:
 
     # 1. Apical Voltage Integrator + Plateau Gate Waveform
     _draw_plateau_waveform(ax, 11.86, 1.50, 2.22, 0.78)
-    ax.text(11.66, 1.95, r"$g_{\mathrm{plat}}$", fontsize=7.7, color=C_AMBER, fontweight="bold", ha="right", va="bottom", zorder=7)
+    ax.text(11.30, 1.96, r"$g_{\mathrm{plat}}$", fontsize=7.4, color=C_AMBER, fontweight="bold", ha="center", va="bottom", zorder=7)
+    ax.text(11.30, 1.81, r"$\mathbf{q}_t(\mathbf{d}_t^{\mathrm{pl}})$", fontsize=7.0, color=C_PLUM, fontweight="bold", ha="center", va="top", zorder=7)
 
     # 2. Three-Factor Trace Product (e_t x q_t)
     _arrow(ax, (11.86, 1.89), (10.72, 1.89), C_AMBER, lw=1.0, ls="--")
