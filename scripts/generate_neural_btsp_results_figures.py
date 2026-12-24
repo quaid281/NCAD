@@ -493,7 +493,7 @@ def build_fig3_theory_and_ghl(preview_dir: Path | None = None) -> None:
     )
 
     ax1.annotate(
-        "Boundary r = 0.971\nRegime agree = 95.3%",
+        f"Boundary r = {float(th_json['boundary_r']):.3f}\nRegime agree = {100.0 * float(th_json['sweep_regime_agreement']):.1f}%",
         xy=(0.132, 0.0026),
         fontsize=7.3,
         color="#222222",

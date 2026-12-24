@@ -143,7 +143,10 @@ def run_theory_validation() -> dict[str, Any]:
     phi_c[:, :, 0] = 0.5
     y_b_c, t_ax = np.zeros((horizon, k_ch)), np.arange(horizon, dtype=np.float64)[:, None]
     g_mid = 0.5 * (1.0 / (1.0 + np.exp(4.0 * theta)) + 0.5)
-    mu_cap = float((w_max * 1.5 + theta) / horizon)
+    lam_d0 = float(lam_d[0])
+    one_m_lt = 1.0 - (lam_d0 ** horizon)
+    c_k = w_max * (1.0 + float(np.sum(np.abs(phi_c[0, 0]))))
+    mu_cap = float((theta + c_k * one_m_lt) / (horizon - (lam_d0 * one_m_lt) / (1.0 - lam_d0)))
 
     sweep_rows, boundary_rows = [], []
     max_cons_err, max_shock_w = 0.0, 0.0

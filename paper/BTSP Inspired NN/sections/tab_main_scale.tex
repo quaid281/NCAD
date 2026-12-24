@@ -23,7 +23,7 @@
  & CATCH$^{\dagger}$ & 0.324 & 0.257 & 0.211 & 0.595 & \underline{0.167} & 27.42 & 24.56 \\
  & TranAD$^{\dagger}$ & 0.322 & 0.233 & 0.187 & 0.642 & 0.158 & 29.95 & 25.41 \\
  & \emph{Null: Analytical i.i.d.\ random} & 0.772 & 0.634 & 0.541 & {--} & {--} & {--} & {--} \\
- & \emph{Null: Circular-shift (NLMS)} & 0.603 & 0.495 & 0.415 & {--} & {--} & {--} & {--} \\
+ & \emph{Ref.: Circular-shift (NLMS)} & 0.603 & 0.495 & 0.415 & {--} & {--} & {--} & {--} \\
 \addlinespace[2pt]
 \multirow{11}{*}{Tuning-Excluded-131 ($n=131$)}
  & \textbf{NeuralBTSP} & \bfseries 0.855 & 0.637 & \underline{0.631} & 0.685 & 0.061 & 0.82 & 0.62 \\
@@ -36,9 +36,9 @@
  & CATCH$^{\dagger}$ & 0.554 & 0.426 & 0.352 & 0.668 & \bfseries 0.205 & 10.67 & 2.34 \\
  & PCA-LinPred-LN$^{\dagger}$ & 0.513 & 0.419 & 0.259 & 0.447 & 0.057 & 2.56 & 0.83 \\
  & \emph{Null: Analytical i.i.d.\ random} & 0.853 & 0.684 & 0.542 & {--} & {--} & {--} & {--} \\
- & \emph{Null: Circular-shift (NLMS)} & 0.800 & 0.635 & 0.435 & {--} & {--} & {--} & {--} \\
+ & \emph{Ref.: Circular-shift (NLMS)} & 0.800 & 0.635 & 0.435 & {--} & {--} & {--} & {--} \\
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best detector per suite \textbf{bold}; second-best \underline{underlined}. Rows average seeds $\{42, 123, 456\}$ under causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs without point adjustment. Mac.@5\% weights datasets equally (9 Archive-118; 3 Tuning-Excluded-131). Null rows give analytical i.i.d.\ expectation (empirical within $0.003$) and 50-shift NLMS circular-shift null; Early-64 pAUC@5\% on Archive-118 is $0.706$ CA / $0.671$ NeuralBTSP / $0.711$ FWP / $0.696$ NLMS vs.\ $0.410$ null ($0.540$ / $0.539$ / $0.534$ / $0.489$ vs.\ $0.412$ Tuning-Excluded-131). $^{\dagger}$Legacy 12-point grid (mean gap $\approx 0.005$ at 5\%, $0.011$ at 1\%; raw scores unavailable). Mean params: NeuralBTSP/CA $5{,}481$/$5{,}536$ (Archive) and $3{,}808$/$3{,}816$ (TE).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best detector per suite \textbf{bold}; second-best \underline{underlined}. Rows average seeds $\{42, 123, 456\}$ under causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs without point adjustment. Mac.@5\% weights datasets equally (9 Archive-118; 3 Tuning-Excluded-131). Null/reference rows give analytical i.i.d.\ expectation (empirical within $0.003$) and an NLMS-derived 50-shift circular-shift reference (cohort-replicate SD $0.023$/$0.022$/$0.024$ Archive-118 and $0.004$/$0.008$/$0.009$ TE-131 across 5\%/1\%/Early-64; 249-stream neural trajectories not archived, model-specific nulls appear on Pooled-35 and HAI 22.04); Early-64 pAUC@5\% on Archive-118 is $0.706$ CA / $0.671$ NeuralBTSP / $0.711$ FWP / $0.696$ NLMS vs.\ $0.410$ NLMS reference ($0.540$ / $0.539$ / $0.534$ / $0.489$ vs.\ $0.412$ TE-131). $^{\dagger}$Legacy 12-point grid (mean gap $\approx 0.005$ at 5\%, $0.011$ at 1\%; raw scores unavailable). Mean params: NeuralBTSP/CA $5{,}481$/$5{,}536$ (Archive) and $3{,}808$/$3{,}816$ (TE).}
 \end{table*}
