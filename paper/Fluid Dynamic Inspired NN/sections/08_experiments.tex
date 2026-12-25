@@ -3,7 +3,7 @@
 
 We test five model families on identical splits, three seeds $\{42, 123, 456\}$, and shared frozen cutoffs (19 primary Archive-118 detectors, 14 Holdout-131, plus controls).
 
-\emph{Galilean Quotient Normal-Memory ($W = 64$, zero post-processing):} Reference Quotient-ZCA and Quotient-DSM pair with three zero-epoch controls: untrained-encoder Quotient-ZCA-Rand, frozen-encoder Quotient-FrozenDSM, and untrained-head Quotient-DSM-Rand.
+\emph{Offset-Invariant Quotient Normal-Memory ($W = 64$, zero post-processing):} Reference Quotient-ZCA and Quotient-DSM pair with three zero-epoch controls: untrained-encoder Quotient-ZCA-Rand, frozen-encoder Quotient-FrozenDSM, and untrained-head Quotient-DSM-Rand.
 
 \emph{Centering factorial, objective ablation, and epoch sweep ($W = 64$):} A $2 \times 2$ factorial crosses Stage~A centering with encoder training (6 or 0 epochs) on all 268 streams. A 640-step constant-offset probe tests shifts of $2\sigma$, $5\sigma$, and $10\sigma$. An epoch sweep tests 0, 1, 3, 6, and 12 epochs and tracks effective rank before and after the sphere. To test compression causally, a VICReg objective ablation compares untrained, variance-only, covariance-only (weight 0.04 or 1.0), and joint encoders. We evaluate epochs 1, 3, and 6 across Dev-19, Archive-118, and the HAI testbed.
 

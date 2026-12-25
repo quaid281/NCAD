@@ -193,7 +193,6 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
     a118_keep = {
         "NeuralBTSP_Standalone": "NeuralBTSP",
         "NeuralBTSP_NoPlast_Standalone": "NeuralBTSP (No Plast.)",
-        "Lite_RelTrans": "Lite-RelTrans",
         "NCAD": "NCAD",
         "DCdetector": "DCdetector",
         "PCA-LinPred-LN": "PCA-LinPred",
@@ -205,7 +204,6 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
     p131_keep = {
         "NeuralBTSP_Standalone": "NeuralBTSP",
         "NeuralBTSP_NoPlast_Standalone": "NeuralBTSP (No Plast.)",
-        "Lite_128Dial_RelTrans": "Lite-128Dial-RelTrans",
         "NCAD": "NCAD",
         "CATCH": "CATCH",
         "PCA-LinPred-LN": "PCA-LinPred",
@@ -234,8 +232,6 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
             return CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0]
         if lbl in {"NeuralDelta FWP", "Online LOO NLMS"}:
             return SUNSET_RAMP[2], SUNSET_LOW_PLATEAU
-        if lbl.startswith("Lite-"):
-            return CHURKIN_PURPLE_TEAL_FILLS[2], CHURKIN_PURPLE_TEAL_EDGES[2]
         if "No Plast." in lbl:
             return CHURKIN_PURPLE_TEAL_FILLS[1], CHURKIN_PURPLE_TEAL_EDGES[1]
         return "#b8b8b8", "#4e4e4e"
@@ -265,7 +261,6 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
         "NeuralDelta FWP": (2.3, 0.956, "left"),
         "Online LOO NLMS": (1.88, 0.735, "left"),
         "NeuralBTSP (No Plast.)": (43.0, 0.775, "center"),
-        "Lite-RelTrans": (11.5, 0.652, "left"),
         "NCAD": (4.6, 0.592, "left"),
         "DCdetector": (13.2, 0.438, "left"),
         "PCA-LinPred": (1.02, 0.430, "left"),
@@ -297,7 +292,6 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
         "NeuralBTSP": (0.41, 0.946, "left", "NeuralBTSP (TE)"),
         "CA-NeuralBTSP": (0.37, 0.735, "left", "CA-NeuralBTSP (TE)"),
         "Online LOO NLMS": (0.37, 0.625, "left", "LOO NLMS (TE)"),
-        "Lite-128Dial-RelTrans": (8.4, 0.672, "right", "Lite-128Dial (TE)"),
         "NCAD": (1.52, 0.568, "left", "NCAD (TE)"),
         "CATCH": (14.2, 0.556, "left", "CATCH (TE)"),
     }

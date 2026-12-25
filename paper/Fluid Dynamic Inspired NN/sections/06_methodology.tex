@@ -7,7 +7,7 @@ Tracing one 64-step window from a nine-sensor water stream shows the four stages
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig1_quotient_memory_arch.pdf}
-\caption{Galilean Quotient Normal-Memory separating offline fit (dashed) from frozen inference (solid). Stage~A removes constant offsets ($\mathbf{P}_W \mathbf{X}_t$, $+15\sigma$ error $\le 1.4\!\times\!10^{-6}$), Stage~B encodes causal features ($R = 43$), Stage~C lifts pre-sphere norm onto $\mathbb{S}^{31}$, and Stage~D scores Quotient-ZCA (11.7k, ceiling $31.62$) or Quotient-DSM (20.1k, SiLU MLP). VICReg labels denote its variance and covariance terms only.}
+\caption{Offset-Invariant Quotient Normal-Memory separating offline fit (dashed) from frozen inference (solid). Stage~A removes constant offsets ($\mathbf{P}_W \mathbf{X}_t$, $+15\sigma$ error $\le 1.4\!\times\!10^{-6}$), Stage~B encodes causal features ($R = 43$), Stage~C lifts pre-sphere norm onto $\mathbb{S}^{31}$, and Stage~D scores Quotient-ZCA (11.7k, ceiling $31.62$) or Quotient-DSM (20.1k, SiLU MLP). VICReg labels denote its variance and covariance terms only.}
 \label{fig:arch}
 \end{figure*}
 
@@ -18,7 +18,7 @@ A multivariate stream has length $T$ and $K$ channels. At each step the detector
 
 Each nominal sequence splits chronologically into five blocks. The final 35\% halves across a 64-step gap into calibration $\mathcal{X}_{\mathrm{cal}}$ and nominal holdout $\mathcal{X}_{\mathrm{hold}}$. A preceding 22\% buffer ($\ge 416$ steps) supplies early-stopping $\mathcal{X}_{\mathrm{sel}}$ and up to 2{,}048 auxiliary windows $\mathcal{X}_q$ 64 steps apart; the remaining prefix forms $\mathcal{X}_{\mathrm{tr}}$. Block windows align at 320 steps so all models score identical timestamps. Our 64-step models share zero raw samples across blocks, even on the shortest stream (Daphnet S09R01E0, with 176 calibration and 113 holdout windows). Neighboring 320-step validation blocks can share up to 255 context samples. A float64 scaler fits on $\mathcal{X}_{\mathrm{tr}}$ (unit scale below $10^{-8}$, floor 0.01); training uses at most 1{,}536 strided windows, neither head reads $\mathcal{X}_q$, and Quotient-ZCA skips $\mathcal{X}_{\mathrm{sel}}$.
 
-\subsection{Stage A: Finite-Window Galilean Quotient Map}
+\subsection{Stage A: Finite-Window Offset-Invariant Quotient Map}
 \label{subsec:quotient}
 
 Subtracting only the training mean leaves test offsets intact. We therefore remove the additive translation group $G_{\mathbf{c}}(\mathbf{X}) = \mathbf{X} + \mathbf{1}_W \mathbf{c}^\top$ ($\mathbf{c} \in \mathbb{R}^K$). Stage~A casts each window to float64, applies the orthogonal projector $\mathbf{P}_W = \mathbf{I}_W - \frac{1}{W}\mathbf{1}_W\mathbf{1}_W^\top$, and casts back to float32.
@@ -107,7 +107,7 @@ This score is a gradient-magnitude heuristic rather than an anomaly probability;
 Both detectors run in constant time per step regardless of $T$. The encoder uses $32K + 10{,}751$ weights, which averages 11.7k on Archive-118 and 10.9k on Holdout-131. The score MLP brings Quotient-DSM to 20.1k and 19.3k. Step cost scales as $O(WKF + WF^2 + d^2)$ for Quotient-ZCA and $O(WKF + WF^2 + dH + H^2)$ for Quotient-DSM. At $K = 9$ these are 241.4k and 248.7k multiply--accumulate (MAC) operations. Total memory at that width, with activations and the input buffer, is 70.5 kibibytes (KiB) for Quotient-ZCA and 95.1~KiB for Quotient-DSM.
 
 \begin{algorithm}[t]
-\caption{Galilean Quotient Normal-Memory Fit and Deployment}
+\caption{Offset-Invariant Quotient Normal-Memory Fit and Deployment}
 \label{alg:qmem}
 \footnotesize
 \begin{algorithmic}[1]

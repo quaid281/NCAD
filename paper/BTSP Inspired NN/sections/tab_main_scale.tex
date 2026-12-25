@@ -8,13 +8,12 @@
 \toprule
 {Suite} & {Model} & {pAUC@5\% $\uparrow$} & {Mac.@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Hold FPR (\%) $\downarrow$} \\
 \midrule
-\multirow{15}{*}{Archive-118 ($n=118$)}
+\multirow{14}{*}{Archive-118 ($n=118$)}
  & \textbf{CA-NeuralBTSP} & \underline{0.851} & 0.818 & \bfseries 0.662 & 0.700 & 0.053 & 3.73 & \underline{1.63} \\
  & \textbf{NeuralBTSP} & 0.825 & 0.804 & 0.626 & 0.695 & 0.082 & 3.72 & \bfseries 1.56 \\
  & NeuralDelta FWP & \bfseries 0.862 & \underline{0.832} & \bfseries 0.662 & \underline{0.736} & 0.060 & \underline{2.14} & 2.12 \\
  & Online LOO NLMS & 0.846 & \bfseries 0.838 & 0.660 & 0.708 & 0.048 & \bfseries 2.02 & 1.79 \\
  & NeuralBTSP (No Plast.) & 0.727 & 0.658 & 0.564 & \bfseries 0.765 & 0.104 & 22.77 & 8.18 \\
- & Lite-RelTrans & 0.724 & 0.636 & 0.495 & 0.646 & 0.062 & 9.42 & 6.65 \\
  & NCAD$^{\dagger}$ & 0.597 & 0.464 & 0.344 & 0.436 & 0.037 & 3.57 & 3.83 \\
  & DCdetector$^{\dagger}$ & 0.437 & 0.330 & 0.260 & 0.449 & 0.081 & 10.23 & 8.60 \\
  & PCA-LinPred-LN$^{\dagger}$ & 0.422 & 0.310 & 0.246 & 0.365 & 0.028 & 5.18 & 1.84 \\
@@ -25,13 +24,12 @@
  & \emph{Null: Analytical i.i.d.\ random} & 0.772 & 0.634 & 0.541 & {--} & {--} & {--} & {--} \\
  & \emph{Ref.: Circular-shift (NLMS)} & 0.603 & 0.495 & 0.415 & {--} & {--} & {--} & {--} \\
 \addlinespace[2pt]
-\multirow{11}{*}{Tuning-Excluded-131 ($n=131$)}
- & \textbf{NeuralBTSP} & \bfseries 0.855 & 0.637 & \underline{0.631} & 0.685 & 0.061 & 0.82 & 0.62 \\
- & \textbf{CA-NeuralBTSP} & 0.842 & \underline{0.648} & 0.566 & 0.605 & 0.016 & \bfseries 0.60 & \bfseries 0.55 \\
- & NeuralDelta FWP & 0.843 & 0.641 & 0.597 & 0.664 & 0.033 & 0.74 & 0.58 \\
+\multirow{10}{*}{Tuning-Excluded-131 ($n=131$)}
+ & \textbf{NeuralBTSP} & \bfseries 0.855 & 0.637 & \bfseries 0.631 & \underline{0.685} & 0.061 & 0.82 & 0.62 \\
+ & \textbf{CA-NeuralBTSP} & 0.842 & \bfseries 0.648 & 0.566 & 0.605 & 0.016 & \bfseries 0.60 & \bfseries 0.55 \\
+ & NeuralDelta FWP & \underline{0.843} & \underline{0.641} & \underline{0.597} & 0.664 & 0.033 & 0.74 & 0.58 \\
  & Online LOO NLMS & 0.798 & 0.634 & 0.508 & 0.581 & 0.020 & \underline{0.69} & \bfseries 0.55 \\
- & NeuralBTSP (No Plast.) & 0.820 & 0.610 & 0.592 & \underline{0.693} & 0.086 & 1.44 & 0.85 \\
- & Lite-128Dial-RelTrans$^{\dagger}$ & \underline{0.844} & \bfseries 0.675 & \bfseries 0.639 & \bfseries 0.810 & \underline{0.170} & 2.53 & 0.91 \\
+ & NeuralBTSP (No Plast.) & 0.820 & 0.610 & 0.592 & \bfseries 0.693 & \underline{0.086} & 1.44 & 0.85 \\
  & NCAD$^{\dagger}$ & 0.665 & 0.522 & 0.382 & 0.474 & 0.036 & 0.96 & 0.70 \\
  & CATCH$^{\dagger}$ & 0.554 & 0.426 & 0.352 & 0.668 & \bfseries 0.205 & 10.67 & 2.34 \\
  & PCA-LinPred-LN$^{\dagger}$ & 0.513 & 0.419 & 0.259 & 0.447 & 0.057 & 2.56 & 0.83 \\
