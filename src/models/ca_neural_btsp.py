@@ -243,6 +243,7 @@ class CellAutonomousNeuralBTSPModel(nn.Module):
         w_max: float = 2.5,
         eta_l1: float = 0.01,
         gain_floor: float = 0.0,
+        allow_self: bool = False,
     ) -> None:
         super().__init__()
         self.input_dim = int(input_dim)
@@ -251,10 +252,11 @@ class CellAutonomousNeuralBTSPModel(nn.Module):
         self.w_max = float(w_max)
         self.eta_l1 = float(eta_l1)
         self.gain_floor = float(gain_floor)
+        self.allow_self = bool(allow_self)
 
         # Canonical zero-self-leakage LOO CA3 encoder (reused without duplication)
         self.backbone = TwoPopNeuralBTSPModel(
-            input_dim=self.input_dim, d_node=self.d_node, d_ca3=self.d_ca3, w_max=self.w_max
+            input_dim=self.input_dim, d_node=self.d_node, d_ca3=self.d_ca3, w_max=self.w_max, allow_self=self.allow_self
         )
 
         # Cell-autonomous biophysical BTSP parameters trained via Phase-2 BPTT

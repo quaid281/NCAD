@@ -236,7 +236,7 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
             return CHURKIN_PURPLE_TEAL_FILLS[1], CHURKIN_PURPLE_TEAL_EDGES[1]
         return "#b8b8b8", "#4e4e4e"
 
-    ax.scatter([], [], s=24, marker="o", facecolor="#ffffff", edgecolor="#4e4e4e", lw=0.9, label="Archive-118 (n=118)")
+    ax.scatter([], [], s=24, marker="o", facecolor="#ffffff", edgecolor="#4e4e4e", lw=0.9, label="Main-118 (n=118)")
     ax.scatter([], [], s=24, marker="D", facecolor="#ffffff", edgecolor="#4e4e4e", lw=0.9, label="Tuning-Excl.-131 (TE)")
     ax.scatter([], [], s=26, marker="o", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.9, label="NeuralBTSP / CA")
     ax.scatter([], [], s=26, marker="o", facecolor=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, lw=0.9, label="NLMS / NeuralDelta")

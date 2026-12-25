@@ -441,6 +441,7 @@ class TwoPopNeuralBTSPModel(nn.Module):
         score_vd: bool = False,
         skip_meta_bptt: bool = False,
         gain_floor: float = 0.0,
+        allow_self: bool = False,
     ) -> None:
         super().__init__()
         self.input_dim = int(input_dim)
@@ -455,6 +456,7 @@ class TwoPopNeuralBTSPModel(nn.Module):
         self.score_vd = bool(score_vd)
         self.skip_meta_bptt = bool(skip_meta_bptt)
         self.gain_floor = float(gain_floor)
+        self.allow_self = bool(allow_self)
 
         self.ch_emb = nn.Parameter(torch.randn(self.input_dim, self.d_node) * 0.2)
         self.node_mlp = nn.Sequential(
@@ -463,7 +465,10 @@ class TwoPopNeuralBTSPModel(nn.Module):
             nn.Linear(self.d_node, self.d_node),
         )
         self.mix_w = nn.Parameter(torch.randn(self.input_dim, self.input_dim) * (1.0 / max(self.input_dim, 1)))
-        self.register_buffer("off_diag", 1.0 - torch.eye(self.input_dim))
+        self.register_buffer(
+            "off_diag",
+            torch.ones(self.input_dim, self.input_dim) if self.allow_self else (1.0 - torch.eye(self.input_dim)),
+        )
         self.uni_proj: Optional[nn.Linear] = (
             nn.Linear(2, self.d_node) if self.input_dim == 1 else None
         )

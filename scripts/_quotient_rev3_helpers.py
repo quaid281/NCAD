@@ -100,12 +100,15 @@ def fit_shared_vicreg_encoder(
     *,
     vicreg_epochs: int = 6,
     center: bool = True,
+    pool_mode: str = "full7",
 ) -> tuple[QuotientScoreAttractor, float]:
     """Train ONE VICReg encoder (`dsm_epochs=0`), bitwise identical to `GeomPrecBundle` at W=64."""
     t0 = time.perf_counter()
     torch.manual_seed(int(seed))
     np.random.seed(int(seed))
-    model = QuotientScoreAttractor(input_dim=int(k_ch), win_len=int(win_len), center=bool(center)).to(device)
+    model = QuotientScoreAttractor(
+        input_dim=int(k_ch), win_len=int(win_len), center=bool(center), pool_mode=str(pool_mode)
+    ).to(device)
     model.fit_nominal(tr_w, val_windows=None, seed=int(seed), vicreg_epochs=int(vicreg_epochs), dsm_epochs=0)
     return model, float(time.perf_counter() - t0)
 

@@ -6,7 +6,7 @@ Tracing one 64-step window from a nine-sensor water stream shows the four stages
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth]{figures/fig1_quotient_memory_arch.pdf}
+\includegraphics[width=0.95\textwidth]{figures/fig1_quotient_memory_arch.pdf}
 \caption{Offset-Invariant Quotient Normal-Memory separating offline fit (dashed) from frozen inference (solid). Stage~A removes constant offsets ($\mathbf{P}_W \mathbf{X}_t$, $+15\sigma$ error $\le 1.4\!\times\!10^{-6}$), Stage~B encodes causal features ($R = 43$), Stage~C lifts pre-sphere norm onto $\mathbb{S}^{31}$, and Stage~D scores Quotient-ZCA (11.7k, ceiling $31.62$) or Quotient-DSM (20.1k, SiLU MLP). VICReg labels denote its variance and covariance terms only.}
 \label{fig:arch}
 \end{figure*}
@@ -41,7 +41,7 @@ All encoder hyperparameters (width $F = 32$, kernel $k = 3$, dilations 1, 4, and
 
 \subsubsection{Causal Dilated Backbone and Seven-Statistic Readout}
 Stage~B lifts the $K$ channels to $\mathbf{H}^{(0)} \in \mathbb{R}^{F \times W}$ with a $1 \times 1$ convolution. Three residual blocks with dilations 1, 4, and 16 then produce $\mathbf{H}^{(3)}$. Each block applies per-timestep LN, a left-padded depthwise convolution, GELU, and a pointwise layer with a skip connection. This gives a convolutional receptive field of $R = 43$ steps, a 64-step centering and pooling horizon, and zero lookahead.
-To capture shocks and multi-cycle changes, we pool seven causal statistics across $\mathbf{H}^{(0)}$ and $\mathbf{H}^{(3)}$ ($\epsilon_r = 10^{-6}$, tail length 8).
+We pool seven causal statistics across $\mathbf{H}^{(0)}$ and $\mathbf{H}^{(3)}$ ($\epsilon_r = 10^{-6}$, tail length 8) to summarize short spikes and window-wide spread; Section~\ref{subsec:res_ablations} tests whether all seven are needed.
 \begin{equation}
 \begin{aligned}
 \mathbf{h}_{m,\mathrm{end}} &= \mathbf{H}^{(m)}_{:,W}, \qquad
@@ -106,7 +106,7 @@ This score is a gradient-magnitude heuristic rather than an anomaly probability;
 \subsection{Parameters, Complexity, and Memory}
 \label{subsec:complexity}
 
-Both detectors run in constant time per step regardless of $T$. The encoder uses $32K + 10{,}751$ weights, which averages 11.7k on Archive-118 and 10.9k on Holdout-131. The score MLP brings Quotient-DSM to 20.1k and 19.3k. Step cost scales as $O(WKF + WF^2 + d^2)$ for Quotient-ZCA and $O(WKF + WF^2 + dH + H^2)$ for Quotient-DSM. At $K = 9$ these are 241.4k and 248.7k multiply--accumulate (MAC) operations. Total memory at that width, with activations and the input buffer, is 70.5 kibibytes (KiB) for Quotient-ZCA and 95.1~KiB for Quotient-DSM.
+Both detectors run in constant time per step regardless of $T$. The encoder uses $32K + 10{,}751$ weights, which averages 11.7k on Main-118 and 10.9k on Holdout-131. The score MLP brings Quotient-DSM to 20.1k and 19.3k. Step cost scales as $O(WKF + WF^2 + d^2)$ for Quotient-ZCA and $O(WKF + WF^2 + dH + H^2)$ for Quotient-DSM. At $K = 9$ these are 241.4k and 248.7k multiply--accumulate (MAC) operations. Total memory at that width, with activations and the input buffer, is 70.5 kibibytes (KiB) for Quotient-ZCA and 95.1~KiB for Quotient-DSM.
 
 \begin{algorithm}[t]
 \caption{Offset-Invariant Quotient Normal-Memory Fit and Deployment}

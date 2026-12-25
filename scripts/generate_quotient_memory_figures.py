@@ -245,7 +245,7 @@ def build_fig3a_ablation_bars(ab: Dict[str, Any], ctrl: Dict[str, Any]) -> Dict[
         is_flag = key == "QuotSphere_Fixed1e3"
         is_sc = key in scale_keys
         ax.barh(yp + 0.25, a_pa, height=bar_h, color=PAL["zca_fill"], edgecolor=PAL["zca"],
-                lw=1.05 if is_flag else 0.72, zorder=3, label="Archive-118" if i == 0 else "_nolegend_")
+                lw=1.05 if is_flag else 0.72, zorder=3, label="Main-118" if i == 0 else "_nolegend_")
         ax.barh(yp - 0.25, h_pa, height=bar_h, color=PAL["dsm_fill"], edgecolor=PAL["dsm"],
                 lw=1.05 if is_flag else 0.72, zorder=3, label="Holdout-131" if i == 0 else "_nolegend_")
         fw = "bold" if is_flag else "normal"
@@ -424,7 +424,7 @@ def build_fig5a_calibration_split(st: Dict[str, Any], r3_core: Dict[str, Any]) -
     ax.axvline(0.5, color="#222222", lw=0.95, ls="--", zorder=2)
     ax.text(0.56, 17.8, "0.5% target", ha="left", va="top", fontsize=6.7, color="#222222", fontweight="bold")
     ax.axhline(7.55, color="#555555", lw=0.85, ls="--", zorder=2)
-    ax.text(0.56, 7.85, f"Archive-118 (med $n_{{\\mathrm{{cal}}}}={ncal_a_str}$)", ha="left", va="bottom",
+    ax.text(0.56, 7.85, f"Main-118 (med $n_{{\\mathrm{{cal}}}}={ncal_a_str}$)", ha="left", va="bottom",
             fontsize=6.6, color="#333333", fontweight="bold", bbox=halo, zorder=6)
     ax.text(0.56, 7.20, f"Holdout-131 (med $n_{{\\mathrm{{cal}}}}={ncal_h_str}$)", ha="left", va="top",
             fontsize=6.6, color=PAL["zca"], fontweight="bold", bbox=halo, zorder=6)
@@ -517,7 +517,7 @@ def build_fig5b_event_length(st: Dict[str, Any]) -> Dict[str, Any]:
 
     ax.set_xticks(x_c); ax.set_xticklabels([c[1] for c in cohorts], fontsize=7.0)
     ax.set_xlim(-0.52, 2.55); ax.set_ylim(0.0, 1.18); ax.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
-    ax.set_ylabel("Archive-118 Stratified pA@5", fontsize=7.5)
+    ax.set_ylabel("Main-118 Stratified pA@5", fontsize=7.5)
     h, l = ax.get_legend_handles_labels()
     fig.legend(h, l, loc="upper center", bbox_to_anchor=(0.52, 0.998), ncol=3,
                frameon=False, fontsize=6.2, columnspacing=0.50, handletextpad=0.22)

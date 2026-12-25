@@ -287,3 +287,45 @@ def test_univariate_phase1_trains_on_consecutive_samples() -> None:
     m.fit_two_phase(_make_wins(s[:3000], 16), _make_wins(s[2800:3700]), _make_wins(s[3500:4400]), torch.device("cpu"), p2_epochs=1)
     y, y_base, _ = m._encode_ca3_batched(s[4400:])
     assert np.mean((y - y_base)[16:] ** 2) < 0.25 * np.var(y)
+
+
+def test_allow_self_ablation_breaks_zero_self_leakage_and_preserves_causality() -> None:
+    """allow_self=True opens diagonal self-coupling while preserving param count and causality."""
+    torch.manual_seed(19)
+    m_peer = TwoPopNeuralBTSPModel(input_dim=5, d_node=8, d_ca3=12, allow_self=False)
+    torch.manual_seed(19)
+    m_self = TwoPopNeuralBTSPModel(input_dim=5, d_node=8, d_ca3=12, allow_self=True)
+    assert sum(p.numel() for p in m_peer.parameters()) == sum(p.numel() for p in m_self.parameters())
+    assert float(torch.diag(m_peer.off_diag).abs().max().item()) == 0.0
+    assert float(torch.diag(m_self.off_diag).min().item()) == 1.0
+
+    x = torch.randn(2, 8, 5, requires_grad=True)
+    _, _, phi_p = m_peer.encode_ca3(x)
+    _, _, phi_s = m_self.encode_ca3(x)
+    for k in range(5):
+        gp = torch.autograd.grad(phi_p[:, :, k, :].sum(), x, retain_graph=True)[0]
+        gs = torch.autograd.grad(phi_s[:, :, k, :].sum(), x, retain_graph=True)[0]
+        assert float(gp[:, :, k].abs().max().item()) < 1e-12
+        assert float(gs[:, :, k].abs().max().item()) > 1e-5
+
+    # End-to-end fit + strict temporal causality for both V1 and CA with allow_self=True
+    rng = np.random.default_rng(23)
+    t_ax = np.arange(2200, dtype=np.float64)
+    s = np.stack([np.sin(2 * np.pi * t_ax / 100.0 + k * 0.5) for k in range(4)], axis=1) + 0.05 * rng.normal(
+        size=(2200, 4)
+    )
+    wins = (_make_wins(s[:1000], 8), _make_wins(s[700:1300], 1), _make_wins(s[1000:1600], 1))
+    te_w = _make_wins(s[1400:], 1)[:250]
+    te_pert = te_w.copy()
+    te_pert[120:] += 10.0
+    dev = torch.device("cpu")
+
+    v1 = TwoPopNeuralBTSPModel(input_dim=4, d_node=8, d_ca3=12, allow_self=True)
+    v1.fit_two_phase(*wins, dev, p1_epochs=3, p2_epochs=3, seed=42)
+    ca = CellAutonomousNeuralBTSPModel(input_dim=4, d_node=8, d_ca3=12, allow_self=True)
+    ca.fit_two_phase(*wins, dev, p1_epochs=3, p2_epochs=3, seed=42, phase1_source=v1)
+    for m in (v1, ca):
+        sa, _ = m.score_block(te_w, enable_plasticity=True)
+        sb, _ = m.score_block(te_pert, enable_plasticity=True)
+        assert np.all(np.isfinite(sa))
+        assert np.array_equal(sa[:120], sb[:120])

@@ -25,6 +25,7 @@ DEFAULT_HIDDEN_DIM: int = 32
 DEFAULT_SCORE_HIDDEN: int = 64
 DEFAULT_SIGMA_MIN: float = 0.05
 DEFAULT_SIGMA_MAX: float = 0.30
+POOL_MODES: dict[str, int] = {"full7": 7, "no_tail_tv": 4, "deep_only": 3, "last_only": 1}
 
 
 def galilean_window_center(
@@ -79,27 +80,38 @@ class QuotientMultiscaleEncoder(nn.Module):
 
     def __init__(
         self, input_dim: int, latent_dim: int = DEFAULT_LATENT_DIM, hidden_dim: int = DEFAULT_HIDDEN_DIM,
-        dilations: tuple[int, ...] = (1, 4, 16), center: bool = True,
+        dilations: tuple[int, ...] = (1, 4, 16), center: bool = True, pool_mode: str = "full7",
     ) -> None:
         super().__init__()
         if input_dim < 1 or latent_dim < 2:
             raise ValueError(f"Invalid dims input_dim={input_dim}, latent_dim={latent_dim}.")
+        if pool_mode not in POOL_MODES:
+            raise ValueError(f"Unknown pool_mode={pool_mode!r}; expected one of {tuple(POOL_MODES)}.")
         self.input_dim, self.latent_dim, self.hidden_dim, self.center = int(input_dim), int(latent_dim), int(hidden_dim), bool(center)
+        self.pool_mode = str(pool_mode)
         self.in_proj = nn.Conv1d(self.input_dim, self.hidden_dim, kernel_size=1)
         self.blocks = nn.ModuleList([CausalDilatedDSBlock(self.hidden_dim, 3, d) for d in dilations])
-        self.readout = nn.Linear(7 * self.hidden_dim, self.latent_dim - 1)
+        self.readout = nn.Linear(POOL_MODES[self.pool_mode] * self.hidden_dim, self.latent_dim - 1)
         self.register_buffer("u_mean", torch.zeros(self.latent_dim - 1))
         self.register_buffer("u_rms", torch.tensor(1.0))
         self.register_buffer("scale_fitted", torch.tensor(False, dtype=torch.bool))
 
     @staticmethod
-    def _pool_multiscale(h0: torch.Tensor, h_deep: torch.Tensor) -> torch.Tensor:
+    def _pool_multiscale(h0: torch.Tensor, h_deep: torch.Tensor, pool_mode: str = "full7") -> torch.Tensor:
+        if pool_mode == "last_only":
+            return torch.nan_to_num(h_deep[:, :, -1])
         t_len = h0.shape[-1]
-        rms0 = torch.sqrt(torch.mean(h0 ** 2, dim=-1) + 1e-6)
         rms_d = torch.sqrt(torch.mean(h_deep ** 2, dim=-1) + 1e-6)
+        tv_d = torch.mean(torch.abs(h_deep[:, :, 1:] - h_deep[:, :, :-1]), dim=-1) if t_len > 1 else torch.zeros_like(rms_d)
+        if pool_mode == "deep_only":
+            return torch.nan_to_num(torch.cat([h_deep[:, :, -1], rms_d, tv_d], dim=-1))
+        rms0 = torch.sqrt(torch.mean(h0 ** 2, dim=-1) + 1e-6)
+        if pool_mode == "no_tail_tv":
+            return torch.nan_to_num(torch.cat([h0[:, :, -1], rms0, h_deep[:, :, -1], rms_d], dim=-1))
+        if pool_mode != "full7":
+            raise ValueError(f"Unknown pool_mode={pool_mode!r}; expected one of {tuple(POOL_MODES)}.")
         tail0 = torch.sqrt(torch.mean(h0[:, :, -min(8, t_len) :] ** 2, dim=-1) + 1e-6)
         tv0 = torch.mean(torch.abs(h0[:, :, 1:] - h0[:, :, :-1]), dim=-1) if t_len > 1 else torch.zeros_like(rms0)
-        tv_d = torch.mean(torch.abs(h_deep[:, :, 1:] - h_deep[:, :, :-1]), dim=-1) if t_len > 1 else torch.zeros_like(rms_d)
         return torch.nan_to_num(torch.cat([h0[:, :, -1], tail0, rms0, tv0, h_deep[:, :, -1], rms_d, tv_d], dim=-1))
 
     def encode_raw(self, x_tilde: torch.Tensor) -> torch.Tensor:
@@ -108,7 +120,7 @@ class QuotientMultiscaleEncoder(nn.Module):
         h = h0
         for blk in self.blocks:
             h = blk(h)
-        return self.readout(self._pool_multiscale(h0, h))
+        return self.readout(self._pool_multiscale(h0, h, self.pool_mode))
 
     def lift_to_sphere(self, u: torch.Tensor) -> torch.Tensor:
         """Bijective inverse-gnomonic lift ``u in R^{d-1} -> z in S^{d-1}``."""
@@ -212,10 +224,12 @@ class QuotientScoreAttractor(nn.Module):
         self, input_dim: int, win_len: int = DEFAULT_WIN_LEN, latent_dim: int = DEFAULT_LATENT_DIM,
         hidden_dim: int = DEFAULT_HIDDEN_DIM, score_hidden: int = DEFAULT_SCORE_HIDDEN,
         sigma_min: float = DEFAULT_SIGMA_MIN, sigma_max: float = DEFAULT_SIGMA_MAX, center: bool = True,
+        pool_mode: str = "full7",
     ) -> None:
         super().__init__()
         self.win_len, self.latent_dim, self.center = int(win_len), int(latent_dim), bool(center)
-        self.encoder = QuotientMultiscaleEncoder(input_dim, latent_dim, hidden_dim, center=self.center)
+        self.pool_mode = str(pool_mode)
+        self.encoder = QuotientMultiscaleEncoder(input_dim, latent_dim, hidden_dim, center=self.center, pool_mode=self.pool_mode)
         self.score_net = DenoisingScoreMLP(latent_dim, score_hidden, sigma_min, sigma_max)
 
     @property
@@ -331,6 +345,6 @@ class QuotientGaussianControl:
 __all__ = [
     "CausalDilatedDSBlock", "DEFAULT_HIDDEN_DIM", "DEFAULT_LATENT_DIM", "DEFAULT_SCORE_HIDDEN",
     "DEFAULT_SIGMA_MAX", "DEFAULT_SIGMA_MIN", "DEFAULT_WIN_LEN", "DenoisingScoreMLP",
-    "QuotientGaussianControl", "QuotientMultiscaleEncoder", "QuotientScoreAttractor",
+    "POOL_MODES", "QuotientGaussianControl", "QuotientMultiscaleEncoder", "QuotientScoreAttractor",
     "galilean_window_center", "vicreg_var_cov_loss",
 ]

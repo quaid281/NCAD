@@ -497,3 +497,39 @@ def test_quotient_zca_matches_archived_control_without_score_network() -> None:
     assert det.n_params == ref.encoder_params == 32 * 6 + 10_751
     evals = torch.linalg.eigvalsh(torch.cov(z_tr.double().T))
     assert det.n_damped_axes == int((evals < 1e-3).sum()) > 0
+
+
+def test_pool_multiscale_modes_shapes_invariance_and_default_parity() -> None:
+    """Every pooling ablation mode preserves causality, +15sigma shift invariance, and expected widths."""
+    from src.models.invariant_attractor import POOL_MODES
+
+    w_tr = _make_coupled_windows(n_win=32, win_len=64, k_ch=6, seed=41)
+    w_te = _make_coupled_windows(n_win=12, win_len=64, k_ch=6, seed=43)
+    ch_sd = w_tr.astype(np.float64).std(axis=(0, 1)).clip(min=1e-3)
+    w_sh = (w_te.astype(np.float64) + 15.0 * ch_sd[None, None, :]).astype(np.float32)
+
+    # Default constructor matches explicit pool_mode="full7" bitwise
+    torch.manual_seed(9)
+    m_def = QuotientScoreAttractor(input_dim=6).to(CPU)
+    torch.manual_seed(9)
+    m_f7 = QuotientScoreAttractor(input_dim=6, pool_mode="full7").to(CPU)
+    assert torch.equal(m_def.encode_windows(w_te), m_f7.encode_windows(w_te))
+
+    for mode, n_stats in POOL_MODES.items():
+        torch.manual_seed(17)
+        enc = QuotientMultiscaleEncoder(input_dim=6, pool_mode=mode).to(CPU).eval()
+        expected_readout_in = n_stats * enc.hidden_dim
+        assert enc.readout.in_features == expected_readout_in
+        m = QuotientScoreAttractor(input_dim=6, pool_mode=mode).to(CPU)
+        m.fit_nominal(w_tr, seed=17, vicreg_epochs=2, dsm_epochs=0, batch_size=16)
+        z0 = m.encode_windows(w_te)
+        z1 = m.encode_windows(w_sh)
+        assert z0.shape == (len(w_te), 32)
+        assert float((z0 - z1).abs().max()) <= 1e-4
+        assert float((torch.linalg.norm(z0, dim=-1) - 1.0).abs().max()) <= 1e-5
+        # Strictly single-window causal independence
+        z_one = m.encode_windows(w_te[:1])
+        assert float((z0[:1] - z_one).abs().max()) <= 1e-5
+
+    with pytest.raises(ValueError, match="pool_mode"):
+        QuotientMultiscaleEncoder(input_dim=6, pool_mode="invalid_mode")

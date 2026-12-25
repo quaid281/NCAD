@@ -2,13 +2,13 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
-\caption{Large-Scale Causal Evaluation Against Static, Latent, and Online Baselines Across 249 Archive and Tuning-Excluded Streams}
+\caption{Large-Scale Causal Evaluation Against Static, Latent, and Online Baselines Across 249 Main-118 and Tuning-Excluded Streams}
 \label{tab:main_scale}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} ll S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=2.2] @{}}
 \toprule
 {Suite} & {Model} & {pAUC@5\% $\uparrow$} & {Mac.@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Hold FPR (\%) $\downarrow$} \\
 \midrule
-\multirow{14}{*}{Archive-118 ($n=118$)}
+\multirow{14}{*}{Main-118 ($n=118$)}
  & \textbf{CA-NeuralBTSP} & \underline{0.851} & 0.818 & \bfseries 0.662 & 0.700 & 0.053 & 3.73 & \underline{1.63} \\
  & \textbf{NeuralBTSP} & 0.825 & 0.804 & 0.626 & 0.695 & 0.082 & 3.72 & \bfseries 1.56 \\
  & NeuralDelta FWP & \bfseries 0.862 & \underline{0.832} & \bfseries 0.662 & \underline{0.736} & 0.060 & \underline{2.14} & 2.12 \\
@@ -38,5 +38,5 @@
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best detector per suite \textbf{bold}; second-best \underline{underlined}. Rows average seeds $\{42, 123, 456\}$ under causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs without point adjustment; Mac.@5\% weights datasets equally (9 Archive-118, 3 TE-131). Null/reference rows show analytical i.i.d.\ expectation (empirical within $0.003$) and an NLMS 50-shift circular-shift reference (cohort SD $0.022$--$0.024$ Archive, $0.004$--$0.009$ TE; model-specific nulls appear in Table~\ref{tab:online_controls}(c)). Early-64 pAUC@5\%, Archive then TE: CA $0.706$, $0.540$; NeuralBTSP $0.671$, $0.539$; FWP $0.711$, $0.534$; NLMS $0.696$, $0.489$; shift reference $0.410$, $0.412$. $^{\dagger}$Legacy 12-point grid (mean gap $\approx 0.005$ at 5\%, $0.011$ at 1\%). Mean params: NeuralBTSP/CA $5{,}481$/$5{,}536$ Archive, $3{,}808$/$3{,}816$ TE.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best detector per suite \textbf{bold}; second-best \underline{underlined}. Rows average seeds $\{42, 123, 456\}$ under causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs without point adjustment; Mac.@5\% weights datasets equally (9 Main-118, 3 TE-131). Null/reference rows show analytical i.i.d.\ expectation (empirical within $0.003$) and an NLMS 50-shift circular-shift reference (cohort SD $0.022$--$0.024$ Main-118, $0.004$--$0.009$ TE; model-specific nulls appear in Table~\ref{tab:online_controls}(c)). Early-64 pAUC@5\%, Main-118 then TE: CA $0.706$, $0.540$; NeuralBTSP $0.671$, $0.539$; FWP $0.711$, $0.534$; NLMS $0.696$, $0.489$; shift reference $0.410$, $0.412$. $^{\dagger}$Legacy 12-point grid (mean gap $\approx 0.005$ at 5\%, $0.011$ at 1\%). Mean params: NeuralBTSP/CA $5{,}481$/$5{,}536$ Main-118, $3{,}808$/$3{,}816$ TE.}
 \end{table*}

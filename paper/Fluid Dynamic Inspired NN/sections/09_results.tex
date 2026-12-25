@@ -4,19 +4,19 @@
 
 Across 249 evaluation streams, Quotient-ZCA ranks events above heavier deep models and prevents drift collapse, though test false alarms still exceed the 0.5\% calibration target.
 
-\subsection{Archive-118 Results: Stopping False-Alarm Collapse}
+\subsection{Main-118 Results: Stopping False-Alarm Collapse}
 \label{subsec:res_arch118}
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig2a_pareto_arch118.pdf}
-\caption{Archive-118 ($n = 118$, 19 primary models) Pareto frontier under frozen cal0.005: pA@5 vs.\ tFPR (log scale) with drift-collapse shading ($> 15\%$).}
+\includegraphics[width=0.93\columnwidth]{figures/fig2a_pareto_arch118.pdf}
+\caption{Main-118 ($n = 118$, 19 primary models) Pareto frontier under frozen cal0.005: pA@5 vs.\ tFPR (log scale) with drift-collapse shading ($> 15\%$).}
 \label{fig:pareto_arch}
 \end{figure}
 
-Both quotient detectors prevent the false-alarm collapse that affects published reconstructors on Archive-118 (Table~\ref{tab:arch118}, Fig.~\ref{fig:pareto_arch}). Reconstructors raise test false alarms past 20\%, and TimesNet and TranAD saturate drifting GECCO telemetry at 100\%. Removing window means before retraining curbs those alarms, yet low-FPR ranking stays weak; dataset-level tests confirm Quotient-ZCA's gains over Centered-TimesNet, Centered-CATCH, and NCAD (Table~\ref{tab:probes_stats}(b)).
+Both quotient detectors prevent the false-alarm collapse that affects published reconstructors on Main-118 (Table~\ref{tab:arch118}, Fig.~\ref{fig:pareto_arch}). Reconstructors raise test false alarms past 20\%, and TimesNet and TranAD saturate drifting GECCO telemetry at 100\%. Removing window means before retraining curbs those alarms, yet low-FPR ranking stays weak; dataset-level tests confirm Quotient-ZCA's gains over Centered-TimesNet, Centered-CATCH, and NCAD (Table~\ref{tab:probes_stats}(b)).
 
-Among the 19 primary detectors, Quotient-ZCA leads the nine-dataset Macro9 balance at 0.775 and outperforms every non-quotient 64-step baseline on pA@5 (Tables~\ref{tab:arch118}, \ref{tab:probes_stats}(b)). Its lead over Centered-AE holds across both streams and dataset clusters. The lead over Centered-Brenier is clear by stream but weaker by dataset (cluster $p = 0.082$), and the cluster interval against parameter-free Centered-MultiLag crosses zero. Other detectors lead step-level scores: Centered-AE on PR-AUC, and TimesNet on Pt-F1, which penalizes our sparse alarms. Quotient models lead all nine LODO folds, and static SPOT trims test false alarms into the 5\%--6\% range. Because Archive-118 shows no significant pA@5 gap between Quotient-ZCA and Quotient-DSM, we keep Quotient-ZCA as the frozen reference for its smaller footprint, Macro9 lead, and lower false alarms.
+Among the 19 primary detectors, Quotient-ZCA leads the nine-dataset Macro9 balance at 0.775 and outperforms every non-quotient 64-step baseline on pA@5 (Tables~\ref{tab:arch118}, \ref{tab:probes_stats}(b)). Its lead over Centered-AE holds across both streams and dataset clusters. The lead over Centered-Brenier is clear by stream but weaker by dataset (cluster $p = 0.082$), and the cluster interval against parameter-free Centered-MultiLag crosses zero. Other detectors lead step-level scores: Centered-AE on PR-AUC, and TimesNet on Pt-F1, which penalizes our sparse alarms. Quotient models lead all nine LODO folds, and static SPOT trims test false alarms into the 5\%--6\% range. Because Main-118 shows no significant pA@5 gap between Quotient-ZCA and Quotient-DSM, we keep Quotient-ZCA as the frozen reference for its smaller footprint, Macro9 lead, and lower false alarms.
 
 \subsection{Holdout-131 and External HAI 22.04 Evaluation}
 \label{subsec:res_holdout131}
@@ -25,7 +25,7 @@ Among the 19 primary detectors, Quotient-ZCA leads the nine-dataset Macro9 balan
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig2b_pareto_hold131.pdf}
+\includegraphics[width=0.93\columnwidth]{figures/fig2b_pareto_hold131.pdf}
 \caption{Holdout-131 ($n = 131$, 14 primary models) Pareto frontier under frozen cal0.005: pA@5 vs.\ tFPR (log scale) with 0.5\% calibration target.}
 \label{fig:pareto_hold}
 \end{figure}
@@ -34,7 +34,7 @@ On Holdout-131, Quotient-ZCA leads the 14 primary detectors on stream-mean pA@5 
 
 The prospectively frozen 86-channel HAI~22.04 plant ($G = 1$, 58 attacks) reveals where encoder training fails to transfer and simpler models win (Table~\ref{tab:holdout131}(b)). Window centering still matters most, since removing it nearly halves Quotient-ZCA's ranking. The anchored sphere keeps extreme test scores far smaller than flat features do. Skipping encoder training, however, helps on this high-channel plant. Untrained Quotient-ZCA-Rand raises ranking from 0.680 to 0.807, cuts test false alarms by 37.9\%, and leads VUS-PR and Pt-F1. Parameter-free Centered-MultiLag ranks first overall, and static SPOT holds every model well under the 0.5\% target.
 
-Long faults give random scores many chances to cross a cutoff. Independent random scores therefore expect a pA@5 of 0.772 on Archive-118, 0.853 on Holdout-131, and 0.834 on HAI~22.04. The Macro9 expectation is 0.634. Quotient-ZCA clears the archive baselines but not the Holdout-131 one. At 1\% FPR, where fault length helps chance less, it scores 0.650 on Holdout-131 against 0.542 expected. On HAI~22.04 only Centered-MultiLag reaches the baseline (0.836 under exact integration), so step-level scores carry the evidence. Quotient-ZCA-Rand reaches 0.334 Pt-F1, and random alarms at its 0.41\% tFPR would stay below 0.01.
+Long faults give random scores many chances to cross a cutoff. Independent random scores therefore expect a pA@5 of 0.772 on Main-118, 0.853 on Holdout-131, and 0.834 on HAI~22.04. The Macro9 expectation is 0.634. Quotient-ZCA clears the Main-118 baselines but not the Holdout-131 one. At 1\% FPR, where fault length helps chance less, it scores 0.650 on Holdout-131 against 0.542 expected. On HAI~22.04 only Centered-MultiLag reaches the baseline (0.836 under exact integration), so step-level scores carry the evidence. Quotient-ZCA-Rand reaches 0.334 Pt-F1, and random alarms at its 0.41\% tFPR would stay below 0.01.
 
 \subsection{Component Ablations, Follow-Up Controls, and Speed}
 \label{subsec:res_ablations}
@@ -43,45 +43,50 @@ Long faults give random scores many chances to cross a cutoff. Independent rando
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig3a_ablation_bars.pdf}
-\caption{Representation and geometry attribution: Archive-118 and Holdout-131 pA@5 (cal0.005 tFPR\%) across Quotient-ZCA, flat-space controls, and training-free classical controls.}
+\includegraphics[width=0.93\columnwidth]{figures/fig3a_ablation_bars.pdf}
+\caption{Representation and geometry attribution: Main-118 and Holdout-131 pA@5 (cal0.005 tFPR\%) across Quotient-ZCA, flat-space controls, and training-free classical controls.}
 \label{fig:ablation_bars}
 \end{figure}
 
 Follow-up controls freeze all defaults and isolate one mechanism at a time (Tables~\ref{tab:ablations}--\ref{tab:probes_stats}, Figs.~\ref{fig:ablation_bars}--\ref{fig:precision_s3}).
 
 \subsubsection{Centering $2 \times 2$ Factorial and Sustained-Offset Trade-Off}
-Stage~A window centering accounts for most of the real-stream accuracy and false-alarm gain on our exact architecture (Tables~\ref{tab:ablations}(a), \ref{tab:probes_stats}(b)). Removing centering degrades ranking and inflates Archive-118 false alarms across both trained and untrained encoders, with the same direction on Holdout-131. Six centered training epochs add only a small ranking lift ($+0.006$ Archive-118, $p = 0.079$; $+0.011$ Holdout-131, $p = 0.043$), though they reliably trim test false alarms ($p \le 0.002$). Dev-19 shows the same trade-off. Centered and uncentered ranking are similar (0.745 vs.\ 0.752), and centering lowers tFPR from 1.80\% to 1.10\%.
+Stage~A window centering accounts for most of the real-stream accuracy and false-alarm gain on our exact architecture (Tables~\ref{tab:ablations}(a), \ref{tab:probes_stats}(b)). Removing centering degrades ranking and inflates Main-118 false alarms across both trained and untrained encoders, with the same direction on Holdout-131. Six centered training epochs add only a small ranking lift ($+0.006$ Main-118, $p = 0.079$; $+0.011$ Holdout-131, $p = 0.043$), though they reliably trim test false alarms ($p \le 0.002$). Dev-19 shows the same trade-off. Centered and uncentered ranking are similar (0.745 vs.\ 0.752), and centering lowers tFPR from 1.80\% to 1.10\%.
 
 That drift immunity trades away detection of sustained level offsets. Past step~64 of the constant-offset probe, both centered variants return to nominal scores for every shift from $2\sigma$ to $10\sigma$. Both uncentered variants sustain 100\% detection.
 
 \subsubsection{Sphere Geometry, Anchor Sweep, and Damping Check}
 Flat-space false-alarm inflation at fixed $u = 10^{-3}$ is largely a covariance-scale artifact, because flat Dev-19 features carry over 80$\times$ higher per-axis variance (Table~\ref{tab:ablations}(a)). Matching damping on Dev-19 removes any detected false-alarm gap against Quotient-ZCA ($p \ge 0.20$). The sphere's remaining ranking leads are modest and not significant ($p \ge 0.081$). On the sphere itself, ScaleNorm selects $\alpha^* = 0.3$ on Dev-19 (0.749 vs.\ 0.745 fixed), and smaller damping hurts ranking.
 
-In the anchor sweep, the canonical anchor $a = \sqrt{31}$ is an interior optimum on all three mTSBench suites. Moving to either extreme reduces Archive-118 pA@5 significantly (raw $p \le 0.018$ vs.\ $a \in \{1, 10, 20\}$), with matching peaks on Holdout-131 and Dev-19. The anchored sphere also caps scores at 15.14 across 804 runs in which flat features exceed $10^5$. Naive Unit-Sphere projection and unweighted Euclidean distance both degrade ranking (Table~\ref{tab:ablations}(a)).
+In the anchor sweep, the canonical anchor $a = \sqrt{31}$ is an interior optimum on all three mTSBench suites. Moving to either extreme reduces Main-118 pA@5 significantly (raw $p \le 0.018$ vs.\ $a \in \{1, 10, 20\}$), with matching peaks on Holdout-131 and Dev-19. The anchored sphere also caps scores at 15.14 across 804 runs in which flat features exceed $10^5$. Naive Unit-Sphere projection and unweighted Euclidean distance both degrade ranking (Table~\ref{tab:ablations}(a)).
 
 \subsubsection{Equal-Budget Ridge vs.\ Resolvent, Exact VUS, and Delay}
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig3b_precision_s3.pdf}
+\includegraphics[width=0.93\columnwidth]{figures/fig3b_precision_s3.pdf}
 \caption{Six precision heads (including boundedness-matched Ridge $4u$) comparing Holdout-131 pA@5 and tFPR against Probe~S3 quiet-axis ranking and drift alarms.}
 \label{fig:precision_s3}
 \end{figure}
 Under equal Dev-19 tuning, both heads pick $\alpha^* = 0.3$. Ridge then outranks Resolvent on both suites ($p \le 0.008$) at slightly higher Holdout-131 false alarms (Tables~\ref{tab:ablations}(a), \ref{tab:probes_stats}(b)). Boundedness-matched Ridge ($4u$) shares Resolvent's theoretical ceiling with no detected pA@5 gap on either suite ($p \ge 0.173$).
 
-Range-sensitive VUS ($W = 64$) and miss-aware delay sharpen that contrast (Table~\ref{tab:probes_stats}(c)). Fixed Ridge ($u$) improves VUS, miss rate, and censored delay across both suites. On Archive-118 SPOT, Quotient-ZCA looks faster in conditional delay only because it misses harder faults. Censored delay, which counts misses, reverses the order (raw $p = 0.045$). Matched Ridge ($4u$) edges Quotient-ZCA on VUS-PR and SPOT delay but trails slightly under cal0.005 on Archive-118.
+Range-sensitive VUS ($W = 64$) and miss-aware delay sharpen that contrast (Table~\ref{tab:probes_stats}(c)). Fixed Ridge ($u$) improves VUS, miss rate, and censored delay across both suites. On Main-118 SPOT, Quotient-ZCA looks faster in conditional delay only because it misses harder faults. Censored delay, which counts misses, reverses the order (raw $p = 0.045$). Matched Ridge ($4u$) edges Quotient-ZCA on VUS-PR and SPOT delay but trails slightly under cal0.005 on Main-118.
 
 \subsubsection{Causal VICReg Objective Ablation and Epoch Trade-Off}
-Archive-118 ranking peaks at epoch~1 and then settles near our frozen epoch-6 reference ($p \ge 0.22$; Table~\ref{tab:ablations}(c)). Pre-sphere effective rank follows a U-shaped curve that dips at epoch~3 and rebounds to 7.33 by epoch~12. Dev-19 shows the same pattern.
+Main-118 ranking peaks at epoch~1 and then settles near our frozen epoch-6 reference ($p \ge 0.22$; Table~\ref{tab:ablations}(c)). Pre-sphere effective rank follows a U-shaped curve that dips at epoch~3 and rebounds to 7.33 by epoch~12. Dev-19 shows the same pattern.
 
 The two VICReg terms pull representation geometry in opposite directions (Table~\ref{tab:ablations}(c)). Variance-only training collapses rank toward a single dominant axis, inflates raw covariance trace by over two orders of magnitude, and hurts HAI~22.04. Covariance-only training spreads energy past 20 active axes even as raw trace shrinks 6$\times$--7$\times$. No run triggers the 0.01 RMS floor, so Stage~C rescales the decorrelated subspace intact.
 
-That high-rank expansion degrades noisy Archive-118 streams (raw $p = 3.8\times 10^{-5}$ vs.\ joint at epoch~6). On 86-channel HAI~22.04, however, an exploratory one-epoch covariance-only run lifts ranking and VUS-PR above both trained and untrained Quotient-ZCA (0.29\% clean FPR; Table~\ref{tab:ablations}(c)). Joint training balances these forces. It avoids collapse on compact suites, and its compression is consistent with the weaker HAI~22.04 result. Compression also trades one fault type for another. Four-step impulse recall stays at 100\%, and Probe~A1 PR-AUC climbs (Table~\ref{tab:probes_stats}(a)). Sustained covariance-shift recall past $W$, however, falls from 52.3\% untrained to under 10.3\% after epoch~3. Skipping DSM MLP training cuts Archive-118 pA@5 by 0.213.
+That high-rank expansion degrades noisy Main-118 streams (raw $p = 3.8\times 10^{-5}$ vs.\ joint at epoch~6). On 86-channel HAI~22.04, however, an exploratory one-epoch covariance-only run lifts ranking and VUS-PR above both trained and untrained Quotient-ZCA (0.29\% clean FPR; Table~\ref{tab:ablations}(c)). Joint training balances these forces. It avoids collapse on compact suites, and its compression is consistent with the weaker HAI~22.04 result. Compression also trades one fault type for another. Four-step impulse recall stays at 100\%, and Probe~A1 PR-AUC climbs (Table~\ref{tab:probes_stats}(a)). Sustained covariance-shift recall past $W$, however, falls from 52.3\% untrained to under 10.3\% after epoch~3. Skipping DSM MLP training cuts Main-118 pA@5 by 0.213.
+
+\subsubsection{Seven-Statistic Pooling Readout Ablation}
+All seven pooled statistics are not needed for strong ranking; simpler readouts match or exceed the frozen reference across all three suites (Table~\ref{tab:ablations}(a)). On Main-118, Deep-Only reaches 0.823 pA@5 ($p_{\mathrm{Holm}} = 0.053$) vs.\ 0.809 for Quotient-ZCA. No-Tail/TV reaches 0.820 at 5.11\% tFPR ($p_{\mathrm{Holm}} = 0.022$), and Last-Step reaches 0.818 at half the weights and 5.05\% tFPR ($p_{\mathrm{Holm}} = 0.045$). On Holdout-131, Last-Step hits 0.874 pA@5 ($p_{\mathrm{Holm}} = 0.154$) and cuts tFPR from 1.42\% to 0.87\% ($p_{\mathrm{Holm}} = 0.0097$), while No-Tail/TV and Deep-Only stay near 0.85.
+
+Splits and HAI~22.04 show Last-Step's trade-off. All three reduced readouts lift HAI pA@5 above 0.680: 0.708 No-Tail/TV, 0.719 Deep-Only, and 0.734 Last-Step. Dropping to one step hurts OPPORTUNITY (0.723 to 0.547) and cuts HAI VUS-PR from 0.185 to 0.143 (Pt-F1 0.230). No-Tail/TV avoids both drops, lifting HAI VUS-PR to 0.202 at 0.55\% tFPR. Because defaults froze on Dev-19, we keep the 7-statistic reference and note simpler readouts suffice on most streams.
 
 \subsubsection{Classical, Dev-19 Tuned, Window-Matched, and Runtime Controls}
-Quotient encoders beat all three training-free classical controls on Archive-118 ($p < 0.004$; Table~\ref{tab:ablations}(a), Fig.~\ref{fig:ablation_bars}). On Holdout-131 ECG, trained Quotient-ZCA beats handcrafted statistics ($p \le 0.013$), but untrained Quotient-ZCA-Rand shows no significant gap ($p = 0.11$). On Dev-19, $W = 64$ achieved the lowest tFPR across tested horizons ($32$--$256$).
+Quotient encoders beat all three training-free classical controls on Main-118 ($p < 0.004$; Table~\ref{tab:ablations}(a), Fig.~\ref{fig:ablation_bars}). On Holdout-131 ECG, trained Quotient-ZCA beats handcrafted statistics ($p \le 0.013$), but untrained Quotient-ZCA-Rand shows no significant gap ($p = 0.11$). On Dev-19, $W = 64$ achieved the lowest tFPR across tested horizons ($32$--$256$).
 
-Neither the tested baseline hyperparameters nor window length alone explains the lead over deep baselines on Archive-118. Tuning Centered-AE, NCAD, and Centered-CATCH across six Dev-19 configurations brings only modest gains: Centered-AE reaches 0.668, NCAD reaches 0.605, and Centered-CATCH improves from 0.331 to 0.355 (24.14\% tFPR). All three stay 0.141--0.455 behind Quotient-ZCA (raw $p \le 1.2\times 10^{-8}$).
+Neither the tested baseline hyperparameters nor window length alone explains the lead over deep baselines on Main-118. Tuning Centered-AE, NCAD, and Centered-CATCH across six Dev-19 configurations brings only modest gains: Centered-AE reaches 0.668, NCAD reaches 0.605, and Centered-CATCH improves from 0.331 to 0.355 (24.14\% tFPR). All three stay 0.141--0.455 behind Quotient-ZCA (raw $p \le 1.2\times 10^{-8}$).
 
 Shortening windows from 320 to 64 steps improves every tested model and halves Centered-CATCH's false-alarm rate (to 11.43\%). At matched window lengths Quotient-ZCA stays ahead. It leads NCAD by 0.179 and Centered-CATCH by 0.372 at 64 steps, with similar margins at 320 steps (raw $p \le 3.5\times 10^{-8}$).
 
@@ -105,36 +110,36 @@ On exact-null Probe~S3f, ambient null shifts leave Resolvent unchanged within nu
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig5a_calibration_split.pdf}
-\caption{Two-regime calibration split under cal0.005: holdout hFPR, audited 320-step clean-context $\mathrm{FPR}_{\mathrm{clean}}$ (triangles), and raw tFPR on Archive-118 and Holdout-131 (0.5\% dashed).}
+\includegraphics[width=0.93\columnwidth]{figures/fig5a_calibration_split.pdf}
+\caption{Two-regime calibration split under cal0.005: holdout hFPR, audited 320-step clean-context $\mathrm{FPR}_{\mathrm{clean}}$ (triangles), and raw tFPR on Main-118 and Holdout-131 (0.5\% dashed).}
 \label{fig:calib_split}
 \end{figure}
 
 \subsubsection{Where False Alarms Come From: Clean-Context FPR and Block Bootstrap}
-Post-fault window overlap accounts for only a minor share of test false-alarm overshoot (Fig.~\ref{fig:calib_split}). Filtering to nominal steps with 320 fault-free preceding steps ($\mathrm{FPR}_{\mathrm{clean}}$) retains 78\%--95\% of nominal timestamps across all three cohorts. Most of the test-minus-holdout gap survives this filter: 73.5\% on Holdout-131 and 88.5\% on Archive-118 for Quotient-ZCA. These shares are descriptive, because masking changes the evaluated timestamps. Overlap steps do alarm at higher rates (1.9\%--6.5\% across suites), yet Quotient-ZCA-Rand, Centered-MultiLag, and HAI~22.04 show the same clean-context persistence.
+Post-fault window overlap accounts for only a minor share of test false-alarm overshoot (Fig.~\ref{fig:calib_split}). Filtering to nominal steps with 320 fault-free preceding steps ($\mathrm{FPR}_{\mathrm{clean}}$) retains 78\%--95\% of nominal timestamps across all three cohorts. Most of the test-minus-holdout gap survives this filter: 73.5\% on Holdout-131 and 88.5\% on Main-118 for Quotient-ZCA. These shares are descriptive, because masking changes the evaluated timestamps. Overlap steps do alarm at higher rates (1.9\%--6.5\% across suites), yet Quotient-ZCA-Rand, Centered-MultiLag, and HAI~22.04 show the same clean-context persistence.
 
-Moving-block bootstrap resamples ($L = 64$, 200 draws across $N_{\mathrm{cal}}$) isolate inter-block distribution shift as the main remaining driver across all 268 streams. At short calibration lengths ($N_{\mathrm{cal}} = 250$), serial overlap raises 95th-percentile Holdout-131 FPR above IID resampling (5.99\% vs.\ 0.93\%). Both finite-sample and overlap effects subside near target by $N_{\mathrm{cal}} = 4{,}000$ (0.65\%), yet chronological splits still overshoot on all three cohorts. On Archive-118 the 95th-percentile test FPR reaches 37.3\%, compared with 1.22\% when block-resampled.
+Moving-block bootstrap resamples ($L = 64$, 200 draws across $N_{\mathrm{cal}}$) isolate inter-block distribution shift as the main remaining driver across all 268 streams. At short calibration lengths ($N_{\mathrm{cal}} = 250$), serial overlap raises 95th-percentile Holdout-131 FPR above IID resampling (5.99\% vs.\ 0.93\%). Both finite-sample and overlap effects subside near target by $N_{\mathrm{cal}} = 4{,}000$ (0.65\%), yet chronological splits still overshoot on all three cohorts. On Main-118 the 95th-percentile test FPR reaches 37.3\%, compared with 1.22\% when block-resampled.
 
 Excess false alarms also concentrate in a small outlier tail. Quotient-ZCA holds 95.6\% of evaluation streams below 5\% tFPR, compared with 41.0\% for Centered-CATCH and 21.2\% for TimesNet. Cohort medians stay under 0.8\%. Static SPOT trims medians below 0.41\% but leaves 11 outlier streams above 5\%.
 
 \subsubsection{Event Length, Data-Split Checks, and Per-Dataset Leaders}
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/fig5b_event_length.pdf}
-\caption{Event-length grouped Archive-118 pA@5 across short ($L \le 32$), medium, and long fault streams versus random-alarm expectation $\mathrm{EpA@5}_{\mathrm{null}}$.}
+\includegraphics[width=0.93\columnwidth]{figures/fig5b_event_length.pdf}
+\caption{Event-length grouped Main-118 pA@5 across short ($L \le 32$), medium, and long fault streams versus random-alarm expectation $\mathrm{EpA@5}_{\mathrm{null}}$.}
 \label{fig:event_length}
 \end{figure}
-Grouping Archive-118 by median fault length highlights where short windows excel (Fig.~\ref{fig:event_length}). Quotient-ZCA leads both short-fault ($L \le 32$) and medium-fault cohorts well above random alarms. On long-fault streams ($> 256$ steps), random alarms approach ceiling pA@5, yet Quotient-ZCA and Quotient-DSM retain positive Exc.ER ($+0.077$ and $+0.080$) where NCAD drops near zero.
+Grouping Main-118 by median fault length highlights where short windows excel (Fig.~\ref{fig:event_length}). Quotient-ZCA leads both short-fault ($L \le 32$) and medium-fault cohorts well above random alarms. On long-fault streams ($> 256$ steps), random alarms approach ceiling pA@5, yet Quotient-ZCA and Quotient-DSM retain positive Exc.ER ($+0.077$ and $+0.080$) where NCAD drops near zero.
 
-Three subset checks rule out splice or chronology artifacts. Dropping reversed Daphnet S06R01E2 leaves Quotient-ZCA ahead of Centered-MultiLag, Centered-AE, Centered-Brenier, NCAD, and Centered-CATCH across 248 chronological streams ($p < 0.001$). On the 72 official separate splits (MSL, SMAP, SMD, PSM), Quotient-ZCA beats every deep baseline at 0.842 pA@5 ($p < 0.002$). Simpler models score higher there, however. Centered-MultiLag reaches 0.861 without a significant gap, and damping-matched flat features lead at 0.868 ($p = 0.027$). Quotient-ZCA also ranks first numerically across 39 uninterrupted stitched streams (28 under a stricter $1.5\times$ gap rule). Leaders vary by dataset. Quotient-ZCA leads SMD, CreditCard, and SVDB. Quotient-DSM leads MSL, OPPORTUNITY, Daphnet, and Exathlon. Centered-Brenier leads GECCO, and Quotient-ZCA-Rand leads MITDB and CICIDS. On SMAP, the largest archive dataset (40 streams), the Table~\ref{tab:arch118} means imply that Centered-MultiLag leads at about 0.875 against 0.809 for Quotient-ZCA. Centered-MultiLag also leads single-stream PSM at 0.796 with 0.12\% tFPR, ahead of Quotient-DSM at 0.741 and Quotient-ZCA at 0.708.
+Three subset checks rule out splice or chronology artifacts. Dropping reversed Daphnet S06R01E2 leaves Quotient-ZCA ahead of Centered-MultiLag, Centered-AE, Centered-Brenier, NCAD, and Centered-CATCH across 248 chronological streams ($p < 0.001$). On the 72 official separate splits (MSL, SMAP, SMD, PSM), Quotient-ZCA beats every deep baseline at 0.842 pA@5 ($p < 0.002$), though Centered-MultiLag reaches 0.861 and damping-matched flat features lead at 0.868 ($p = 0.027$). Quotient-ZCA also ranks first numerically across 39 uninterrupted stitched streams (28 at a $1.5\times$ gap rule). Leaders vary by dataset. Quotient-ZCA leads SMD, CreditCard, and SVDB. Quotient-DSM leads MSL, OPPORTUNITY, Daphnet, and Exathlon. Centered-Brenier leads GECCO, and Quotient-ZCA-Rand leads MITDB and CICIDS. Centered-MultiLag leads SMAP at 0.875 vs.\ 0.809 for Quotient-ZCA. It also leads single-stream PSM at 0.796 with 0.12\% tFPR, ahead of Quotient-DSM at 0.741 and Quotient-ZCA at 0.708.
 
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
-\emph{Reference choice and Ridge trade-off:} Quotient-ZCA is our frozen reference, not a universal default. Fixed Ridge beats Quotient-ZCA on Archive-118 pA@5 (0.824 vs.\ 0.809), and Quotient-ZCA edges it on Holdout-131 (0.846 vs.\ 0.842). Resolvent's distinct gain is quiet-axis stability (Probes~S3/S3f), for which it gives up sensitivity to null-space shifts. Quotient-DSM retains the Probe~S2 midpoint gap.
+\emph{Reference choice and Ridge trade-off:} Quotient-ZCA is our frozen reference, not a universal default. Fixed Ridge beats Quotient-ZCA on Main-118 pA@5 (0.824 vs.\ 0.809), and Quotient-ZCA edges it on Holdout-131 (0.846 vs.\ 0.842). Resolvent's distinct gain is quiet-axis stability (Probes~S3/S3f), for which it gives up sensitivity to null-space shifts. Quotient-DSM retains the Probe~S2 midpoint gap.
 
-\emph{Frozen test-time scope:} Every model evaluated here stays frozen at test time, which keeps its additive invariance and deterministic bounds exact. Comparing frozen window centering against online weight-updating detectors under non-stationary drift remains an open direction for future work.
+\emph{Frozen test-time scope:} Every model evaluated here stays frozen at test time, keeping additive invariance and bounds exact. Comparing frozen centering with online-adaptive detectors under drift remains future work.
 
 \emph{Centering, geometry, and causal learning:} Centering drives gains across all suites but leaves plateaus past 64 steps unidentifiable. A linear level monitor catches them but failed on Daphnet rotations at 47.04\% tFPR. Ramps keep a nonzero slope and stay visible. Sphere gains are regime-dependent (flat features lead 72 official splits; Quotient-ZCA leads flat features on HAI~22.04).
 
-\emph{Calibration shift, pointwise F1, and scope:} Clean-context and block-bootstrap tests implicate inter-block shift beyond sample size or overlap. Eleven outlier streams span 10.6\%--100.0\% tFPR, and sparse alarms keep Pt-F1 modest. Cluster CIs stay positive against Centered-AE, NCAD, Centered-TimesNet, and Centered-CATCH, yet cross zero against Centered-MultiLag on Archive-118 and Centered-Brenier on Holdout-131 (95.4\% ECG, floor 0.250). Tuning and matched-window controls do not make the baselines optimal, and HAI~22.04 tests one plant ($G = 1$).
+\emph{Calibration shift, pointwise F1, and scope:} Clean-context and block-bootstrap tests implicate inter-block shift beyond sample size or overlap. Eleven outlier streams span 10.6\%--100.0\% tFPR, and sparse alarms keep Pt-F1 modest. Cluster CIs stay positive against Centered-AE, NCAD, Centered-TimesNet, and Centered-CATCH, yet cross zero against Centered-MultiLag on Main-118 and Centered-Brenier on Holdout-131 (95.4\% ECG, floor 0.250). Tuning and matched-window controls do not make the baselines optimal, and HAI~22.04 tests one plant ($G = 1$).
