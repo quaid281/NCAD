@@ -4,7 +4,7 @@
 \subsection{Strictly Causal Formulation and Three-Stage Pipeline}
 \label{subsec:problem}
 
-An unsupervised monitor scores $K$-sensor snapshots $\mathbf{x}_t \in \mathbb{R}^K$ one step at a time, using present and past inputs only. It alerts when score $s_t$ exceeds a threshold $\tau_{99.5}$ calibrated on earlier healthy data. Each healthy series splits forward in time into five blocks ($\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q, \mathcal{X}_{\mathrm{cal}}, \mathcal{X}_{\mathrm{hold}}$) before the unseen test stream $\mathcal{X}_{\mathrm{te}}$ (Section~\ref{subsec:exp_split}).
+An unsupervised monitor scores each incoming multivariate snapshot $\mathbf{x}_t \in \mathbb{R}^K$ one step at a time, using present and past inputs only, and alerts when its score crosses a frozen healthy threshold $\tau_{99.5}$. Each healthy series splits chronologically into five disjoint blocks before the unseen test stream $\mathcal{X}_{\mathrm{te}}$. Training $\mathcal{X}_{\mathrm{tr}}$ fits Phase 1, validation blocks $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ govern early stopping, Phase-2 gating, and scoring-filter estimation, calibration $\mathcal{X}_{\mathrm{cal}}$ locks the cutoff, and holdout $\mathcal{X}_{\mathrm{hold}}$ checks healthy false alarms (split ratios and file boundaries appear in Section~\ref{subsec:exp_split}).
 
 \begin{figure*}[t]
 \centering
@@ -105,8 +105,6 @@ Unlike regularized whitening ($1/\sqrt{\lambda_i + \delta}$),~\eqref{eq:spectral
 \subsection{Structural Properties, Blind Spots, and Complexity}
 \label{subsec:complexity}
 
-Three built-in properties govern the causal forward pass without auxiliary loss penalties or post-hoc clipping.
-
 \noindent\emph{Bounded Weights and Finite Correction Capacity:} Because~\eqref{eq:milstein_update} forms a convex combination of decayed weights and $\pm W_{\max}$, zero-initialized fast weights and biases stay inside $[-W_{\max}, +W_{\max}]$ for any finite drive. Combined with RMS-bounded features ($\|\boldsymbol{\phi}_{t,k}\|_1 < d_{\mathrm{ca3}} = 24$), each channel has a finite shift ceiling:
 \begin{equation}
 \begin{aligned}
@@ -132,4 +130,4 @@ A ramp opens the slow-error gate when its slope either outpaces adaptation above
 \end{equation}
 yielding approximate boundary $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$, tested in Section~\ref{subsec:res_theory}. It marks the internal gate midpoint~\eqref{eq:plateau_gate} in compressed residual units rather than an alarm cutoff or raw sensor rate; CA-NeuralBTSP gates per channel without channel-fraction scaling.
 
-\noindent\emph{Computational Complexity:} Trainable parameters scale quadratically with channel width: $K^2 + 42K + 3{,}348$ for NeuralBTSP and $K^2 + 44K + 3{,}346$ for CA-NeuralBTSP. They range from 3,436 at two sensors to 14,526 at 86, and univariate streams use 3,441. Mutable online state stores 51 scalars per sensor, excluding frozen Phase-1 weights, the covariance filter, and univariate buffers. In float64, this takes 28.7 kibibytes at 72 channels and 34.3 kibibytes at 86. Per-step cost is quadratic in peer mixing and linear in feature width.
+\noindent\emph{Computational Complexity:} Trainable parameters scale as $K^2 + 42K + 3{,}348$ for NeuralBTSP and $K^2 + 44K + 3{,}346$ for CA-NeuralBTSP, spanning 3,436 at two sensors to 14,526 at 86 (3,441 univariate). Mutable online state stores 51 scalars per sensor (28.7 kibibytes at 72 channels and 34.3 at 86 in float64, excluding frozen weights, filter, and univariate buffers). Per-step cost is quadratic in peer mixing and linear in feature width.

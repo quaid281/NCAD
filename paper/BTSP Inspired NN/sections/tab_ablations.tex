@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.4pt}
-\caption{Controlled Component Ablations, CA-NeuralBTSP Isolation, and Follow-Up Circuit Controls (Pooled-35, Shared Phase-1)}
+\caption{Controlled Component Ablations, CA-NeuralBTSP Isolation, and Follow-Up Circuit Controls (Pooled-35)}
 \label{tab:ablations}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=5.0] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=2.2] S[table-format=1.2] @{}}
 \toprule
@@ -16,6 +16,7 @@ w/o Slow-Error Gate ($g_{\mathrm{plat}} \equiv 1$) & 5497 & 0.827 & 0.631 & 0.64
 w/o Milstein Bounds (Additive Update) & 5497 & 0.858 & 0.661 & 0.663 & 0.806 & 0.127 & 1.64 & 1.56 & 6.40 \\
 w/o Meta-BPTT (Fixed) & 5497 & 0.847 & 0.632 & 0.664 & 0.769 & 0.150 & 2.10 & 1.51 & 2.08 \\
 Linear LOO Peer Enc. & 23854 & 0.884 & 0.695 & 0.692 & 0.828 & 0.118 & 1.36 & 1.26 & 1.85 \\
+w/o Peer-Only Mask (Self-Vis.) & 5497 & 0.838 & 0.621 & 0.648 & 0.768 & 0.154 & 6.76 & 2.98 & 1.43 \\
 \addlinespace[1.5pt]
 B: A + Sigmoid Rate Only & 5497 & 0.861 & 0.655 & 0.662 & 0.796 & 0.128 & 1.66 & 1.37 & 2.16 \\
 C: A + Per-Chan. Rate Only (ReLU) & 5525 & 0.846 & 0.649 & 0.675 & 0.830 & \bfseries 0.188 & 5.48 & 2.35 & 2.17 \\
@@ -31,8 +32,9 @@ CA + Clipped Delta (Scaled, $W_{\max}\boldsymbol{\Delta}$) & 5553 & 0.889 & 0.69
 CA + Clipped Delta (Unscaled, $\boldsymbol{\Delta}$) & 5553 & 0.891 & 0.699 & 0.743 & 0.764 & 0.083 & 0.96 & 0.72 & 2.41 \\
 $\text{H}_{\mathrm{sig}}$-Clip: $\text{H}_{\mathrm{sig}}$ + Scaled Clipped Delta & 5497 & 0.893 & 0.709 & \bfseries 0.752 & 0.773 & 0.080 & \underline{0.93} & \underline{0.71} & 2.40 \\
 CA Single-Pop. (In-Place, CA Sched.) & 5553 & \bfseries 0.903 & \bfseries 0.736 & 0.739 & 0.857 & 0.094 & 1.08 & 0.89 & 2.26 \\
+CA w/o Peer-Only Mask (Self-Vis.) & 5553 & 0.832 & 0.678 & 0.651 & 0.755 & 0.129 & 6.33 & 2.66 & 1.26 \\
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Top: drop-one ablations of NeuralBTSP (A); middle: CA-NeuralBTSP isolation (s4: stride 4, $L_{\mathrm{ep}}\le 128$, 93.3k steps; s1: stride 1, $L_{\mathrm{ep}}\le 192$, 428.9k steps); bottom: follow-up controls on identical Phase-1 checkpoints ($\{42, 123, 456\}$, $0.0\%$ non-finite). $\max|\mathbf{W}|$ reports stream-means of per-run peak magnitudes (global max $\le 2.500$ for bounded/clipped rows). Best \textbf{bold}; second-best \underline{underlined}.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Top: drop-one ablations of NeuralBTSP (A); middle: CA-NeuralBTSP isolation (s4: stride 4, $L_{\mathrm{ep}}\le 128$, 93.3k steps; s1: stride 1, $L_{\mathrm{ep}}\le 192$, 428.9k steps); bottom: follow-up controls ($\{42, 123, 456\}$, $0.0\%$ non-finite). Linear LOO and Self-Vis.\ retrain Phase 1 from identical seeds; all other rows share Phase-1 checkpoints. $\max|\mathbf{W}|$: stream-means of peak magnitudes (global $\le 2.500$ for bounded/clipped). Best \textbf{bold}; second \underline{underlined}.}
 \end{table*}

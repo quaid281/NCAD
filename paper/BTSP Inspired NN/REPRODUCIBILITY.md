@@ -60,7 +60,10 @@ python scripts/generate_neural_btsp_results_figures.py
 # 3. Recompute 50-shift model-specific circular-shift nulls & dispersion (Pooled-35, HAI 22.04, Archive-118/TE-131 NLMS)
 python scripts/run_btsp_r4_null_dispersion.py
 
-# 4. Compile NeuralBTSP.tex and run full IEEE TNNLS quality gates (<=13 pages, 0 Overfull hbox, 0 AI/readability warnings, 0 undefined acronyms)
+# 4. Run Pooled-35 peer-only off-diagonal mask ablation (NeuralBTSP and CA-NeuralBTSP)
+python scripts/run_btsp_peer_mask_ablation.py
+
+# 5. Compile NeuralBTSP.tex and run full IEEE TNNLS quality gates (<=13 pages, 0 Overfull hbox, 0 AI/readability warnings, 0 undefined acronyms)
 python scripts/build_and_verify_manuscript.py --paper-dir "paper/BTSP Inspired NN" --enforce-page-limit
 python .agents/skills/beautiful-research-tables/scripts/audit_latex_tables.py "paper/BTSP Inspired NN"
 ```
