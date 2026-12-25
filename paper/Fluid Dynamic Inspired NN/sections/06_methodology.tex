@@ -1,12 +1,12 @@
 \section{Methodology}
 \label{sec:method}
 
-Tracing one 64-step window from a nine-sensor water stream shows the four stages (Fig.~\ref{fig:arch}). \emph{Stage~A (Quotient Map)} removes each sensor's window mean in float64 without scaling variance and keeps shape $64 \times 9$. \emph{Stage~B (Multiscale Causal Encoder)} lifts the nine sensors to 32 channels across three dilated blocks and pools seven statistics per channel (224 values) linearly to 31 coordinates. \emph{Stage~C (Anchored Inverse-Gnomonic Lift)} centers those coordinates, scales by one training scalar, appends a fixed anchor, and normalizes to $\mathbb{S}^{31} \subset \mathbb{R}^{32}$ so latitude encodes magnitude. \emph{Stage~D (Permanent Normal Memory)} scores that point against a frozen training summary. Quotient-ZCA does so in closed form with resolvent ZCA, and Quotient-DSM uses a small trained score network. Stage~1 fits the encoder for six epochs under VICReg variance--covariance terms \cite{bardes2022vicreg} and freezes it; deployment runs a single forward pass with zero post-processing.
+Tracing one 64-step window from a nine-sensor water stream shows the four stages (Fig.~\ref{fig:arch}). \emph{Stage~A (Quotient Map)} removes each sensor's window mean in float64 without scaling variance and keeps shape $64 \times 9$. \emph{Stage~B (Multiscale Causal Encoder)} lifts the nine sensors to 32 channels across three dilated blocks and pools seven statistics per channel (224 values) linearly to 31 coordinates. \emph{Stage~C (Anchored Inverse-Gnomonic Lift)} centers those coordinates, scales by one training scalar, appends a fixed anchor, and normalizes to $\mathbb{S}^{31} \subset \mathbb{R}^{32}$ so latitude encodes magnitude. \emph{Stage~D (Permanent Normal Memory)} scores that point against a frozen training summary. Quotient-ZCA does so in closed form with resolvent ZCA, and Quotient-DSM uses a small trained score network. Offline encoder training fits Stage~B for six epochs under VICReg variance and covariance terms \cite{bardes2022vicreg}, and offline memory fitting determines Stage~D in closed form or by score-network training. Deployment executes causal Stages~A--D in a single forward pass with zero post-processing.
 
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig1_quotient_memory_arch.pdf}
+\includegraphics[width=0.82\textwidth]{figures/fig1_quotient_memory_arch.pdf}
 \caption{Offset-Invariant Quotient Normal-Memory separating offline fit (dashed) from frozen inference (solid). Stage~A removes constant offsets ($\mathbf{P}_W \mathbf{X}_t$, $+15\sigma$ error $\le 1.4\!\times\!10^{-6}$), Stage~B encodes causal features ($R = 43$), Stage~C lifts pre-sphere norm onto $\mathbb{S}^{31}$, and Stage~D scores Quotient-ZCA (11.7k, ceiling $31.62$) or Quotient-DSM (20.1k, SiLU MLP). VICReg labels denote its variance and covariance terms only.}
 \label{fig:arch}
 \end{figure*}
@@ -16,14 +16,36 @@ Tracing one 64-step window from a nine-sensor water stream shows the four stages
 
 Consider a multivariate stream of length $T$ with $K$ sensor channels. At each step, the detector reads only the trailing 64-step window $\mathbf{X}_t \in \mathbb{R}^{W \times K}$, five times shorter than in 320-step NCAD \cite{carmona2021neural}. From that window, it outputs a causal anomaly score $s_t$ and raises a binary alarm $\mathbb{I}(s_t > \tau)$ against one frozen threshold.
 
-To separate model fitting, early stopping, threshold calibration, and clean false-alarm checks without future leakage, each nominal stream splits forward into five chronological blocks. The opening prefix $\mathcal{X}_{\mathrm{tr}}$ fits the model on at most 1{,}536 strided windows and fits a float64 channel scaler (unit scale below $10^{-8}$, floor 0.01). Next, a 22\% buffer (at least 416 steps) divides across a 64-step gap into early-stopping validation $\mathcal{X}_{\mathrm{sel}}$ and up to 2{,}048 auxiliary tuning windows $\mathcal{X}_q$. Finally, the last 35\% halves across a 64-step gap into calibration $\mathcal{X}_{\mathrm{cal}}$, which locks $\tau$, and nominal holdout $\mathcal{X}_{\mathrm{hold}}$, which measures false alarms on unseen healthy data. Neither quotient head reads $\mathcal{X}_q$, and closed-form Quotient-ZCA also skips $\mathcal{X}_{\mathrm{sel}}$.
+To separate model fitting, early stopping, calibration, and holdout checks without future leakage, each nominal stream splits forward into five chronological blocks (illustrative widths):
 
-All models score identical timestamps by aligning block evaluation windows to the 320-step baseline horizon. Because each gap matches our 64-step window, our detectors share zero raw samples across blocks, even on the shortest stream (Daphnet S09R01E0: 176 calibration and 113 holdout windows). Neighboring 320-step validation blocks can share up to 255 context samples.
+\begin{center}
+\vspace{-5pt}
+\begin{tikzpicture}[x=\columnwidth, y=0.60cm, font=\scriptsize]
+  \draw[fill=blue!10, draw=blue!50!black] (0.00,0) rectangle (0.37,0.42) node[pos=.5] {$\mathcal{X}_{\mathrm{tr}}$ (Fit)};
+  \draw[fill=gray!25, draw=gray!60!black] (0.37,0) rectangle (0.41,0.42);
+  \draw[fill=teal!10, draw=teal!50!black] (0.41,0) rectangle (0.55,0.42) node[pos=.5] {$\mathcal{X}_{\mathrm{sel}}$};
+  \draw[fill=gray!25, draw=gray!60!black] (0.55,0) rectangle (0.59,0.42);
+  \draw[fill=teal!10, draw=teal!50!black] (0.59,0) rectangle (0.69,0.42) node[pos=.5] {$\mathcal{X}_{q}$};
+  \draw[fill=gray!25, draw=gray!60!black] (0.69,0) rectangle (0.73,0.42);
+  \draw[fill=orange!15, draw=orange!60!black] (0.73,0) rectangle (0.86,0.42) node[pos=.5] {$\mathcal{X}_{\mathrm{cal}}$};
+  \draw[fill=yellow!15, draw=orange!60!black] (0.86,0) rectangle (1.00,0.42) node[pos=.5] {$\mathcal{X}_{\mathrm{hold}}$};
+  \node[below, font=\fontsize{6}{7}\selectfont] at (0.185,0) {Encoder/Mem.};
+  \node[below, font=\fontsize{6}{7}\selectfont] at (0.48,0) {Stop};
+  \node[below, font=\fontsize{6}{7}\selectfont] at (0.64,0) {Aux.};
+  \node[below, font=\fontsize{6}{7}\selectfont] at (0.795,0) {Cutoff $\tau$};
+  \node[below, font=\fontsize{6}{7}\selectfont] at (0.93,0) {Holdout};
+\end{tikzpicture}
+\vspace{-5pt}
+\end{center}
+
+Prefix $\mathcal{X}_{\mathrm{tr}}$ fits models on at most 1{,}536 strided windows and a float64 channel scaler (unit scale below $10^{-8}$, floor 0.01). Next, a 22\% block of at least 416 steps splits across a gray gap into validation $\mathcal{X}_{\mathrm{sel}}$ and up to 2{,}048 auxiliary windows $\mathcal{X}_q$. The final 35\% halves across a second gap into calibration $\mathcal{X}_{\mathrm{cal}}$ and holdout $\mathcal{X}_{\mathrm{hold}}$.
+
+Neither quotient head reads $\mathcal{X}_q$, and closed-form Quotient-ZCA also skips $\mathcal{X}_{\mathrm{sel}}$. Aligning evaluation to the 320-step baseline horizon makes every detector score identical timestamps. Because each gap equals our 64-step window, our models share zero raw samples across blocks even on the shortest stream (Daphnet S09R01E0: 176 calibration and 113 holdout windows), whereas 320-step baselines share up to 255 context samples.
 
 \subsection{Stage A: Finite-Window Offset-Invariant Quotient Map}
 \label{subsec:quotient}
 
-Subtracting only the training mean leaves test offsets intact. We therefore remove the additive translation group $G_{\mathbf{c}}(\mathbf{X}) = \mathbf{X} + \mathbf{1}_W \mathbf{c}^\top$ ($\mathbf{c} \in \mathbb{R}^K$). Stage~A casts each window to float64, applies the orthogonal projector $\mathbf{P}_W = \mathbf{I}_W - \frac{1}{W}\mathbf{1}_W\mathbf{1}_W^\top$, and casts back to float32.
+Here, the term quotient refers to treating two windows as equivalent whenever they differ only by a constant offset in each sensor channel. Window centering maps every window in that equivalence class to a single offset-free representative. Subtracting only the training mean leaves test offsets intact, so we remove the additive translation group $G_{\mathbf{c}}(\mathbf{X}) = \mathbf{X} + \mathbf{1}_W \mathbf{c}^\top$ ($\mathbf{c} \in \mathbb{R}^K$). Stage~A casts each window to float64, applies the orthogonal projector $\mathbf{P}_W = \mathbf{I}_W - \frac{1}{W}\mathbf{1}_W\mathbf{1}_W^\top$, and casts back to float32.
 \begin{equation}
 \begin{aligned}
 Q(\mathbf{X}_t) &= \mathbf{P}_W \mathbf{X}_t^{(64)} = \mathbf{X}_t^{(64)} - \mathbf{1}_W \boldsymbol{\mu}_{W,t}^\top, \\
@@ -32,7 +54,7 @@ Q(\mathbf{X}_t) &= \mathbf{P}_W \mathbf{X}_t^{(64)} = \mathbf{X}_t^{(64)} - \mat
 \end{aligned}
 \label{eq:quotient_map}
 \end{equation}
-Two windows match after centering if and only if they differ by a constant shift, so $Q$ is a maximal invariant under $G_{\mathbf{c}}$. It preserves dynamics and commutes with orthogonal rotations ($Q(\mathbf{X}\mathbf{R}) = Q(\mathbf{X})\mathbf{R}$). Three consequences follow, each verified in Section~\ref{sec:results}. Constant shifts cancel to within $1.4\times 10^{-6}$ relative error at $+15\sigma$ in float32. A step change leaves a transient that peaks when half the window has crossed it and vanishes 63 steps after onset. A constant plateau past that point is undetectable without other changes in dynamics.
+Two windows match after centering if and only if they differ by a constant shift, so $Q$ is a maximal invariant under $G_{\mathbf{c}}$. It preserves dynamics and commutes with orthogonal rotations ($Q(\mathbf{X}\mathbf{R}) = Q(\mathbf{X})\mathbf{R}$). Three consequences follow, each verified in Section~\ref{sec:results}. Constant shifts cancel to within $1.4\times 10^{-6}$ relative error at $+15\sigma$ in float32. Across a step transition, the centered perturbation energy peaks halfway through the window before returning to zero 63 steps after onset; anomaly scores likewise settle within this 64-step window. A constant plateau past that horizon is undetectable without concurrent changes in dynamics.
 
 \subsection{Stages B and C: Multiscale Encoder and Inverse-Gnomonic Lift}
 \label{subsec:encoder}
@@ -41,7 +63,7 @@ All encoder hyperparameters (width $F = 32$, kernel $k = 3$, dilations 1, 4, and
 
 \subsubsection{Causal Dilated Backbone and Seven-Statistic Readout}
 Stage~B lifts the $K$ channels to $\mathbf{H}^{(0)} \in \mathbb{R}^{F \times W}$ with a $1 \times 1$ convolution. Three residual blocks with dilations 1, 4, and 16 then produce $\mathbf{H}^{(3)}$. Each block applies per-timestep LN, a left-padded depthwise convolution, GELU, and a pointwise layer with a skip connection. This gives a convolutional receptive field of $R = 43$ steps, a 64-step centering and pooling horizon, and zero lookahead.
-We pool seven causal statistics across $\mathbf{H}^{(0)}$ and $\mathbf{H}^{(3)}$ ($\epsilon_r = 10^{-6}$, tail length 8) to summarize short spikes and window-wide spread; Section~\ref{subsec:res_ablations} tests whether all seven are needed.
+We pool seven causal statistics across shallow features $\mathbf{H}^{(0)}$ and deep features $\mathbf{H}^{(3)}$ ($\epsilon_r = 10^{-6}$). Endpoints $\mathbf{h}_{0,\mathrm{end}}$ and $\mathbf{h}_{3,\mathrm{end}}$ capture immediate step features, while window RMS vectors $\mathbf{r}_0$ and $\mathbf{r}_3$ measure overall energy. Total variation (TV) vectors $\mathbf{v}_0$ and $\mathbf{v}_3$ sum step-to-step changes, and shallow tail RMS $\mathbf{r}_{0,\mathrm{tail}}$ isolates magnitude over the last eight steps. Section~\ref{subsec:res_ablations} tests smaller subsets.
 \begin{equation}
 \begin{aligned}
 \mathbf{h}_{m,\mathrm{end}} &= \mathbf{H}^{(m)}_{:,W}, \qquad
@@ -53,10 +75,15 @@ We pool seven causal statistics across $\mathbf{H}^{(0)}$ and $\mathbf{H}^{(3)}$
 \end{equation}
 Concatenating all seven vectors gives $\mathbf{p}_t \in \mathbb{R}^{224}$, mapped linearly to 31 pre-sphere coordinates $\mathbf{u}_t = \mathbf{W}_{\mathrm{out}}\mathbf{p}_t + \mathbf{b}_{\mathrm{out}}$.
 
-\subsubsection{Stage 1 Variance-Covariance Training and Inverse-Gnomonic Lift}
-Stage~1 spreads the 31 coordinates with the variance and covariance terms of VICReg \cite{bardes2022vicreg}, using single windows without augmentations in batches of up to 128. The variance term penalizes any coordinate whose batch standard deviation falls below one. The covariance term (weight 0.04) removes correlations between coordinates. A constant output has zero covariance, so covariance-only training admits collapse without preserving variance; Section~\ref{sec:results} tracks rank and raw trace. Untrained controls skip Stage~1.
+\subsubsection{Offline Encoder Training and Inverse-Gnomonic Lift}
+Offline encoder training spreads the $D = 31$ pre-sphere coordinates using the variance and covariance regularization terms of VICReg \cite{bardes2022vicreg} over single-window batches of size $B \le 128$ without data augmentations:
+\begin{equation}
+\mathcal{L}_{\mathrm{enc}} = \underbrace{\frac{1}{D}\sum_{j=1}^{D}\max(0,\, 1 - s_j)}_{\text{Variance regularization}} + \underbrace{\frac{0.04}{D}\sum_{i \neq j} C_{ij}^{2}}_{\text{Covariance regularization}},
+\label{eq:enc_loss}
+\end{equation}
+where $s_j = \bigl(\frac{1}{B}\sum_{b=1}^{B}(u_{b,j} - \bar{u}_j)^2 + 10^{-4}\bigr)^{1/2}$ denotes each coordinate's batch standard deviation with a $10^{-4}$ floor, and $\mathbf{C} = \frac{1}{\max(B-1,\, 1)}\mathbf{U}_c^\top \mathbf{U}_c$ is the sample covariance of batch-centered features $\mathbf{U}_c$. The variance penalty pushes coordinate spread to at least one, whereas the covariance penalty encourages decorrelation without guaranteeing exact independence. A constant output has zero covariance, so covariance-only training admits collapse without preserving spread (Section~\ref{sec:results}). Untrained controls skip this offline training phase.
 
-With the encoder frozen, one float64 training pass fits the mean $\bar{\mathbf{u}}$ and one shared root-mean-square (RMS) scale $\rho_u$ for all 31 coordinates. An additive $10^{-4}$ variance floor ($\rho_u \ge 0.01$) keeps quiet axes from amplifying drift. Stage~C forms $\mathbf{u}_t^{\mathrm{s}} = (\mathbf{u}_t - \bar{\mathbf{u}})/\rho_u$ and applies an anchored inverse-gnomonic lift onto the upper unit hemisphere with anchor $\sqrt{31}$.
+With the encoder frozen, one float64 training pass fits the mean $\bar{\mathbf{u}}$ and one shared RMS scale $\rho_u$ for all 31 coordinates. An additive $10^{-4}$ variance floor ($\rho_u \ge 0.01$) prevents division by tiny training scales along low-variance coordinates. Stage~C forms $\mathbf{u}_t^{\mathrm{s}} = (\mathbf{u}_t - \bar{\mathbf{u}})/\rho_u$ and applies an anchored inverse-gnomonic lift onto the upper unit hemisphere with anchor $\sqrt{31}$.
 \begin{equation}
 \mathbf{z}_t = \frac{\bigl[\mathbf{u}_t^{\mathrm{s}};\; \sqrt{d - 1}\bigr]}{\max\!\left(\bigl\|\bigl[\mathbf{u}_t^{\mathrm{s}};\; \sqrt{d - 1}\bigr]\bigr\|_2,\; 10^{-6}\right)} \in \mathbb{S}^{d-1}.
 \label{eq:gnomonic}
@@ -69,7 +96,7 @@ Plain unit-norm projection erases length and fails on flat signals. The appended
 Given frozen training embeddings $\mathcal{Z}_{\mathrm{tr}} = \{\mathbf{z}_n\}_{n=1}^{N_{\mathrm{tr}}} \subset \mathbb{S}^{31}$, we pair the encoder with Quotient-ZCA or Quotient-DSM with no post-processing filters (Algorithm~\ref{alg:qmem}).
 
 \subsubsection{Reference Head A: Closed-Form Resolvent Quotient-ZCA}
-Standard whitening divides by tiny eigenvalues and magnifies benign drift along near-null directions. Our resolvent head computes a damped Mahalanobis distance that whitens active axes and suppresses near-zero-variance axes. On $\mathcal{Z}_{\mathrm{tr}}$ in float64, we compute mean $\bar{\mathbf{z}}$, eigendecomposition $\hat{\boldsymbol{\Sigma}} = \mathbf{V}\operatorname{diag}(\lambda_1, \dots, \lambda_d)\mathbf{V}^\top$, and its positive part $\hat{\boldsymbol{\Sigma}}_+$ with $\lambda_i^+ = \max(\lambda_i, 0)$. Setting $u = 10^{-3}$ defines a resolvent square-root precision generalizing ZCA whitening \cite{kessy2018optimal} and Mahalanobis OOD scoring \cite{lee2018simple}.
+The eigenvalues $\lambda_1, \dots, \lambda_d$ of the training covariance $\hat{\boldsymbol{\Sigma}}$ measure how much nominal variability occurs along each latent direction. Directions with tiny eigenvalues are low-variance, or quiet, directions, whereas directions with large eigenvalues carry active nominal motion. Standard whitening divides by $\sqrt{\lambda_i}$, which assigns large weights to small eigenvalues and causes minor perturbations along quiet directions to trigger false alarms. Our resolvent head instead computes a damped Mahalanobis distance that whitens active axes while suppressing gain on low-variance axes. On $\mathcal{Z}_{\mathrm{tr}}$ in float64, we compute mean $\bar{\mathbf{z}}$, eigendecomposition $\hat{\boldsymbol{\Sigma}} = \mathbf{V}\operatorname{diag}(\lambda_1, \dots, \lambda_d)\mathbf{V}^\top$, and its positive part $\hat{\boldsymbol{\Sigma}}_+$ with $\lambda_i^+ = \max(\lambda_i, 0)$. Setting $u = 10^{-3}$ defines a resolvent square-root precision generalizing ZCA whitening \cite{kessy2018optimal} and Mahalanobis OOD scoring \cite{lee2018simple}.
 \begin{equation}
 \begin{aligned}
 \boldsymbol{\Omega}^{1/2} &= \hat{\boldsymbol{\Sigma}}_+^{1/2}(\hat{\boldsymbol{\Sigma}}_+ + u\mathbf{I})^{-1} = \mathbf{V}\operatorname{diag}\!\left(\frac{\sqrt{\lambda_i^+}}{\lambda_i^+ + u}\right)\mathbf{V}^\top, \\
@@ -78,7 +105,29 @@ s_t^{\mathrm{ZCA}} &= \left\|\boldsymbol{\Omega}^{1/2}(\mathbf{z}_t - \bar{\math
 \end{aligned}
 \label{eq:qzca}
 \end{equation}
-The same score is the norm of a Tikhonov-regularized solution \cite{tikhonov1977solutions}. This head is damped ZCA, not strict whitening: training eigenvalues map to $\lambda^2/(\lambda + u)^2$, which approaches one well above $u$.
+This head acts as a Tikhonov-regularized damped ZCA transform \cite{tikhonov1977solutions}, mapping training eigenvalues to $\lambda^2/(\lambda + u)^2$ so active directions stay whitened while quiet directions vanish below $u$.
+
+Ridge precision $g_R(\lambda) = 1/\sqrt{\lambda+u}$ stays flat near $1/\sqrt{u}$ on quiet axes, whereas resolvent gain $g(\lambda) = \sqrt{\lambda}/(\lambda+u)$ turns toward zero:
+\begin{center}
+\vspace{-5pt}
+\begin{tikzpicture}[font=\scriptsize, x=0.88cm, y=0.52cm]
+  \draw[->, gray!70!black] (0,0) -- (5.4,0) node[right] {$\lambda$};
+  \draw[->, gray!70!black] (0,0) -- (0,2.35) node[above] {Gain};
+  \fill[blue!5] (0,0) rectangle (2.0,2.2);
+  \node[font=\fontsize{6}{7}\selectfont, text=blue!50!black] at (0.98,1.25) {Quiet ($\lambda \ll u$)};
+  \node[font=\fontsize{6}{7}\selectfont, text=black!65] at (3.75,2.05) {Active ($\lambda > u$)};
+  \draw[dashed, gray!70!black] (2.0,0) -- (2.0,2.2) node[below, pos=0, font=\fontsize{6}{7}\selectfont] {$u = 10^{-3}$};
+  \draw[dotted, gray!60!black] (0,0.99) -- (2.0,0.99) node[left, pos=0, font=\fontsize{6}{7}\selectfont] {15.8};
+  \draw[dotted, gray!60!black] (0,1.98) -- (2.0,1.98) node[left, pos=0, font=\fontsize{6}{7}\selectfont] {31.6};
+  \draw[thick, red!70!black, dashed, domain=0:5.1, samples=60] plot (\x, {0.0625 / sqrt(exp(2.302585*(\x-5)) + 0.001)});
+  \draw[thick, blue!75!black, domain=0:5.1, samples=60] plot (\x, {0.0625 * sqrt(exp(2.302585*(\x-5))) / (exp(2.302585*(\x-5)) + 0.001)});
+  \draw[thick, red!70!black, dashed] (2.75,1.58) -- (3.20,1.58) node[right, font=\fontsize{6}{7}\selectfont] {Ridge $g_R(\lambda)$};
+  \draw[thick, blue!75!black] (2.75,1.18) -- (3.20,1.18) node[right, font=\fontsize{6}{7}\selectfont] {Resolvent $g(\lambda)$};
+  \node[below, font=\fontsize{6}{7}\selectfont] at (0.15,0) {$10^{-5}$};
+  \node[below, font=\fontsize{6}{7}\selectfont] at (5.0,0) {$1$};
+\end{tikzpicture}
+\vspace{-5pt}
+\end{center}
 
 Together, the sphere lift and spectral damping bound how sharply any latent perturbation moves the score, with spectral gain peaking at $1/(2\sqrt{u})$ at eigenvalue $u$.
 \begin{equation}
@@ -88,9 +137,9 @@ Together, the sphere lift and spectral damping bound how sharply any latent pert
 \end{aligned}
 \label{eq:lipschitz}
 \end{equation}
-At $u = 10^{-3}$, a move on $\mathbb{S}^{31}$ changes the score by at most 15.81 times its length. The factor is 2.84 in standardized pre-sphere coordinates, and scores are capped at 31.62. None of these limits bounds raw inputs. Ridge at $4u = 4\times 10^{-3}$ shares the 31.62 ceiling and 15.81 rate, and fixed Ridge at $u$ caps at 63.25. Scaling scores and cutoffs together leaves alarms unchanged.
+At our default damping, a move on the unit sphere shifts scores by at most 15.81 times its length (2.84 pre-sphere), capping Quotient-ZCA at 31.62. Matched Ridge shares this ceiling, whereas fixed Ridge caps at 63.25; neither bound limits raw inputs.
 
-Resolvent differs from Ridge on quiet axes. Its gain vanishes as $\lambda_i \to 0$, so benign drift along a quiet axis barely moves the score relative to the cutoff (Probes~S3/S3f). The price is a second blind spot along $\ker(\hat{\boldsymbol{\Sigma}}_+)$, and zero covariance collapses all scores. Null-space shifts are ignored exactly in ambient coordinates. Renormalizing them onto the sphere leaks a small second-order term, a 2.99\% contraction at $\|\mathbf{v}\|_2 = 0.25$. Matched Ridge ($4u$) can move by up to $\|\mathbf{v}\|_2/\sqrt{4u}$ and suppresses quiet drift less. Neither head uses Stage-2 backpropagation.
+Perturbations lying strictly in $\ker(\hat{\boldsymbol{\Sigma}}_+)$ leave ambient resolvent scores unchanged, while zero covariance collapses all scores. Adding a null perturbation onto the unit sphere pushes off the surface, and radial renormalization slightly rescales active coordinates. For tangent steps, this scaling is second-order (a 2.99\% contraction at perturbation norm 0.25), whereas matched Ridge can still amplify quiet-axis drift. Both resolvent and Ridge operators are fitted in closed form without additional backpropagation.
 
 \subsubsection{Complementary Head B: Multi-Scale Score Field (Quotient-DSM)}
 To model curved normal clusters on $\mathbb{S}^{31}$, Quotient-DSM uses a SiLU score MLP with two hidden layers of width $H = 64$ and 8{,}416 weights. It trains over log-uniform noise $\sigma \in [0.05, 0.30]$ with normalized log-scale $\tilde{\sigma} \in [-1, 1]$ \cite{vincent2011connection, song2019generative} ($\sigma_{\min} = 0.05$).
@@ -106,7 +155,7 @@ This score is a gradient-magnitude heuristic rather than an anomaly probability;
 \subsection{Parameters, Complexity, and Memory}
 \label{subsec:complexity}
 
-Both detectors run in constant time per step regardless of $T$. The encoder uses $32K + 10{,}751$ weights, which averages 11.7k on Main-118 and 10.9k on Holdout-131. The score MLP brings Quotient-DSM to 20.1k and 19.3k. Step cost scales as $O(WKF + WF^2 + d^2)$ for Quotient-ZCA and $O(WKF + WF^2 + dH + H^2)$ for Quotient-DSM. At $K = 9$ these are 241.4k and 248.7k multiply--accumulate (MAC) operations. Total memory at that width, with activations and the input buffer, is 70.5 kibibytes (KiB) for Quotient-ZCA and 95.1~KiB for Quotient-DSM.
+Both detectors run in constant time per step regardless of $T$. The encoder uses $32K + 10{,}751$ weights (11.7k mean on Main-118, 10.9k Holdout-131), and the score MLP brings Quotient-DSM to 20.1k and 19.3k. Step cost scales as $O(WKF + WF^2 + d^2)$ for Quotient-ZCA and $O(WKF + WF^2 + dH + H^2)$ for Quotient-DSM, totaling 241.4k and 248.7k multiply--accumulate (MAC) operations at $K = 9$ with 70.5~kibibytes (KiB) and 95.1~KiB memory.
 
 \begin{algorithm}[t]
 \caption{Offset-Invariant Quotient Normal-Memory Fit and Deployment}
@@ -116,7 +165,7 @@ Both detectors run in constant time per step regardless of $T$. The encoder uses
 \Require Splits $\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}$ (DSM), $\mathcal{X}_{\mathrm{cal}}$; test stream $\{\mathbf{x}_t\}$
 \Ensure Causal scores $\{s_t\}$ and alarms $\{a_t\}$ (no post-processing)
 \State Fit float64 scaler on $\mathcal{X}_{\mathrm{tr}}$; sample $N_{\mathrm{tr}} \le 1{,}536$ strided 64-step windows.
-\State Train encoder 6 ep.\ (variance-covariance \cite{bardes2022vicreg}; 0-ep.\ skips); freeze, fit $(\bar{\mathbf{u}}, \rho_u)$, lift $\mathcal{Z}_{\mathrm{tr}}$~\eqref{eq:gnomonic}.
+\State Offline encoder training (6 ep.\ \cite{bardes2022vicreg}; 0-ep.\ skips); freeze, fit $(\bar{\mathbf{u}}, \rho_u)$, lift $\mathcal{Z}_{\mathrm{tr}}$~\eqref{eq:gnomonic}.
 \State \textbf{Head A:} Closed-form $\bar{\mathbf{z}}, \boldsymbol{\Omega}^{1/2}$~\eqref{eq:qzca}. \textbf{Head B:} Train MLP~\eqref{eq:dsm_loss} on $\mathcal{Z}_{\mathrm{tr}}$ (early stop on $\mathcal{X}_{\mathrm{sel}}$).
 \State Freeze static cutoff $\tau$ (cal0.005 or static SPOT) on $\mathcal{X}_{\mathrm{cal}}$.
 \For{each trailing 64-step window $\mathbf{X}_t$ at deployment}

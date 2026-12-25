@@ -1,7 +1,7 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.0pt}
+\setlength{\tabcolsep}{1.5pt}
 \caption{Synthetic Stress Probes ($K = 9$), Paired Statistical Contrasts (cal0.005), and Follow-Up Exact VUS \& Miss-Aware Delay}
 \label{tab:probes_stats}
 \begin{tabular*}{\textwidth}{
@@ -22,9 +22,9 @@
 \toprule
 \multicolumn{11}{@{}l}{\textbf{(a) Synthetic Stress Probes: Three-Fault Envelope (A1--A3), $+15\sigma$ Offset Parity (B1), and Step Settling (B2; cal0.005)}} \\
 \midrule
-& \multicolumn{2}{c}{\textbf{A1: 12-Step Impulse}} & \multicolumn{2}{c}{\textbf{A2: $+5\sigma$ DC (800-st)}} & \multicolumn{2}{c}{\textbf{A3: $2\times$ Freq.\ (800-st)}} & \multicolumn{2}{c}{\textbf{B1: $+15\sigma$ Offset}} & \multicolumn{2}{c}{\textbf{B2: Step Recov.\ (st)}} \\
+& \multicolumn{2}{c}{\textbf{A1: Short Impulse}} & \multicolumn{2}{c}{\textbf{A2: Sustained DC}} & \multicolumn{2}{c}{\textbf{A3: 2$\times$ Freq.\ Shift}} & \multicolumn{2}{c}{\textbf{B1: Offset Inv.}} & \multicolumn{2}{c}{\textbf{B2: Step Recov.\ (st)}} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
-\textbf{Model} & {\textbf{ER $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Onset $\uparrow$}} & {\textbf{After 320}} & {\textbf{After 320 $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Nom.\ (\%)}} & {\textbf{$\Delta$FPR (pp)}} & {\textbf{$+5\sigma$ $\downarrow$}} & {\textbf{$+10\sigma$ $\downarrow$}} \\
+\textbf{Model} & {\textbf{ER $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Onset ER $\uparrow$}} & {\textbf{Late ER}} & {\textbf{Late ER $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Nom.\ (\%)}} & {\textbf{Shift (pp)}} & {\textbf{$+5\sigma$ $\downarrow$}} & {\textbf{$+10\sigma$ $\downarrow$}} \\
 \midrule
 \textbf{Quotient-ZCA (Ref.)} & \bfseries 1.000 & \bfseries 0.914 & \bfseries 1.000 & 0.007 & 0.123 & 0.757 & 0.80 & 0.00 & 62.0 & \bfseries 65.0 \\
 \textbf{Quotient-DSM (Alt.)} & \bfseries 1.000 & 0.464 & \bfseries 1.000 & 0.005 & 0.129 & 0.816 & 0.45 & 0.00 & 63.3 & \underline{66.0} \\
@@ -36,14 +36,14 @@ NCAD ($W = 320$, 265.5k) & 0.000 & 0.017 & 0.444 & 0.002 & 0.001 & 0.490 & 0.57 
 Linear level monitor$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \bfseries 1.000 & \bfseries 0.572 & 0.839 & 0.72 & 0.00 & {--} & {--} \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
+\vspace{4pt}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
     l l l r c r r c S[table-format=1.3]
     @{}
 }
 \toprule
-\multicolumn{9}{@{}l}{\textbf{(b) Paired Contrasts (Focal Minus Comparator; Stream-Level Bootstrap + Holm $p$ vs.\ Dataset-Level Equal-Weight $\Delta$ + Hierarchical Cluster CI)}} \\
+\multicolumn{9}{@{}l}{\textbf{(b) Paired Statistical Contrasts (Focal Minus Comparator; Stream Bootstrap + Holm $p$ vs.\ Dataset Equal-Weight $\Delta$ + Cluster CI)}} \\
 \midrule
 & & & \multicolumn{3}{c}{\textbf{Stream-Level Unit ($n = 117/118$ or $131$)}} & \multicolumn{3}{c}{\textbf{Dataset-Level Unit ($G = 9$ or $G = 3$)}} \\
 \cmidrule(lr){4-6} \cmidrule(lr){7-9}
@@ -72,7 +72,7 @@ Linear level monitor$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \
  & Quotient-ZCA vs.\ Centered-CATCH & pA@5 & $+0.282$ & $[+0.238,\, +0.326]$ & $1.9\!\times\!10^{-18}$ & $+0.234$ & $[+0.119,\, +0.361]$ & 0.250 \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
+\vspace{4pt}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
     l l
@@ -92,7 +92,7 @@ Linear level monitor$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \
 \midrule
 & & \multicolumn{2}{c}{\textbf{Exact VUS ($W = 64$)}} & \multicolumn{4}{c}{\textbf{Frozen cal0.005 ($p_{99.5}$)}} & \multicolumn{3}{c}{\textbf{Static SPOT ($q = 10^{-3}$)}} \\
 \cmidrule(lr){3-4} \cmidrule(lr){5-8} \cmidrule(lr){9-11}
-\textbf{Cohort} & \textbf{Model} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{VUS-ROC $\uparrow$}} & {\textbf{Miss (\%) $\downarrow$}} & {\textbf{Cond.\ (st)}} & {\textbf{Cens.\ (st) $\downarrow$}} & {\textbf{$\le 64$ (\%) $\uparrow$}} & {\textbf{Miss (\%) $\downarrow$}} & {\textbf{Cond.\ (st)}} & {\textbf{Cens.\ (st) $\downarrow$}} \\
+\textbf{Cohort} & \textbf{Model} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{VUS-ROC $\uparrow$}} & {\textbf{Miss (\%) $\downarrow$}} & {\textbf{Det.\ Delay}} & {\textbf{Cens.\ Delay $\downarrow$}} & {\textbf{$\le 64$ (\%) $\uparrow$}} & {\textbf{Miss (\%) $\downarrow$}} & {\textbf{Det.\ Delay}} & {\textbf{Cens.\ Delay $\downarrow$}} \\
 \midrule
 \multirow{3}{*}{Main-118 ($n = 117$)}
  & Quotient-ZCA (Ref.) & 0.243 & 0.668 & 28.5 & 103.6 & 143.5 & 53.7 & 44.3 & 126.3 & 206.6 \\
@@ -106,5 +106,5 @@ Linear level monitor$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \
 \bottomrule
 \end{tabular*}
 \vspace{1.5pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} (a) After 320: recall on $[320, 800)$; B1 err.\ $\le 1.4\!\times\!10^{-6}$ (NCAD $62\%$ of $\tau$); B2: steps to 16 quiet steps ($^{\ddagger}$0--2 alarms; $^{\dagger}$CPU ref.). (b) 4{,}000-resample stream bootstrap + Holm $p$ ($m = 18/13/3$); cluster CI + sign-flip $p$ ($G = 9$ min $0.004$, $G = 3$ min $0.250$). (c) Exact VUS \cite{paparrizos2022volume}; Cond.: detected-only delay (unbolded); Cens.: misses get full duration; $\le 64$: share caught within 64 steps.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} (a) Late ER: recall on $[320, 800)$; B1 max diff.\ $\le 1.4\!\times\!10^{-6}$ (NCAD $62\%$ of $\tau$); B2: steps to 16 observations below cutoff ($^{\ddagger}$0--2 alarms; $^{\dagger}$CPU ref.). (b) 4{,}000-resample stream bootstrap + Holm $p$ ($m = 18/13/3$); cluster CI + sign-flip $p$ ($G = 9$ min $0.004$, $G = 3$ min $0.250$). (c) Delay in steps (st); Exact VUS \cite{paparrizos2022volume}; Det.\ Delay: conditional over detected events (unbolded); Cens.\ Delay: misses assigned full fault duration; $\le 64$: caught within 64 steps.}
 \end{table*}

@@ -71,7 +71,7 @@ PCA-LinPred-LN & 0.513 & 0.259 & 0.168 & 0.447 & 0.134 & 0.057 & 0.83 & 2.56 & 0
 \midrule
 & \multicolumn{4}{c}{\textbf{Pooled Ranking (58 Attacks)}} & \multicolumn{5}{c}{\textbf{Frozen Static cal0.005 ($p_{99.5}$)}} & \multicolumn{2}{c}{\textbf{Files \& Bound}} & {\textbf{SPOT}} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-10} \cmidrule(lr){11-12} \cmidrule(lr){13-13}
-\textbf{Model ($W = 64$)} & {\textbf{pA@5 $\uparrow$}} & {\textbf{SD}} & {\textbf{Exact $\uparrow$}} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{hFPR (\%)}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{Clean (\%) $\downarrow$}} & {\textbf{4-File $\uparrow$}} & {\textbf{Max}} & {\textbf{tFPR (\%) $\downarrow$}} \\
+\textbf{Model ($W = 64$)} & {\textbf{pA@5 $\uparrow$}} & {\textbf{Seed SD}} & {\textbf{Exact $\uparrow$}} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{Pt-F1 $\uparrow$}} & {\textbf{hFPR (\%)}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{Clean (\%) $\downarrow$}} & {\textbf{Run Mean $\uparrow$}} & {\textbf{Max}} & {\textbf{tFPR (\%) $\downarrow$}} \\
 \midrule
 Centered-MultiLag (0 backprop) & \bfseries 0.828 & 0.000 & \bfseries 0.836 & \underline{0.213} & \bfseries 0.759 & 0.309 & 0.53 & 0.65 & 0.63 & \bfseries 0.841 & 394.5 & \underline{0.14} \\
 Quotient-ZCA-Rand (0-ep.) & \underline{0.807} & 0.023 & \underline{0.810} & \bfseries 0.270 & \underline{0.575} & \bfseries 0.334 & 0.45 & \bfseries 0.41 & \bfseries 0.31 & \underline{0.775} & 13.9 & 0.16 \\

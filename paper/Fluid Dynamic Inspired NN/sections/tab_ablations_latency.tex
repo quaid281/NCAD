@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.2pt}
-\caption{Follow-Up Centering, Geometry, Precision, Pooling, Classical Controls, GECCO ($K = 9$) Efficiency, and VICReg Objective Ablation}
+\caption{Ablation Studies, Streaming Latency, and Objective Analysis: (a) Representation, Geometry, Precision, Pooling, and Classical Controls; (b) GECCO Efficiency; (c) Neural Objective and Epoch Trade-Offs}
 \label{tab:ablations}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -18,7 +18,7 @@
     @{}
 }
 \toprule
-\multicolumn{9}{@{}l}{\textbf{(a) Centering $2\times 2$, Geometry, Equal-Budget Precision (Shared Encoder), Pooling Readout, and Classical Controls ($W = 64$, cal0.005)}} \\
+\multicolumn{9}{@{}l}{\textbf{(a) Representation, Geometry, Precision (Shared Encoder), Pooling Readout, and Classical Controls ($W = 64$, cal0.005)}} \\
 \midrule
 & \multicolumn{4}{c}{\textbf{Main-118 ($n = 118$, 9 Datasets)}} & \multicolumn{4}{c}{\textbf{Holdout-131 ($n = 131$, 3 Datasets)}} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-9}
@@ -51,7 +51,7 @@ Centered-Raw-PCA-ZCA (0 backprop) & 0.423 & 0.221 & 8.29 & 0.394 & 0.756 & 0.570
 \bottomrule
 \end{tabular*}
 
-\vspace{1.2pt}
+\vspace{2pt}
 
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -85,7 +85,7 @@ Centered-MultiLag & 64 & 0.0 & \bfseries 0.69 & \bfseries 0.19 & 9.14 & \bfserie
 \bottomrule
 \end{tabular*}
 
-\vspace{1.5pt}
+\vspace{2pt}
 
 \setlength{\tabcolsep}{1.1pt}
 \begin{tabular*}{\textwidth}{
@@ -108,11 +108,11 @@ Centered-MultiLag & 64 & 0.0 & \bfseries 0.69 & \bfseries 0.19 & 9.14 & \bfserie
     @{}
 }
 \toprule
-\multicolumn{15}{@{}l}{\textbf{(c) Causal VICReg Objective Ablation: Pre-/Post-Sphere Rank $r_{\mathrm{eff}}$, Raw $\mathrm{tr}(\hat{\mathbf{C}})$, RMS Scale $\rho_u$, and Ranking (Three Seeds, cal0.005)}} \\
+\multicolumn{15}{@{}l}{\textbf{(c) Causal VICReg Objective Ablation: Pre-/Post-Sphere Rank $r_{\mathrm{eff}}$, Raw Trace $\mathrm{tr}(\hat{\mathbf{C}})$, RMS Scale $\rho_u$, and Ranking (Three Seeds, cal0.005)}} \\
 \midrule
 & & \multicolumn{6}{c}{\textbf{Main-118 ($n = 118$, Floor Hits 0.0\%)}} & \multicolumn{7}{c}{\textbf{HAI 22.04 ($K = 86$, Floor Hits 0.0\%, Pooled 58 Attacks)}} \\
 \cmidrule(lr){3-8} \cmidrule(lr){9-15}
-\textbf{Objective ($w_v, w_c$)} & {\textbf{Ep.}} & {\textbf{Pre $r$}} & {\textbf{Post $r$}} & {\textbf{$\mathrm{tr}(\hat{\mathbf{C}})$}} & {\textbf{$\rho_u$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{tFPR}} & {\textbf{Pre $r$}} & {\textbf{$\mathrm{tr}(\hat{\mathbf{C}})$}} & {\textbf{$\rho_u$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{SD}} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{tFPR}} \\
+\textbf{Objective ($w_v, w_c$)} & {\textbf{Epochs}} & {\textbf{Pre $r_{\mathrm{eff}}$}} & {\textbf{Post $r_{\mathrm{eff}}$}} & {\textbf{$\mathrm{tr}(\hat{\mathbf{C}})$}} & {\textbf{RMS $\rho_u$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{tFPR}} & {\textbf{Pre $r_{\mathrm{eff}}$}} & {\textbf{$\mathrm{tr}(\hat{\mathbf{C}})$}} & {\textbf{RMS $\rho_u$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{Seed SD}} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{tFPR}} \\
 \midrule
 NoTraining ($0, 0$) & 0 & 9.10 & 9.34 & 0.92 & 0.16 & 0.804 & 6.07 & 9.75 & 0.26 & 0.09 & 0.807 & 0.023 & 0.270 & 0.41 \\
 VarOnly ($1, 0$) & 1 & 4.08 & 4.51 & 6.64 & 0.43 & \bfseries 0.822 & \underline{5.02} & 2.31 & 3.18 & 0.32 & 0.754 & 0.039 & 0.218 & 0.52 \\
@@ -130,5 +130,5 @@ CovOnly ($0, 1.0$)$^{\dagger}$ & 1 & 14.66 & 14.38 & 0.37 & 0.10 & 0.784 & 6.18 
 
 \vspace{1pt}
 
-\noindent\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (tFPR \%; Macro3: ScaleNorm $0.6779 >$ unscaled $0.6778$). (a) SharedAlpha No-Sphere: 0.762 (5.70\%) Main-118, 0.826 (1.22\%) Holdout; pooling rows retrain the 6-ep.\ encoder (HAI pA@5/VUS-PR/tFPR\%: No-Tail/TV 0.708/0.202/0.55\%, Deep-Only 0.719/0.166/0.55\%, Last-Step 0.734/0.143/0.64\% vs.\ Ref.\ 0.680/0.185/0.66\%). (b) i9-14900KF 1T CPU / RTX 5090 GPU ($^{\ast}$joint fit). (c) $^{\dagger}$Exploratory CovOnly never replaces frozen Ref.\ (weight 1.0 ep.\ 6: 0.749 Main-118, 0.799/0.296 HAI); Main-118 SD 0.005--0.015; HAI Post $r$ 1.36--26.41, VUS-PR SD 0.006--0.028; zero runs hit raw RMS $< 0.01$ ($\min\rho_u$: 0.014 Main-118, 0.032 HAI, 0.043 Dev-19).}
+\noindent\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (tFPR in \%; Macro3: ScaleNorm $0.6779 >$ unscaled $0.6778$). (a) Pooling rows retrain the 6-ep.\ encoder (HAI numbers in Section~\ref{subsec:res_ablations}). (b) GECCO hardware: i9-14900KF 1T CPU / RTX 5090 GPU ($^{\ast}$joint fit). (c) $^{\dagger}$Exploratory CovOnly runs never replace frozen Ref.\ (Main-118 SD 0.005--0.015; HAI Post $r_{\mathrm{eff}}$ 1.36--26.41; zero runs hit the 0.01 RMS floor).}
 \end{table*}
