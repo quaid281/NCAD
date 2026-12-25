@@ -223,8 +223,8 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
     pts_p = _extract_rows("prospective131", p131_keep) + _extract_scaled_ca_points("prospective131")
 
     _apply_ieee_style()
-    fig, ax = plt.subplots(figsize=(IEEE_COL_W, 2.18))
-    fig.subplots_adjust(left=0.145, right=0.985, top=0.810, bottom=0.165)
+    fig, ax = plt.subplots(figsize=(IEEE_COL_W, 2.28))
+    fig.subplots_adjust(left=0.145, right=0.985, top=0.818, bottom=0.158)
     style_subtle_grid(ax, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
 
     def _color_pair(lbl: str) -> tuple[str, str]:
@@ -256,12 +256,12 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
         ax.scatter([x], [y], s=sz, marker=mk, facecolor=fc, edgecolor=ec, lw=0.85, zorder=zo, label="_nolegend_")
 
     a_pos = {
-        "CA-NeuralBTSP": (8.6, 0.916, "left"),
-        "NeuralBTSP": (8.6, 0.822, "left"),
-        "NeuralDelta FWP": (2.3, 0.956, "left"),
-        "Online LOO NLMS": (1.88, 0.735, "left"),
-        "NeuralBTSP (No Plast.)": (43.0, 0.775, "center"),
-        "NCAD": (4.6, 0.592, "left"),
+        "CA-NeuralBTSP": (10.5, 0.896, "left"),
+        "NeuralBTSP": (10.5, 0.818, "left"),
+        "NeuralDelta FWP": (8.2, 0.975, "left"),
+        "Online LOO NLMS": (2.75, 0.718, "left"),
+        "NeuralBTSP (No Plast.)": (43.0, 0.768, "center"),
+        "NCAD": (4.8, 0.596, "left"),
         "DCdetector": (13.2, 0.438, "left"),
         "PCA-LinPred": (1.02, 0.430, "left"),
         "Anomaly Transf.": (14.5, 0.352, "right"),
@@ -281,7 +281,7 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
             textcoords="data",
             ha=ha,
             va="center",
-            fontsize=6.4,
+            fontsize=6.3,
             fontweight=fw,
             color=col,
             arrowprops={"arrowstyle": "-", "color": "#888888", "lw": 0.5, "shrinkA": 1.2, "shrinkB": 2.8},
@@ -289,10 +289,11 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
         )
 
     p_pos = {
-        "NeuralBTSP": (0.41, 0.946, "left", "NeuralBTSP (TE)"),
-        "CA-NeuralBTSP": (0.37, 0.735, "left", "CA-NeuralBTSP (TE)"),
-        "Online LOO NLMS": (0.37, 0.625, "left", "LOO NLMS (TE)"),
-        "NCAD": (1.52, 0.568, "left", "NCAD (TE)"),
+        "CA-NeuralBTSP": (0.26, 0.990, "left", "CA-NeuralBTSP (TE)"),
+        "NeuralBTSP": (1.68, 0.990, "left", "NeuralBTSP (TE)"),
+        "NeuralDelta FWP": (0.98, 0.728, "left", "FWP (TE)"),
+        "Online LOO NLMS": (0.26, 0.602, "left", "LOO NLMS (TE)"),
+        "NCAD": (1.58, 0.556, "left", "NCAD (TE)"),
         "CATCH": (14.2, 0.556, "left", "CATCH (TE)"),
     }
     for lbl, x, y in pts_p:
@@ -307,7 +308,7 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
                 textcoords="data",
                 ha=ha,
                 va="center",
-                fontsize=6.4,
+                fontsize=6.3,
                 fontweight=fw,
                 color=col,
                 arrowprops={"arrowstyle": "-", "color": "#888888", "lw": 0.5, "shrinkA": 1.2, "shrinkB": 2.8},
@@ -315,10 +316,11 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
             )
 
     ax.set_xscale("log")
-    ax.set_xlim(0.35, 78.0)
-    ax.set_ylim(0.24, 0.99)
+    ax.set_xlim(0.25, 75.0)
+    ax.set_ylim(0.24, 1.035)
     ax.set_xticks([0.5, 1, 2, 5, 10, 20, 40])
     ax.set_xticklabels(["0.5%", "1%", "2%", "5%", "10%", "20%", "40%"])
+    ax.set_yticks([0.4, 0.6, 0.8, 1.0])
     ax.set_xlabel("Test FPR (%, log scale, lower is better)")
     ax.set_ylabel("Event-Ranking pAUC@5%")
     _place_tight_top_legend(ax, ncol=2, y_anchor=1.015, columnspacing=0.60, handletextpad=0.22, fontsize=6.9)
@@ -441,15 +443,15 @@ def build_fig4_theory_and_ghl(preview_dir: Path | None = None) -> None:
     abs_pts = sweep[sweep["emp_escaped"] == 0]
     esc_pts = sweep[sweep["emp_escaped"] == 1]
 
-    ax1.scatter(abs_pts["eta"], abs_pts["mu_dot"], s=18, facecolor=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2], lw=0.65, alpha=0.92, zorder=3, label="Absorbed")
-    ax1.scatter(esc_pts["eta"], esc_pts["mu_dot"], s=18, facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.65, alpha=0.92, zorder=3, label=r"Escape ($|V_d|>\theta_{\mathrm{plat}}$)")
-    ax1.plot(curve["eta"], curve["theo_crit"], color=SUNSET_LOW_PLATEAU, lw=1.6, zorder=4, label="Approx. Linearized Bound")
-    ax1.plot(curve["eta"], curve["emp_crit"], color=SUNSET_RAMP[2], lw=1.45, ls="--", zorder=4, label="Empirical")
+    ax1.scatter(abs_pts["eta"], abs_pts["mu_dot"], s=18, facecolor=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2], lw=0.65, alpha=0.92, zorder=3, label="Compensated by adaptation")
+    ax1.scatter(esc_pts["eta"], esc_pts["mu_dot"], s=18, facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.65, alpha=0.92, zorder=3, label="Error exceeds gate midpoint")
+    ax1.plot(curve["eta"], curve["theo_crit"], color=SUNSET_LOW_PLATEAU, lw=1.6, zorder=4, label="Approx. linearized bound")
+    ax1.plot(curve["eta"], curve["emp_crit"], color=SUNSET_RAMP[2], lw=1.45, ls="--", zorder=4, label="Empirical transition")
 
     ax1.annotate(
         f"Boundary r = {float(th_json['boundary_r']):.3f}\nRegime agree = {100.0 * float(th_json['sweep_regime_agreement']):.1f}%",
-        xy=(0.132, 0.0026),
-        fontsize=7.3,
+        xy=(0.130, 0.0014),
+        fontsize=7.2,
         color="#222222",
         bbox={"boxstyle": "round,pad=0.24", "facecolor": "#ffffff", "edgecolor": CHURKIN_NEUTRAL_LINE, "lw": 0.65, "alpha": 0.94},
         zorder=5,
@@ -459,7 +461,7 @@ def build_fig4_theory_and_ghl(preview_dir: Path | None = None) -> None:
     ax1.set_ylim(7e-5, 0.14)
     ax1.set_xlabel(r"Learned Plasticity Rate $\eta$")
     ax1.set_ylabel(r"Ramp Rate $\dot{\mu}$ (log scale)")
-    _place_tight_top_legend(ax1, ncol=2, y_anchor=1.015, columnspacing=0.65, handletextpad=0.30)
+    _place_tight_top_legend(ax1, ncol=2, y_anchor=1.015, columnspacing=0.48, handletextpad=0.24, handlelength=1.15, fontsize=6.8)
     ax1.set_title(r"(a) Slow-Ramp Internal Boundary ($\theta_{\mathrm{plat}}$)", pad=23)
 
     style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
@@ -490,8 +492,8 @@ def build_fig4_theory_and_ghl(preview_dir: Path | None = None) -> None:
     ax2.set_ylim(0.0, 0.55)
     ax2.set_yticks([0.0, 0.2, 0.4])
     ax2.set_ylabel("Metric / FPR (0 to 1)")
-    _place_tight_top_legend(ax2, ncol=3, y_anchor=1.04, columnspacing=0.55, handletextpad=0.25, handlelength=1.1)
-    ax2.set_title("(b) Decomposed Readouts: GHL-14 vs. Active-11", pad=19)
+    _place_tight_top_legend(ax2, ncol=3, y_anchor=1.05, columnspacing=0.55, handletextpad=0.25, handlelength=1.1)
+    ax2.set_title("(b) Decomposed Readouts: GHL-14 vs. Active-11", pad=23)
 
     _save_tight_fig_bundle(fig, "theory_phase_boundary", preview_dir=preview_dir)
     plt.close(fig)
