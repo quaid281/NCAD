@@ -277,17 +277,27 @@ def _draw_padlock(ax: plt.Axes, cx: float, cy: float, color: str = C_SLATE) -> N
 
 def _draw_mini_waveforms(ax: plt.Axes, x: float, y: float, w: float, h: float) -> None:
     _rbox(ax, x, y, w, h, "#FFFFFF", C_SLATE, lw=0.8, r=0.06, zorder=3)
-    t = np.linspace(0.0, 1.0, 90)
+    # Streaming history up to current step t (blank to the right = unseen future, strictly causal)
+    x_left = x + 0.06
+    x_now = x + w * 0.78
+    t = np.linspace(0.0, 1.0, 80)
     traces = [
-        0.16 * np.sin(11 * t) + 0.06 * np.cos(23 * t),
-        0.12 * np.sin(7 * t + 0.8) + 0.18 * (t > 0.52),
-        0.10 * np.cos(15 * t) + 0.25 * np.exp(-((t - 0.72) / 0.045) ** 2),
+        0.16 * np.sin(10 * t) + 0.06 * np.cos(21 * t),
+        0.12 * np.sin(7 * t + 0.8) + 0.18 * (t > 0.56),
+        0.10 * np.cos(14 * t) + 0.24 * np.exp(-((t - 0.86) / 0.08) ** 2),
         0.09 * np.sin(9 * t - 0.4) - 0.10 * t,
     ]
     colors = [C_SLATE, C_TEAL, C_PLUM, C_SUB]
+    # Subtle highlight band & dashed vertical cursor marking single-timestep slice x_t
+    ax.add_patch(Rectangle((x_now - 0.045, y + 0.03), 0.09, h - 0.06, facecolor=C_SLATE_LT, edgecolor="none", zorder=3.5))
+    ax.plot([x_now, x_now], [y + 0.03, y + h - 0.03], color=C_CORAL, ls="--", lw=0.85, zorder=4.5)
     for idx, (tr, col) in enumerate(zip(traces, colors)):
         base_y = y + h * (0.82 - idx * 0.21)
-        ax.plot(x + 0.06 + (w - 0.12) * t, base_y + tr * 0.22, color=col, lw=0.85, zorder=5)
+        px = x_left + (x_now - x_left) * t
+        py = base_y + tr * 0.22
+        ax.plot(px, py, color=col, lw=0.8, alpha=0.58, zorder=5)
+        ax.scatter([px[-1]], [py[-1]], s=13, facecolor=col, edgecolor="#FFFFFF", lw=0.45, zorder=7)
+    ax.text(x_now + 0.065, y + 0.05, r"$t$", fontsize=7.0, color=C_CORAL, fontweight="bold", ha="left", va="bottom", zorder=7)
 
 
 def _draw_asinh_icon(ax: plt.Axes, cx: float, cy: float, size: float = 0.50) -> None:
