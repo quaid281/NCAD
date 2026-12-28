@@ -552,6 +552,7 @@ def build_figure(preview_png: Path | None = None) -> None:
     ax.text(6.89, 3.87, r"$\mathbf{W}_{\mathrm{base}}$ (frozen)", fontsize=7.3, color=C_SLATE, fontweight="bold", ha="center", va="top", zorder=7)
 
     _arrow(ax, (7.36, 4.18), (8.725, 4.18), C_SLATE, lw=0.95)
+    ax.text(8.02, 4.195, r"$\hat{\mathbf{y}}_t^{\mathrm{base}}$", fontsize=7.3, color=C_SLATE, fontweight="bold", ha="center", va="bottom", zorder=7)
     _op_node(ax, 8.90, 4.18, r"$-$", radius=0.175, fc="#FFFFFF", ec=C_SLATE, txt_color=C_SLATE, fontsize=8.8)
     ax.text(8.72, 4.34, "+", fontsize=7.4, color=C_SLATE, fontweight="bold", ha="right", va="center", zorder=8)
 
@@ -559,6 +560,7 @@ def build_figure(preview_png: Path | None = None) -> None:
     ax.text(6.89, 3.07, r"$\mathbf{W}_{\mathrm{btsp}}(t)$", fontsize=7.4, color=C_PLUM, fontweight="bold", ha="center", va="top", zorder=7)
 
     _arrow(ax, (7.36, 3.38), (8.725, 3.38), C_PLUM, lw=0.95)
+    ax.text(8.02, 3.41, r"$\Delta \mathbf{y}_t^{\mathrm{pl}}$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="center", va="bottom", zorder=7)
     _op_node(ax, 8.90, 3.38, r"$-$", radius=0.175, fc="#FFFFFF", ec=C_PLUM, txt_color=C_PLUM, fontsize=8.8)
     _arrow(ax, (8.90, 4.005), (8.90, 3.555), C_SLATE, lw=0.95)
     ax.text(8.76, 3.78, r"$\mathbf{d}_t^{\mathrm{st}}$", fontsize=7.8, color=C_SLATE, fontweight="bold", ha="right", va="center", zorder=7)
