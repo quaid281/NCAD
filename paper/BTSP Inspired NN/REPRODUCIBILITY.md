@@ -31,7 +31,7 @@ Frozen configuration: `reports/btsp_hai2204_frozen_config.json` (`F = 0`, `p1_ep
 - `X_hold`: healthy file 6 (`259,200` raw rows).
 - `X_te`: test files 1--4 (`361,200` raw / `359,924` aligned rows after dropping 319 warmup steps per file; `347,894` healthy, `12,030` anomalous, 58 attacks pooled).
 
-## 3. Exact Synthetic Slow-Ramp Probe (Figure 3)
+## 3. Exact Synthetic Slow-Ramp Probe (Figure 4)
 
 Implemented in `scripts/run_neural_btsp_theory_and_displacement_probe.py::run_theory_validation`:
 - Dimensions & horizon: $K = 4$, $d_{\text{ca3}} = 8$, $T = 160$, $W_{\max} = 2.5$, ramping channel fraction $\chi = 1.0$.
@@ -53,7 +53,7 @@ Implemented in `scripts/run_neural_btsp_theory_and_displacement_probe.py::run_th
 # 1. Run all 25 unit tests (NeuralBTSP, CA clipped delta, HAI 22.04 split/eval, duplicate-FPR exact pAUC & Early-64)
 python -m pytest tests/experiments/test_pauc_integration.py tests/models/test_ca_clipped_delta.py tests/models/test_neural_btsp.py tests/experiments/test_btsp_hai2204.py -v
 
-# 2. Recompute slow-ramp phase boundary (Fig. 3) and regenerate results figures
+# 2. Recompute slow-ramp phase boundary (Fig. 4) and regenerate results figures
 python scripts/run_neural_btsp_theory_and_displacement_probe.py
 python scripts/generate_neural_btsp_results_figures.py
 

@@ -67,7 +67,7 @@ PCA-LinPred-LN & 0.513 & 0.259 & 0.168 & 0.447 & 0.134 & 0.057 & 0.83 & 2.56 & 0
     @{}
 }
 \toprule
-\multicolumn{13}{@{}l}{\textbf{(b) Prospectively Frozen HAI 22.04 Industrial Testbed \cite{shin2020hai} ($K = 86$, $G = 1$, 4 Test Runs, 58 Pooled Attacks, Three Seeds, cal0.005)}} \\
+\multicolumn{13}{@{}l}{\textbf{(b) Prospectively Frozen HAI 22.04 Industrial Testbed \cite{shin2023hai} ($K = 86$, $G = 1$, 4 Test Runs, 58 Pooled Attacks, Three Seeds, cal0.005)}} \\
 \midrule
 & \multicolumn{4}{c}{\textbf{Pooled Ranking (58 Attacks)}} & \multicolumn{5}{c}{\textbf{Frozen Static cal0.005 ($p_{99.5}$)}} & \multicolumn{2}{c}{\textbf{Files \& Bound}} & {\textbf{SPOT}} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-10} \cmidrule(lr){11-12} \cmidrule(lr){13-13}
@@ -85,5 +85,5 @@ Uncentered-Trained (no $Q$) & 0.359 & 0.028 & 0.362 & 0.099 & 0.282 & 0.223 & 1.
 \bottomrule
 \end{tabular*}
 \vspace{1.5pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined}. (a) PR-AUC: ZCA-Rand $0.3031 >$ FrozenDSM $0.3030$; hFPR: Centered-MultiLag $0.648\% <$ DSM $0.650\%$; tFPR: Unwhitened $0.889\% <$ Centered $0.893\%$. Weights: 10.9k, 19.3k, 48.1k. (b) Pooled 359{,}924 steps; SD: seed std; Exact: full-threshold pAUC@5\%; Clean: 320-step $\mathrm{FPR}_{\mathrm{clean}}$; 4-File: test1--4 mean (ranges 0.72--0.90 MultiLag, 0.63--0.90 ZCA-Rand, 0.50--0.81 ZCA). Exploratory 3-ep.\ ZCA: 0.719 pA@5 (0.55\% tFPR); Dev-tuned Ridge: 0.673 (0.62\%).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined}. (a) PR-AUC: ZCA-Rand $0.3031 >$ FrozenDSM $0.3030$; hFPR: Centered-MultiLag $0.648\% <$ DSM $0.650\%$; tFPR: Unwhitened $0.889\% <$ Centered $0.893\%$. Weights: 10.9k, 19.3k, 48.1k. (b) Pooled 359{,}924 steps; SD: seed std; Exact: pA@5 integrated over all thresholds; Clean: 320-step $\mathrm{FPR}_{\mathrm{clean}}$; Max: highest anomaly score on test data, averaged over seeds; Run Mean: pA@5 averaged over the four test runs (ranges 0.72--0.90 MultiLag, 0.63--0.90 ZCA-Rand, 0.50--0.81 ZCA). Exploratory 3-ep.\ ZCA: 0.719 pA@5 (0.55\% tFPR); Dev-tuned Ridge: 0.673 (0.62\%).}
 \end{table*}

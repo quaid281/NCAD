@@ -24,7 +24,7 @@
 \midrule
 & \multicolumn{2}{c}{\textbf{A1: Short Impulse}} & \multicolumn{2}{c}{\textbf{A2: Sustained DC}} & \multicolumn{2}{c}{\textbf{A3: 2$\times$ Freq.\ Shift}} & \multicolumn{2}{c}{\textbf{B1: Offset Inv.}} & \multicolumn{2}{c}{\textbf{B2: Step Recov.\ (st)}} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
-\textbf{Model} & {\textbf{ER $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Onset ER $\uparrow$}} & {\textbf{Late ER}} & {\textbf{Late ER $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Nom.\ (\%)}} & {\textbf{Shift (pp)}} & {\textbf{$+5\sigma$ $\downarrow$}} & {\textbf{$+10\sigma$ $\downarrow$}} \\
+\textbf{Model} & {\textbf{ER $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Onset ER $\uparrow$}} & {\textbf{Late Pt-Rec.}} & {\textbf{Late Pt-Rec.\ $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Nom.\ (\%)}} & {\textbf{Shift (pp)}} & {\textbf{$+5\sigma$ $\downarrow$}} & {\textbf{$+10\sigma$ $\downarrow$}} \\
 \midrule
 \textbf{Quotient-ZCA (Ref.)} & \bfseries 1.000 & \bfseries 0.914 & \bfseries 1.000 & 0.007 & 0.123 & 0.757 & 0.80 & 0.00 & 62.0 & \bfseries 65.0 \\
 \textbf{Quotient-DSM (Alt.)} & \bfseries 1.000 & 0.464 & \bfseries 1.000 & 0.005 & 0.129 & 0.816 & 0.45 & 0.00 & 63.3 & \underline{66.0} \\
@@ -106,5 +106,5 @@ Linear level monitor$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \
 \bottomrule
 \end{tabular*}
 \vspace{1.5pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} (a) Late ER: recall on $[320, 800)$; B1 max diff.\ $\le 1.4\!\times\!10^{-6}$ (NCAD $62\%$ of $\tau$); B2: steps to 16 observations below cutoff ($^{\ddagger}$0--2 alarms; $^{\dagger}$CPU ref.). (b) 4{,}000-resample stream bootstrap + Holm $p$ ($m = 18/13/3$); cluster CI + sign-flip $p$ ($G = 9$ min $0.004$, $G = 3$ min $0.250$). (c) Delay in steps (st); Exact VUS \cite{paparrizos2022volume}; Det.\ Delay: conditional over detected events (unbolded); Cens.\ Delay: misses assigned full fault duration; $\le 64$: caught within 64 steps.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} (a) Onset ER: share of faults with an alarm in their first 64 steps. Late Pt-Rec.: pointwise recall late in a fault, the share of its time steps from 320 after onset to the end that raise an alarm. B1 Nom.: alarm rate on a clean stream; Shift: its change in percentage points (pp) after the offset, with max score diff.\ $\le 1.4\!\times\!10^{-6}$ (NCAD $62\%$ of $\tau$); B2: steps to 16 observations below cutoff ($^{\ddagger}$0--2 alarms; $^{\dagger}$CPU ref.). (b) 4{,}000-resample stream bootstrap + Holm $p$ ($m = 18/13/3$); cluster CI + sign-flip $p$ ($G = 9$ min $0.004$, $G = 3$ min $0.250$). (c) Delay in steps (st); Exact VUS \cite{paparrizos2022volume}; Det.\ Delay: conditional over detected events (unbolded); Cens.\ Delay: misses assigned full fault duration; $\le 64$: caught within 64 steps.}
 \end{table*}
