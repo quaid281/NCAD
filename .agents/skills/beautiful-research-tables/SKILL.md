@@ -1,16 +1,12 @@
 ---
 name: beautiful-research-tables
 description: >-
-  Design, refactor, and audit publication-grade LaTeX tables following the
-  canonical principles of TeX.SE #112343 ("Beautiful table samples"), TeX.SE
-  #681429 ("How to make better looking tables for a publication"), Simon Fear's
-  booktabs manual, and IEEE Transactions two-column typesetting standards.
-  Enforces strict booktabs rules (no vertical pipes or \hline), bans \resizebox
-  font distortion on tabular environments, aligns numbers with siunitx S
-  columns, hoists units into hierarchical \cmidrule(lr) headers, groups rows
-  with \addlinespace, and verifies tables via an automated Python linter. Use
-  this skill whenever creating, styling, refactoring, or auditing LaTeX tables
-  in research manuscripts.
+  Use this skill whenever creating, formatting, refactoring, or auditing LaTeX
+  tables in a research paper—even if the user just asks to "fix this table,"
+  "align the numbers," or "stop this table overflowing the column." Enforces
+  publication-grade booktabs layout, numeric decimal alignment, IEEE two-column
+  sizing without font distortion, and automated Python linting. Do not use for
+  figures or charts (use beautiful-research-figures).
 ---
 
 # Beautiful Research Tables (`beautiful-research-tables`)

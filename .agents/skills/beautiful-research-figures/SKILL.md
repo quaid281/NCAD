@@ -1,13 +1,13 @@
 ---
 name: beautiful-research-figures
 description: >-
-  Create publication-grade, 100% true-vector scientific figures (.svg and .pdf)
-  following Dr. Andrey Churkin's 8 Principles of Beautiful Figures, IEEE
-  two-column typography scaling math, strict external-only legends (never inside
-  the figure/axes), harmonious grayscale-safe palettes, and Inkscape MCP
-  (inkmcp) vector post-processing. Use this skill whenever creating, styling,
-  auditing, or post-processing research plots, charts, 2D/3D scientific
-  visualizations, or manuscript figures.
+  Use this skill whenever creating, styling, auditing, or post-processing
+  publication-grade vector figures (.svg and .pdf), plots, charts, or
+  architecture diagrams for research papers—even if the user just asks to
+  "make a figure," "fix overlapping labels," or "check figure legibility."
+  Enforces 100% vector output, IEEE two-column font scaling, external-only
+  legends, grayscale-safe palettes, and automated verification. Do not use for
+  LaTeX tables (use beautiful-research-tables).
 ---
 
 # Beautiful Research Figures (`beautiful-research-figures`)

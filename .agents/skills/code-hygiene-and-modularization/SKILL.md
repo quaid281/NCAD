@@ -1,6 +1,9 @@
 ---
-name: Code & Test Hygiene, Modularization & Anti-Bloat Guard
-description: "CRITICAL TRIGGER: MUST read and execute whenever creating, editing, or refactoring Python modules in src/, scripts/, or tests/. MANDATORY OUTPUT: Verify <= 800 LOC per file ([INV-800LOC]), <= 20 files per directory, memory/autograd hygiene, and report passing pytest verification in chat."
+name: code-hygiene-and-modularization
+description: >
+  Use this skill whenever creating, editing, or refactoring Python modules in src/, scripts/, or tests/. Enforces
+  <= 800 LOC per file ([INV-800LOC]), <= 20 files per directory, root-cause elegance, autograd/CUDA memory hygiene, and
+  100% passing pytest verification. Do not use for manuscript LaTeX prose or figure styling.
 runtime_sop:
   - "[INV-800LOC] Enforce <= 800 LOC per file (Facade pattern) and <= 20 files per directory across src/ and tests/ with atomic state writes."
   - "[INV-ELEGANCE] All solutions must be elegant: resolve defects at the root cause; zero band-aids/shims; favor minimal moving parts and vectorized idioms."
@@ -13,7 +16,7 @@ runtime_sop:
 This skill governs structural codebase modularity, runtime memory/resource hygiene, CUDA allocator & asyncio backpressure stability, Pandas Copy-on-Write block management, PyTorch hook/logging handler lifecycle, GPU/vectorized kernel latency, and test-suite integrity across `src/`, `scripts/`, and `tests/`.
 
 > **Progressive Disclosure Reference**:
-> - [`references/memory_cuda_and_kernel_hygiene.md`](file:///C:/Users/andre/OneDrive/Desktop/NCAD_CS/.agents/skills/code_hygiene_and_modularization/references/memory_cuda_and_kernel_hygiene.md): Deep Memory, CUDA Anti-Fragmentation, Asyncio Backpressure & Vectorized Kernels (SOP 5 & SOP 6).
+> - [`references/memory_cuda_and_kernel_hygiene.md`](file:///C:/Users/andre/OneDrive/Desktop/NCAD_CS/.agents/skills/code-hygiene-and-modularization/references/memory_cuda_and_kernel_hygiene.md): Deep Memory, CUDA Anti-Fragmentation, Asyncio Backpressure & Vectorized Kernels (SOP 5 & SOP 6).
 
 ---
 
@@ -38,7 +41,7 @@ No folder in `src/` or `tests/` may contain more than **20 files** (unlimited su
 3. **Real Mathematical Assertions & Singleton Isolation**: Ban `assert True`; verify Crouzeix contractivity bounds, Stiefel orthogonality ($\|\mathbf{W}^\top\mathbf{W} - \mathbf{I}\|_F < \epsilon$), positive-definite stress cones ($\lambda_{\min}(\boldsymbol{\Sigma}) \ge \gamma$), Littlewood-Paley partition of unity, and degree-1 scale homogeneity ($D(c \cdot e) = c \cdot D(e)$). Reset any patched module-level singletons via `autouse=True` fixtures.
 
 ### SOP 5: Memory Leak Prevention, CUDA Anti-Fragmentation & Asyncio Backpressure
-*(Full implementation guide: [`references/memory_cuda_and_kernel_hygiene.md`](file:///C:/Users/andre/OneDrive/Desktop/NCAD_CS/.agents/skills/code_hygiene_and_modularization/references/memory_cuda_and_kernel_hygiene.md))*
+*(Full implementation guide: [`references/memory_cuda_and_kernel_hygiene.md`](file:///C:/Users/andre/OneDrive/Desktop/NCAD_CS/.agents/skills/code-hygiene-and-modularization/references/memory_cuda_and_kernel_hygiene.md))*
 1. **Autograd & Checkpoints**: Detach stored tensors (`z_tgt.detach()`); wrap evaluation and SPOT calibration in `torch.inference_mode()`; snapshot best `state_dict` to host CPU via `{k: v.detach().cpu().clone() ...}`.
 2. **CUDA Bucketing**: Pad dynamic batch evaluations to power-of-two sizes ($2^{\lceil \log_2 B \rceil}$); never call `torch.cuda.empty_cache()` inside per-stream benchmark loops.
 3. **Asyncio & Workers**: Store fire-and-forget tasks in a strong-reference set (`self._bg_tasks.add(t); t.add_done_callback(self._bg_tasks.discard)`); bound `asyncio.Queue(maxsize=...)`.

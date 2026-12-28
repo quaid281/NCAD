@@ -1,6 +1,9 @@
 ---
 name: readability
-description: Analyze text readability with Flesch-Kincaid, Gunning Fog, SMOG, and other metrics. Returns objective scores with interpretation and recommendations.
+description: >
+  Use this skill when the user asks to compute objective readability scores (Flesch Reading Ease, Flesch-Kincaid Grade,
+  Gunning Fog, SMOG, average sentence length) and grade-level diagnostics for a piece of text. Computes metrics and
+  recommendations only—do not use to rewrite prose for readability (use edit-for-readability instead).
 user-invocable: true
 argument-hint: "[text to analyze]"
 ---

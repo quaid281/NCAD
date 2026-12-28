@@ -1,6 +1,6 @@
 # Memory Leak Prevention, CUDA Anti-Fragmentation, Asyncio Backpressure & Vectorized Kernels
 
-This reference manual provides the complete implementation rules for **SOP 5** and **SOP 6** of [`code_hygiene_and_modularization/SKILL.md`](file:///C:/Users/andre/OneDrive/Desktop/NCAD_CS/.agents/skills/code_hygiene_and_modularization/SKILL.md).
+This reference manual provides the complete implementation rules for **SOP 5** and **SOP 6** of [`code-hygiene-and-modularization/SKILL.md`](file:///C:/Users/andre/OneDrive/Desktop/NCAD_CS/.agents/skills/code-hygiene-and-modularization/SKILL.md).
 
 ---
 

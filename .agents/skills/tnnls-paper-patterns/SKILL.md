@@ -1,6 +1,11 @@
 ---
 name: tnnls-paper-patterns
-description: Apply empirically verified structural, rhetorical, and IEEEtran house-style patterns from published IEEE TNNLS articles when drafting, refactoring, or auditing manuscript sections (Introduction, Related Work, Preliminaries, Methodology, Experiments, Results, Discussion). Complements abstract-and-conclusions, beautiful-research-figures, beautiful-research-tables, and avoid-ai-writing.
+description: >
+  Use this skill whenever drafting, outlining, refactoring, or auditing body sections of an IEEE TNNLS manuscript
+  (Introduction, Related Work, Methodology, Experiments, Results, Discussion)—even if the user just asks to "match
+  TNNLS style," "structure the results section," or "check IEEEtran formatting." Do not use for Abstract/Conclusion
+  alignment alone (use abstract-and-conclusions), LaTeX tables (use beautiful-research-tables), or line-level prose
+  readability rewrites (use edit-for-readability).
 version: 1.1.0
 license: MIT
 compatibility: Any AI coding or writing assistant supporting agentskills.io SKILL.md format. Zero project-specific dependencies.
@@ -95,3 +100,11 @@ See [05-tnnls-house-style-and-benchmarks.md](./references/05-tnnls-house-style-a
 8. **Core TNNLS Validation Pillars:** Includes main comparison with statistics (`mean ± std` or paired tests, bold/underline), **ablation study**, **efficiency/complexity analysis**, and **sensitivity or qualitative/case-study diagnostics**.
 9. **Honest Discussion & Limitations:** Explicitly surfaces failure modes, boundary conditions, null findings, and practical trade-offs before `Conclusion`.
 10. **IEEEtran Micro-Style:** Consistent `Fig. X`, `Table I`, `Section III-A`, `(1)` equation refs, centered small-caps table captions above tables, figure captions below figures, zero `\texttt{}` monospace on datasets/models/metrics/RQs, and zero unresolved `??` or `Overfull \hbox`.
+
+---
+
+## Gotchas
+
+- **Table cap (`[INV-MAX-5-TABLES]`) and page ceiling (`<= 13` pages):** Consolidate secondary breakdowns into existing multi-panel tables or concise prose before adding a 6th table, and check compiled PDF page count via `scripts/build_and_verify_manuscript.py --enforce-page-limit`.
+- **No formal proofs (`[INV-NO-PROOFS]`):** Never add `\begin{theorem}` / `\begin{proof}` blocks in applied manuscripts; state operational properties in plain prose + key equations and validate empirically.
+- **Canonical IEEE section titles stay intact:** Keep top-level `\section{Introduction}`, `\section{Related Work}`, `\section{Methodology}`, `\section{Experimental Results}`, and `\section{Conclusion}` venue-standard; put descriptive signposting into `\subsection` headings and opening topic sentences.

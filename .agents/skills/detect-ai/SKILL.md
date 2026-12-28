@@ -1,6 +1,9 @@
 ---
 name: detect-ai
-description: Analyze text to detect if it was written by AI. Returns a score from 0-100 with detailed metrics. Use when checking content before publishing or submitting.
+description: >
+  Use this skill only when the user explicitly asks to score text (0–100 AI-likelihood score) via the external
+  HumanizerAI API (`HUMANIZERAI_API_KEY`). Scores text only—do not use for local pattern audits or rewriting AI-isms
+  (use avoid-ai-writing instead).
 user-invocable: true
 argument-hint: [text to analyze]
 allowed-tools: WebFetch

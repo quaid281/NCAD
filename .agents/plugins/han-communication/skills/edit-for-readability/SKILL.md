@@ -1,13 +1,11 @@
 ---
 name: edit-for-readability
 description: >
-  Applies Han's shared Human-Readable Output Standard to a target you already have — a file on disk, text pasted into
-  the prompt, or a draft already produced in the conversation — by dispatching the readability-editor subagent to
-  rewrite its prose so the main point comes first, headings are descriptive, each paragraph carries one idea, and
-  sentences stay short and active, while preserving every fact. Use when you want to make a paper, document, or draft
-  more readable, edit or polish prose for readability, clean up writing, tighten wording, or re-apply the readability
-  standard to something already written. Rewrites prose only, leaving code, diagrams, LaTeX math/macros, and citation
-  identifiers unchanged.
+  Use this skill whenever the user wants to make an existing paper section, document, or draft easier to read—even if
+  they just say "polish this section," "tighten the prose," "clean up the writing," or "make my paper more readable."
+  Dispatches the readability-editor subagent to put the main point first, keep one idea per paragraph, and shorten
+  active sentences while preserving every fact, LaTeX command, math span, and citation. Do not use for readability
+  metrics only (use readability) or AI-smell pattern detection (use avoid-ai-writing).
 ---
 
 # Edit for Readability
@@ -104,3 +102,18 @@ Return the outcome from the editor's report:
   `python ../../scripts/verify_tex_edit.py <original> <edited>` (against a pre-edit backup or git HEAD) to verify
   100% identical `\cite{}`, `\ref{}`, `\eqref{}`, `\label{}`, and numeric literals, zero em-dashes, and the before/after
   readability delta before finalizing.
+
+## Gotchas
+
+- **Always load `.han/config.md` first:** Han's built-in `references/writing-voice.md` is a casual developer-blog voice
+  (second-person `"you"`, `:)` emojis, em-dashes). For research papers in this repo, `.han/config.md` overrides it with
+  `.han/academic-writing-voice.md` (IEEE TNNLS register, zero em-dashes, no `-ing` tails).
+- **Preserve `Full Name (ACR)` order at first use:** Moving a shorthand like `ScaleNorm` ahead of its parenthetical
+  definition breaks `scripts/audit_acronyms.py`. Keep `Full Name (ACR)` intact at first mention.
+- **Watch for uniform-cadence overshoot (`CV < 0.35`):** Splitting every sentence to ~16–18 words triggers a P2
+  monotonous-cadence warning in `scripts/scan_ai_writing.py`. Keep a natural mix of 7–12 word topic sentences and
+  20–26 word technical sentences.
+- **Avoid the word `"lets"` in NCAD_CS manuscripts:** `scripts/scan_ai_writing.py` flags `"lets"` as a P1 `"let us"`
+  opener; use `"allows ... to"` or a direct verb.
+- **Do not duplicate metric-embedded numbers (e.g., adding an extra `pA@5`):** `verify_tex_edit.py` checks exact
+  numeric-token counts between original and edited `.tex` files so hallucinated or repeated numbers fail immediately.

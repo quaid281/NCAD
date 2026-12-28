@@ -1,6 +1,11 @@
 ---
 name: abstract-and-conclusions
-description: Write, audit, and align scientific paper Abstracts and Conclusions grounded in Andrade (2011, PMC3136027) and venue style rules. Portable across any research project. Supports structured (Background, Methods, Results, Conclusions) and single-paragraph formats, quantitative vs. qualitative results profiles, strict separation of external baselines from internal iterations, and a 5-point Abstract-to-Conclusion alignment check.
+description: >
+  Use this skill whenever drafting, revising, auditing, or aligning a research paper's Abstract and Conclusions—even if
+  the user just asks to "tighten the abstract," "make the abstract and conclusion match," or "check the 250-word limit."
+  Enforces Andrade (2011) structure, IEEE standalone acronym rules, quantitative vs. qualitative profiles, and 5-point
+  Abstract-to-Conclusion alignment. Do not use for full body-section structure (use tnnls-paper-patterns) or general
+  prose readability rewrites (use edit-for-readability).
 version: 1.0.0
 license: MIT
 compatibility: Any AI coding or writing assistant supporting agentskills.io SKILL.md format. Zero project-specific dependencies.
@@ -113,3 +118,11 @@ Run through these checks before finalizing:
 10. Zero undefined acronyms inside the Abstract (each `Full Name (ACR)` defined independently of body)?
 11. `3–5` (or journal-compliant) standardized Keywords / Index Terms included?
 12. All 5 rows of the **Abstract $\leftrightarrow$ Conclusion Alignment Matrix** pass against the manuscript Results/Tables?
+
+---
+
+## Gotchas
+
+- **Abstract acronyms stand completely alone:** Even if `FPR`, `ZCA`, or `ECG` is defined in Section I, `scripts/audit_acronyms.py` audits the Abstract separately—every acronym used inside `\begin{abstract}` must be defined as `Full Name (ACR)` inside the Abstract itself.
+- **Count words strictly inside `\begin{abstract}...\end{abstract}`:** Do not count `\begin{IEEEkeywords}` toward the 250-word IEEE TNNLS limit, and keep zero citations, footnotes, or inline math inside the Abstract.
+- **Avoid stacked parentheticals in dense abstracts:** Packing `(ZCA)`, `(11.7k weights)`, `(DSM)`, and `(20.1k)` into one sentence trips `scan_ai_writing.py` P2 readability (`>= 3` parentheticals)—split flagship and companion detectors into two crisp sentences.
