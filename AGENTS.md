@@ -76,6 +76,16 @@
   the report.
 - **Git:** work on `dev`; the user syncs/pushes `main`. Use the standard
   Devin commit trailer (`Generated with [Devin]` / Co-Authored-By).
+- **Overleaf Sync & Heavy Binaries:** Never link Overleaf to `quaid281/NCAD`
+  (historical pack exceeds Overleaf's GitHub sync limit). Mirror each paper to
+  its lightweight companion repo (`main`) via
+  `scripts/sync_btsp_overleaf.py --paper <btsp|galilean> --push`:
+  `paper/BTSP Inspired NN/` $\rightarrow$ `https://github.com/quaid281/NeuralBTSP-paper.git`;
+  `paper/Fluid Dynamic Inspired NN/` $\rightarrow$ `https://github.com/quaid281/Galilean-Quotient-paper.git`
+  (copies root `.tex`, `latexmkrc`, `.bib`, optional `REPRODUCIBILITY.md`,
+  `sections/*.tex`, and `figures/*.pdf`; excludes compiled PDFs, `.svg`
+  duplicates, and LaTeX build caches). Never commit `*.mp4`, `*.blend`, or
+  `*.blend1` animation binaries to `quaid281/NCAD`.
 
 ## IEEE TNNLS Guidelines & Article Structure
 
@@ -142,6 +152,10 @@ C:/Users/andre/anaconda3/envs/alpha/python.exe scripts/analyze_multiseed.py \
 
 # Stream manifest (dataset, K, lengths, role, actual seed coverage)
 C:/Users/andre/anaconda3/envs/alpha/python.exe scripts/build_stream_manifest.py
+
+# Sync clean Overleaf sources to companion repos (btsp | galilean)
+C:/Users/andre/anaconda3/envs/alpha/python.exe scripts/sync_btsp_overleaf.py --paper btsp --push
+C:/Users/andre/anaconda3/envs/alpha/python.exe scripts/sync_btsp_overleaf.py --paper galilean --push
 ```
 
 ## Project Facts (verified)
