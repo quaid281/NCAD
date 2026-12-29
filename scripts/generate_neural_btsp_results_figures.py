@@ -220,7 +220,29 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
                 else (lbl, x, y)
                 for lbl, x, y in pts_a
             ]
+    t3_m118_csv = ROOT / "reports" / "btsp_t3_nbtsp_sigmoid_main118.csv"
+    if t3_m118_csv.exists():
+        t3_m118 = pd.read_csv(t3_m118_csv)
+        if not t3_m118.empty and t3_m118["stream"].nunique() == 118:
+            m118_s = t3_m118.groupby("stream", as_index=False).mean(numeric_only=True)
+            pts_a = [
+                ("NeuralBTSP", 100.0 * float(m118_s["test_fpr"].mean()), float(m118_s["exact_pauc_05"].mean()))
+                if lbl == "NeuralBTSP"
+                else (lbl, x, y)
+                for lbl, x, y in pts_a
+            ]
     pts_p = _extract_rows("prospective131", p131_keep) + _extract_scaled_ca_points("prospective131")
+    t3_te131_csv = ROOT / "reports" / "btsp_t3_nbtsp_sigmoid_te131.csv"
+    if t3_te131_csv.exists():
+        t3_te131 = pd.read_csv(t3_te131_csv)
+        if not t3_te131.empty and t3_te131["stream"].nunique() == 131:
+            te131_s = t3_te131.groupby("stream", as_index=False).mean(numeric_only=True)
+            pts_p = [
+                ("NeuralBTSP", 100.0 * float(te131_s["test_fpr"].mean()), float(te131_s["exact_pauc_05"].mean()))
+                if lbl == "NeuralBTSP"
+                else (lbl, x, y)
+                for lbl, x, y in pts_p
+            ]
 
     _apply_ieee_style()
     fig, ax = plt.subplots(figsize=(IEEE_COL_W, 2.34))
@@ -500,25 +522,21 @@ def build_fig4_theory_and_ghl(preview_dir: Path | None = None) -> None:
 
 def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     """Create Fig. 5 (full-width 7.16 in): multi-regime trajectories + burst bars."""
-    mr = json.loads((ROOT / "reports" / "tnnls_r2_multiregime.json").read_text(encoding="utf-8"))
-    r2_reg = json.loads((ROOT / "reports" / "btsp_r2_hsig_clip_casingle_regime.json").read_text(encoding="utf-8"))
-    r5_sw = json.loads((ROOT / "reports" / "btsp_r5_audit_fixes.json").read_text(encoding="utf-8"))[
-        "part2_bounded_delta_comp_switching"
-    ]
-    r3_tr = json.loads((ROOT / "reports" / "btsp_r3_fig4_trajectories.json").read_text(encoding="utf-8"))
+    mr = json.loads((ROOT / "reports" / "btsp_t3_switching_seeded.json").read_text(encoding="utf-8"))
+    comp = json.loads((ROOT / "reports" / "btsp_postfix_switching_companions.json").read_text(encoding="utf-8"))
 
     aba_agg = pd.DataFrame(mr["aba_4000"]["aggregate_stats"]).set_index("model")
     abc_agg = pd.DataFrame(mr["abcab_5800"]["aggregate_stats"]).set_index("model")
-    for name in ("Hsig_Clip", "CA_SinglePop"):
-        aba_agg.loc[name] = pd.DataFrame(r2_reg["aba_4000"]["aggregate_stats"]).set_index("model").loc[name]
-        abc_agg.loc[name] = pd.DataFrame(r2_reg["abcab_5800"]["aggregate_stats"]).set_index("model").loc[name]
-    for name in ("BoundedDeltaFWP_CompGlobal", "BoundedDeltaFWP_CompPerCh"):
-        aba_agg.loc[name] = pd.DataFrame(r5_sw["aba_4000"]["aggregate_stats"]).set_index("model").loc[name]
-        abc_agg.loc[name] = pd.DataFrame(r5_sw["abcab_5800"]["aggregate_stats"]).set_index("model").loc[name]
+    comp_aba = pd.DataFrame(comp["aba_4000"]["aggregate_stats"]).set_index("model")
+    comp_abc = pd.DataFrame(comp["abcab_5800"]["aggregate_stats"]).set_index("model")
+    for name in ("Hsig_Clip", "CA_SinglePop", "BoundedDeltaFWP_CompGlobal", "BoundedDeltaFWP_CompPerCh"):
+        aba_agg.loc[name] = comp_aba.loc[name]
+        abc_agg.loc[name] = comp_abc.loc[name]
 
-    traj = mr["abcab_5800"]["trajectories"]
-    steps_old = np.asarray(traj["steps"], dtype=float)
-    steps_new = np.asarray(r3_tr["steps"], dtype=float)
+    traj_main = mr["abcab_5800"]["trajectories"]
+    traj_comp = comp["abcab_5800"]["trajectories"]
+    steps_main = np.asarray(traj_main["steps"], dtype=float)
+    steps_comp = np.asarray(traj_comp["steps"], dtype=float)
 
     def _med_curve(src_dict: dict[str, Any], model_key: str) -> np.ndarray:
         s = pd.Series(src_dict["models"][model_key]["median"], dtype=float)
@@ -542,10 +560,10 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
         ax1.axvspan(x0, x1, color=col, alpha=al, zorder=0)
 
     ax1.axhline(1.0, color="#333333", ls=":", lw=0.95, zorder=2, label=r"Cutoff ($\tau_{99.5}$)")
-    ax1.plot(steps_old, _med_curve(traj, "NoPlast"), color="#8a8a8a", ls="--", lw=0.85, zorder=2, label="No Plast.")
-    ax1.plot(steps_new, _med_curve(r3_tr, "CA_SinglePop"), color=SUNSET_RAMP[2], lw=1.00, alpha=0.95, zorder=3, label="CA Single-Pop.")
-    ax1.plot(steps_new, _med_curve(r3_tr, "Hsig_Clip"), color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.05, alpha=0.95, zorder=4, label=r"$\mathrm{H}_{\mathrm{sig}}$-Clip")
-    ax1.plot(steps_old, _med_curve(traj, "CA_NeuralBTSP"), color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.25, zorder=5, label="CA-NeuralBTSP")
+    ax1.plot(steps_main, _med_curve(traj_main, "NoPlast"), color="#8a8a8a", ls="--", lw=0.85, zorder=2, label="No Plast.")
+    ax1.plot(steps_comp, _med_curve(traj_comp, "CA_SinglePop"), color=SUNSET_RAMP[2], lw=1.00, alpha=0.95, zorder=3, label="CA Single-Pop.")
+    ax1.plot(steps_comp, _med_curve(traj_comp, "Hsig_Clip"), color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.05, alpha=0.95, zorder=4, label=r"$\mathrm{H}_{\mathrm{sig}}$-Clip")
+    ax1.plot(steps_main, _med_curve(traj_main, "CA_NeuralBTSP"), color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.25, zorder=5, label="CA-NeuralBTSP")
 
     lbl_box = {"boxstyle": "round,pad=0.12", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.86}
     for xp, txt, col in (
@@ -556,10 +574,10 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
         (4300, "Ret. B\n(overwr.)", "#235c61"),
         (5320, "Faults", "#8f2424"),
     ):
-        ax1.text(xp, 6.24, txt, ha="center", va="top", fontsize=6.5, fontweight="bold", color=col, bbox=lbl_box, zorder=6)
+        ax1.text(xp, 7.62, txt, ha="center", va="top", fontsize=6.5, fontweight="bold", color=col, bbox=lbl_box, zorder=6)
 
     ax1.set_xlim(0, 5799)
-    ax1.set_ylim(0.0, 6.55)
+    ax1.set_ylim(0.0, 7.95)
     ax1.set_xticks([0, 1000, 2000, 3000, 4000, 5000])
     ax1.set_xticklabels(["0", "1k", "2k", "3k", "4k", "5k"])
     ax1.set_yticks([0, 2, 4, 6])
@@ -593,14 +611,14 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     for i, (ra, pf) in enumerate(zip(aba_ret, aba_post)):
         is_ours = i >= len(bar_models) - 2
         fw = "bold" if is_ours else "normal"
-        ax2.text(18.5, i, f"{ra:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
-        ax2.text(23.5, i, f"{pf:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[2], zorder=5)
+        ax2.text(22.2, i, f"{ra:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
+        ax2.text(28.0, i, f"{pf:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[2], zorder=5)
 
     ax2.set_yticks(yp)
     ax2.set_yticklabels([lbl for _, lbl in bar_models], fontsize=6.6)
     ax2.yaxis.set_minor_locator(plt.NullLocator())
-    ax2.set_xlim(0.0, 24.2)
-    ax2.set_xticks([0, 5, 10])
+    ax2.set_xlim(0.0, 28.8)
+    ax2.set_xticks([0, 5, 10, 15])
     ax2.set_ylim(-0.56, len(bar_models) - 0.44)
     ax2.set_xlabel("FPR (%, lower better)")
     _place_tight_top_legend(ax2, ncol=2, y_anchor=1.03, columnspacing=0.40, handletextpad=0.22, handlelength=0.90, fontsize=6.8)
@@ -615,14 +633,14 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     for i, (ra, rb) in enumerate(zip(abc_ret_a, abc_ret_b)):
         is_ours = i >= len(bar_models) - 2
         fw = "bold" if is_ours else "normal"
-        ax3.text(37.4, i, f"{ra:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
-        ax3.text(46.8, i, f"{rb:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=SUNSET_RAMP[2] if not is_ours else SUNSET_LOW_PLATEAU, zorder=5)
+        ax3.text(46.0, i, f"{ra:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
+        ax3.text(57.8, i, f"{rb:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=SUNSET_RAMP[2] if not is_ours else SUNSET_LOW_PLATEAU, zorder=5)
 
     plt.setp(ax3.get_yticklabels(), visible=False)
     ax3.yaxis.set_minor_locator(plt.NullLocator())
     ax3.tick_params(axis="y", which="both", left=False, right=False, length=0)
-    ax3.set_xlim(0.0, 48.0)
-    ax3.set_xticks([0, 10, 20])
+    ax3.set_xlim(0.0, 59.2)
+    ax3.set_xticks([0, 10, 20, 30])
     ax3.set_xlabel("100-Step Burst FPR (%)")
     _place_tight_top_legend(ax3, ncol=2, x_anchor=0.47, y_anchor=1.03, columnspacing=0.25, handletextpad=0.18, handlelength=0.78, fontsize=6.7)
     ax3.set_title(r"(c) $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B$", pad=19)

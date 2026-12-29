@@ -3,7 +3,7 @@
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
 \renewcommand{\arraystretch}{0.90}
-\caption{Matched Online Controls on (a) Pooled-35 and GHL-14, (b) Untouched HAI 22.04, and (c) Circular-Shift References}
+\caption{Matched Online Controls on (a) Pooled-35 and GHL-14, (b) External HAI 22.04, and (c) Circular-Shift References}
 \label{tab:online_controls}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.2] S[table-format=3.1] S[table-format=2.2] S[table-format=1.3] @{}}
 \toprule
@@ -24,15 +24,15 @@ Online PAST-PCA & 0.840 & 0.699 & 0.717 & 0.046 & \bfseries 0.46 & 122.7 & \bfse
 \vspace{1pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.1] S[table-format=1.3] S[table-format=1.2] S[table-format=2.1] S[table-format=2.2] S[table-format=3.1] @{}}
 \toprule
-& \multicolumn{9}{c}{(b) Pre-Specified Untouched HAI 22.04 ($K=86$, 4 test files, 58 attacks pooled, $G=1$ plant, 3 seeds, $F=0$)} \\
+& \multicolumn{9}{c}{(b) External HAI 22.04 ($K=86$, 4 test files, 58 attacks pooled, $G=1$ plant, 3 seeds, $F=0$)} \\
 \cmidrule(lr){2-10}
-{Method (Frozen Defaults)} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Caught (/58)} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Delay (pts) $\downarrow$} & {$\max|\mathbf{W}|$} & {Score (s) $\downarrow$} \\
+{Method (Pre-Specified Protocol)} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Caught (/58)} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Delay (pts) $\downarrow$} & {$\max|\mathbf{W}|$} & {Score (s) $\downarrow$} \\
 \midrule
 Online LOO RLS & \bfseries 0.909 & \underline{0.704} & \underline{0.724} & \underline{42.0} & \underline{0.063} & 0.48 & 58.5 & 38.78 & 863.5 \\
 \textbf{NeuralBTSP} & \underline{0.870} & \bfseries 0.708 & \bfseries 0.747 & \bfseries 43.3 & \bfseries 0.121 & 0.47 & \bfseries 52.5 & \underline{2.50} & \bfseries 20.0 \\
 Online LOO NLMS & 0.865 & 0.630 & 0.638 & 37.0 & 0.032 & 0.49 & 58.1 & 4.29 & 31.2 \\
 \textbf{CA-NeuralBTSP} & 0.860 & 0.624 & 0.649 & 37.7 & 0.022 & \underline{0.46} & 67.1 & \bfseries 2.49 & \underline{23.5} \\
-Delta-Rule Control & 0.849 & 0.609 & 0.632 & 36.7 & 0.033 & \bfseries 0.42 & \underline{55.4} & 8.00 & 31.7 \\
+Delta-Rule Control & 0.849 & 0.609 & 0.632 & 36.7 & 0.033 & \bfseries 0.42 & \underline{55.4} & 8.69 & 31.7 \\
 \midrule
 \emph{Static control:} CA (No Plast.) & 0.397 & 0.342 & 0.132 & 7.7 & 0.076 & 0.00 & 63.3 & 0.00 & 16.5 \\
 \bottomrule
@@ -45,12 +45,12 @@ Delta-Rule Control & 0.849 & 0.609 & 0.632 & 36.7 & 0.033 & \bfseries 0.42 & \un
 & \multicolumn{2}{c}{pAUC@5\%} & \multicolumn{2}{c}{pAUC@1\%} & \multicolumn{2}{c}{Early-64} & \multicolumn{2}{c}{pAUC@5\%} & \multicolumn{2}{c}{pAUC@1\%} & \multicolumn{2}{c}{Early-64} \\
 {Model} & {Score} & {Ref.} & {Score} & {Ref.} & {Score} & {Ref.} & {Score} & {Ref.} & {Score} & {Ref.} & {Score} & {Ref.} \\
 \midrule
-\textbf{CA-NeuralBTSP} & 0.892 & 0.556 & 0.722 & 0.383 & 0.759 & 0.388 & 0.867 & 0.805 & 0.626 & 0.504 & 0.735 & 0.622 \\
-\textbf{NeuralBTSP} & 0.874 & 0.502 & 0.688 & 0.304 & 0.684 & 0.277 & 0.896 & 0.696 & 0.733 & 0.328 & 0.793 & 0.470 \\
-Delta-Rule Control & 0.894 & 0.532 & 0.698 & 0.358 & 0.719 & 0.345 & 0.847 & 0.750 & 0.622 & 0.448 & 0.716 & 0.535 \\
+\textbf{CA-NeuralBTSP} & 0.891 & 0.558 & 0.710 & 0.386 & 0.751 & 0.388 & 0.857 & 0.804 & 0.628 & 0.510 & 0.730 & 0.618 \\
+\textbf{NeuralBTSP} & 0.867 & 0.499 & 0.669 & 0.295 & 0.674 & 0.270 & 0.882 & 0.703 & 0.711 & 0.336 & 0.780 & 0.480 \\
+Delta-Rule Control & 0.893 & 0.535 & 0.705 & 0.362 & 0.719 & 0.354 & 0.848 & 0.760 & 0.614 & 0.458 & 0.727 & 0.550 \\
 Online LOO NLMS & 0.889 & 0.544 & 0.717 & 0.372 & 0.731 & 0.357 & 0.865 & 0.775 & 0.630 & 0.452 & 0.744 & 0.571 \\
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best adaptive \textbf{bold}; second \underline{underlined}. All share inputs, filter~\eqref{eq:spectral_filter} ($F=0$), and $p_{99.5}$ cutoffs; Delay covers caught events. $\max|\mathbf{W}|$ covers online corrections (whole predictors for NLMS/RLS, final weights for PAST-PCA), averaged over streams in (a) and seeds in (b). On GHL-14, every online model has zero ER at cutoff. Score (s) is batched time over cal/hold/test. (c) Ref.\ is the 50-shift mean of each model's own scores.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best adaptive \textbf{bold}; second \underline{underlined}. All share inputs, filter~\eqref{eq:spectral_filter} ($F=0$), and $p_{99.5}$ cutoffs; Delay covers caught events. $\max|\mathbf{W}|$ covers online corrections (whole predictors for NLMS/RLS, final weights for PAST-PCA), averaged over streams in (a) and seeds in (b). On GHL-14, every online model has zero ER at cutoff. Score (s) is batched time over cal/hold/test. (b) uses the pre-specified HAI protocol with the subsequently corrected neural implementation. (c) Ref.\ is the 50-shift mean of each model's corrected seed-42 scores.}
 \end{table*}

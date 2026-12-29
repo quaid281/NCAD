@@ -4,7 +4,7 @@
 \setlength{\aboverulesep}{0.20ex}
 \setlength{\belowrulesep}{0.24ex}
 \setlength{\tabcolsep}{2.4pt}
-\renewcommand{\arraystretch}{0.92}
+\renewcommand{\arraystretch}{0.90}
 \caption{Pooled-35 Ablations, CA-NeuralBTSP Decomposition, and Simplified Variants}
 \label{tab:ablations}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=5.0] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=2.2] S[table-format=1.2] @{}}
@@ -13,31 +13,30 @@
 \cmidrule(lr){3-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
 {Variant} & {Params} & {pAUC@5\%} & {pAUC@1\%} & {Early-64} & {Event Rec.} & {Point F1} & {Test} & {Hold} & {$\max|\mathbf{W}|$} \\
 \midrule
-\multicolumn{10}{@{}l}{\emph{I. Drop-one ablations of NeuralBTSP}} \\
+\multicolumn{10}{@{}l}{\emph{I. Drop-one ablations of NeuralBTSP (global sigmoid rate)}} \\
 \textbf{NeuralBTSP} (reference) & 5497 & 0.867 & 0.665 & 0.676 & 0.811 & 0.128 & 1.67 & 1.34 & 2.20 \\
 w/o Plasticity ($\eta \equiv 0$) & 5497 & 0.644 & 0.511 & 0.475 & \bfseries 0.913 & \bfseries 0.177 & 48.40 & 15.30 & 0.00 \\
-w/o Slow-Error Gate ($g_{\mathrm{plat}} \equiv 1$) & 5497 & 0.827 & 0.631 & 0.648 & 0.831 & 0.146 & 10.36 & 4.07 & 1.82 \\
-w/o Peer-Only Mask (Self-Vis.) & 5497 & 0.838 & 0.621 & 0.648 & 0.768 & \underline{0.154} & 6.76 & 2.98 & 1.43 \\
+w/o Slow-Error Gate ($g_{\mathrm{plat}} \equiv 1$) & 5497 & 0.868 & 0.662 & 0.675 & 0.822 & 0.129 & 1.75 & 1.49 & 2.12 \\
+w/o Peer-Only Mask (Self-Vis.) & 5497 & 0.838 & 0.622 & 0.649 & 0.767 & \underline{0.153} & 6.66 & 2.98 & 1.44 \\
 w/o Weight Bounds (Additive) & 5497 & 0.848 & 0.654 & 0.658 & 0.802 & 0.124 & 3.20 & 1.53 & {$2.9{\times}10^4$} \\
-w/o Readout Competition ($\gamma_t \equiv 1$) & 5497 & 0.862 & 0.645 & 0.677 & 0.818 & 0.121 & 1.51 & 1.17 & 2.16 \\
+w/o Readout Competition ($\gamma_t \equiv 1$) & 5497 & 0.862 & 0.646 & 0.677 & 0.816 & 0.121 & 1.51 & 1.18 & 2.18 \\
 w/o Phase-2 BPTT (Fixed) & 5497 & 0.847 & 0.632 & 0.664 & 0.769 & 0.150 & 2.10 & 1.51 & 2.08 \\
-True Single-Pop. (In-Place) & 5497 & \underline{0.899} & 0.726 & 0.717 & \underline{0.886} & 0.129 & 1.66 & 1.21 & 2.18 \\
-Linear Peer Encoder (LOO) & 23854 & 0.884 & 0.695 & 0.692 & 0.828 & 0.118 & 1.36 & 1.26 & 1.85 \\
+True Single-Pop.\ (In-Place) & 5497 & \underline{0.898} & 0.722 & 0.717 & \underline{0.884} & 0.128 & 1.67 & 1.24 & 2.22 \\
+Linear Peer Encoder (LOO) & 23854 & 0.884 & 0.695 & 0.693 & 0.830 & 0.117 & 1.36 & 1.26 & 1.85 \\
 \addlinespace[2.5pt]
 \multicolumn{10}{@{}l}{\emph{II. Building up CA-NeuralBTSP, and simplified versions}} \\
 \textbf{CA-NeuralBTSP} (full, revised Phase 2) & 5553 & 0.889 & 0.707 & 0.743 & 0.776 & 0.080 & 0.99 & 0.73 & 2.27 \\
 CA-NeuralBTSP, Matched Compute (stride 4) & 5553 & 0.890 & 0.708 & 0.745 & 0.786 & 0.082 & 1.07 & 0.75 & 2.23 \\
-NeuralBTSP + Revised Phase-2 Schedule & 5497 & 0.889 & \underline{0.728} & 0.738 & 0.822 & 0.101 & 1.20 & 0.94 & 2.24 \\
-\quad + Per-Channel Competition & 5497 & 0.892 & 0.711 & \underline{0.748} & 0.783 & 0.085 & 1.01 & 0.76 & 2.24 \\
-\quad\quad + Global Sigmoid Rate ($\text{H}_{\mathrm{sig}}$) & 5497 & 0.892 & 0.714 & 0.747 & 0.781 & 0.084 & 1.03 & 0.75 & 2.23 \\
+NeuralBTSP + Revised Phase-2 Schedule & 5497 & 0.889 & \underline{0.731} & 0.738 & 0.824 & 0.100 & 1.20 & 0.91 & 2.23 \\
+\quad + Per-Channel Competition ($\text{H}_{\mathrm{sig}}$) & 5497 & 0.892 & 0.714 & \underline{0.747} & 0.781 & 0.084 & 1.03 & 0.75 & 2.23 \\
 CA + Hard Clipping (Scaled, $W_{\max}\boldsymbol{\Delta}$) & 5553 & 0.889 & 0.699 & 0.744 & 0.760 & 0.075 & \bfseries 0.89 & \bfseries 0.67 & 2.46 \\
 $\text{H}_{\mathrm{sig}}$-Clip ($\text{H}_{\mathrm{sig}}$ + Hard Clipping) & 5497 & 0.893 & 0.709 & \bfseries 0.752 & 0.773 & 0.080 & \underline{0.93} & \underline{0.71} & 2.40 \\
 \addlinespace[2.5pt]
 \multicolumn{10}{@{}l}{\emph{III. Matched CA memory and peer-masking controls}} \\
-CA Single-Pop. (In-Place) & 5553 & \bfseries 0.903 & \bfseries 0.736 & 0.739 & 0.857 & 0.094 & 1.08 & 0.89 & 2.26 \\
+CA Single-Pop.\ (In-Place) & 5553 & \bfseries 0.903 & \bfseries 0.736 & 0.739 & 0.857 & 0.094 & 1.08 & 0.89 & 2.26 \\
 CA w/o Peer-Only Mask (Self-Vis.) & 5553 & 0.832 & 0.678 & 0.651 & 0.755 & 0.129 & 6.33 & 2.66 & 1.26 \\
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Pooled-35 three-seed means; best \textbf{bold}, second \underline{underlined}. Revised Phase 2 uses stride 1 and longer episodes (428.9k vs.\ 93.3k steps at stride 4). Linear Peer and Self-Vis.\ retrain Phase 1; others share checkpoints. High ER/F1 for No-Plast.\ and Self-Vis.\ reflect high FPR; additive w/o Weight Bounds matches small-drive gain ($W_{\max}\boldsymbol{\Delta}$, cap $10^6$); $\max|\mathbf{W}|$ covers online corrections (full readout in Single-Pop.).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Pooled-35 three-seed means; best \textbf{bold}, second \underline{underlined}. Revised Phase 2 uses stride 1 and longer episodes (428.9k vs.\ 93.3k steps at stride 4). Because corrected NeuralBTSP already uses a global sigmoid rate, adding per-channel competition under revised Phase 2 directly yields $\text{H}_{\mathrm{sig}}$ (historical name retained). Linear Peer and Self-Vis.\ retrain Phase 1; others share checkpoints. Additive w/o Weight Bounds matches small-drive gain ($W_{\max}\boldsymbol{\Delta}$, cap $10^6$; median $4.86$, p95 $22.36$, $3/105$ runs at cap); $\max|\mathbf{W}|$ covers online corrections (full readout in Single-Pop.).}
 \end{table*}

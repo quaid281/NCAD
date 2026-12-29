@@ -11,9 +11,10 @@ Draws an airy, glanceable, full-width (7.16 in native IEEE two-column) pure-vect
       - Frameless external legend strip above the diagram (zero interior clutter).
   (b) Sleek Visual Contrast Strip — Global NeuralBTSP vs. CA-NeuralBTSP:
       - Three minimal icon-and-label pills (no equation clutter) contrasting
-        scalar vs. per-channel competition (gamma_t -> gamma_{t,k}),
-        fixed vs. scale-adaptive plateau threshold (theta_plat -> theta_k),
-        and scalar ReLU vs. per-channel sigmoid rate (eta -> eta_k).
+        global vs. per-sensor predictor competition (gamma_t -> gamma_{t,k}),
+        global vs. per-sensor slow-error threshold (theta_plat -> theta_k),
+        and global vs. per-sensor sigmoid adaptation rate
+        (eta = 0.95*sigma(alpha_eta) -> eta_k = 0.95*sigma(alpha_{eta,k})).
 """
 from __future__ import annotations
 
@@ -376,7 +377,7 @@ def _draw_panel_b_ca_strip(ax: plt.Axes) -> None:
     ax.text(
         14.10,
         1.22,
-        r"Same peer enc., $\mathbf{W}_{\mathrm{base}}$, bounds, $\mathbf{W}_d$; 3 controls per channel $k$",
+        r"Same peer enc., $\mathbf{W}_{\mathrm{base}}$, bounds, $\mathbf{W}_d$; 3 controls per sensor $k$",
         fontsize=7.3,
         color=C_SUB,
         ha="right",
@@ -388,26 +389,26 @@ def _draw_panel_b_ca_strip(ax: plt.Axes) -> None:
     for dx in (4.86, 9.72):
         ax.plot([dx, dx], [0.12, 0.94], color=C_DIVIDER, lw=0.85, zorder=2)
 
-    # --- Column 1: Somatic Competition (scalar gamma_t -> per-channel gamma_{t,k}) ---
+    # --- Column 1: Predictor Competition (global gamma_t -> per-sensor gamma_{t,k}) ---
     for k in range(3):
-        ky = 0.77 - k * 0.085
-        ax.plot([0.26, 0.56], [ky, 0.685], color=C_SLATE, lw=0.75, zorder=4)
-    _op_node(ax, 0.70, 0.685, r"$\gamma_t$", radius=0.125, fc=C_SLATE_LT, ec=C_SLATE, txt_color=C_SLATE, fontsize=7.0)
-    _arrow(ax, (0.825, 0.685), (1.06, 0.685), C_SLATE, lw=0.75)
+        ky = 0.73 - k * 0.085
+        ax.plot([0.26, 0.56], [ky, 0.645], color=C_SLATE, lw=0.75, zorder=4)
+    _op_node(ax, 0.70, 0.645, r"$\gamma_t$", radius=0.125, fc=C_SLATE_LT, ec=C_SLATE, txt_color=C_SLATE, fontsize=7.0)
+    _arrow(ax, (0.825, 0.645), (1.06, 0.645), C_SLATE, lw=0.75)
 
-    _rbox(ax, 0.52, 0.16, 0.36, 0.30, C_PLUM_LT, C_PLUM, lw=0.75, r=0.05, zorder=5)
-    ax.text(0.70, 0.31, r"$\gamma_{t,k}$", fontsize=7.1, color=C_PLUM, fontweight="bold", ha="center", va="center", zorder=6)
+    _rbox(ax, 0.52, 0.12, 0.36, 0.30, C_PLUM_LT, C_PLUM, lw=0.75, r=0.05, zorder=5)
+    ax.text(0.70, 0.27, r"$\gamma_{t,k}$", fontsize=7.1, color=C_PLUM, fontweight="bold", ha="center", va="center", zorder=6)
     for k in range(3):
-        ky = 0.39 - k * 0.085
+        ky = 0.35 - k * 0.085
         ax.plot([0.26, 0.52], [ky, ky], color=C_PLUM, lw=0.75, zorder=4)
         _arrow(ax, (0.88, ky), (1.08, ky), C_PLUM, lw=0.75)
 
-    ax.text(1.22, 0.95, "1. Readout Competition", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
-    ax.text(1.22, 0.61, r"Global: scalar $\gamma_t$ across all channels", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
-    ax.text(1.22, 0.28, r"CA: decoupled $\gamma_{t,k}$ per channel $k$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
+    ax.text(1.22, 0.94, "1. Predictor Competition", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
+    ax.text(1.22, 0.55, r"Global: scalar $\gamma_t$ across all sensors", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
+    ax.text(1.22, 0.23, r"CA: decoupled $\gamma_{t,k}$ per sensor $k$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
 
-    # --- Column 2: Scale-Adaptive Apical Threshold (theta_plat -> theta_k) ---
-    bx0, by0, bw, bh = 5.04, 0.15, 0.96, 0.68
+    # --- Column 2: Slow-Error Threshold (global theta_plat -> per-sensor theta_k) ---
+    bx0, by0, bw, bh = 5.04, 0.13, 0.96, 0.68
     _rbox(ax, bx0, by0, bw, bh, "#FFFFFF", C_DIVIDER, lw=0.65, r=0.04, zorder=3)
     bar_hs = [0.15, 0.50, 0.30]
     bar_xs = [bx0 + 0.10, bx0 + 0.39, bx0 + 0.68]
@@ -418,25 +419,38 @@ def _draw_panel_b_ca_strip(ax: plt.Axes) -> None:
         ax.plot([bx - 0.025, bx + bar_w + 0.025], [th_y, th_y], color=C_PLUM, lw=1.35, zorder=6)
     ax.plot([bx0 + 0.05, bx0 + bw - 0.05], [by0 + 0.37, by0 + 0.37], color=C_CORAL, ls="--", lw=0.95, zorder=5)
 
-    ax.text(6.14, 0.95, "2. Slow-Error Gate Threshold", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
-    ax.text(6.14, 0.61, r"Global: single $\theta_{\mathrm{plat}}$ on $(1/\sqrt{K})\|\mathbf{V}_d\|_2$", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
-    ax.text(6.14, 0.28, r"CA: scale-adaptive $\theta_k \propto \sigma_{\mathrm{nom},k}$ on $|V_{d,k}|$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
+    ax.text(6.14, 0.94, "2. Slow-Error Threshold", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
+    ax.text(6.14, 0.55, r"Global: single $\theta_{\mathrm{plat}}$ on $(1/\sqrt{K})\|\mathbf{V}_d\|_2$", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
+    ax.text(6.14, 0.23, r"CA: per-sensor $\theta_k \propto \sigma_{\mathrm{nom},k}$ on $|V_{d,k}|$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
 
-    # --- Column 3: Plasticity Rate Activation (scalar ReLU -> per-channel sigmoid) ---
-    px0, py0, pw, ph = 9.90, 0.15, 0.92, 0.68
+    # --- Column 3: Sigmoid Adaptation Rate (global eta -> per-sensor eta_k) ---
+    px0, py0, pw, ph = 9.90, 0.13, 0.92, 0.68
     _rbox(ax, px0, py0, pw, ph, "#FFFFFF", C_DIVIDER, lw=0.65, r=0.04, zorder=3)
-    ax.plot([px0 + 0.05, px0 + pw - 0.05], [py0 + 0.12, py0 + 0.12], color="#CBD5E1", lw=0.5, zorder=4)
-    ax.plot([px0 + pw * 0.34, px0 + pw * 0.34], [py0 + 0.05, py0 + ph - 0.05], color="#CBD5E1", lw=0.5, zorder=4)
-    u = np.linspace(-1.7, 3.3, 80)
-    ux = px0 + 0.06 + ((u + 1.7) / 5.0) * (pw - 0.12)
-    y_relu = np.minimum(0.92, np.maximum(0.0, u / 1.55))
-    y_sig = 0.92 / (1.0 + np.exp(-2.1 * u))
-    ax.plot(ux, py0 + 0.12 + y_relu * (ph - 0.19), color=C_SLATE, ls="--", lw=1.1, zorder=5)
-    ax.plot(ux, py0 + 0.12 + y_sig * (ph - 0.19), color=C_PLUM, lw=1.35, zorder=6)
+    y_base = py0 + 0.09
+    y_span = ph - 0.18
+    ax.plot([px0 + 0.05, px0 + pw - 0.05], [y_base, y_base], color="#CBD5E1", lw=0.5, zorder=4)
+    ax.plot([px0 + 0.05, px0 + pw - 0.05], [y_base + 0.95 * y_span, y_base + 0.95 * y_span], color="#CBD5E1", ls=":", lw=0.65, zorder=4)
+    ax.plot([px0 + pw * 0.50, px0 + pw * 0.50], [py0 + 0.05, py0 + ph - 0.05], color="#CBD5E1", lw=0.5, zorder=4)
+    u = np.linspace(-3.0, 3.0, 90)
+    ux = px0 + 0.06 + ((u + 3.0) / 6.0) * (pw - 0.12)
+    y_sig = 0.95 / (1.0 + np.exp(-1.55 * u))
+    ax.plot(ux, y_base + y_sig * y_span, color=C_SLATE, lw=1.15, zorder=5)
+    # Single shared global operating point on 0.95*sigma(alpha_eta)
+    u_g = -0.45
+    x_g = px0 + 0.06 + ((u_g + 3.0) / 6.0) * (pw - 0.12)
+    y_g = y_base + (0.95 / (1.0 + np.exp(-1.55 * u_g))) * y_span
+    ax.plot([px0 + 0.06, px0 + pw - 0.06], [y_g, y_g], color=C_SLATE, ls="--", lw=0.80, alpha=0.85, zorder=5.5)
+    ax.scatter([x_g], [y_g], s=18, marker="D", facecolor=C_SLATE_LT, edgecolor=C_SLATE, lw=0.85, zorder=7)
+    # Three distinct per-sensor operating points on 0.95*sigma(alpha_{eta,k})
+    for u_k in (-1.75, 0.55, 1.95):
+        x_k = px0 + 0.06 + ((u_k + 3.0) / 6.0) * (pw - 0.12)
+        y_k = y_base + (0.95 / (1.0 + np.exp(-1.55 * u_k))) * y_span
+        ax.plot([x_k, x_k], [y_base, y_k], color=C_PLUM, lw=0.75, alpha=0.75, zorder=6)
+        ax.scatter([x_k], [y_k], s=17, marker="o", facecolor=C_PLUM, edgecolor="#FFFFFF", lw=0.45, zorder=8)
 
-    ax.text(10.96, 0.95, "3. Plasticity Rate Activation", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
-    ax.text(10.96, 0.61, r"Global: scalar $\mathrm{ReLU}(\alpha_\eta)$ (zero-stop)", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
-    ax.text(10.96, 0.28, r"CA: per-channel $\eta_k = 0.95\,\sigma(\alpha_{\eta,k}) > 0$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
+    ax.text(10.96, 0.94, "3. Sigmoid Adaptation Rate", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
+    ax.text(10.96, 0.55, r"Global: scalar $\eta = 0.95\,\sigma(\alpha_\eta)$", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
+    ax.text(10.96, 0.23, r"CA: per-sensor $\eta_k = 0.95\,\sigma(\alpha_{\eta,k})$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
 
 
 def build_figure(preview_png: Path | None = None) -> None:

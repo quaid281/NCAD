@@ -2,7 +2,7 @@
 
 This guide documents exact data-split index ranges, versioned mTSBench-348 manifest reconciliation, upstream NASA preprocessing and class alignment, algebraic notes for Eqs. (6)--(7), synthetic probe and multi-regime switching specifications, all ablation/rate-cap/single-population configurations, pAUC/Early-64 integration audits, statistical Holm families, saved trajectory status, and CLI commands to reproduce all tables, figures, and unit tests in `paper/BTSP Inspired NN/NeuralBTSP.tex`.
 
-## 1. Environment & 12-Item Reproducibility Checklist Index
+## 1. Environment & 13-Item Reproducibility Checklist Index
 
 - Python 3.10, PyTorch 2.10 (CUDA 13.0), Numba 0.64, NumPy, SciPy, Pandas, Pytest.
 - Hardware reference: NVIDIA RTX 5090 (31.8 GB VRAM), Intel Core i9-14900KF (127.8 GB RAM).
@@ -12,15 +12,16 @@ This guide documents exact data-split index ranges, versioned mTSBench-348 manif
 | 1 | Versioned mTSBench-348 manifest (`282 + 66 = 348`) | `reports/btsp_mtsbench_348_manifest.csv` | Sec. 2 |
 | 2 | Upstream NASA preprocessing & two-stage variance-floor audit | `reports/btsp_upstream_nasa_and_manifest_audit.json`, `reports/btsp_pass3_audit_checks.json` | Sec. 2 |
 | 3 | Exact chronological five-block split indices | `scripts/tnnls_revision/run_r4_audit_experiments.py::_split_nominal_5block_post` | Sec. 3 |
-| 4 | Pre-specified frozen HAI 22.04 config & split | `reports/btsp_hai2204_frozen_config.json`, `scripts/run_btsp_hai2204_eval.py` | Sec. 3 |
+| 4 | Pre-specified HAI 22.04 protocol & post-fix rerun | `reports/btsp_hai2204_frozen_config.json`, `reports/btsp_t3_hai2204_seeded.csv` | Sec. 3, 9 |
 | 5 | Full Eq. (7) derivation & $(1-\gamma^*)\kappa \ll \rho$ sensitivity | `reports/btsp_r5_audit_fixes.json`, `reports/btsp_pass4_audit_checks.json` | Sec. 4 |
 | 6 | Synthetic slow-ramp (Fig. 4) & 8-ch switching (Fig. 5) generators | `scripts/run_neural_btsp_theory_and_displacement_probe.py`, `scripts/run_tnnls_r2_scale_and_regime.py` | Sec. 5 |
 | 7 | All ablation configs, rate-cap audit, & single-pop bounds | `src/models/`, `scripts/run_tnnls_r2_ca_isolation.py`, `reports/btsp_pass4_audit_checks.json` | Sec. 4, 6 |
-| 8 | Complete 60-row 3-way spacecraft scoring table (`joint`/`raw_l2`/`ch0_only`) | `reports/btsp_pass2_raw_norm_audit.csv`, `reports/btsp_pass3_audit_checks.json` | Sec. 6 |
-| 9 | Statistical test families & Holm-adjusted $p$-values | `reports/tnnls_r2_scale_audit.json`, `reports/tnnls_rev_pooled35_summary.json`, `reports/btsp_r5_audit_fixes.json` | Sec. 6 |
-| 10 | Automated pAUC, clipped-delta, NeuralBTSP, & HAI unit tests (26/26) | `tests/experiments/test_pauc_integration.py` (+ 3 model/HAI test files) | Sec. 8 |
+| 8 | Complete 60-row 3-way spacecraft scoring table (`joint`/`raw_l2`/`ch0_only`) | `reports/btsp_postfix_table6_smap_msl_3rules.csv`, `reports/btsp_pass2_raw_norm_audit.csv`, `reports/btsp_postfix_sync_summary.json` | Sec. 6 |
+| 9 | Statistical test families & Holm-adjusted $p$-values | `reports/btsp_postfix_sync_summary.json`, `reports/tnnls_r2_scale_audit.json`, `reports/tnnls_rev_pooled35_summary.json` | Sec. 6 |
+| 10 | Automated pAUC, clipped-delta, NeuralBTSP, HAI, & audit-fix unit tests (30/30) | `tests/experiments/test_pauc_integration.py` (+ 4 model/HAI/audit test files) | Sec. 8 |
 | 11 | Saved score trajectories status & deterministic regeneration | `reports/tnnls_r2_multiregime.json`, `reports/btsp_r3_fig4_trajectories.json`, `reports/tnnls_rev_aba_trajectories.csv` | Sec. 6 |
 | 12 | End-to-end reproduction & manuscript verification CLI commands | `scripts/run_*.py`, `scripts/build_and_verify_manuscript.py` | Sec. 8 |
+| 13 | Complete Experiment Provenance Manifest (Tables I--VI, Figs. 1--5), Bug-Fix Taxonomy & UnboundedLMS Distribution | `reports/btsp_experiment_provenance_manifest.json`, `reports/btsp_postfix_sync_summary.json`, `reports/btsp_postfix_fig_and_unbounded.json` | Sec. 9--10 |
 
 ## 2. Versioned mTSBench-348 Manifest, Upstream Preprocessing & Class Alignment
 
@@ -92,14 +93,15 @@ $$s_t = \|(\mathbf{d}_t^{\mathrm{eff}} - \boldsymbol{\mu}_d)\mathbf{W}_d\|_2 \ge
 A strictly positive lower bound requires both $\sigma_{\min}(\mathbf{W}_d) > 0$ and at least one $L_{t,k} > 0$; when $F = 0$ mutes a zero-variance direction, $\sigma_{\min}(\mathbf{W}_d) = 0$ and the bound is vacuous.
 
 ### Exact Parameter Constraints, Learning-Rate Cap Audit, CA $\sigma_{\mathrm{nom},k}$ Floor, Ablation Configs, & Mutable State (`reports/btsp_pass3_audit_checks.json`, `reports/btsp_pass4_audit_checks.json`)
-- **Learned parameter constraints & learning-rate parameterization across all models:**
-  - **Nonnegative ReLU rate $\eta = \operatorname{ReLU}(\alpha_\eta) \in [0, +\infty)$ (NO `0.95` cap in code):**
-    - *`NeuralBTSP`* (`TwoPopNeuralBTSPModel`, `src/models/neural_btsp.py:491,587,667`): EMA decays $\lambda_{d,k}, \lambda_p, \lambda_{e,j} \in (0, 1)$ (plus univariate $\lambda_{\mathrm{uni}} \in (0, 1)^2$ at $K = 1$); threshold $\theta_{\mathrm{plat}} = \operatorname{softplus}(\alpha_\theta) > 0$; forgetting leak $\rho = 0.02\,\sigma(\alpha_\rho) \in (0, 0.02)$; global ReLU rate $\eta \in [0, +\infty)$. Empirically, `NeuralBTSP` stays below `0.95` across all evaluated benchmarks: Main-118 `n=354` (`max = 0.8643` on `SMAP:G-3` s123, `0 > 0.95`, `114 == 0`), TE-131 `n=393` (`max = 0.5318` on `MITDB:214` s123, `0 > 0.95`, `149 == 0`), HAI 22.04 `n=3` (`max = 0.1885` s456, `0 > 0.95`, `0 == 0`), Pooled-35 `n=105` (`max = 0.4692`), GHL-14 `n=14` (`max = 0.4641`).
-    - *`AblationNeuralBTSPModel` / `LinearLOONeuralBTSPModel`* (`src/models/neural_btsp_ablations.py:261,361`), *`SinglePopPlasticBTSP`* (`True Single-Pop.`, `src/models/tnnls_revision_controls.py:462,490,537`), and *ReLU `VARIANT_H`* (`scripts/run_tnnls_r3_controls_and_audit.py:54`, `sigmoid_eta=False`): scalar ReLU rate (`VARIANT_H` exceeds `0.95` empirically: `max = 1.0500`, `3/105 > 0.95` on Pooled-35; `max = 1.4495`, `130/393 > 0.95` on TE-131).
-  - **Sigmoid-capped rate $\eta = 0.95\,\sigma(\alpha_\eta) \in (0, 0.95)$ (strictly positive; zero dead-ReLU stalls):**
-    - *`CA-NeuralBTSP`* (`CellAutonomousNeuralBTSPModel`, `src/models/ca_neural_btsp.py:86,266,289,353,384`): per-sensor `(K,)` sigmoid rate $\eta_k \in (0, 0.95)$; sigmoid EMA decays in $(0, 1)$; forgetting leak $\rho = 0.02\,\sigma(\alpha_\rho) \in (0, 0.02)$; per-sensor threshold $\theta_k = \operatorname{softplus}(\alpha_{\theta,k})\,\sigma_{\mathrm{nom},k}$ with **floored validation static RMS** $\sigma_{\mathrm{nom},k} = \sqrt{\operatorname{mean}_{t \ge w_s}((y_{t,k} - \hat{y}_{t,k}^{\mathrm{base}})^2) + 10^{-4}} \ge 0.01$ on $\mathcal{X}_{\mathrm{sel}}$ (cannot reach zero even on constant sensors; verified on real `SMAP:B-1` seed 42 where raw `X_sel` ch0 RMS $7.87 \times 10^{-5}$ floors to $\sigma_{\mathrm{nom},0} = 0.0100003$ and $\theta_0 = 0.004712$, and across all channels $\min \sigma_{\mathrm{nom},k} = 0.0100003$, $\min \theta_k = 0.001607$). The CA plateau gate evaluates $\sigma\bigl(4(\sqrt{V_{d,k}(t)^2 + 10^{-6}} - \theta_k)\bigr)$ at slope 4.
-    - *`CA Single-Pop.`* (`CASinglePopPlasticBTSP`, `src/models/btsp_audit_controls.py:231,250,316`): per-sensor `(K,)` sigmoid rate (`max_channel_eta = 0.5109` on Pooled-35).
-    - *`H_sig`* (`VARIANT_H_SIGETA`, `scripts/run_btsp_ca_controls.py:65` + `scripts/run_tnnls_r2_ca_isolation.py:397`, `max = 0.5325`), *`H_sig-Clip`* (`scripts/run_btsp_r2_audit_addons.py:163` + `src/models/ca_clipped_delta.py:481,508`, `max = 0.5342`), *`Delta-Rule Control`* (`NeuralDeltaFWP`, `src/models/online_adaptive_baselines.py:410,419,454`), and *`Bounded Delta-Rule Control`* (`BoundedDeltaFWP`, `src/models/tnnls_revision_controls.py:364,401`): scalar sigmoid rate $\eta \in (0, 0.95)$ and leak $\rho = 0.02\,\sigma(\alpha_\rho) \in (0, 0.02)$.
+- **Learned parameter constraints & learning-rate parameterization across all models (post-`f8fce07` corrected implementation):**
+  - **Sigmoid-capped rate $\eta = 0.95\,\sigma(\alpha_\eta) \in (0, 0.95)$ (strictly positive; `0.0%` dead-ReLU stalls across all post-fix suites):**
+    - *`NeuralBTSP`* (`TwoPopNeuralBTSPModel`, `src/models/neural_btsp.py`), *`AblationNeuralBTSPModel` / `LinearLOONeuralBTSPModel`* (`src/models/neural_btsp_ablations.py`), and *`SinglePopPlasticBTSP`* (`True Single-Pop.`, `src/models/tnnls_revision_controls.py`): EMA decays $\lambda_{d,k}, \lambda_p, \lambda_{e,j} \in (0, 1)$ (plus univariate $\lambda_{\mathrm{uni}} \in (0, 1)^2$ at $K = 1$); threshold $\theta_{\mathrm{plat}} = \operatorname{softplus}(\alpha_\theta) > 0$; forgetting leak $\rho = 0.02\,\sigma(\alpha_\rho) \in (0, 0.02)$; global sigmoid rate $\eta = 0.95\,\sigma(\alpha_\eta) \in (0, 0.95)$ initialized at $\alpha_\eta = -2.3865$ ($\eta_0 \approx 0.08$) with a separate AdamW optimizer parameter group `lr = 0.1` (`lr = 0.02` on all other Phase-2 parameters, `weight_decay = 0.01`). Replaces the historical ReLU rate (`F.relu(raw_eta)`), eliminating dead-ReLU stalls (`0/354` Main-118, `0/393` TE-131, `0/105` Pooled-35, `0/9` HAI 22.04 vs. historical `114/354 [32.2%]` Main-118, `149/393 [37.9%]` TE-131, `1/105 [0.95%]` Pooled-35, `0/3` HAI 22.04; historical `VARIANT_H` ReLU also hit `3/105 > 0.95` on Pooled-35 and `130/393 > 0.95` on TE-131).
+    - *`CA-NeuralBTSP`* (`CellAutonomousNeuralBTSPModel`, `src/models/ca_neural_btsp.py`): per-sensor `(K,)` sigmoid rate $\eta_k \in (0, 0.95)$; sigmoid EMA decays in $(0, 1)$; forgetting leak $\rho = 0.02\,\sigma(\alpha_\rho) \in (0, 0.02)$; per-sensor threshold $\theta_k = \operatorname{softplus}(\alpha_{\theta,k})\,\sigma_{\mathrm{nom},k}$ with **floored validation static RMS** $\sigma_{\mathrm{nom},k} = \sqrt{\operatorname{mean}_{t \ge w_s}((y_{t,k} - \hat{y}_{t,k}^{\mathrm{base}})^2) + 10^{-4}} \ge 0.01$ on $\mathcal{X}_{\mathrm{sel}}$ (cannot reach zero even on constant sensors; verified on real `SMAP:B-1` seed 42 where raw `X_sel` ch0 RMS $7.87 \times 10^{-5}$ floors to $\sigma_{\mathrm{nom},0} = 0.0100003$ and $\theta_0 = 0.004712$, and across all channels $\min \sigma_{\mathrm{nom},k} = 0.0100003$, $\min \theta_k = 0.001607$). The CA plateau gate evaluates $\sigma\bigl(4(\sqrt{V_{d,k}(t)^2 + 10^{-6}} - \theta_k)\bigr)$ at slope 4.
+    - *`CA Single-Pop.`* (`CASinglePopPlasticBTSP`, `src/models/btsp_audit_controls.py`): per-sensor `(K,)` sigmoid rate (`max_channel_eta = 0.5109` on Pooled-35).
+    - *`H_sig`* (`VARIANT_H_SIGETA`, `scripts/run_btsp_ca_controls.py` + `scripts/run_tnnls_r2_ca_isolation.py`, identical to corrected `NeuralBTSP + Revised Phase-2 + Per-Channel Competition`), *`H_sig-Clip`* (`scripts/run_btsp_r2_audit_addons.py` + `src/models/ca_clipped_delta.py`), *`Delta-Rule Control`* (`NeuralDeltaFWP`, `src/models/online_adaptive_baselines.py`), and *`Bounded Delta-Rule Control`* (`BoundedDeltaFWP`, `src/models/tnnls_revision_controls.py`): scalar sigmoid rate $\eta \in (0, 0.95)$ and leak $\rho = 0.02\,\sigma(\alpha_\rho) \in (0, 0.02)$.
+- **Warmup convention audit (`reports/btsp_experiment_provenance_manifest.json`):**
+  - *Five-step online initialization (`t > 4` 0-indexed = `t > 5` 1-indexed in Algorithm 1):* **Never changed in `f8fce07`** (`git log -S "t > 4"` traces to initial commit `6f09131`). Applies identically across EVERY BTSP model, ablation, clipped-delta variant, single-population control, 8-arm isolation run, calibration/scoring pass (`X_sel`, `X_q`, `X_cal`, `X_hold`, `X_te`), slow-ramp probe (`_btsp_rollout_disp_numba`), and multi-regime switching run: $(\mathbf{V}_d, \mathbf{e}_t)$ update from step 1 (`t=0`), while $(g_{\mathrm{plat}}, \mathbf{q}_t, \mathbf{W}_{\mathrm{btsp}}, \mathbf{b}_{\mathrm{btsp}})$ first update at step 6 (`t=5`). Earlier prose said "after four steps" by reading 0-indexed `t > 4` literally; Algorithm 1 (`t > 5`) aligns 1-indexed notation with unchanged code. Non-gated controls (`NeuralDeltaFWP`, `BoundedDeltaFWP`, NLMS, RLS, PAST-PCA) have no slow-error gate and update from step 1 (`t=0`).
+  - *Distinct Phase-2 loss warmups (`w_0`) and whitener warmup:* Phase-2 BPTT excludes the opening `w_0 = min(8, L_ep // 4)` steps of each episode in `NeuralBTSP`, drop-one ablations, `LinearLOO`, and `TrueSinglePop` (`stride=4, L_ep<=128`), and `w_0 = min(12, L_ep // 4)` steps in `CA-NeuralBTSP`, matched `Delta-Rule` / `Bounded Delta-Rule` controls, `H_sig`, `H_sig-Clip`, and `CA_SinglePop` (`stride=1, L_ep<=192`). Covariance filter fitting `(mu_d, W_d)` and `sigma_{nom,k}` exclude `min(16, len(block) // 4)` opening steps of `X_sel` and `X_q`.
 - **8-Arm CA isolation & revised Phase-2 schedule matrix (`scripts/run_tnnls_r2_ca_isolation.py::ARM_CONFIGS`, `scripts/run_btsp_ca_controls.py`, `scripts/run_btsp_r2_audit_addons.py`):**
   - *Original stride-4 Phase-2 schedule* (`V1_Base` Arm A, single-change stride-4 edits Arms B--E: `V1_SigmoidOnly`, `V1_PerChanEtaOnly`, `V1_PerChanThetaOnly`, `V1_PerChanCompOnly`): `stride = 4`, `L_ep <= 128`, `cap_32_eps = False`, `warm = 8`, `lr = 0.02`, `eta_l1 = 0.05`, logit/raw inits `(2.4, 2.6, 1.6, eta=0.08, theta=-0.3, rho=-4.5)` (`93.3k` total Pooled-35 steps). Budget-matched `CA_BudgetMatched_s4` (Arm `G_s4`) applies CA controls under `stride = 4`, `L_ep <= 128`, `warm = 8`, `lr = 0.03`, `eta_l1 = 0.01`, inits `(0.4, 0.0, 0.0, -1.2, -0.5, -4.5)`.
   - *Revised Phase-2 schedule* (`V1_RevisedP2Only` Arm F, `VARIANT_H`, `H_sig` / `VARIANT_H_SIGETA`, `H_sig-Clip`, `CA_ClippedDelta`, `CA_Full` Arm G): changes stride `4 -> 1`, episode length `128 -> 192` (`cap_32_eps = True`, `warm = 12`), AdamW `lr = 0.03`, `eta_l1 = 0.01`, initializations `(0.4, 0.0, 0.0, eta_init=0.22 [raw -1.2 sigmoid], theta=-0.5, rho=-4.5)`, totaling `428.9k` steps (`4.6x` stride-4 steps).
@@ -107,7 +109,7 @@ A strictly positive lower bound requires both $\sigma_{\min}(\mathbf{W}_d) > 0$ 
   - *`NeuralBTSP`*: $\lambda_d = 0.917$, $\lambda_e = 0.832$, $\lambda_p = 0.931$, $\eta = 0.08$, $\theta_{\mathrm{plat}} = 0.554$, $\rho = 0.00022$.
   - *`CA-NeuralBTSP`*: $\lambda_d = 0.599$, $\lambda_e = 0.500$, $\lambda_p = 0.500$, $\eta_k = 0.220$, $\theta_k = 0.474\,\sigma_{\mathrm{nom},k}$, $\rho = 0.00022$.
   - *Warm-up:* the gate, `q`, and fast weights start updating at zero-based index `t > 4`, so the first five readings of each block are skipped.
-- **Mutable adaptation state (`51` scalars per sensor for $K \ge 2$):** `24` fast weights $\mathbf{w}_{\mathrm{btsp},k}$ + `1` fast bias $b_{\mathrm{btsp},k}$ + `24` eligibility traces $\mathbf{e}_k$ + `1` persistent error $V_{d,k}$ + `1` gated error $q_k$ (`+2` univariate EMA traces when $K = 1$), totaling `28.69 KiB` at $K = 72$ and `34.27 KiB` at $K = 86$ in `float64` (excluding frozen network parameters, covariance filter $(\boldsymbol{\mu}_d, \mathbf{W}_d)$, and univariate buffers). Exact parameter counts: $K^2 + 42K + 3{,}348$ (`NeuralBTSP`), $K^2 + 44K + 3{,}346$ (`CA-NeuralBTSP`), and `3,441` at $K = 1$.
+- **Mutable adaptation state (`51` scalars per sensor for $K \ge 2$):** `24` fast weights $\mathbf{w}_{\mathrm{btsp},k}$ + `1` fast bias $b_{\mathrm{btsp},k}$ + `24` eligibility traces $\mathbf{e}_k$ + `1` persistent error $V_{d,k}$ + `1` gated error $q_k$ (`+2` univariate EMA traces when $K = 1$), totaling `28.69 KiB` at $K = 72$ and `34.27 KiB` at $K = 86$ in `float64` (excluding frozen network parameters, covariance filter $(\boldsymbol{\mu}_d, \mathbf{W}_d)$, and univariate buffers). Exact parameter counts (programmatically verified against PyTorch `numel()` across $K \in \{1, 2, 25, 38, 86\}$): $K^2 + 42K + 3{,}348$ (`NeuralBTSP`: **`14,356`** at $K = 86$), $K^2 + 44K + 3{,}346$ (`CA-NeuralBTSP`: **`14,526`** at $K = 86$, exact difference $2(K-1) = 170$), and `3,441` for both at $K = 1$.
 
 ### Eq. (7) Complete Step-by-Step Algebraic Derivation (Reduced Linear Recursion, Schur Stability, $\dot{\mu}_{\mathrm{crit,lin}}$, $\dot{\mu}_{\mathrm{cap}}$, and Partial $\gamma^*$)
 1. **Linearization from Eqs. (1)--(3):** Assume: (i) small update drives ($|\Delta_{t,k,j}| \ll 1$), so $a_{t,k,j}^{\pm} = \operatorname{ReLU}(\pm\Delta_{t,k,j})/(1 + \operatorname{ReLU}(\pm\Delta_{t,k,j})) \approx \operatorname{ReLU}(\pm\Delta_{t,k,j})$ and $a_{t,k,j}^+ - a_{t,k,j}^- \approx \Delta_{t,k,j}$; (ii) fast-weight magnitudes small relative to saturation cap ($|\bar{w}_{t,k,j}| \ll W_{\max}$), so $W_{\max} \mp \bar{w}_{t,k,j} \approx W_{\max}$, reducing Eq. (3) to $\mathbf{w}_{\mathrm{btsp},k}(t+1) \approx (1-\rho)\mathbf{w}_{\mathrm{btsp},k}(t) + W_{\max}\eta q_{t,k}\mathbf{e}_{t,k}/(1 + \|\mathbf{e}_{t,k}\|_2^2)$ (and similarly for $b_{\mathrm{btsp},k}$); (iii) settled constant eligibility traces $\mathbf{e}_{t,k} \approx \bar{\boldsymbol{\phi}}_k$ whose projected gain $(\|\bar{\boldsymbol{\phi}}_k\|_2^2 + 1)/(1 + \|\bar{\boldsymbol{\phi}}_k\|_2^2) = 1$ yields the scalar correction recursion $c_{t+1} = (1-\rho)c_t + W_{\max}\eta q_t$; (iv) competition strongly favoring the adaptive predictor ($\gamma^* \approx 1$), giving $d_t^{\mathrm{eff}} \approx d_t^{\mathrm{pl}} = r_t - c_t$; (v) equal ramp $r_t = \dot{\mu}t$ across fraction $\chi$ of channels with negligible unaffected channels; and (vi) constant effective gate $g^*$ (evaluated at the midpoint $g_{\mathrm{mid}} = \frac{1}{2}(\sigma(-4\theta_{\mathrm{plat}}) + 0.5)$) with effective gain $\kappa = W_{\max}\eta g^*$:
@@ -160,18 +162,20 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
   - *`True Single-Pop.`* (`SinglePopPlasticBTSP`, `src/models/tnnls_revision_controls.py:479,482`): piecewise `w_bound = 2.5 if init_max <= 2.5 else 1.05 * init_max` (where `init_max = max(|W_base|, |b_base|)`).
   - *`CA Single-Pop.`* (`CASinglePopPlasticBTSP`, `src/models/btsp_audit_controls.py:275,279`): `w_bound = max(2.5, 1.5 * init_max)` (expands above `2.5` if `init_max > 2.5 / 1.5 = 1.6667`).
   - *Empirical verification (100% `w_bound == 2.5`):* Pooled-35 `TrueSinglePop` (`105/105` runs, `w_bound == 2.5`, `max|W| <= 2.4999`), Pooled-35 `CA_SinglePop` (`105/105` runs, `w_bound == 2.5`, `max|W| <= 2.4998`, proving `init_max <= 1.6667 < 2.5`), GHL-14 `TrueSinglePop` (`14/14` runs, `w_bound == 2.5`, `max|W| <= 2.4931`), and 10-seed synthetic switching Phase-1 measured directly (`init_max in [0.5524, 0.7735] << 1.6667 < 2.5`, both `w_bound == 2.5` on `10/10` seeds). Thus `|w_0| <= 2.5` and `w_bound = 2.5` held across every evaluated run.
-- **Bounded Delta-Rule + Predictor Competition control & Fig. 5 reconciliation** (`scripts/run_btsp_r5_audit_fixes.py`, `reports/btsp_bounded_delta_comp_audit.csv`, `reports/btsp_r5_audit_fixes.json`): Adds only global $\gamma_t$ or per-channel $\gamma_{t,k}$ competition to `BoundedDeltaFWP` (zero slow-error gate, zero eligibility traces) on identical Phase-1 checkpoints, Phase-2 training, $W_{\max}=2.5$, and score filter. Exact 10-seed means plotted in Fig. 5 (`B-Delta + Global Comp.` / `B-Delta + Ch. Comp.`): `aba_4000` (Fig. 5(b)) `Ret.-A / Post-Fault`: `BoundedDeltaFWP` `6.3% / 11.4%` (`mr`; `11.2%` `r5` due to seed 0), `CompGlobal` `2.3% / 4.0%`, `CompPerCh` `1.3% / 1.0%`, `CA-NeuralBTSP` `0.7% / 0.8%` (`0.76%` `mr`, `0.84%` `r2`); `abcab_5800` (Fig. 5(c) sequence) `Ret.-A / Ret.-B / Post-Fault`: `BoundedDeltaFWP` `8.4% / 6.6%` (`7.1%` `r5`) `/ 2.4%`, `CompGlobal` `2.1% / 7.6% / 2.4%`, `CompPerCh` `0.6% / 7.6% / 1.5%`, `CA-NeuralBTSP` `0.6% / 3.0% / 0.7%` (`0.72%` both `mr` and `r2`).
+- **Unified 12-model post-fix multi-regime switching & Fig. 5 reconciliation** (`reports/btsp_t3_switching_seeded.json` [8 core models] + `reports/btsp_postfix_switching_companions.json` [4 companions + trajectories; exact `0.0` anchor parity on `CA_NeuralBTSP` and `BoundedDeltaFWP` across all 10 CUDA pre-`__init__`-seeded runs], summarized in `reports/btsp_postfix_fig_and_unbounded.json`):
+  - *`aba_4000` (Fig. 5(b), Ret.-A / Post-Fault):* `CA-NeuralBTSP` `1.5% / 0.8%` (`0.76%`), `H_sig-Clip` `1.4% / 1.2%`, `NeuralBTSP` `2.0% / 1.2%`, `B-Delta + Ch. Comp.` `2.7% / 1.0%` (`1.04%`), `B-Delta + Global Comp.` `3.7% / 4.5%` (`4.52%`), `BoundedRef NLMS` `3.7% / 4.9%`, `CA Single-Pop.` `4.5% / 3.2%` (vs. CA: Ret.-A `p_raw = 0.0039`, Post-Fault `p_raw = 0.0020`, `4.2x` lower), `Online LOO NLMS` `4.6% / 5.6%`, `Bounded Delta-Rule` `7.9% / 9.7%` (`9.72%`), `No Competition` `8.3% / 6.7%` (`6.68%`), `True Single-Pop.` `14.9% / 10.5%` (`10.52%`).
+  - *`abcab_5800` (Fig. 5(a),(c), Ret.-A / Ret.-B / Post-Fault):* `CA-NeuralBTSP` `0.7% / 3.4% / 0.6%` (`0.56%`), `H_sig-Clip` `0.7% / 3.0% / 0.6%` (`0.56%`, `p_raw >= 0.50` vs. CA), `B-Delta + Ch. Comp.` `0.8% / 7.7% / 1.4%` (`1.44%`; vs. B-Delta Ret.-A `p_raw = 0.0020`; vs. CA Ret.-B `p_raw = 0.0020`, Post-Fault `p_raw = 0.0020`), `B-Delta + Global Comp.` `3.7% / 7.8% / 2.4%` (`2.36%`; vs. B-Delta Ret.-A `p_raw = 0.0078`), `CA Single-Pop.` `3.8% / 3.9% / 1.2%` (vs. CA: Ret.-A `p_raw = 0.0039`, Post-Fault `p_raw = 0.0078`, Ret.-B `p_raw = 0.56`), `Bounded Delta-Rule` `10.2% / 7.0% / 2.3%` (`2.28%`), `NeuralBTSP` `0.7% / 35.1% / 18.7%` (`18.68%`), `No Competition` `7.4% / 8.5% / 3.2%`, `True Single-Pop.` `13.7% / 25.8% / 18.6%`.
 - **HAI 22.04 single-step CPU latency & batched timing** (`reports/btsp_r2_single_step_latency.json`): `NeuralBTSP` median `183.4 us` (`5.60x` RLS; mean `315.3 us`; batched `19.95 s`, `43.28x`), `CA-NeuralBTSP` median `422.2 us` (`2.43x` RLS; mean `464.0 us`; batched `23.52 s`, `36.71x`), `Online LOO NLMS` median `28.2 us` (`36.40x` RLS; batched `31.20 s`, `27.68x`), `Online LOO RLS` median `1026.5 us` (`1.00x`; batched `863.45 s`).
-- **Separate calibration & complete 3-way SMAP+MSL scoring table (`joint` vs. `raw_l2` vs. `ch0_only`)** (`scripts/run_btsp_pass2_audit_checks.py`, `reports/btsp_pass2_raw_norm_audit.csv`, `reports/btsp_pass2_audit_checks.json`, `reports/btsp_pass3_audit_checks.json`): All three rules evaluate identical frozen residuals across 53 streams $\times$ 3 seeds $\times$ 5 models (`2,385` rows; `max_seed_err = 1.11e-16`, `max_3seed_json_err = 0.00e+00`), each with its own separately calibrated causal `X_cal` `p99.5` cutoff (zero reuse of multidimensional thresholds, zero leakage). Paired Wilcoxon tests (`m=5` Holm): replacing the filter with `raw_l2` raises point-stream FPR for all 5 models (`CA 0.038, NB 0.0013, NoPlast 0.0088, Delta 0.012, NLMS 0.0053`) while leaving ranking flat (`pAUC@5%`: `p_Holm >= 0.60` point [`0.6076`], `>= 0.48` contextual [`0.481`], `1.0` all 53; `pAUC@1%`: `p_Holm >= 0.48` point [`0.4822`], `1.0` contextual and all 53). Target selection (`ch0_only` vs. `raw_l2`) lifts point `pAUC@1%` for all 5 models (`p_Holm = 0.028`) and contextual Delta-Rule `pAUC@5%` (`+0.112`, `p_raw = 0.030, p_Holm = 0.151`).
+- **Separate calibration & complete 3-way SMAP+MSL scoring table (`joint` vs. `raw_l2` vs. `ch0_only`)** (`scripts/run_btsp_postfix_sync.py`, `reports/btsp_postfix_table6_smap_msl_3rules.csv`, `reports/btsp_postfix_sync_summary.json`, `reports/btsp_pass2_raw_norm_audit.csv`): All three rules evaluate identical frozen residuals across 53 streams $\times$ 3 seeds $\times$ 5 models (`2,385` rows; `0.0` joint parity for corrected `NeuralBTSP` vs. `btsp_t3_nbtsp_sigmoid_main118.csv`), each with its own separately calibrated causal `X_cal` `p99.5` cutoff (zero reuse of multidimensional thresholds, zero leakage). Paired Wilcoxon tests (`m=5` Holm): replacing the filter with `raw_l2` raises point-stream FPR for all 5 models (`CA 0.038, NB 0.0010 [p_raw=0.0002], NoPlast 0.0088, Delta 0.012, NLMS 0.0053`) while leaving ranking flat (`pAUC@5%`: `p_Holm >= 0.61` point [`0.6076`], `>= 0.48` contextual [`0.481`], `1.0` all 53; `pAUC@1%`: `p_Holm >= 0.48` point [`0.4822`], `1.0` contextual and all 53). Target selection (`ch0_only` vs. `raw_l2`) lifts point `pAUC@1%` for all 5 models (`p_Holm = 0.028`) and contextual Delta-Rule `pAUC@5%` (`+0.112`, `p_raw = 0.030, p_Holm = 0.151`).
 
 | Stratum ($n$) | Model | Rule | pAUC@5% (Med) | pAUC@1% | Early-64 (exact) | ER | Point F1 | Test FPR (%) | Hold FPR (%) |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Point (36) | CA-NeuralBTSP | `joint` | 0.956 (0.991) | 0.792 | 0.856 | 0.819 | 0.057 | 6.84 | 0.87 |
 | Point (36) | CA-NeuralBTSP | `raw_l2` | 0.955 (0.998) | 0.806 | 0.854 | 0.787 | 0.097 | 7.17 | 0.89 |
 | Point (36) | CA-NeuralBTSP | `ch0_only` | 0.987 (1.000) | 0.941 | 0.834 | 0.880 | 0.184 | 9.20 | 0.64 |
-| Point (36) | NeuralBTSP | `joint` | 0.911 (0.993) | 0.729 | 0.817 | 0.815 | 0.090 | 5.64 | 0.85 |
-| Point (36) | NeuralBTSP | `raw_l2` | 0.919 (0.999) | 0.789 | 0.823 | 0.861 | 0.161 | 9.67 | 0.88 |
-| Point (36) | NeuralBTSP | `ch0_only` | 0.932 (1.000) | 0.858 | 0.790 | 0.944 | 0.205 | 15.51 | 0.88 |
+| Point (36) | NeuralBTSP | `joint` | 0.914 (0.993) | 0.736 | 0.818 | 0.806 | 0.062 | 5.57 | 1.18 |
+| Point (36) | NeuralBTSP | `raw_l2` | 0.936 (0.999) | 0.794 | 0.830 | 0.843 | 0.100 | 8.22 | 1.18 |
+| Point (36) | NeuralBTSP | `ch0_only` | 0.956 (1.000) | 0.894 | 0.796 | 0.907 | 0.164 | 13.27 | 0.90 |
 | Point (36) | NeuralBTSP (No Plast.) | `joint` | 0.835 (0.992) | 0.646 | 0.728 | 0.843 | 0.104 | 12.35 | 6.39 |
 | Point (36) | NeuralBTSP (No Plast.) | `raw_l2` | 0.865 (1.000) | 0.751 | 0.754 | 0.889 | 0.178 | 16.34 | 6.42 |
 | Point (36) | NeuralBTSP (No Plast.) | `ch0_only` | 0.883 (1.000) | 0.822 | 0.693 | 0.972 | 0.212 | 23.64 | 6.48 |
@@ -184,9 +188,9 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 | Contextual (15) | CA-NeuralBTSP | `joint` | 0.807 (0.876) | 0.529 | 0.693 | 0.604 | 0.020 | 0.63 | 0.82 |
 | Contextual (15) | CA-NeuralBTSP | `raw_l2` | 0.796 (0.927) | 0.494 | 0.707 | 0.389 | 0.016 | 0.63 | 0.92 |
 | Contextual (15) | CA-NeuralBTSP | `ch0_only` | 0.893 (0.919) | 0.584 | 0.749 | 0.456 | 0.020 | 0.48 | 0.76 |
-| Contextual (15) | NeuralBTSP | `joint` | 0.813 (0.865) | 0.551 | 0.685 | 0.581 | 0.024 | 0.68 | 0.91 |
-| Contextual (15) | NeuralBTSP | `raw_l2` | 0.783 (0.902) | 0.471 | 0.681 | 0.422 | 0.015 | 0.73 | 0.96 |
-| Contextual (15) | NeuralBTSP | `ch0_only` | 0.717 (0.804) | 0.420 | 0.536 | 0.622 | 0.037 | 1.38 | 2.39 |
+| Contextual (15) | NeuralBTSP | `joint` | 0.810 (0.865) | 0.544 | 0.684 | 0.596 | 0.024 | 0.71 | 0.91 |
+| Contextual (15) | NeuralBTSP | `raw_l2` | 0.782 (0.902) | 0.470 | 0.685 | 0.422 | 0.013 | 0.72 | 0.95 |
+| Contextual (15) | NeuralBTSP | `ch0_only` | 0.759 (0.850) | 0.464 | 0.581 | 0.711 | 0.054 | 1.63 | 2.54 |
 | Contextual (15) | NeuralBTSP (No Plast.) | `joint` | 0.806 (0.865) | 0.545 | 0.683 | 0.581 | 0.010 | 2.32 | 0.92 |
 | Contextual (15) | NeuralBTSP (No Plast.) | `raw_l2` | 0.766 (0.927) | 0.473 | 0.636 | 0.422 | 0.011 | 1.95 | 0.92 |
 | Contextual (15) | NeuralBTSP (No Plast.) | `ch0_only` | 0.628 (0.841) | 0.449 | 0.458 | 0.511 | 0.056 | 6.15 | 4.88 |
@@ -199,9 +203,9 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 | Mixed (2) | CA-NeuralBTSP | `joint` | 0.748 (0.748) | 0.739 | 0.722 | 0.750 | 0.140 | 8.18 | 20.64 |
 | Mixed (2) | CA-NeuralBTSP | `raw_l2` | 0.727 (0.727) | 0.636 | 0.702 | 0.750 | 0.128 | 8.28 | 20.40 |
 | Mixed (2) | CA-NeuralBTSP | `ch0_only` | 0.748 (0.748) | 0.739 | 0.722 | 0.750 | 0.140 | 8.18 | 20.64 |
-| Mixed (2) | NeuralBTSP | `joint` | 0.950 (0.950) | 0.749 | 0.950 | 0.500 | 0.236 | 0.40 | 0.98 |
-| Mixed (2) | NeuralBTSP | `raw_l2` | 0.908 (0.908) | 0.541 | 0.908 | 0.500 | 0.236 | 0.61 | 0.98 |
-| Mixed (2) | NeuralBTSP | `ch0_only` | 0.950 (0.950) | 0.749 | 0.950 | 0.500 | 0.236 | 0.40 | 0.98 |
+| Mixed (2) | NeuralBTSP | `joint` | 0.862 (0.862) | 0.621 | 0.760 | 0.500 | 0.045 | 45.77 | 50.00 |
+| Mixed (2) | NeuralBTSP | `raw_l2` | 0.807 (0.807) | 0.509 | 0.700 | 0.500 | 0.046 | 46.23 | 50.00 |
+| Mixed (2) | NeuralBTSP | `ch0_only` | 0.862 (0.862) | 0.621 | 0.760 | 0.500 | 0.045 | 45.77 | 50.00 |
 | Mixed (2) | NeuralBTSP (No Plast.) | `joint` | 0.950 (0.950) | 0.749 | 0.950 | 0.500 | 0.236 | 0.40 | 0.98 |
 | Mixed (2) | NeuralBTSP (No Plast.) | `raw_l2` | 0.908 (0.908) | 0.541 | 0.908 | 0.500 | 0.236 | 0.61 | 0.98 |
 | Mixed (2) | NeuralBTSP (No Plast.) | `ch0_only` | 0.950 (0.950) | 0.749 | 0.950 | 0.500 | 0.236 | 0.40 | 0.98 |
@@ -214,9 +218,9 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 | All (53) | CA-NeuralBTSP | `joint` | 0.906 (0.986) | 0.716 | 0.805 | 0.756 | 0.049 | 5.14 | 1.60 |
 | All (53) | CA-NeuralBTSP | `raw_l2` | 0.902 (0.969) | 0.712 | 0.807 | 0.673 | 0.075 | 5.36 | 1.64 |
 | All (53) | CA-NeuralBTSP | `ch0_only` | 0.951 (0.997) | 0.832 | 0.806 | 0.755 | 0.136 | 6.69 | 1.43 |
-| All (53) | NeuralBTSP | `joint` | 0.885 (0.981) | 0.679 | 0.785 | 0.737 | 0.077 | 4.04 | 0.87 |
-| All (53) | NeuralBTSP | `raw_l2` | 0.880 (0.971) | 0.690 | 0.786 | 0.723 | 0.123 | 6.80 | 0.91 |
-| All (53) | NeuralBTSP | `ch0_only` | 0.872 (0.997) | 0.730 | 0.724 | 0.836 | 0.159 | 10.94 | 1.31 |
+| All (53) | NeuralBTSP | `joint` | 0.883 (0.986) | 0.677 | 0.778 | 0.735 | 0.050 | 5.71 | 2.95 |
+| All (53) | NeuralBTSP | `raw_l2` | 0.888 (0.974) | 0.692 | 0.784 | 0.711 | 0.074 | 7.53 | 2.95 |
+| All (53) | NeuralBTSP | `ch0_only` | 0.896 (1.000) | 0.762 | 0.733 | 0.836 | 0.128 | 11.20 | 3.21 |
 | All (53) | NeuralBTSP (No Plast.) | `joint` | 0.831 (0.965) | 0.621 | 0.724 | 0.756 | 0.083 | 9.06 | 4.64 |
 | All (53) | NeuralBTSP (No Plast.) | `raw_l2` | 0.839 (0.971) | 0.665 | 0.727 | 0.742 | 0.133 | 11.67 | 4.65 |
 | All (53) | NeuralBTSP (No Plast.) | `ch0_only` | 0.813 (0.997) | 0.713 | 0.636 | 0.824 | 0.169 | 17.82 | 5.82 |
@@ -227,12 +231,12 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 | All (53) | Online LOO NLMS | `raw_l2` | 0.906 (0.989) | 0.737 | 0.797 | 0.758 | 0.061 | 1.39 | 2.44 |
 | All (53) | Online LOO NLMS | `ch0_only` | 0.943 (1.000) | 0.792 | 0.772 | 0.764 | 0.123 | 7.35 | 2.57 |
 
-  *Four failing contextual streams (`joint -> raw_l2 -> ch0_only` pAUC@5%):* CA `0.485 -> 0.425 -> 0.877`, NB `0.494 -> 0.395 -> 0.573`, Delta `0.450 -> 0.357 -> 0.805`, NLMS `0.436 -> 0.315 -> 0.789`, No Plast. `0.473 -> 0.330 -> 0.573` (analytical chance `0.829`). *Two remaining contextual streams (`A-4`, `E-12`, `joint -> raw_l2 -> ch0_only` pAUC@5%):* CA `0.798 -> 0.895 -> 0.942`, NB `0.804 -> 0.894 -> 0.441`, Delta `0.822 -> 0.908 -> 0.985`, NLMS `0.846 -> 0.912 -> 0.798`, No Plast. `0.807 -> 0.898 -> 0.376`.
+  *Four failing contextual streams (`joint -> raw_l2 -> ch0_only` pAUC@5%):* CA `0.485 -> 0.425 -> 0.877`, NB (corrected sigmoid) `0.492 -> 0.394 -> 0.639`, Delta `0.450 -> 0.357 -> 0.805`, NLMS `0.436 -> 0.315 -> 0.789`, No Plast. `0.473 -> 0.330 -> 0.573` (analytical chance `0.829`). *Fully-seeded-matched sensitivity (`reports/btsp_postfix_table6_smap_msl_3rules.csv`, matched CA P2 `Delta-Rule` + pre-`__init__` seeded `CA`):* confirms identical conclusions (`CA` point `0.956 / 7.06%`, contextual `0.805 / 0.61%`, `ch0` `0.900 / 0.46%`; matched `Delta-Rule` point `0.958 / 0.69%`, `ch0` `0.993 / 4.76%`, contextual `0.797 / 0.63%`, `ch0` `0.867 / 1.76%`). Note that mixed stream `SMAP:G-7` stalled at `0.40%` FPR under historical ReLU `NeuralBTSP` and adapts to `91.54%` Test / `100.0%` Hold FPR under corrected sigmoid `NeuralBTSP` (explaining the Main-118 `+0.76 pp` Test / `+0.96 pp` Hold FPR shift).
 - **Complete Holm-Bonferroni family index across all tables & follow-ups:**
   - *Table II (Main-118 & TE-131, `m = 4`):* `reports/tnnls_r2_scale_audit.json`.
   - *Tables III--IV (Pooled-35 controls & ablations, `m = 14`):* `reports/tnnls_rev_pooled35_summary.json`.
   - *CA-NeuralBTSP 8-arm isolation (`m = 8`) & `VARIANT_H` / `H_sig` / `H_sig-Clip` / `CA Single-Pop.` follow-ups (`m = 2..13`):* `reports/tnnls_r2_ca_isolation.json`, `reports/tnnls_r3_variant_h.json`, `reports/btsp_r2_hsig_clip_casingle_pooled35.json`, `reports/btsp_pass2_audit_checks.json`, `reports/btsp_pass3_audit_checks.json`.
-  - *Table VI contextual Holm-Bonferroni table (`exact_pauc_05`, `n = 15`, `reports/btsp_r5_audit_fixes.json`):* Primary family `F1b_all_static_7` (`m = 7`); sensitivity families `F1_static_deep_6` (`m = 6`), `F2_input_controls_2` (`m = 2`), `F3_matched_controls_3` (`m = 3`), omnibus `m = 13`.
+  - *Table VI contextual Holm-Bonferroni table (`exact_pauc_05`, `n = 15`, `reports/btsp_postfix_sync_summary.json` & `reports/btsp_postfix_table6_smap_msl_3rules.csv`):* Primary family `F1b_all_static_7` (`m = 7`); sensitivity families `F1_static_deep_6` (`m = 6`), `F2_input_controls_2` (`m = 2`), `F3_matched_controls_3` (`m = 3`), omnibus `m = 13`.
 
 | Candidate | Family | Comparator | Mean Diff | 95% Boot. CI | W/T/L | `p_raw` | `p_Holm` |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -248,36 +252,35 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 | CA-NeuralBTSP | `m=3` (sens.) | No Plast. | +0.001 | [-0.027, +0.037] | 5/5/5 | 0.657 | 1.000 |
 | CA-NeuralBTSP | `m=3` (sens.) | Delta-Rule | +0.004 | [-0.027, +0.049] | 3/4/8 | 0.328 | 0.984 |
 | CA-NeuralBTSP | `m=3` (sens.) | NLMS | +0.011 | [-0.016, +0.050] | 6/4/5 | 1.000 | 1.000 |
-| NeuralBTSP | `m=7` (prim.) | TimesNet | +0.497 | [+0.318, +0.670] | 12/2/1 | 0.00187 | 0.00561 |
-| NeuralBTSP | `m=7` (prim.) | TranAD | +0.491 | [+0.319, +0.665] | 14/0/1 | 0.00120 | 0.00481 |
-| NeuralBTSP | `m=7` (prim.) | AnomalyTrans. | +0.472 | [+0.353, +0.594] | 15/0/0 | 6.10e-5 | 4.27e-4 |
-| NeuralBTSP | `m=7` (prim.) | CATCH | +0.416 | [+0.270, +0.569] | 15/0/0 | 6.48e-4 | 0.00389 |
-| NeuralBTSP | `m=7` (prim.) | DCdetector | +0.472 | [+0.338, +0.617] | 15/0/0 | 6.53e-4 | 0.00389 |
-| NeuralBTSP | `m=7` (prim.) | NCAD | +0.165 | [+0.050, +0.292] | 11/0/4 | 0.0256 | 0.0431 |
-| NeuralBTSP | `m=7` (prim.) | PCA-LinPred-LN | +0.113 | [+0.021, +0.210] | 12/0/3 | 0.0215 | 0.0431 |
-| NeuralBTSP | `m=2` (sens.) | `Obs_Ch0_AbsZ` | +0.298 | [+0.105, +0.493] | 10/2/3 | 0.0159 | 0.0318 |
-| NeuralBTSP | `m=2` (sens.) | `Obs_MaxAbsZ` | +0.022 | [-0.039, +0.079] | 9/1/5 | 0.300 | 0.300 |
-| NeuralBTSP | `m=3` (sens.) | No Plast. | +0.006 | [-0.000, +0.018] | 4/9/2 | 0.249 | 0.498 |
-| NeuralBTSP | `m=3` (sens.) | Delta-Rule | +0.009 | [-0.006, +0.033] | 7/2/6 | 0.701 | 0.701 |
-| NeuralBTSP | `m=3` (sens.) | NLMS | +0.016 | [-0.005, +0.037] | 12/2/1 | 0.0192 | 0.0577 |
-- **Secondary $p$-values kept here instead of the main text (Section V).** The manuscript prints a $p$-value when it supports a main claim; the remaining tests, from the same families indexed above, are:
+| NeuralBTSP | `m=7` (prim.) | TimesNet | +0.494 | [+0.315, +0.669] | 12/2/1 | 0.00187 | 0.00561 |
+| NeuralBTSP | `m=7` (prim.) | TranAD | +0.489 | [+0.313, +0.664] | 14/0/1 | 0.00120 | 0.00481 |
+| NeuralBTSP | `m=7` (prim.) | AnomalyTrans. | +0.469 | [+0.349, +0.592] | 15/0/0 | 6.10e-5 | 4.27e-4 |
+| NeuralBTSP | `m=7` (prim.) | CATCH | +0.413 | [+0.267, +0.567] | 15/0/0 | 6.48e-4 | 0.00389 |
+| NeuralBTSP | `m=7` (prim.) | DCdetector | +0.469 | [+0.334, +0.615] | 15/0/0 | 6.53e-4 | 0.00389 |
+| NeuralBTSP | `m=7` (prim.) | NCAD | +0.162 | [+0.044, +0.291] | 11/0/4 | 0.0256 | 0.0511 |
+| NeuralBTSP | `m=7` (prim.) | PCA-LinPred-LN | +0.111 | [+0.017, +0.208] | 12/0/3 | 0.0353 | 0.0511 |
+| NeuralBTSP | `m=2` (sens.) | `Obs_Ch0_AbsZ` | +0.296 | [+0.101, +0.491] | 10/2/3 | 0.0159 | 0.0318 |
+| NeuralBTSP | `m=2` (sens.) | `Obs_MaxAbsZ` | +0.019 | [-0.044, +0.078] | 9/1/5 | 0.363 | 0.363 |
+| NeuralBTSP | `m=3` (sens.) | No Plast. | +0.004 | [-0.005, +0.014] | 6/4/5 | 0.374 | 0.748 |
+| NeuralBTSP | `m=3` (sens.) | Delta-Rule | +0.007 | [-0.008, +0.027] | 7/2/6 | 0.972 | 0.972 |
+| NeuralBTSP | `m=3` (sens.) | NLMS | +0.014 | [-0.007, +0.033] | 11/2/2 | 0.0640 | 0.192 |
+- **Secondary $p$-values kept here instead of the main text (Section V, synchronized with `reports/btsp_postfix_sync_summary.json`):**
 
 | Comparison | Outcome | $p$-value |
 | :--- | :--- | :---: |
-| NeuralBTSP, Main-118 | Holdout FPR vs. calibration length (Spearman) | `p = 0.10` |
+| NeuralBTSP, Main-118 | Holdout calibration error vs. length (Spearman `r = -0.118`) | `p = 0.204` |
 | CA-NeuralBTSP vs. Delta-Rule Control, Pooled-35 | Peak weight | `p_Holm < 1e-8` |
-| NeuralBTSP w/o weight bounds | Peak weight | `p_Holm < 1e-7` |
-| Linear peer encoder vs. NeuralBTSP | Ranking | `p_raw = 0.348` |
-| Self-visible encoder vs. peer-only | Phase-1 MSE | `p_raw = 5.8e-11` |
-| Revised schedule + per-channel competition vs. full CA | Test FPR | `p_Holm = 1.0` |
-| Stride-4 CA vs. full CA | Test FPR | `p_Holm = 0.0027` |
+| NeuralBTSP w/o weight bounds | Peak weight (`p_raw = 1.7e-10`) | `p_Holm = 1.4e-9` |
+| Linear peer encoder vs. NeuralBTSP | Ranking | `p_raw = 0.396` |
+| Self-visible encoder vs. peer-only | Phase-1 MSE (`42.6x` drop) | `p_raw = 5.8e-11` |
+| `H_sig` vs. full CA | Ranking; Test FPR (`1.03%` vs. `0.99%`) | `p_Holm = 1.0`; `p_Holm9 = 0.010` |
+| Stride-4 CA vs. full CA | Test FPR | `p_Holm9 = 0.0094` |
 | `H_sig-Clip`, Pooled-35 and switching | Phase-2 training time | `p_Holm < 1e-9` |
-| CA Single-Pop. vs. CA | Ranking; test FPR | `p_Holm = 0.298`; `p_raw = 0.037` |
-| CA vs. `H_sig-Clip`, switching | Return-A and post-fault FPR | `p_raw >= 0.25` |
-| CA w/o competition, switching | Return-A burst | `p_raw <= 0.0117` |
-| Bounded Delta-Rule + global / per-channel competition | Return-A burst | `p_raw = 0.0117` / `0.0020` |
-| Per-channel competition alone vs. CA, switching | Return-B; post-fault FPR | `p_raw = 0.0020`; `0.014` |
-| Per-channel competition alone vs. CA, Pooled-35 | Ranking; holdout FPR | `p_raw >= 0.23`; `0.0015` |
+| CA Single-Pop. vs. CA | Ranking; event recall; test FPR | `p_Holm9 = 0.596`; `0.022`; `p_raw = 0.037` |
+| CA vs. `H_sig-Clip`, switching (`abcab_5800`) | Return-A, Return-B, Post-Fault FPR | `p_raw >= 0.50` |
+| CA vs. No Competition, switching (`abcab_5800`) | Return-A burst (`0.7%` vs. `7.4%`) | `p_raw = 0.0020` |
+| Bounded Delta-Rule + global / per-channel competition | Return-A burst (`10.2% -> 3.7% / 0.8%`) | `p_raw = 0.0078` / `0.0020` |
+| Per-channel competition alone vs. CA, switching (`abcab_5800`) | Return-B (`7.7%` vs. `3.4%`); Post-Fault (`1.4%` vs. `0.6%`) | `p_raw = 0.0020`; `0.0020` |
 | Energy blending vs. residual blending | Event recall | `p_Holm = 1.0` |
 | `W_max` sweep, Pooled-35 | Ranking | `p_Holm >= 0.96` |
 | `W_max = 3.75`, NeuralBTSP | Holdout FPR | `p_Holm = 0.031` |
@@ -285,47 +288,38 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 | Damped filter vs. whitening and diagonal scaling, NeuralBTSP | Test FPR | `p_Holm <= 0.014` |
 | Damped filter vs. raw L2 norm | Test FPR (paired) | `p_raw >= 0.58` |
 | Ungated moving threshold, frozen model | Test FPR | `p_raw < 1e-9` |
-| Ungated moving threshold, adaptive models | Ranking | `p_Holm >= 0.235` |
-| Gated moving threshold | Test FPR increase | `p_raw <= 4.6e-6` |
+| Ungated moving threshold, adaptive models | Ranking | `p_Holm4 >= 0.072` (`>= 0.157` BTSP) |
+| Gated moving threshold | Test FPR increase (`m=4` Holm) | `p_Holm4 <= 7.8e-6` |
 | Chance level, point vs. contextual streams | pAUC@5% (Mann-Whitney) | `p = 0.984` |
-| BTSP models vs. six deep baselines (`m = 6`), contextual | pAUC@5% (11--15 wins) | `p_Holm <= 0.026` |
-| BTSP models vs. five deep baselines (`m = 13` omnibus), contextual | pAUC@5% | `p_Holm <= 0.017` |
-| Adaptive vs. frozen NeuralBTSP, contextual | Ranking; test FPR | `p_Holm >= 0.49`; `>= 0.23` |
-| Raw norm vs. covariance filter | pAUC@5% contextual; point; pAUC@1% | `p_Holm >= 0.48`; `>= 0.60`; `>= 0.48` |
-| Adaptation gain vs. static $R^2$, Main-118 | Correlation (`r = +0.250`) | `p = 0.0065` |
-- **Results detail kept here instead of the main text (Section V).** These secondary values appeared in earlier drafts and are not in Tables II--VI:
+| BTSP models vs. five deep baselines (`m = 7`), contextual | pAUC@5% (`12--15` wins) | `p_Holm <= 0.0056` |
+| Adaptive vs. frozen NeuralBTSP, contextual | Ranking; test FPR | `p_Holm >= 0.74`; `>= 0.35` |
+| Raw norm vs. covariance filter (`m = 5` Holm) | pAUC@5% contextual; point; pAUC@1% | `p_Holm5 >= 0.48`; `>= 0.61`; `>= 0.48` |
+| Adaptation gain vs. static $R^2$, Main-118 | Corrected NeuralBTSP (`r = +0.224`) / CA (`r = +0.191`) | `p = 0.015` / `0.039` |
+- **Results detail kept here instead of the main text (Section V, post-bug-fix synchronized):**
 
 | Section V topic | Detail |
 | :--- | :--- |
-| Main-118 | Macro gain CI uses 10,000 resamples; Delta-Rule Control's peak weight passes 32 on its worst stream. |
-| Tuning-Excluded-131 | Median fault length on MITDB is 367 steps; CICIDS `pAUC@5%`: BTSP variants `0.129`--`0.193`, NLMS `0.242`, chance `0.265`. |
-| Onset and calibration | Onset timing uses seeds `{123, 456}`; the short-calibration streams have a median of `493.5` calibration points and are all SMAP/MSL. |
-| HAI 22.04, 1% FPR margins (seed 42, unrounded) | NeuralBTSP `0.406`; CA-NeuralBTSP, Delta-Rule Control, and NLMS `0.122`--`0.177`. |
-| HAI 22.04, peak weight maxima over three seeds | `2.50` both BTSP variants, `4.29` NLMS, `8.69` Delta-Rule Control, `38.78` RLS. |
-| Peer-mask ablation | Phase-1 MSE falls from `0.1519` to `0.0036`. |
-| Revised schedule + per-channel competition | ReLU rate stalls in `21.1%` of runs. |
+| Main-118 | Macro gain CI uses 10,000 resamples (`+0.147`, CI `[+0.048, +0.254]`); Delta-Rule Control's peak weight passes 32 on its worst stream; Main-118 tail FPR p95: `NeuralBTSP 26.80%` (`11 >5%`, `8 >10%`), `CA 16.25%` (`8 >5%`, `7 >10%`), `Delta-Rule 4.33%`, `NLMS 4.10%`. |
+| Tuning-Excluded-131 | Median fault length on MITDB is 367 steps; CICIDS `pAUC@5%`: BTSP variants `0.088`--`0.193`, NLMS `0.242`, chance `0.265`. |
+| Onset and calibration | Onset timing uses seeds `{123, 456}`; the 76 short-calibration streams (`n_cal < 1000`) have a median of `493.5` calibration points and are all SMAP/MSL. |
+| HAI 22.04, 1% FPR margins (seed 42, post-fix) | Corrected NeuralBTSP `+0.375` (`0.711 vs 0.336`); CA-NeuralBTSP `+0.117` (`0.628 vs 0.510`), Delta-Rule Control `+0.156` (`0.614 vs 0.458`), NLMS `+0.177` (`0.630 vs 0.452`). |
+| HAI 22.04, 3-seed peak weights (mean / max) | `2.50 / 2.50` NeuralBTSP, `2.49 / 2.50` CA-NeuralBTSP, `4.29 / 4.29` NLMS, `8.69 / 9.56` Delta-Rule Control, `38.78 / 38.78` RLS. |
+| Peer-mask ablation | Phase-1 MSE falls `42.6x` from `0.1519` to `0.0036`; Test FPR rises `4.0x` (NB, `p_raw = 0.025`) and `6.4x` (CA, `p_raw = 0.0025`). |
+| Slow-error gate & `H_sig` stalls | Under historical ReLU, `w/o Slow-Error Gate` stalled in `16.2%` and `VARIANT_H` in `21.1%` of runs; under corrected sigmoid, both drop to `0.0%` (`0/105`). |
 | `W_max` sweep, Pooled-35 | `W_max` in `{1.25, 1.75, 2.5, 3.75}`: CA `0.888`--`0.890`, NeuralBTSP `0.861`--`0.867`; `3.75` trims CA FPR to `0.93%` and raises NeuralBTSP holdout FPR. |
 | Gate slope and rate sweep, Active-11 | FPR shifts by at most `0.06` percentage points; cancellation damps under `0.3%` of NeuralBTSP residuals. |
 | Diagonal scaling vs. damped filter | CA-NeuralBTSP FPR `6.10%`. |
-| Moving threshold | Episode precision rises past `22%` with adaptive predictors. |
-| Competition alone (per channel), Pooled-35 | Ranking `0.887`; holdout FPR `0.84%` vs. `0.73%` for CA-NeuralBTSP. |
-| Contextual streams, 1% FPR | NeuralBTSP (`0.551`) beats `max|z|` (`p_Holm = 0.030`); CA-NeuralBTSP (`0.529`) does not (`p_Holm = 0.056`). |
+| Moving threshold | Episode precision rises past `22%` with adaptive predictors (`NeuralBTSP` `24.1%` ungated, `CA` `22.5%`, `NLMS` `23.5%`). |
+| Contextual streams, 1% FPR | Corrected NeuralBTSP (`0.544`) beats `max|z|` (`p_Holm = 0.037`); CA-NeuralBTSP (`0.529`) does not (`p_Holm = 0.056`). |
 | Contextual streams, raw-input norm | L2 norm of all standardized channels scores `0.801` `pAUC@5%`. |
 | Point vs. contextual, CA-NeuralBTSP | Between-class gap `+0.149` `pAUC@5%` (`p_Holm = 0.023`). |
 | Command-channel attribution | Nine strong streams: MSL:F-8, M-2, M-3, M-4, M-5; SMAP:E-10, E-11, F-3, P-1. Telemetry supplies `14.2%` (failing) and `20.5%` (strong); interaction terms average `+0.03%` and `-0.40%` (magnitude `1.1%`--`1.2%`). At most two of 15 beat chance on the failing streams. |
 | Command-channel attribution, unusual commands | From `scripts/diagnose_btsp_contextual_failures.py`: `const_selq_act_anom_mean` is the mean number of binary command channels per stream that were constant on `X_sel`/`X_q` (`std <= 1e-8`) and changed value during a fault, `3.0` on the nine strong and `0.0` on the four failing streams. `ca_s42_cmd_wh_p05_mean` is seed-42 CA-NeuralBTSP `pAUC@5%` from the covariance-filtered command coordinates `1..K-1` alone, with their own causal `X_cal` cutoff: `0.948` strong, `0.511` failing. |
 | Target-aware scoring | Beats `|z_0|` on contextual streams (`p_Holm = 0.017`); on mixed SMAP:T-1, CA-NeuralBTSP absorbs the fault (`0.500` vs. `0.935`). |
-| Sensor coupling | Main-118 gains cover 80 streams. |
-| Main-118, CA-NeuralBTSP vs. NeuralBTSP | Median test FPR is lower for CA-NeuralBTSP (`p_Holm < 1e-6`) although means match. |
-| Onset, ECG | Slower NeuralBTSP softens the step-recall loss on ECG. |
-| Contextual streams, chance test | At 5% FPR neither BTSP variant beats chance (`p_raw >= 0.97`). |
-| Stride-4 CA-NeuralBTSP | Trains three times faster than the full schedule at slight FPR cost. |
-| Slow-ramp probe | Pre-blend outputs ignore a sensor's own perturbation. |
-| Regime switching | All five unmatched baselines burst higher than CA-NeuralBTSP on Return-A (`p_Holm <= 0.032`). |
-| Point streams, target-aware | Mean FPR `9.20%` for CA-NeuralBTSP vs. `4.66%` for Delta-Rule Control (Table VI). |
-| Main-118 timing | Both BTSP models score a stream in under `0.14 s`. |
+| Main-118, CA-NeuralBTSP vs. NeuralBTSP | Median test FPR is lower for CA-NeuralBTSP (`0.45%` vs. `0.65%`, `p_Holm = 1.7e-10`). |
+| Main-118 timing | Mean fit times: `11.1 s` (p95 `26.0 s`, max `32.4 s`) for NeuralBTSP, `33.4 s` (max `135.1 s`) for CA-NeuralBTSP; mean scoring `< 0.28 s`. |
 | Table II note | Shift-null SD `0.022`--`0.024` (Main-118) and `0.004`--`0.009` (TE-131); 12-point grid gap about `0.005` at 5% and `0.011` at 1% FPR; mean parameters NeuralBTSP / CA `5,481` / `5,536` (Main-118) and `3,808` / `3,816` (TE-131). |
-| Table III note | (a) Global peak weight at most `2.500` for bounded models, `21.43` Delta-Rule, `4.14` NLMS, `40.64` RLS. (b) Holdout FPR `0.43%`--`0.48%` adaptive, `0.00%` static. (c) Shift-null SD `0.021`--`0.031` (Pooled-35) and `0.029`--`0.050` (HAI). |
+| Table III note | (a) Global peak weight at most `2.500` for bounded models, `21.44` Delta-Rule, `4.14` NLMS, `40.64` RLS. (b) Holdout FPR `0.43%`--`0.48%` adaptive, `0.00%` static. (c) Shift-null SD `0.020`--`0.029` (Pooled-35) and `0.028`--`0.051` (HAI). |
 | Table V note | Trailing threshold step 16; probe direction counts `n = 22` (zero), `34` (low), `35` (high, also requiring a nonzero median). |
 | Table I note | Warmup omits 12 Main-118 and 85 TE-131 fault intervals; minimum `n_tr` 1,920 and raw `n_te` 2,038. |
 | Table VI note | Chance on the two mixed streams is `0.750`. |
@@ -336,10 +330,10 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 
 | Suite | Ana. E64 (Mac) | Shift E64 (Mac) | CA-NeuralBTSP | NeuralBTSP | Delta-Rule | NLMS | Beats Ana.? |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Main-118 (`n=117`, 3-seed 10-pt grid) | 0.615 (0.511) | 0.410 (0.340) | 0.703 (0.701) | 0.671 (0.682) | 0.708 (0.709) | 0.696 (0.713) | Yes (all 4 adaptive) |
-| Tuning-Excluded-131 (`n=131`, 3-seed 10-pt grid) | 0.681 (0.539) | 0.412 (0.301) | 0.539 (0.357) | 0.539 (0.357) | 0.531 (0.347) | 0.489 (0.351) | **No** (all 4 `< 0.681`, `> 0.412` shift) |
-| Pooled-35 (`n=35`, 3-seed 10-pt grid / s42 exact) | 0.495 (0.542) | 0.277--0.388 | 0.743 / 0.759 | 0.673 / 0.684 | 0.713 / 0.719 | 0.726 / 0.731 | Yes (all 8 models) |
-| HAI 22.04 (`58` attacks, 3-seed grid / s42 exact) | 0.697 | 0.470--0.622 | 0.731 / 0.735 | 0.771 / 0.793 | 0.721 / 0.716 | 0.736 / 0.744 | Yes (all 5 adaptive; RLS `0.792`) |
+| Main-118 (`n=117`, 3-seed 10-pt grid) | 0.615 (0.511) | 0.410 (0.340) | 0.703 (0.701) | 0.673 (0.684) | 0.708 (0.709) | 0.696 (0.713) | Yes (all 4 adaptive) |
+| Tuning-Excluded-131 (`n=131`, 3-seed 10-pt grid) | 0.681 (0.539) | 0.412 (0.301) | 0.539 (0.357) | 0.541 (0.359) | 0.531 (0.347) | 0.489 (0.351) | **No** (all 4 `< 0.681`, `> 0.412` shift) |
+| Pooled-35 (`n=35`, 3-seed 10-pt grid / s42 exact) | 0.495 (0.542) | 0.270--0.388 | 0.743 / 0.751 | 0.676 / 0.674 | 0.722 / 0.719 | 0.726 / 0.731 | Yes (all 8 models) |
+| HAI 22.04 (`58` attacks, 3-seed grid / s42 exact) | 0.697 | 0.480--0.618 | 0.727 / 0.730 | 0.764 / 0.780 | 0.721 / 0.727 | 0.736 / 0.744 | Yes (all 5 adaptive; RLS `0.792`) |
 
     *(Static No Plast. 3-seed grid E64: `0.577` Main-118 `< 0.615`, `0.515` TE-131 `< 0.681`, `0.330` HAI `< 0.697`. Seed-42 vs. 3-seed `{42, 123, 456}` parity verified in `reports/btsp_pass4_audit_checks.json`: Main-118 CA `0.706 -> 0.703`, Delta-Rule `0.711 -> 0.708`; TE-131 CA `0.540 -> 0.539`, Delta-Rule `0.534 -> 0.531`. On TE-131, MITDB/SVDB analytical E64 is `0.703` and CICIDS is `0.211`; temporal score dependence is consistent with fewer effective threshold-crossing opportunities per 64-step onset than independent random scoring, so all models beat the dynamic circular-shift null while trailing analytical i.i.d. random.)*
 - **Alarm episode precision** (`src/models/btsp_audit_controls.py::alarm_episode_stats`): Returns `NaN` when zero alarm episodes fire (`TP_ep + FP_ep == 0`), excluded from stream-seed means.
@@ -350,13 +344,13 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 Before final IEEE TNNLS ScholarOne submission, verify the following editorial items in the cover letter and submission metadata:
 1. **Companion-manuscript disclosure:** Explicitly disclose in the cover letter if any concurrent or previously submitted manuscript shares the `mTSBench` chronological five-block splitting harness or static baseline evaluation infrastructure, detailing exact methodological and scope non-overlap (online dual-memory fast-weight adaptation without test-time backpropagation vs. any separate offline or representation-learning study) and uploading the companion manuscript as related material if under review concurrently.
 2. **Self-contained main manuscript:** Confirm zero supplementary PDFs are attached; all core claims, tables (6/6), equations (8/8), and figures (5) appear directly in `NeuralBTSP.pdf` ($\le 13$ pages), with this reproducibility package providing full reproduction commands, manifests, and audit logs.
-3. **Evaluation-role transparency:** Confirm that `Dev-19` guided design, `Main-118` and `SMAP+MSL` target-aware analyses are explicitly labeled retrospective/exploratory, and `HAI 22.04` ($G = 1$ plant) is the sole pre-specified untouched testbed locked before data extraction.
+3. **Evaluation-role transparency:** Confirm that `Dev-19` guided design, `Main-118` and `SMAP+MSL` target-aware analyses are explicitly labeled retrospective/exploratory, and `HAI 22.04` ($G = 1$ plant) is accurately characterized as an external testbed with a pre-specified evaluation protocol and a subsequently corrected implementation (zero hyperparameters tuned to HAI).
 
 ## 8. Key Verification & Reproduction Commands
 
 ```bash
-# 1. Run all 26 unit tests (4 pAUC integration + 9 CA clipped delta + 11 NeuralBTSP + 2 HAI 22.04)
-python -m pytest tests/experiments/test_pauc_integration.py tests/models/test_ca_clipped_delta.py tests/models/test_neural_btsp.py tests/experiments/test_btsp_hai2204.py -v
+# 1. Run all 30 unit tests (4 pAUC integration + 9 CA clipped delta + 11 NeuralBTSP + 2 HAI 22.04 + 4 audit fixes)
+python -m pytest tests/experiments/test_pauc_integration.py tests/models/test_ca_clipped_delta.py tests/models/test_neural_btsp.py tests/experiments/test_btsp_hai2204.py tests/models/test_audit_fixes.py -v
 
 # 2. Core scale benchmarks, multi-regime switching, Pooled-35 ablations, CA isolation, & HAI 22.04 evaluation
 python scripts/run_neural_btsp_scale_eval.py
@@ -401,7 +395,12 @@ python scripts/run_btsp_pass3_audit_checks.py
 # 11. Run pass-4 learning-rate cap, single-pop init bounds, Early-64 3-seed parity, & 12/12 reproducibility audit
 python scripts/run_btsp_pass4_audit_checks.py
 
-# 12. Compile NeuralBTSP.tex and run full IEEE TNNLS quality gates (<=13 pages, 0 Overfull hbox, 0 AI/readability warnings, 0 undefined acronyms)
+# 12. Post-bug-fix Tier-3 reruns, secondary sync (Tables III(c), IV, V(c), VI, switching companions), & unified stats/manifest
+python scripts/run_btsp_t3_reruns.py
+python scripts/run_btsp_postfix_sync.py
+python scripts/analyze_btsp_postfix_stats.py
+
+# 13. Compile NeuralBTSP.tex and run full IEEE TNNLS quality gates (<=13 pages, 0 Overfull hbox, 0 AI/readability warnings, 0 undefined acronyms)
 python scripts/build_and_verify_manuscript.py --paper-dir "paper/BTSP Inspired NN" --enforce-page-limit
 python .agents/skills/beautiful-research-tables/scripts/audit_latex_tables.py "paper/BTSP Inspired NN" --strict
 ```
@@ -425,11 +424,60 @@ On Pooled-35 (3 seeds, 315 rows), elementwise hard selection (`CA_HardArgmin`: p
 ### Historical ReLU-vs-Sigmoid Stall Comparison & Tier 3 Rerun Artifacts (`reports/btsp_t3_rerun_summary.json`)
 All Tier 3 reruns (`scripts/run_btsp_t3_reruns.py`, seeds `{42, 123, 456}`) write to separate `reports/btsp_t3_*.{csv,json}` artifacts without overwriting historical ReLU CSVs:
 - **Dead-ReLU stalls (`learned_eta == 0`):** Historical ReLU `NeuralBTSP` stalled on `114/354 (32.2%)` Main-118, `149/393 (37.9%)` TE-131, and `1/105 (0.95%)` Pooled-35 runs (`0/15` HAI). Sigmoid `NeuralBTSP` achieves **`0/354`, `0/393`, `0/105`, and `0/9` (`0.0%`)** stalls across all suites.
-- **`reports/btsp_t3_nbtsp_sigmoid_main118.csv` (354 rows):** `pAUC@5% = 0.825` (`Mac.@5% = 0.805`), `pAUC@1% = 0.625`, `ER = 0.694`, `F1 = 0.070`, `Test FPR = 4.48%`, `Hold FPR = 2.52%`, `Early-64 = 0.673`.
+- **`reports/btsp_t3_nbtsp_sigmoid_main118.csv` (354 rows):** `pAUC@5% = 0.825` (`Mac.@5% = 0.805`), `pAUC@1% = 0.625`, `ER = 0.694`, `F1 = 0.069`, `Test FPR = 4.48%`, `Hold FPR = 2.52%`, `Early-64 = 0.673`.
 - **`reports/btsp_t3_nbtsp_sigmoid_te131.csv` (393 rows):** `pAUC@5% = 0.861` (`Mac.@5% = 0.629`), `pAUC@1% = 0.643` (`+0.012`, `p_Holm = 0.018`), `ER = 0.680`, `F1 = 0.054`, `Test FPR = 0.69%` (`-0.13 pp`, `p_Holm = 0.00025`), `Hold FPR = 0.58%`, `Early-64 = 0.541`.
 - **`reports/btsp_t3_nbtsp_sigmoid_pooled35.csv` (105 rows):** `pAUC@5% = 0.867`, `pAUC@1% = 0.665`, `ER = 0.811`, `F1 = 0.128`, `Test FPR = 1.67%`, `Hold FPR = 1.34%`, `Early-64 = 0.676`, `max|W| = 2.20`.
 - **`reports/btsp_t3_unbounded_matched_pooled35.csv` (105 rows, matched `w_max * drive`):** `pAUC@5% = 0.848`, `pAUC@1% = 0.654`, `ER = 0.802`, `F1 = 0.124`, `Test FPR = 3.20%`, `Hold FPR = 1.53%`, `Early-64 = 0.658`, **`max|W| = 28,578.12`** (vs. `6.40` before gain matching).
 - **`reports/btsp_t3_delta_matched_pooled35.csv` (210 rows, matched CA Phase-2 schedule):** `BoundedDeltaFWP` `pAUC@5% = 0.893`, `pAUC@1% = 0.704`, `ER = 0.820`, `F1 = 0.102`, `Test FPR = 1.13%`, `Delay = 87.2`, `max|W| = 2.38`; `NeuralDeltaFWP` `pAUC@5% = 0.893`, `pAUC@1% = 0.704`, `ER = 0.817`, `F1 = 0.101`, `Test FPR = 1.13%`, `Delay = 126.5`, `max|W| = 5.42`.
-- **`reports/btsp_t3_hai2204_seeded.csv` (45 rows / 9 `pooled_58`, pre-`__init__` seeded):** `NeuralBTSP` `pAUC@5% = 0.870`, `pAUC@1% = 0.708`, `ER = 0.747` (`43.3/58`), `F1 = 0.121`, `Test FPR = 0.47%`, `Delay = 52.5`; `CA-NeuralBTSP` `0.860 / 0.624 / 0.649 (37.7/58) / 0.022 / 0.46% / 67.1`; `Delta-Rule` `0.849 / 0.609 / 0.632 (36.7/58) / 0.033 / 0.42% / 55.4`. (`Score (s)` and `max|W|` in Table III(b) remain from the uncontended timing run.)
-- **`reports/btsp_t3_switching_seeded.json` (10 seeds, pre-`__init__` seeded):** Confirms the same qualitative pattern on `abcab_5800` (`CA-NeuralBTSP` `Ret.-A 0.7%, Ret.-B 3.4%, Post-Fault 0.6%` vs. `Bounded Delta-Rule` `10.2%, 7.0%, 2.3%`, `NeuralBTSP` `0.7%, 35.1%, 18.7%`); `Fig. 5` retains the matched `r5` run including `CA Single-Pop.` and `B-Delta + Comp.`.
+- **`reports/btsp_t3_hai2204_seeded.csv` (45 rows / 9 `pooled_58`, pre-`__init__` seeded):** `NeuralBTSP` `pAUC@5% = 0.870`, `pAUC@1% = 0.708`, `ER = 0.747` (`43.3/58`), `F1 = 0.121`, `Test FPR = 0.47%`, `Delay = 52.5`; `CA-NeuralBTSP` `0.860 / 0.624 / 0.649 (37.7/58) / 0.022 / 0.46% / 67.1`; `Delta-Rule` `0.849 / 0.609 / 0.632 (36.7/58) / 0.033 / 0.42% / 55.4`. (`Score (s)` in Table III(b) remains from the uncontended timing run; 3-seed `max|W|` values `2.50`, `2.49`, `8.69` are freshly computed from the post-fix seeded runs in `reports/btsp_postfix_null_shift_table3c.json`.)
+- **`reports/btsp_t3_switching_seeded.json` + `reports/btsp_postfix_switching_companions.json` (10 seeds, CUDA, pre-`__init__` seeded):** Unified 12-model switching suite with exact `0.0` anchor parity on `CA_NeuralBTSP` and `BoundedDeltaFWP`; regenerated `paper/BTSP Inspired NN/figures/aba_regime_switching.{svg,pdf}` (see Section 6 and Section 10).
 - **Behavioral constants note:** `neural_btsp.py` and `ca_neural_btsp.py` contain 8 frozen behavioral constants (no per-stream tuning), noted transparently against the `[INV-ZERO-HEURISTIC-SOUP]` cap of 4.
+
+## 10. Post-Bug-Fix Synchronization: Bug-Fix Taxonomy, UnboundedLMS Distribution, & Complete Experiment Provenance Manifest
+
+### 10.1 Exact Bug-Fix vs. Architectural-Change Inventory (`f8fce07` -> `e3d5b86`) & HAI Independence
+All changes originated from a static code audit and mTSBench control-fairness review conducted **independently of HAI 22.04 performance** (original HAI already had `0/3` dead-ReLU stalls, and re-running HAI with the corrected implementation slightly lowered `NeuralBTSP` `pAUC@5%` `0.877 -> 0.870` and `pAUC@1%` `0.722 -> 0.708`, confirming zero tuning to HAI). Accordingly, HAI 22.04 is an **external industrial testbed ($G = 1$) with a pre-specified evaluation protocol and a subsequently corrected implementation**.
+
+| ID | Category | Files Modified | Exact Change & Rationale |
+| :--- | :--- | :--- | :--- |
+| **BUG-1** | Implementation bug fix | `scripts/run_ca_neural_btsp_benchmark.py`, `scripts/run_btsp_hai2204_eval.py`, `scripts/run_tnnls_r2_scale_and_regime.py` | Added `torch.manual_seed(sd); np.random.seed(sd)` immediately before model `__init__` so initial backbone weights are invariant to prior RNG calls. |
+| **BUG-2** | Implementation bug fix | `src/models/ca_neural_btsp.py`, `src/models/neural_btsp.py` | Synchronized `self.allow_self` and `self.backbone.allow_self` when loading a `phase1_source` checkpoint; removed stale `"OLM feedback"` docstring note. |
+| **BUG-3** | Control-fairness bug fix | `src/models/neural_btsp_ablations.py`, `src/models/neural_btsp.py` | Matched small-drive gain of `UnboundedLMS` (`w_dec + w_max * drive`, cap `1e6`) to Eq. (3) bounded updates (eliminating a `2.5x` gain confound); deduplicated rollout kernels. |
+| **BUG-4** | Control-fairness bug fix | `src/models/online_adaptive_baselines.py`, `src/models/tnnls_revision_controls.py` | Aligned `NeuralDeltaFWP` and `BoundedDeltaFWP` to `_stride1_phase2_episodes` (`stride=1, L_ep<=192, warm=12, lr=3e-2, wd=1e-2, eta_l1=0.01`) matching `CA-NeuralBTSP` (also `eta_l1=0.01` in `SinglePopPlasticBTSP`). |
+| **ARCH-1** | Deliberate architectural update | `src/models/neural_btsp.py`, `src/models/neural_btsp_ablations.py` | Replaced global `ReLU(raw_eta)` with `0.95 * sigmoid(raw_eta)` (`raw_eta_0 = -2.3865`, `eta_0 ~= 0.08`, separate AdamW param-group `lr = 0.1` vs. `0.02` on others). Eliminated dead-ReLU stalls (`32.2%` Main-118, `37.9%` TE-131 -> `0.0%` everywhere). Parameter count `K^2 + 42K + 3,348` unchanged. |
+
+### 10.2 UnboundedLMS Weight-Growth Distribution (`reports/btsp_postfix_fig_and_unbounded.json`)
+Across Pooled-35 (`35` streams $\times$ `3` seeds $= 105$ runs, safety cap $10^6$), removing weight bounds with matched small-drive gain causes rare catastrophic tail blowups that drive the `28,578` mean peak weight and `3.20%` Test FPR, whereas both smooth BTSP saturation and hard clipping prevent divergence:
+
+| Model / Subset (`n`) | Mean $\max|\mathbf{W}|$ | Median | IQR (p25--p75) | p90 | p95 | Max | Runs at $10^6$ Cap | Test FPR (%) | pAUC@5% |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `UnboundedLMS` (all `105` runs) | 28,578.12 | 4.86 | 2.64--10.06 | 16.25 | 22.36 | 1,000,000 | `3/105` (`2.86%`) | 3.20 | 0.848 |
+| `UnboundedLMS` (`35` stream means) | 28,578.12 | 5.11 | 2.70--10.67 | 23.61 | 333,337.44 | 333,343.15 | `3/35` streams (`8.57%` $\ge 1$ seed) | 3.20 | 0.848 |
+| `UnboundedLMS` (`102` non-cap runs) | 6.88 | 4.80 | 2.54--9.78 | 13.85 | 18.03 | 33.87 | `0/102` (`0.0%`) | 1.58 | 0.863 |
+| `UnboundedLMS` (`3` cap runs only) | 1,000,000 | 1,000,000 | -- | -- | -- | 1,000,000 | `3/3` (`100%`) | 58.17 | 0.352 |
+| Bounded `NeuralBTSP` (smooth, `105`) | 2.20 | 2.39 | 1.96--2.50 | 2.50 | 2.50 | 2.50 | `0/105` (`0.0%`) | 1.67 | 0.867 |
+| `BoundedDeltaFWP` (hard clip, `105`) | 2.38 | 2.50 | 2.50--2.50 | 2.50 | 2.50 | 2.50 | `0/105` (`0.0%`) | 1.13 | 0.893 |
+| `H_sig-Clip` (hard clip, `105`) | 2.40 | 2.50 | 2.50--2.50 | 2.50 | 2.50 | 2.50 | `0/105` (`0.0%`) | 0.93 | 0.893 |
+
+*Exact three diverging runs hitting the $10^6$ safety cap (`0/35` streams hit on all 3 seeds):* `GECCO:water_quality` s123 (`Test FPR 93.43%`, `pAUC@5% 0.247` vs. bounded `1.58% / 0.928`), `Exathlon:8_4_1000000_77` s42 (`53.28% / 0.488` vs. bounded `0.69% / 0.940`), and `Exathlon:8_3_200000_73` s123 (`27.79% / 0.321` vs. bounded `3.88% / 0.876`). By dataset (`runs at cap`): `GECCO` (`1/3`), `Exathlon` (`2/39`), `Daphnet` (`0/3`), `OPPORTUNITY` (`0/6`), `PSM` (`0/3`), `SMD` (`0/51`).
+
+### 10.3 Complete Experiment Provenance Manifest (`reports/btsp_experiment_provenance_manifest.json`)
+Every table (I--VI) and figure (1--5) in `NeuralBTSP.tex` maps to verified code revisions, runners, and on-disk artifacts (`0` missing files):
+
+| Table / Figure | Code Rev. | Seeds | Status | Runner Script(s) | Primary Artifact(s) |
+| :--- | :---: | :---: | :--- | :--- | :--- |
+| **Table I** (Datasets) | `e3d5b86` | -- | Verified unaffected (data-only snapshot `9ea52ad`) | `run_btsp_upstream_nasa_and_manifest_audit.py` | `btsp_mtsbench_348_manifest.csv`, `dataset_manifest_282.csv`, `btsp_hai2204_frozen_config.json` |
+| **Table II** (Main-118 & TE-131) | `f8fce07` / `e3d5b86` | `42,123,456` | `NeuralBTSP` freshly rerun (sigmoid); CA/NLMS/static/nulls verified unaffected (Delta-Rule retains Main-118/TE-131 archive run; matched-schedule parity verified on Pooled-35, HAI, Table VI) | `run_btsp_t3_reruns.py`, `run_ca_neural_btsp_benchmark.py`, `analyze_btsp_postfix_stats.py` | `btsp_t3_nbtsp_sigmoid_{main118,te131}.csv`, `ca_neural_btsp_v2_{archive118,prospective131}_real.csv`, `tnnls_r2_multiseed_scale.csv`, `btsp_postfix_sync_summary.json` |
+| **Table III(a)** (Pooled-35 & GHL-14) | `f8fce07` / `e3d5b86` | `42,123,456` (`42` GHL) | `NeuralBTSP`, `BoundedDeltaFWP`, `Delta-Rule` freshly rerun; CA & deterministic classical filters verified unaffected | `run_btsp_t3_reruns.py`, `run_tnnls_reviewer_controls.py`, `analyze_btsp_postfix_stats.py` | `btsp_t3_nbtsp_sigmoid_pooled35.csv`, `btsp_t3_delta_matched_pooled35.csv`, `tnnls_rev_pooled35_canonical_real.csv`, `tnnls_rev_ghl14_controls_real.csv` |
+| **Table III(b)** (HAI 22.04) | `f8fce07` / `e3d5b86` | `42,123,456` | All 3 neural models freshly rerun (pre-`__init__` seeded + 3-seed `max|W|`); RLS/NLMS/frozen & uncontended timings verified unaffected | `run_btsp_t3_reruns.py`, `run_btsp_postfix_sync.py`, `run_btsp_hai2204_eval.py` | `btsp_t3_hai2204_seeded.csv`, `btsp_postfix_null_shift_table3c.json`, `btsp_hai2204_eval.csv`, `btsp_r2_single_step_latency.json` |
+| **Table III(c)** (Shift Nulls) | `f8fce07` / `e3d5b86` | `42` | All 4 models freshly rerun on both Pooled-35 & HAI 22.04 (`<= 1.5e-13` exact seed-42 parity) | `run_btsp_postfix_sync.py` | `btsp_postfix_null_shift_table3c.json`, `btsp_postfix_sync_summary.json` |
+| **Table IV** (Ablations & `H_sig`) | `f8fce07` / `e3d5b86` | `42,123,456` | All Part I ablations, `V1Sig_RevisedP2Only`, `H_sig` (exact `0.0` bit-identity to saved `btsp_variant_h_sigeta_pooled35.csv`), `CA_Full`/`CA_HardArgmin`/`CA_AllowSelf`, and 3 stride-4 sigmoid edits freshly rerun; clipped & CA Single-Pop verified unaffected | `run_btsp_postfix_sync.py`, `run_btsp_t3_reruns.py`, `run_btsp_ca_controls.py`, `run_btsp_r2_audit_addons.py` | `btsp_postfix_table4_{ablations,hsig}.csv`, `btsp_t3_{nbtsp_sigmoid,unbounded_matched}_pooled35.csv`, `btsp_clipped_delta_pooled35.csv`, `btsp_r2_hsig_clip_casingle_pooled35.csv` |
+| **Table V(a)** (Residual Split) | `e3d5b86` | `42` | Verified unaffected (structural readout probe; `0/75` dead-ReLU stalls on Act-11/GHL-14) | `run_neural_btsp_theory_and_displacement_probe.py` | `nbtsp_theory_probe_{dev19,act11,ghl14}_real.csv` |
+| **Table V(b)** (Spectral Probe) | `e3d5b86` | `42,123,456` | Verified unaffected (uses frozen Pooled-35 `CA-NeuralBTSP` residuals; `0.0` parity) | `run_btsp_spectral_fault_probe.py` | `btsp_spectral_fault_probe_{real,dir}.csv`, `btsp_spectral_fault_probe_summary.json` |
+| **Table V(c)** (Adaptive Cutoffs) | `f8fce07` / `e3d5b86` | `42,123,456` | Corrected `NeuralBTSP` freshly rerun (matches Table III(a) verbatim); CA/NoPlast `0.0` parity verified; NLMS deterministic | `run_btsp_postfix_sync.py`, `run_btsp_r2_audit_addons.py` | `btsp_postfix_table5c_adapt_z.csv`, `btsp_r2_adapt_z_and_episodes_pooled35.csv` |
+| **Table VI** (SMAP+MSL) | `f8fce07` / `e3d5b86` | `42,123,456` | Corrected `NeuralBTSP`, matched-schedule `Delta-Rule`, and seeded `CA`/`NoPlast` freshly rerun across `joint`/`raw_l2`/`ch0_only` (`0.0` joint parity vs. Main-118) | `run_btsp_postfix_sync.py`, `analyze_btsp_postfix_stats.py` | `btsp_postfix_table6_smap_msl_3rules.csv`, `btsp_t3_nbtsp_sigmoid_main118.csv`, `btsp_pass2_raw_norm_audit.csv`, `btsp_postfix_sync_summary.json` |
+| **Fig. 1** (Architecture) | `f8fce07` / `e3d5b86` | -- | Updated post-bug-fix (removed ReLU/zero-stop; global vs. per-sensor sigmoid rate) | `generate_neural_btsp_architecture_figure.py` | `figures/neural_btsp_architecture.{svg,pdf}`, `btsp_postfix_fig_and_unbounded.json` |
+| **Fig. 2** (Scale Frontier) | `f8fce07` / `e3d5b86` | `42,123,456` | Regenerated post-bug-fix with T3 sigmoid `NeuralBTSP` overrides (`4.48%` Main-118, `0.69% / 0.861` TE-131) | `generate_neural_btsp_results_figures.py` | `figures/scale_frontier.{svg,pdf}`, `btsp_t3_nbtsp_sigmoid_{main118,te131}.csv` |
+| **Fig. 3** (Online Controls) | `f8fce07` / `e3d5b86` | `42,123,456` | Regenerated post-bug-fix from T3 sigmoid `NeuralBTSP` & matched Delta-Rule Pooled-35 | `generate_neural_btsp_results_figures.py` | `figures/online_controls_bar.{svg,pdf}`, `btsp_t3_{nbtsp_sigmoid,delta_matched}_pooled35.csv` |
+| **Fig. 4** (Slow-Ramp Boundary) | `e3d5b86` | -- | Verified algebraically unaffected (Panel (a) sets scalar `eta in {0.02..0.25}` directly with zero RNG/Phase-2; exact `0.0` reproduction diff on `r = 0.974`, `95.3%`; Panel (b) had `0/75` stalls) | `run_neural_btsp_theory_and_displacement_probe.py` | `figures/theory_phase_boundary.{svg,pdf}`, `nbtsp_theory_probe_{ramp_sweep.csv,summary.json}` |
+| **Fig. 5** (Regime Switching) | `f8fce07` / `e3d5b86` | `0..9` | Regenerated post-bug-fix from unified 12-model CUDA pre-`__init__`-seeded runs (`0.0` anchor parity) | `run_btsp_t3_reruns.py`, `run_btsp_postfix_sync.py`, `generate_neural_btsp_results_figures.py` | `figures/aba_regime_switching.{svg,pdf}`, `btsp_t3_switching_seeded.json`, `btsp_postfix_switching_companions.json` |
