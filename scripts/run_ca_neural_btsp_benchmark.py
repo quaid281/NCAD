@@ -349,6 +349,8 @@ def main() -> None:
 
             if any((s_key, sd, a) not in done_keys for a in neural_arms):
                 tf1 = time.perf_counter()
+                torch.manual_seed(sd)
+                np.random.seed(sd)
                 m_v1 = TwoPopNeuralBTSPModel(input_dim=k_ch, gain_floor=gain_floor).to(device)
                 p2_v1 = 45 if "NeuralBTSP_V1" in arms else 1
                 tel_v1 = m_v1.fit_two_phase(tr_w, sel_w_blk, q_w_blk, device, p1_epochs=30, p2_epochs=p2_v1, seed=sd)
@@ -370,6 +372,8 @@ def main() -> None:
 
                 if any(a in arms and (s_key, sd, a) not in done_keys for a in ("CA_NeuralBTSP_V2", "CA_NeuralBTSP_V2_NoPlast")):
                     tf2 = time.perf_counter()
+                    torch.manual_seed(sd)
+                    np.random.seed(sd)
                     m_v2 = CellAutonomousNeuralBTSPModel(input_dim=k_ch, gain_floor=gain_floor).to(device)
                     tel_v2 = m_v2.fit_two_phase(tr_w, sel_w_blk, q_w_blk, device, seed=sd, phase1_source=m_v1)
                     fit_v2 = fit_v1 + (time.perf_counter() - tf2)
@@ -400,6 +404,8 @@ def main() -> None:
 
                 if "NeuralDeltaFWP" in arms and (s_key, sd, "NeuralDeltaFWP") not in done_keys:
                     tfd = time.perf_counter()
+                    torch.manual_seed(sd)
+                    np.random.seed(sd)
                     dfwp = NeuralDeltaFWP(input_dim=k_ch, gain_floor=gain_floor).to(device)
                     tel_d = dfwp.fit_two_phase(tr_w, sel_w_blk, q_w_blk, device, seed=sd, phase1_source=m_v1)
                     fit_d = fit_v1 + (time.perf_counter() - tfd)

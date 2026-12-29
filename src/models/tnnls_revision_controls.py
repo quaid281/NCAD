@@ -36,6 +36,7 @@ from src.models.online_adaptive_baselines import (
     _UNI_L1,
     _extract_tr_moments,
     _fit_loo_ridge_init,
+    _stride1_phase2_episodes,
     _to_asinh,
 )
 
@@ -366,7 +367,7 @@ class BoundedDeltaFWP(NeuralDeltaFWP):
 
     def __init__(
         self, input_dim: int, d_node: int = 16, d_ca3: int = 24,
-        w_max: float = 2.5, eta_l1: float = 0.05, meta_stride: int = 4,
+        w_max: float = 2.5, eta_l1: float = 0.01, meta_stride: int = 4,
     ) -> None:
         super().__init__(input_dim=input_dim, d_node=d_node, d_ca3=d_ca3, eta_l1=eta_l1, meta_stride=meta_stride)
         self.w_max = float(w_max)
@@ -387,13 +388,15 @@ class BoundedDeltaFWP(NeuralDeltaFWP):
             self.backbone, tr_wins, sel_wins, q_wins, device, p1_epochs, seed, phase1_source
         )
         x_sel, x_q = sel_wins[:, -1, :].astype(np.float32, copy=False), q_wins[:, -1, :].astype(np.float32, copy=False)
-        episodes = _phase2_episodes(self.backbone, x_sel, x_q, device)
+        enc_sel = self.backbone._encode_ca3_batched(x_sel)
+        enc_q = self.backbone._encode_ca3_batched(x_q)
+        episodes = _stride1_phase2_episodes(enc_sel, enc_q, device)
 
         p2_meta_mse = p1_val_mse
         if episodes is not None and p2_epochs > 0:
             bat_y, bat_yb, bat_phi = episodes
-            opt2 = torch.optim.AdamW([self.raw_eta, self.raw_rho], lr=2e-2)
-            warm = min(8, bat_y.shape[1] // 4)
+            opt2 = torch.optim.AdamW([self.raw_eta, self.raw_rho], lr=3e-2, weight_decay=1e-2)
+            warm = min(12, bat_y.shape[1] // 4)
             mse_st = torch.mean((bat_y[:, warm:] - bat_yb[:, warm:]) ** 2).detach() + 1e-4
             mse_pl = mse_st
             for _ in range(p2_epochs):
@@ -407,8 +410,8 @@ class BoundedDeltaFWP(NeuralDeltaFWP):
             p2_meta_mse = float(mse_pl.detach().item())
 
         eta_v, rho_v = self._eta_rho_float()
-        ys, ybs, phs = self.backbone._encode_ca3_batched(x_sel)
-        yq, ybq, phq = self.backbone._encode_ca3_batched(x_q)
+        ys, ybs, phs = enc_sel
+        yq, ybq, phq = enc_q
         ds_p, _ = _bounded_delta_fwp_rollout_numba(ys, ybs, phs, eta_v, rho_v, self.w_max)
         dq_p, _ = _bounded_delta_fwp_rollout_numba(yq, ybq, phq, eta_v, rho_v, self.w_max)
         self._whiten = _build_whitener_from_residuals([ds_p, dq_p])
@@ -447,7 +450,7 @@ class SinglePopPlasticBTSP(nn.Module):
 
     def __init__(
         self, input_dim: int, d_node: int = 16, d_ca3: int = 24,
-        w_max: float = 2.5, eta_l1: float = 0.05, meta_stride: int = 4,
+        w_max: float = 2.5, eta_l1: float = 0.01, meta_stride: int = 4,
     ) -> None:
         super().__init__()
         self.input_dim, self.d_node, self.d_ca3 = int(input_dim), int(d_node), int(d_ca3)

@@ -2,6 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{0.92}
 \caption{Causal Evaluation Against Static and Online Baselines on Main-118 and Tuning-Excluded-131}
 \label{tab:main_scale}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} ll S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=2.2] @{}}
@@ -9,10 +10,10 @@
 {Suite} & {Model} & {pAUC@5\% $\uparrow$} & {Mac.@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Hold FPR (\%) $\downarrow$} \\
 \midrule
 \multirow{14}{*}{Main-118 ($n=118$)}
- & \textbf{CA-NeuralBTSP} & \underline{0.851} & 0.818 & \bfseries 0.662 & 0.700 & 0.053 & 3.73 & \underline{1.63} \\
- & \textbf{NeuralBTSP} & 0.825 & 0.804 & 0.626 & 0.695 & 0.082 & 3.72 & \bfseries 1.56 \\
+ & \textbf{CA-NeuralBTSP} & \underline{0.851} & 0.818 & \bfseries 0.662 & 0.700 & 0.053 & 3.73 & \bfseries 1.63 \\
+ & \textbf{NeuralBTSP} & 0.825 & 0.805 & 0.625 & 0.694 & 0.070 & 4.48 & 2.52 \\
  & Delta-Rule Control & \bfseries 0.862 & \underline{0.832} & \bfseries 0.662 & \underline{0.736} & 0.060 & \underline{2.14} & 2.12 \\
- & Online LOO NLMS & 0.846 & \bfseries 0.838 & 0.660 & 0.708 & 0.048 & \bfseries 2.02 & 1.79 \\
+ & Online LOO NLMS & 0.846 & \bfseries 0.838 & 0.660 & 0.708 & 0.048 & \bfseries 2.02 & \underline{1.79} \\
  & NeuralBTSP (No Plast.) & 0.727 & 0.658 & 0.564 & \bfseries 0.765 & 0.104 & 22.77 & 8.18 \\
  & NCAD$^{\dagger}$ & 0.597 & 0.464 & 0.344 & 0.436 & 0.037 & 3.57 & 3.83 \\
  & DCdetector$^{\dagger}$ & 0.437 & 0.330 & 0.260 & 0.449 & 0.081 & 10.23 & 8.60 \\
@@ -25,7 +26,7 @@
  & \emph{Ref.: Circular-shift (NLMS)} & 0.603 & 0.495 & 0.415 & {--} & {--} & {--} & {--} \\
 \addlinespace[2pt]
 \multirow{10}{*}{Tuning-Excluded-131 ($n=131$)}
- & \textbf{NeuralBTSP} & \bfseries 0.855 & 0.637 & \bfseries 0.631 & \underline{0.685} & 0.061 & 0.82 & 0.62 \\
+ & \textbf{NeuralBTSP} & \bfseries 0.861 & 0.629 & \bfseries 0.643 & \underline{0.680} & 0.054 & \underline{0.69} & 0.58 \\
  & \textbf{CA-NeuralBTSP} & 0.842 & \bfseries 0.648 & 0.566 & 0.605 & 0.016 & \bfseries 0.60 & \bfseries 0.55 \\
  & Delta-Rule Control & \underline{0.843} & \underline{0.641} & \underline{0.597} & 0.664 & 0.033 & 0.74 & 0.58 \\
  & Online LOO NLMS & 0.798 & 0.634 & 0.508 & 0.581 & 0.020 & \underline{0.69} & \bfseries 0.55 \\
@@ -38,5 +39,5 @@
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per suite \textbf{bold} (ties bolded); second \underline{underlined}. Three-seed means at causal $p_{99.5}$ cutoffs without point adjustment; Mac.@5\% weights datasets equally. The last two rows of each suite give chance for independent random scores and for circularly shifted NLMS scores. Early-64, Main-118 then TE: CA $0.703$, $0.539$; NeuralBTSP $0.671$, $0.539$; Delta-Rule $0.708$, $0.531$; NLMS $0.696$, $0.489$; analytical $0.615$, $0.681$; shift $0.410$, $0.412$. $^{\dagger}$12-point FPR grid.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per suite \textbf{bold} (ties bolded); second \underline{underlined}. Three-seed means at causal $p_{99.5}$ cutoffs without point adjustment; Mac.@5\% weights datasets equally. The last two rows of each suite give chance for independent random scores and for circularly shifted NLMS scores. Early-64, Main-118 then TE: CA $0.703$, $0.539$; NeuralBTSP $0.673$, $0.541$; Delta-Rule $0.708$, $0.531$; NLMS $0.696$, $0.489$; analytical $0.615$, $0.681$; shift $0.410$, $0.412$. $^{\dagger}$12-point FPR grid.}
 \end{table*}

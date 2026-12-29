@@ -9,7 +9,7 @@ In Milstein et al. the current weight itself sets the direction.
   2. EC3 distal sensory target ``y_ec3 = asinh(x)`` across all K channels,
      preventing representation collapse without multi-term regularizer soup.
   3. Coexisting stabilized (``w_base``) and plastic (``W_btsp(t), b_btsp(t)``)
-     CA1 populations with OLM feedback, leaky apical dendritic voltage ``V_d``,
+     CA1 populations with leaky apical dendritic voltage ``V_d``,
      presynaptic eligibility trace ``e``, regenerative plateau gate ``g_plat``,
      and error-signed saturating updates bounded structurally inside
      ``[-w_max, +w_max]``.
@@ -47,6 +47,8 @@ def _btsp_rollout_jit(
     single_pop: bool = False,
     ungated_plateau: bool = False,
     unbounded_hebbian: bool = False,
+    unbounded_clamp: float = 1e4,
+    unbounded_scale: float = 1.0,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Strictly causal Two-Population Milstein-Magee BTSP rollout in PyTorch."""
     bsz, n_steps, k_ch = y_ec3.shape
@@ -100,7 +102,7 @@ def _btsp_rollout_jit(
             drive_w = eta * (q.unsqueeze(-1) * e) / e_sq
             w_dec = (1.0 - rho) * w_pl_mat
             if unbounded_hebbian:
-                w_pl_mat = torch.clamp(w_dec + drive_w, -1e4, 1e4)
+                w_pl_mat = torch.clamp(w_dec + unbounded_scale * drive_w, -unbounded_clamp, unbounded_clamp)
             else:
                 ap = F.relu(drive_w)
                 ap = ap / (1.0 + ap)
@@ -112,7 +114,7 @@ def _btsp_rollout_jit(
             drive_b = eta * q / e_sq_s
             b_dec = (1.0 - rho) * b_btsp
             if unbounded_hebbian:
-                b_btsp = torch.clamp(b_dec + drive_b, -1e4, 1e4)
+                b_btsp = torch.clamp(b_dec + unbounded_scale * drive_b, -unbounded_clamp, unbounded_clamp)
             else:
                 apb = F.relu(drive_b)
                 apb = apb / (1.0 + apb)
@@ -143,6 +145,8 @@ def _btsp_rollout_numba(
     single_pop: bool = False,
     ungated_plateau: bool = False,
     unbounded_hebbian: bool = False,
+    unbounded_clamp: float = 1e4,
+    unbounded_scale: float = 1.0,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float, float]:
     """Numba mirror of ``_btsp_rollout_jit`` for fast full-resolution sequence inference."""
     n_steps, k_ch = y_ec3.shape
@@ -231,11 +235,11 @@ def _btsp_rollout_numba(
                     drv = qk * e[k, d] * inv_esq
                     wdec = one_m_rho * w_pl_mat[k, d]
                     if unbounded_hebbian:
-                        wn = wdec + drv
-                        if wn > 1e4:
-                            wn = 1e4
-                        elif wn < -1e4:
-                            wn = -1e4
+                        wn = wdec + unbounded_scale * drv
+                        if wn > unbounded_clamp:
+                            wn = unbounded_clamp
+                        elif wn < -unbounded_clamp:
+                            wn = -unbounded_clamp
                     else:
                         ap = drv / (1.0 + drv) if drv > 0.0 else 0.0
                         am = (-drv) / (1.0 - drv) if drv < 0.0 else 0.0
@@ -248,11 +252,11 @@ def _btsp_rollout_numba(
                 drvb = qk * inv_esq
                 bdec = one_m_rho * b_btsp[k]
                 if unbounded_hebbian:
-                    bn = bdec + drvb
-                    if bn > 1e4:
-                        bn = 1e4
-                    elif bn < -1e4:
-                        bn = -1e4
+                    bn = bdec + unbounded_scale * drvb
+                    if bn > unbounded_clamp:
+                        bn = unbounded_clamp
+                    elif bn < -unbounded_clamp:
+                        bn = -unbounded_clamp
                 else:
                     apb = drvb / (1.0 + drvb) if drvb > 0.0 else 0.0
                     amb = (-drvb) / (1.0 - drvb) if drvb < 0.0 else 0.0
@@ -488,7 +492,7 @@ class TwoPopNeuralBTSPModel(nn.Module):
         self.logit_lam_d = nn.Parameter(torch.full((self.input_dim,), 2.4))
         self.logit_lam_p = nn.Parameter(torch.tensor(2.6))
         self.logit_lam_e = nn.Parameter(torch.full((self.d_ca3,), 1.6))
-        self.raw_eta = nn.Parameter(torch.tensor(0.08))
+        self.raw_eta = nn.Parameter(torch.tensor(-2.3865))  # 0.95 * sigmoid(-2.3865) ~= 0.08
         self.raw_theta = nn.Parameter(torch.tensor(-0.3))
         self.raw_rho = nn.Parameter(torch.tensor(-4.5))
 
@@ -584,7 +588,7 @@ class TwoPopNeuralBTSPModel(nn.Module):
             lam_d = torch.sigmoid(self.logit_lam_d).cpu().numpy().astype(np.float64)
             lam_p = float(torch.sigmoid(self.logit_lam_p).item())
             lam_e = torch.sigmoid(self.logit_lam_e).cpu().numpy().astype(np.float64)
-            eta = float(F.relu(self.raw_eta).item())
+            eta = float((0.95 * torch.sigmoid(self.raw_eta)).item())
             theta = float(F.softplus(self.raw_theta).item())
             rho = float(0.02 * torch.sigmoid(self.raw_rho).item())
         return lam_d, lam_p, lam_e, eta, theta, rho
@@ -643,7 +647,7 @@ class TwoPopNeuralBTSPModel(nn.Module):
                 self.logit_lam_d.fill_(2.44)   # sigmoid ~ 0.92
                 self.logit_lam_p.fill_(2.59)   # sigmoid ~ 0.93
                 self.logit_lam_e.fill_(1.59)   # sigmoid ~ 0.83
-                self.raw_eta.fill_(0.10)       # ReLU = 0.10
+                self.raw_eta.fill_(-2.1401)    # 0.95 * sigmoid(-2.1401) ~= 0.10
                 self.raw_theta.fill_(-0.31)    # softplus ~ 0.55
                 self.raw_rho.fill_(-2.20)      # 0.02 * sigmoid ~ 0.002
         else:
@@ -651,12 +655,17 @@ class TwoPopNeuralBTSPModel(nn.Module):
             episodes = _phase2_episodes(self, x_sel, x_q, device)
             if episodes is not None:
                 bat_y, bat_yb, bat_phi = episodes
-                p2_params = [self.logit_lam_d, self.logit_lam_p, self.logit_lam_e, self.raw_eta, self.raw_theta, self.raw_rho]
-                opt2 = torch.optim.AdamW(p2_params, lr=2e-2, weight_decay=1e-2)
+                p2_other = [self.logit_lam_d, self.logit_lam_p, self.logit_lam_e, self.raw_theta, self.raw_rho]
+                p2_params = p2_other + [self.raw_eta]
+                opt2 = torch.optim.AdamW(
+                    [{"params": p2_other, "lr": 2e-2}, {"params": [self.raw_eta], "lr": 1e-1}],
+                    weight_decay=1e-2,
+                )
                 warm = min(8, bat_y.shape[1] // 4)
                 mse_st = torch.mean((bat_y[:, warm:] - bat_yb[:, warm:]) ** 2).detach() + 1e-4
                 for _ in range(p2_epochs):
                     opt2.zero_grad(set_to_none=True)
+                    eta_t = 0.95 * torch.sigmoid(self.raw_eta)
                     _, _, d_pl, _, _ = _btsp_rollout_jit(
                         bat_y,
                         bat_yb,
@@ -664,7 +673,7 @@ class TwoPopNeuralBTSPModel(nn.Module):
                         torch.sigmoid(self.logit_lam_d),
                         torch.sigmoid(self.logit_lam_p),
                         torch.sigmoid(self.logit_lam_e),
-                        F.relu(self.raw_eta),
+                        eta_t,
                         F.softplus(self.raw_theta),
                         0.02 * torch.sigmoid(self.raw_rho),
                         self.w_max,
@@ -674,7 +683,7 @@ class TwoPopNeuralBTSPModel(nn.Module):
                         self.unbounded_hebbian,
                     )
                     mse_pl = torch.mean(d_pl[:, warm:] ** 2)
-                    loss2 = (mse_pl / mse_st) + self.eta_l1 * F.relu(self.raw_eta)
+                    loss2 = (mse_pl / mse_st) + self.eta_l1 * eta_t
                     loss2.backward()
                     torch.nn.utils.clip_grad_norm_(p2_params, 1.0)
                     opt2.step()
@@ -683,7 +692,7 @@ class TwoPopNeuralBTSPModel(nn.Module):
         # Fit score filters and the nominal skill R^2 on the same disjoint blocks
         self.w_skill_ = _fit_score_filters(self, self._encode_ca3_batched(x_sel), self._encode_ca3_batched(x_q))
 
-        eta_v = float(F.relu(self.raw_eta).item())
+        eta_v = float((0.95 * torch.sigmoid(self.raw_eta)).item())
         theta_v = float(F.softplus(self.raw_theta).item())
         self.telemetry_ = {
             "learned_eta": eta_v,

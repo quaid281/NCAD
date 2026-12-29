@@ -260,30 +260,30 @@ def run_multiregime_study(device: torch.device, n_seeds: int = 10) -> dict[str, 
     """Run 10-seed A->B->A->Fault & A->B->C->A->B->Fault across 7 adaptive models (+ NoPlast)."""
     rows_aba: list[dict[str, Any]] = []
     rows_ext: list[dict[str, Any]] = []
-    tr_aba: dict[str, list[np.ndarray]] = {m: [] for m in REGIME_MODELS}
-    tr_ext: dict[str, list[np.ndarray]] = {m: [] for m in REGIME_MODELS}
+    tr_aba, tr_ext = {m: [] for m in REGIME_MODELS}, {m: [] for m in REGIME_MODELS}
     t0 = time.perf_counter()
-
     for sd in range(n_seeds):
         ep = _build_multiregime_episodes(sd)
         tr, sel, q, cal, te_aba, te_ext = ep["tr"], ep["sel"], ep["q"], ep["cal"], ep["aba"], ep["abcab"]
+        m_seed = 42 + sd
+        torch.manual_seed(m_seed); np.random.seed(m_seed)
         m_v1 = TwoPopNeuralBTSPModel(input_dim=8).to(device)
-        t_v1 = m_v1.fit_two_phase(tr, sel, q, device, p1_epochs=30, p2_epochs=45, seed=42 + sd)
+        t_v1 = m_v1.fit_two_phase(tr, sel, q, device, p1_epochs=30, p2_epochs=45, seed=m_seed)
         snap = {k: v.detach().cpu().clone() for k, v in m_v1.state_dict().items()}
-
+        torch.manual_seed(m_seed); np.random.seed(m_seed)
         m_v2 = CellAutonomousNeuralBTSPModel(input_dim=8).to(device)
-        m_v2.fit_two_phase(tr, sel, q, device, p2_epochs=45, seed=42 + sd, phase1_source=m_v1)
-
+        m_v2.fit_two_phase(tr, sel, q, device, p2_epochs=45, seed=m_seed, phase1_source=m_v1)
+        torch.manual_seed(m_seed); np.random.seed(m_seed)
         m_nc = TwoPopNeuralBTSPModel(input_dim=8, single_pop=True).to(device)
         m_nc.load_state_dict({k: v.to(device) for k, v in snap.items()})
         m_nc.x_mu_, m_nc.x_sd_ = m_v1.x_mu_.copy(), m_v1.x_sd_.copy()
-        m_nc.fit_two_phase(tr, sel, q, device, p2_epochs=45, seed=42 + sd, run_phase1=False)
-
+        m_nc.fit_two_phase(tr, sel, q, device, p2_epochs=45, seed=m_seed, run_phase1=False)
+        torch.manual_seed(m_seed); np.random.seed(m_seed)
         m_sp = SinglePopPlasticBTSP(input_dim=8).to(device)
-        m_sp.fit_two_phase(tr, sel, q, device, p2_epochs=45, seed=42 + sd, phase1_source=m_v1)
-
+        m_sp.fit_two_phase(tr, sel, q, device, p2_epochs=45, seed=m_seed, phase1_source=m_v1)
+        torch.manual_seed(m_seed); np.random.seed(m_seed)
         m_bd = BoundedDeltaFWP(input_dim=8).to(device)
-        m_bd.fit_two_phase(tr, sel, q, device, p2_epochs=45, seed=42 + sd, phase1_source=m_v1)
+        m_bd.fit_two_phase(tr, sel, q, device, p2_epochs=45, seed=m_seed, phase1_source=m_v1)
 
         m_nl, m_br = OnlineLOO_NLMS(input_dim=8), BoundedRefNLMS(input_dim=8)
         m_nl.fit(tr, sel, q)
@@ -464,6 +464,7 @@ def run_scale_multiseed(
             meta = {"stream": s_key, "dataset": ds, "k_channels": k_ch, "seed": int(sd)}
             if any((su, s_key, sd, a) not in done for a in neural_arms):
                 tf1 = time.perf_counter()
+                torch.manual_seed(sd); np.random.seed(sd)
                 m_v1 = TwoPopNeuralBTSPModel(input_dim=k_ch).to(device)
                 tel1 = m_v1.fit_two_phase(tr_w, sel_w, q_w, device, p1_epochs=30, p2_epochs=45 if "NeuralBTSP_Standalone" in arms else 1, seed=sd)
                 fit_v1 = time.perf_counter() - tf1
@@ -476,6 +477,7 @@ def run_scale_multiseed(
 
                 if "CA_NeuralBTSP_V2" in arms and (su, s_key, sd, "CA_NeuralBTSP_V2") not in done:
                     tf2 = time.perf_counter()
+                    torch.manual_seed(sd); np.random.seed(sd)
                     m_v2 = CellAutonomousNeuralBTSPModel(input_dim=k_ch).to(device)
                     tel2 = m_v2.fit_two_phase(tr_w, sel_w, q_w, device, p2_epochs=45, seed=sd, phase1_source=m_v1)
                     fit_v2 = fit_v1 + (time.perf_counter() - tf2)
@@ -489,6 +491,7 @@ def run_scale_multiseed(
 
                 if "NeuralDeltaFWP" in arms and (su, s_key, sd, "NeuralDeltaFWP") not in done:
                     tfd = time.perf_counter()
+                    torch.manual_seed(sd); np.random.seed(sd)
                     dfwp = NeuralDeltaFWP(input_dim=k_ch).to(device)
                     teld = dfwp.fit_two_phase(tr_w, sel_w, q_w, device, p2_epochs=45, seed=sd, phase1_source=m_v1)
                     fit_d = fit_v1 + (time.perf_counter() - tfd)

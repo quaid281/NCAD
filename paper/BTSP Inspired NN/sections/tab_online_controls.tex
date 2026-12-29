@@ -2,6 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{0.90}
 \caption{Matched Online Controls on (a) Pooled-35 and GHL-14, (b) Untouched HAI 22.04, and (c) Circular-Shift References}
 \label{tab:online_controls}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.2] S[table-format=3.1] S[table-format=2.2] S[table-format=1.3] @{}}
@@ -11,9 +12,9 @@
 {Adaptive Method} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Delay (pts) $\downarrow$} & {$\max|\mathbf{W}|$} & {pAUC@5\% $\uparrow$} \\
 \midrule
 \textbf{CA-NeuralBTSP} & 0.889 & 0.707 & 0.776 & 0.080 & 0.99 & \underline{103.9} & 2.27 & 0.016 \\
-\textbf{NeuralBTSP} & 0.867 & 0.666 & 0.812 & \bfseries 0.128 & 1.68 & 110.1 & 2.18 & 0.000 \\
-Bounded Delta-Rule Control & \bfseries 0.891 & 0.697 & \underline{0.824} & \underline{0.104} & 1.16 & \bfseries 84.9 & 2.38 & 0.000 \\
-Delta-Rule Control & \underline{0.890} & 0.696 & 0.823 & 0.103 & 1.16 & 124.2 & 5.25 & 0.000 \\
+\textbf{NeuralBTSP} & 0.867 & 0.665 & 0.811 & \bfseries 0.128 & 1.67 & 110.9 & 2.20 & 0.000 \\
+Bounded Delta-Rule Control & \bfseries 0.893 & 0.704 & \underline{0.820} & \underline{0.102} & 1.13 & \bfseries 87.2 & 2.38 & 0.000 \\
+Delta-Rule Control & \bfseries 0.893 & 0.704 & 0.817 & 0.101 & 1.13 & 126.5 & 5.42 & 0.000 \\
 BoundedRef NLMS & 0.883 & \underline{0.709} & 0.818 & 0.091 & 1.03 & 167.7 & \underline{1.42} & 0.000 \\
 Online LOO NLMS & 0.889 & \bfseries 0.717 & \bfseries 0.828 & 0.093 & 1.02 & 163.1 & 1.96 & 0.000 \\
 Online LOO RLS & 0.857 & 0.670 & 0.733 & 0.075 & \underline{0.87} & 276.8 & 10.92 & 0.000 \\
@@ -28,10 +29,10 @@ Online PAST-PCA & 0.840 & 0.699 & 0.717 & 0.046 & \bfseries 0.46 & 122.7 & \bfse
 {Method (Frozen Defaults)} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {Event Rec. $\uparrow$} & {Caught (/58)} & {Point F1 $\uparrow$} & {Test FPR (\%) $\downarrow$} & {Delay (pts) $\downarrow$} & {$\max|\mathbf{W}|$} & {Score (s) $\downarrow$} \\
 \midrule
 Online LOO RLS & \bfseries 0.909 & \underline{0.704} & \underline{0.724} & \underline{42.0} & \underline{0.063} & 0.48 & 58.5 & 38.78 & 863.5 \\
-\textbf{NeuralBTSP} & \underline{0.877} & \bfseries 0.722 & \bfseries 0.759 & \bfseries 44.0 & \bfseries 0.122 & \underline{0.45} & \bfseries 49.9 & \underline{2.50} & \bfseries 20.0 \\
+\textbf{NeuralBTSP} & \underline{0.870} & \bfseries 0.708 & \bfseries 0.747 & \bfseries 43.3 & \bfseries 0.121 & 0.47 & \bfseries 52.5 & \underline{2.50} & \bfseries 20.0 \\
 Online LOO NLMS & 0.865 & 0.630 & 0.638 & 37.0 & 0.032 & 0.49 & 58.1 & 4.29 & 31.2 \\
-\textbf{CA-NeuralBTSP} & 0.863 & 0.627 & 0.667 & 38.7 & 0.021 & 0.47 & 71.8 & \bfseries 2.49 & \underline{23.5} \\
-Delta-Rule Control & 0.853 & 0.622 & 0.638 & 37.0 & 0.042 & \bfseries 0.43 & \underline{55.4} & 8.00 & 31.7 \\
+\textbf{CA-NeuralBTSP} & 0.860 & 0.624 & 0.649 & 37.7 & 0.022 & \underline{0.46} & 67.1 & \bfseries 2.49 & \underline{23.5} \\
+Delta-Rule Control & 0.849 & 0.609 & 0.632 & 36.7 & 0.033 & \bfseries 0.42 & \underline{55.4} & 8.00 & 31.7 \\
 \midrule
 \emph{Static control:} CA (No Plast.) & 0.397 & 0.342 & 0.132 & 7.7 & 0.076 & 0.00 & 63.3 & 0.00 & 16.5 \\
 \bottomrule

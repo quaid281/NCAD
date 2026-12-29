@@ -372,6 +372,8 @@ def run_hai_evaluation(
         if not any((sd, a) not in done for a in neural_arms):
             continue
         tf1 = time.perf_counter()
+        torch.manual_seed(sd)
+        np.random.seed(sd)
         m_v1 = TwoPopNeuralBTSPModel(input_dim=k_ch, gain_floor=gain_floor).to(device)
         p2_v1 = ep2 if "NeuralBTSP_V1" in neural_arms else 1
         tel_v1 = m_v1.fit_two_phase(
@@ -396,6 +398,8 @@ def run_hai_evaluation(
 
         if any(a in neural_arms and (sd, a) not in done for a in ("CA_NeuralBTSP_V2", "CA_NeuralBTSP_V2_NoPlast")):
             tf2 = time.perf_counter()
+            torch.manual_seed(sd)
+            np.random.seed(sd)
             m_v2 = CellAutonomousNeuralBTSPModel(input_dim=k_ch, gain_floor=gain_floor).to(device)
             tel_v2 = m_v2.fit_two_phase(
                 split["tr_w"], split["sel_w"], split["q_w"], device, p2_epochs=ep2, seed=sd, phase1_source=m_v1
@@ -418,6 +422,8 @@ def run_hai_evaluation(
 
         if "NeuralDeltaFWP" in neural_arms and (sd, "NeuralDeltaFWP") not in done:
             tfd = time.perf_counter()
+            torch.manual_seed(sd)
+            np.random.seed(sd)
             dfwp = NeuralDeltaFWP(input_dim=k_ch, gain_floor=gain_floor).to(device)
             tel_d = dfwp.fit_two_phase(
                 split["tr_w"], split["sel_w"], split["q_w"], device, p2_epochs=ep2, seed=sd, phase1_source=m_v1

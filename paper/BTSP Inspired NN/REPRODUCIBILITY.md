@@ -405,3 +405,31 @@ python scripts/run_btsp_pass4_audit_checks.py
 python scripts/build_and_verify_manuscript.py --paper-dir "paper/BTSP Inspired NN" --enforce-page-limit
 python .agents/skills/beautiful-research-tables/scripts/audit_latex_tables.py "paper/BTSP Inspired NN" --strict
 ```
+
+## 9. Code-Audit Remediation: Tier 1 Fixes, Hard-Select Gate, and Tier 3 Reruns
+
+### Tier 1 Source Fixes & Unit Tests (`30/30` passing)
+- **Sigmoid `eta` in `NeuralBTSP` (`src/models/neural_btsp.py`):** Replaced `F.relu(self.raw_eta)` with `0.95 * torch.sigmoid(self.raw_eta)` (matched init `raw_eta = -2.3865`, `eta_0 ≈ 0.08`; separate AdamW group `lr = 0.1` so `eta` spans `[0.001, 0.85]` in 45 epochs without dead-ReLU stalls). Parameter count `K^2 + 42K + 3,348` unchanged. Removed stale `"OLM feedback"` docstring note.
+- **`phase1_source` `allow_self` sync (`src/models/ca_neural_btsp.py`):** Explicitly syncs `self.allow_self` and `self.backbone.allow_self` when loading a `phase1_source` checkpoint.
+- **Matched-gain `UnboundedLMS` (`src/models/neural_btsp_ablations.py`):** Deduplicated rollout kernels by delegating to `_btsp_rollout_{jit,numba}` with `unbounded_clamp=1e6, unbounded_scale=w_max`, removing the old `2.5x` small-drive gain confound.
+- **Matched Phase-2 delta-rule controls (`src/models/online_adaptive_baselines.py`, `src/models/tnnls_revision_controls.py`):** `NeuralDeltaFWP` and `BoundedDeltaFWP` share `_stride1_phase2_episodes` matching `CA_NeuralBTSP_V2` (`stride=1, L_ep <= 192, warm <= 12, lr=3e-2, wd=1e-2, eta_l1=0.01`).
+- **Pre-`__init__` deterministic seeding:** Added `torch.manual_seed(sd); np.random.seed(sd)` immediately before model instantiation in `scripts/run_ca_neural_btsp_benchmark.py`, `scripts/run_btsp_hai2204_eval.py`, and `scripts/run_tnnls_r2_scale_and_regime.py`.
+- **Unit tests:** `tests/models/test_audit_fixes.py` covers sigmoid `eta` liveness/init/param count, `allow_self` sync, matched-gain `UnboundedLMS` parity, Torch/Numba parity, and pre-`__init__` seeding (`pytest`: `30 passed in 27.54s`).
+
+### Existing Hard-Select Gate Verification (`reports/tnnls_r2_gate_matchedfpr.json`)
+On Pooled-35 (3 seeds, 315 rows), elementwise hard selection (`CA_HardArgmin`: pick whichever residual has smaller squared error) eliminates exact-zero signed-blending cancellation with no significant ranking loss vs. `CA_SignedMix`:
+- `CA_SignedMix`: `pAUC@5% = 0.8890`, `pAUC@1% = 0.7066`, `Early-64 = 0.7433`, `ER = 0.7761`, `F1 = 0.0797`, `Test FPR = 0.99%`, `Hold FPR = 0.73%`.
+- `CA_HardArgmin`: `pAUC@5% = 0.8872` (`p_Holm = 0.568`), `pAUC@1% = 0.7061` (`p_Holm = 1.0`), `Early-64 = 0.7423`, `ER = 0.7795`, `F1 = 0.0775`, `Test FPR = 0.98%` (`p_Holm = 0.087`), `Hold FPR = 0.73%`.
+- `CA_EnergyMix`: `pAUC@5% = 0.8876`, `Test FPR = 2.91%` (`+1.92 pp`, `p_Holm = 5.02e-7`).
+
+### Historical ReLU-vs-Sigmoid Stall Comparison & Tier 3 Rerun Artifacts (`reports/btsp_t3_rerun_summary.json`)
+All Tier 3 reruns (`scripts/run_btsp_t3_reruns.py`, seeds `{42, 123, 456}`) write to separate `reports/btsp_t3_*.{csv,json}` artifacts without overwriting historical ReLU CSVs:
+- **Dead-ReLU stalls (`learned_eta == 0`):** Historical ReLU `NeuralBTSP` stalled on `114/354 (32.2%)` Main-118, `149/393 (37.9%)` TE-131, and `1/105 (0.95%)` Pooled-35 runs (`0/15` HAI). Sigmoid `NeuralBTSP` achieves **`0/354`, `0/393`, `0/105`, and `0/9` (`0.0%`)** stalls across all suites.
+- **`reports/btsp_t3_nbtsp_sigmoid_main118.csv` (354 rows):** `pAUC@5% = 0.825` (`Mac.@5% = 0.805`), `pAUC@1% = 0.625`, `ER = 0.694`, `F1 = 0.070`, `Test FPR = 4.48%`, `Hold FPR = 2.52%`, `Early-64 = 0.673`.
+- **`reports/btsp_t3_nbtsp_sigmoid_te131.csv` (393 rows):** `pAUC@5% = 0.861` (`Mac.@5% = 0.629`), `pAUC@1% = 0.643` (`+0.012`, `p_Holm = 0.018`), `ER = 0.680`, `F1 = 0.054`, `Test FPR = 0.69%` (`-0.13 pp`, `p_Holm = 0.00025`), `Hold FPR = 0.58%`, `Early-64 = 0.541`.
+- **`reports/btsp_t3_nbtsp_sigmoid_pooled35.csv` (105 rows):** `pAUC@5% = 0.867`, `pAUC@1% = 0.665`, `ER = 0.811`, `F1 = 0.128`, `Test FPR = 1.67%`, `Hold FPR = 1.34%`, `Early-64 = 0.676`, `max|W| = 2.20`.
+- **`reports/btsp_t3_unbounded_matched_pooled35.csv` (105 rows, matched `w_max * drive`):** `pAUC@5% = 0.848`, `pAUC@1% = 0.654`, `ER = 0.802`, `F1 = 0.124`, `Test FPR = 3.20%`, `Hold FPR = 1.53%`, `Early-64 = 0.658`, **`max|W| = 28,578.12`** (vs. `6.40` before gain matching).
+- **`reports/btsp_t3_delta_matched_pooled35.csv` (210 rows, matched CA Phase-2 schedule):** `BoundedDeltaFWP` `pAUC@5% = 0.893`, `pAUC@1% = 0.704`, `ER = 0.820`, `F1 = 0.102`, `Test FPR = 1.13%`, `Delay = 87.2`, `max|W| = 2.38`; `NeuralDeltaFWP` `pAUC@5% = 0.893`, `pAUC@1% = 0.704`, `ER = 0.817`, `F1 = 0.101`, `Test FPR = 1.13%`, `Delay = 126.5`, `max|W| = 5.42`.
+- **`reports/btsp_t3_hai2204_seeded.csv` (45 rows / 9 `pooled_58`, pre-`__init__` seeded):** `NeuralBTSP` `pAUC@5% = 0.870`, `pAUC@1% = 0.708`, `ER = 0.747` (`43.3/58`), `F1 = 0.121`, `Test FPR = 0.47%`, `Delay = 52.5`; `CA-NeuralBTSP` `0.860 / 0.624 / 0.649 (37.7/58) / 0.022 / 0.46% / 67.1`; `Delta-Rule` `0.849 / 0.609 / 0.632 (36.7/58) / 0.033 / 0.42% / 55.4`. (`Score (s)` and `max|W|` in Table III(b) remain from the uncontended timing run.)
+- **`reports/btsp_t3_switching_seeded.json` (10 seeds, pre-`__init__` seeded):** Confirms the same qualitative pattern on `abcab_5800` (`CA-NeuralBTSP` `Ret.-A 0.7%, Ret.-B 3.4%, Post-Fault 0.6%` vs. `Bounded Delta-Rule` `10.2%, 7.0%, 2.3%`, `NeuralBTSP` `0.7%, 35.1%, 18.7%`); `Fig. 5` retains the matched `r5` run including `CA Single-Pop.` and `B-Delta + Comp.`.
+- **Behavioral constants note:** `neural_btsp.py` and `ca_neural_btsp.py` contain 8 frozen behavioral constants (no per-stream tuning), noted transparently against the `[INV-ZERO-HEURISTIC-SOUP]` cap of 4.

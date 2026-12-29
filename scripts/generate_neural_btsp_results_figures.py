@@ -334,6 +334,18 @@ def build_fig3_online_controls(preview_dir: Path | None = None) -> None:
     with open(ROOT / "reports" / "tnnls_rev_pooled35_summary.json", "r", encoding="utf-8") as fh:
         p35_sum = json.load(fh)
     onl_m = pd.DataFrame(p35_sum["overall_stream_mean"]).set_index("arm")
+    for t3_path in (
+        ROOT / "reports" / "btsp_t3_nbtsp_sigmoid_pooled35.csv",
+        ROOT / "reports" / "btsp_t3_delta_matched_pooled35.csv",
+    ):
+        if t3_path.exists():
+            t3_df = pd.read_csv(t3_path)
+            t3_s = t3_df.groupby(["arm", "stream"], as_index=False).mean(numeric_only=True)
+            t3_m = t3_s.groupby("arm").mean(numeric_only=True)
+            for arm_k in t3_m.index:
+                if arm_k in onl_m.index:
+                    for col in ("exact_pauc_05", "f1", "max_abs_w"):
+                        onl_m.loc[arm_k, col] = float(t3_m.loc[arm_k, col])
 
     _apply_ieee_style()
     fig, ax = plt.subplots(figsize=(IEEE_COL_W, 2.02))

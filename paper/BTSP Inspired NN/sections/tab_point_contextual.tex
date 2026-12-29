@@ -2,6 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{0.90}
 \caption{Causal Detection on 51 Pure-Class SMAP and MSL Streams by Fault Class}
 \label{tab:point_contextual}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] @{}}
@@ -11,10 +12,10 @@
 {Model} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {ER $\uparrow$} & {FPR (\%) $\downarrow$} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {ER $\uparrow$} & {FPR (\%) $\downarrow$} \\
 \midrule
 \textbf{CA-NeuralBTSP} & \underline{0.956} & \underline{0.792} & 0.819 & 6.84 & \underline{0.807} & 0.529 & \underline{0.604} & \underline{0.63} \\
-\textbf{NeuralBTSP} & 0.911 & 0.729 & 0.815 & 5.64 & \bfseries 0.813 & \bfseries 0.551 & 0.581 & 0.68 \\
+\textbf{NeuralBTSP} & 0.914 & 0.736 & 0.806 & 5.57 & \bfseries 0.810 & \underline{0.544} & 0.596 & 0.71 \\
 Delta-Rule Control & \bfseries 0.958 & \bfseries 0.796 & \bfseries 0.849 & \underline{0.68} & 0.803 & 0.532 & 0.581 & 0.66 \\
 Online LOO NLMS & 0.872 & 0.693 & 0.708 & \bfseries 0.52 & 0.796 & 0.530 & 0.567 & \bfseries 0.62 \\
-NeuralBTSP (No Plast.) & 0.835 & 0.646 & \underline{0.843} & 12.35 & 0.806 & \underline{0.545} & 0.581 & 2.32 \\
+NeuralBTSP (No Plast.) & 0.835 & 0.646 & \underline{0.843} & 12.35 & 0.806 & \bfseries 0.545 & 0.581 & 2.32 \\
 PCA-LinPred-LN$^{\dagger}$ & 0.513 & 0.333 & 0.565 & 5.86 & 0.699 & 0.457 & 0.500 & 2.96 \\
 NCAD$^{\dagger}$ & 0.752 & 0.489 & 0.630 & 6.72 & 0.648 & 0.250 & 0.415 & 1.40 \\
 CATCH$^{\dagger}$ & 0.400 & 0.304 & 0.778 & 32.96 & 0.397 & 0.234 & \bfseries 0.693 & 29.94 \\

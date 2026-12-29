@@ -8,7 +8,7 @@ Online adaptation is what prevents failure under drift. It cuts Main-118 false a
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/scale_frontier.pdf}
+\includegraphics[width=0.90\columnwidth]{figures/scale_frontier.pdf}
 \caption{Fault ranking ($\mathrm{pAUC}@5\%$) against test FPR (log scale), averaged over three seeds, on Main-118 (circles) and the tuning-excluded cohort (TE, 131 streams; diamonds). Stars mark CA-NeuralBTSP. Upper-left is better.}
 \label{fig:scale_frontier}
 \end{figure}
@@ -19,7 +19,7 @@ Online adaptation is what prevents failure under drift. It cuts Main-118 false a
 
 Adaptation drives this gain more than architecture does. Neither Online LOO NLMS nor Delta-Rule Control differs significantly from CA-NeuralBTSP in ranking ($p_{\mathrm{Holm}} = 0.766$), and both have lower mean FPR, near 2\% versus 3.7\%. Delta-Rule Control even leads slightly, with a macro edge of 0.014 (clustered 95\% CI 0.004--0.023). The gains are not solely an artifact of long faults: on the first 64 steps of each fault (Early-64), all four adaptive models still beat both chance references. CA-NeuralBTSP instead adds bounded weights, averaging half the peak weight of Delta-Rule Control (2.03 vs.\ 4.20), though seven outlier streams widen its FPR tail (Section~\ref{subsec:res_discussion}).
 
-\subsubsection{Tuning-Excluded-131 (131 Untuned Streams)} This suite shows why chance references matter. Two-channel ECG series form 125 of its 131 streams, and their long faults are easy to hit by luck. Chance earns 0.853 pAUC@5\%, against 0.855 for the best detector, and every model falls below chance when datasets are weighted equally. At the stricter 1\% limit, NeuralBTSP leads and clears chance (0.631 vs.\ 0.542). At onset, adaptive models beat the circular-shift reference but not analytical chance, consistent with correlated scores giving fewer independent threshold crossings. CA-NeuralBTSP has the lowest FPR ($p_{\mathrm{Holm}} \le 0.002$) but lower recall and F1, because faster adaptation absorbs ongoing faults. On 72-channel CICIDS, both BTSP variants trail chance and NLMS, so this suite is mainly an ECG replication.
+\subsubsection{Tuning-Excluded-131 (131 Untuned Streams)} This suite shows why chance references matter. Two-channel ECG series form 125 of its 131 streams, and their long faults are easy to hit by luck. Chance earns 0.853 pAUC@5\%, against 0.855 for the best detector, and every model falls below chance when datasets are weighted equally. At the stricter 1\% limit, NeuralBTSP leads and clears chance (0.643 vs.\ 0.542). At onset, adaptive models beat the circular-shift reference but not analytical chance, consistent with correlated scores giving fewer independent threshold crossings. CA-NeuralBTSP has the lowest FPR ($p_{\mathrm{Holm}} \le 0.002$) but lower recall and F1, because faster adaptation absorbs ongoing faults. On 72-channel CICIDS, both BTSP variants trail chance and NLMS, so this suite is mainly an ECG replication.
 
 \subsubsection{Onset, Duration, and Calibration Length} Adaptive models catch the start of a fault better than its full length. CA-NeuralBTSP flags roughly half of faults within 64--128 steps, but adaptation cuts Main-118 step recall nearly sixfold. Short calibration also hurts it. Two-thirds of Main-118 streams are too short to expect five calibration points above the cutoff, and their holdout FPR is triple that of longer streams (Spearman $r = -0.292$, $p = 0.0013$). Raising the cutoff from $p_{99.0}$ to $p_{99.9}$ on Pooled-35 cuts FPR fivefold but costs one-third of event recall.
 
@@ -30,7 +30,7 @@ Adaptation drives this gain more than architecture does. Neither Online LOO NLMS
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=\columnwidth]{figures/online_controls_bar.pdf}
+\includegraphics[width=0.90\columnwidth]{figures/online_controls_bar.pdf}
 \caption{Matched online models on Pooled-35: fault ranking ($\mathrm{pAUC}@5\%$), point-wise F1, and peak online weight $\max |\mathbf{W}|$.}
 \label{fig:online_controls}
 \end{figure}
@@ -39,7 +39,7 @@ Two findings limit what our circuit can claim. First, Bounded Delta-Rule Control
 
 \input{sections/tab_online_controls.tex}
 
-\subsubsection{Untouched HAI 22.04 Plant ($K = 86$, $G = 1$)} On this plant, multi-day drift makes the frozen detector miss attacks instead of raising false alarms. It catches 7.7 of 58 at 0.00\% FPR, whereas every adaptive model catches at least 37 at an FPR near 0.5\% (Table~\ref{tab:online_controls}(b)). NeuralBTSP leads all neural models in ranking, attacks caught, delay, and F1. Attacks average roughly 200 steps, so chance alone earns 0.834 pAUC@5\%, which CA-NeuralBTSP (0.863) clears only narrowly. At 1\% FPR, NeuralBTSP exceeds its circular-shift reference by 0.41, against 0.12--0.18 for CA-NeuralBTSP, Delta-Rule Control, and NLMS (seed 42, Table~\ref{tab:online_controls}(c)). Online LOO RLS ranks highest at 5\% FPR, yet its batched scoring runs 37--43 times slower than the BTSP variants, and one plant cannot order NeuralBTSP against RLS.
+\subsubsection{Untouched HAI 22.04 Plant ($K = 86$, $G = 1$)} On this plant, multi-day drift makes the frozen detector miss attacks instead of raising false alarms. It catches 7.7 of 58 at 0.00\% FPR, whereas every adaptive model catches at least 37 at an FPR near 0.5\% (Table~\ref{tab:online_controls}(b)). NeuralBTSP leads all neural models in ranking, attacks caught, delay, and F1. Attacks average roughly 200 steps, so chance alone earns 0.834 pAUC@5\%, which CA-NeuralBTSP (0.860) clears only narrowly. At 1\% FPR, NeuralBTSP exceeds its circular-shift reference by 0.41, against 0.12--0.18 for CA-NeuralBTSP, Delta-Rule Control, and NLMS (seed 42, Table~\ref{tab:online_controls}(c)). Online LOO RLS ranks highest at 5\% FPR, yet its batched scoring runs 37--43 times slower than the BTSP variants, and one plant cannot order NeuralBTSP against RLS.
 
 \subsection{Architectural Ablations and Follow-Up Circuit Controls}
 \label{subsec:res_ablations}
@@ -48,7 +48,7 @@ Two findings limit what our circuit can claim. First, Bounded Delta-Rule Control
 
 \subsubsection{Drop-One Ablations} Plasticity and peer-only prediction do most to hold false alarms down (Table~\ref{tab:ablations}). Without plasticity, FPR rises to 48.40\% ($p_{\mathrm{Holm}} < 10^{-3}$) and pAUC@5\% falls from 0.867 to 0.644. Without the peer-only mask, each sensor can copy itself. Phase-1 error then falls 42-fold while test FPR rises four- to sixfold ($p_{\mathrm{raw}} \le 0.029$; ranking $p_{\mathrm{raw}} \ge 0.053$), so a better fit to healthy data does not mean better detection.
 
-Other parts have narrower effects. Dropping the slow-error gate raises mean FPR sixfold, though not significantly ($p_{\mathrm{raw}} = 0.17$), and stalls learning in 16.2\% of runs. Dropping weight bounds triples peak weights with little ranking change. A linear encoder shows no significant ranking difference but needs over four times the parameters. Skipping BPTT or competition weakens ranking at 1\% FPR. Merging the readouts shows no significant single-regime difference ($p_{\mathrm{Holm}} = 0.18$); its cost appears when earlier regimes return (Section~\ref{subsec:res_theory}).
+Other parts have narrower effects. Dropping the slow-error gate raises mean FPR sixfold, though not significantly ($p_{\mathrm{raw}} = 0.17$), and stalls learning in 16.2\% of runs. Dropping weight bounds with matched small-drive gain explodes peak weights to $2.9{\times}10^4$ and raises test FPR from 1.67\% to 3.20\% with little ranking change. A linear encoder shows no significant ranking difference but needs over four times the parameters. Skipping BPTT or competition weakens ranking at 1\% FPR. Merging the readouts shows no significant single-regime difference ($p_{\mathrm{Holm}} = 0.18$); its cost appears when earlier regimes return (Section~\ref{subsec:res_theory}).
 
 \subsubsection{Decomposing CA-NeuralBTSP and Simpler Designs} Most of CA-NeuralBTSP's gain comes from its training schedule and per-channel competition, not from per-channel thresholds or rates. The revised Phase-2 schedule takes 4.6 times more steps and alone lifts NeuralBTSP from 0.867 to 0.889 ($p_{\mathrm{Holm}} < 10^{-3}$). Adding per-channel competition trims FPR from 1.20\% to 1.01\% with no extra parameters and no significant difference from full CA-NeuralBTSP. Under the original stride-4 schedule, none of four single changes helps (0.831--0.861), yet CA-NeuralBTSP still reaches 0.890. Simpler designs are competitive. $\text{H}_{\mathrm{sig}}$-Clip, with one sigmoid rate and hard clipping, reaches 0.893 at 0.93\% FPR, never stalls, and trains Phase 2 nearly twice as fast. CA Single-Pop.\ lifts recall ($p_{\mathrm{Holm}} = 0.0125$) at higher FPR by dropping outdated baselines.
 
@@ -59,7 +59,7 @@ Other parts have narrower effects. Dropping the slow-error gate raises mean FPR 
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth]{figures/theory_phase_boundary.pdf}
+\includegraphics[width=0.94\textwidth]{figures/theory_phase_boundary.pdf}
 \caption{Slow ramps. (a) Four-channel probe: predicted~\eqref{eq:prop3_mucrit} (solid) vs.\ measured (dashed) boundary between absorption (teal) and escape (purple). (b) Scoring corrections catches GHL-14 ramps but spikes Active-11 FPR.}
 \label{fig:theory_boundary}
 \end{figure*}
@@ -70,14 +70,14 @@ Other parts have narrower effects. Dropping the slow-error gate raises mean FPR 
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth]{figures/aba_regime_switching.pdf}
+\includegraphics[width=0.90\textwidth]{figures/aba_regime_switching.pdf}
 \caption{Regime switching (10 seeds, $K=8$): $A{\to}B{\to}C{\to}\text{Return-}A{\to}\text{Return-}B{\to}\text{Fault}$. (a) Score ratio to cutoff. (b) Return-$A$ and post-fault FPR ($A{\to}B{\to}A$). (c) First-100-step burst ($A{\to}B{\to}C{\to}A{\to}B$). B-Delta + Global/Ch.\ Comp.\ add $\gamma_t$ or $\gamma_{t,k}$ to Bounded Delta-Rule.}
 \label{fig:aba_switch}
 \end{figure*}
 
 Predictor competition causes the quiet return. Added alone to Bounded Delta-Rule Control, it cuts the Return-$A$ burst from 8.4\% to 2.1\% with one shared weight and to 0.6\% per channel (both $p_{\mathrm{raw}} \le 0.0117$). The full circuit matters later. With per-channel competition alone, the Return-$B$ burst is 7.6\% versus 3.0\% for CA-NeuralBTSP, and post-fault FPR is 1.5\% versus 0.7\% (both $p_{\mathrm{raw}} \le 0.014$). The benefit has limits: the online memory does overwrite $B$, so CA-NeuralBTSP's Return-$B$ burst stays close to the 3.4\% of CA Single-Pop., and $\text{H}_{\mathrm{sig}}$-Clip shows no significant difference from CA-NeuralBTSP. NeuralBTSP stays quiet on Return-$A$ (1.4\%) but bursts to 26.3\% on Return-$B$.
 
-\subsubsection{Cancellation and Sensitivity} Ranking changes little across the main settings. No significant Pooled-35 difference appears for $W_{\max}$ from 1.25 to 3.75, and sweeping gate slope or rate shifts Active-11 pAUC@5\% by at most 0.005. Tighter caps do lift CA-NeuralBTSP's FPR, to 2.87\% ($p_{\mathrm{Holm}} \le 1.4 \times 10^{-5}$). Residual blending has a known cost, because opposite-sign errors partly cancel and damp 16\%--18\% of CA-NeuralBTSP's residuals. Blending energies instead triples FPR ($p_{\mathrm{Holm}} < 10^{-6}$) without recall gain.
+\subsubsection{Cancellation and Sensitivity} Ranking changes little across the main settings. No significant Pooled-35 difference appears for $W_{\max}$ from 1.25 to 3.75, and sweeping gate slope or rate shifts Active-11 pAUC@5\% by at most 0.005. Tighter caps do lift CA-NeuralBTSP's FPR, to 2.87\% ($p_{\mathrm{Holm}} \le 1.4 \times 10^{-5}$). Residual blending can cancel opposite-sign errors, damping 16\%--18\% of CA-NeuralBTSP's residuals. Hard selection removes this cancellation on Pooled-35 without significant ranking loss (0.887 vs.\ 0.889, $p_{\mathrm{Holm}} = 0.568$; FPR 0.98\% vs.\ 0.99\%). Blending energies triples FPR ($p_{\mathrm{Holm}} < 10^{-6}$) without recall gain.
 
 \subsubsection{Score Filter} The damped filter trades directional coverage for low FPR (Table~\ref{tab:theory_ghl}(b)). Ranking does not differ significantly across filters, but damping holds CA-NeuralBTSP's FPR at 0.99\%, versus 6.22\% under whitening ($p_{\mathrm{Holm}} < 10^{-3}$). Its gap to a raw L2 norm comes from outliers and is not paired-significant. The price is a blind spot: the default $F = 0$ mutes directions that never vary in healthy data. Whitening restores them but pushes 95th-percentile FPR past 55\%, and Dev-19's choice of $F = 1.0$ raised FPR on new streams ($p_{\mathrm{raw}} \le 0.0031$).
 
@@ -90,7 +90,7 @@ Predictor competition causes the quiet return. Added alone to Bounded Delta-Rule
 
 \input{sections/tab_point_contextual.tex}
 
-\subsubsection{Ranking Against Baselines and Chance} Both BTSP models outrank static detectors on contextual faults, but neither beats chance. NeuralBTSP significantly outperforms all seven static baselines ($p_{\mathrm{Holm}} \le 0.044$) and CA-NeuralBTSP five ($p_{\mathrm{Holm}} \le 0.0057$), with NCAD and PCA-LinPred-LN borderline ($p_{\mathrm{Holm}} = 0.051$). Yet their mean pAUC@5\% of 0.813 and 0.807 sits below chance at 0.848, and neither exceeds chance significantly at 1\% FPR ($p_{\mathrm{raw}} \ge 0.80$). At 5\% FPR, they also do not differ significantly from simple all-channel deviation scores or matched online controls (closest: NeuralBTSP vs.\ NLMS, $p_{\mathrm{Holm}} = 0.058$).
+\subsubsection{Ranking Against Baselines and Chance} Both BTSP models outrank static detectors on contextual faults, but neither beats chance. NeuralBTSP significantly outperforms all seven static baselines ($p_{\mathrm{Holm}} \le 0.044$) and CA-NeuralBTSP five ($p_{\mathrm{Holm}} \le 0.0057$), with NCAD and PCA-LinPred-LN borderline ($p_{\mathrm{Holm}} = 0.051$). Yet their mean pAUC@5\% of 0.810 and 0.807 sits below chance at 0.848, and neither exceeds chance significantly at 1\% FPR ($p_{\mathrm{raw}} \ge 0.80$). At 5\% FPR, they also do not differ significantly from simple all-channel deviation scores or matched online controls (closest: NeuralBTSP vs.\ NLMS, $p_{\mathrm{Holm}} = 0.058$).
 
 Adaptation lowers false alarms instead. Mean contextual FPR falls from 2.32\% for the frozen ablation to 0.63\%--0.68\%, though a few streams drive this and it is not paired-significant. On point streams, CA-NeuralBTSP's drop from 12.35\% to 6.84\% is significant ($p_{\mathrm{Holm}} = 0.025$). Its remaining excess over Delta-Rule Control (0.68\%) comes from three SMAP streams with short calibration, where variance floors and bounded corrections combine to give 75.75\% FPR. On the other 33 streams the two are nearly equal (0.58\% vs.\ 0.61\%).
 
@@ -105,7 +105,7 @@ Target choice, not filter removal, drives the rescue. Dropping the filter across
 
 On the 86-channel HAI plant, NeuralBTSP takes 183~$\mu$s per step, 5.6$\times$ faster than RLS, while CA-NeuralBTSP takes 422~$\mu$s and NLMS 28~$\mu$s. RLS keeps one covariance per channel (cubic in $K$); at 25 channels, linear filters are faster. Both BTSP models fit a Main-118 stream in under 28 s.
 
-Two practical limits remain. ReLU learning rates stall at zero on a third of NeuralBTSP's mTSBench runs, whereas sigmoid rates never do. Peer prediction also needs coupled sensors: Main-118 gains track how well peers predict each sensor ($R^2_{\mathrm{st}}$, $r = +0.250$), and recall on Metro is zero.
+Two practical limits remain. An earlier rectified linear unit (ReLU) rate stalled on 32.2\% of Main-118 and 37.9\% of TE-131 runs. The sigmoid rate eliminates stalls across every evaluated suite (0.0\%). Peer prediction also needs coupled sensors: Main-118 gains track how well peers predict each sensor ($R^2_{\mathrm{st}}$, $r = +0.250$), and recall on Metro is zero.
 
 \subsection{Discussion and Limitations}
 \label{subsec:res_discussion}

@@ -395,11 +395,34 @@ class OnlinePAST_PCA(_BaseOnlineAdaptiveBaseline):
         return _uni_ewma_z_numba(y_seq, float(self.mu0_[0]), self.var0_, hp) if self.input_dim == 1 else _past_pca_numba(y_seq, self.mu0_, self.w0_t_, self.d0_, hp)
 
 
+def _stride1_phase2_episodes(
+    enc_sel: Tuple[np.ndarray, np.ndarray, np.ndarray],
+    enc_q: Tuple[np.ndarray, np.ndarray, np.ndarray],
+    device: torch.device,
+) -> Optional[Tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
+    """Build stride-1 Phase-2 episodes matching ``CellAutonomousNeuralBTSPModel``."""
+    ep_y, ep_yb, ep_phi = [], [], []
+    blk_pairs = [(by, byb, bph) for by, byb, bph in (enc_sel, enc_q) if len(by) >= 16]
+    if not blk_pairs:
+        return None
+    l_ep = min(192, min(len(b[0]) for b in blk_pairs))
+    for b_y, b_yb, b_ph in blk_pairs:
+        n_b = len(b_y)
+        hop = max(32, (n_b - l_ep) // 31 + 1) if n_b > l_ep else 1
+        for s in range(0, n_b - l_ep + 1, hop):
+            ep_y.append(torch.from_numpy(b_y[s : s + l_ep].astype(np.float32)))
+            ep_yb.append(torch.from_numpy(b_yb[s : s + l_ep].astype(np.float32)))
+            ep_phi.append(torch.from_numpy(b_ph[s : s + l_ep].astype(np.float32)))
+    if not ep_y:
+        return None
+    return torch.stack(ep_y, dim=0).to(device), torch.stack(ep_yb, dim=0).to(device), torch.stack(ep_phi, dim=0).to(device)
+
+
 class NeuralDeltaFWP(nn.Module):
     """Matched-capacity Neural DeltaNet FWP sharing frozen Phase-1 LOO CA3 encoder."""
 
     def __init__(
-        self, input_dim: int, d_node: int = 16, d_ca3: int = 24, eta_l1: float = 0.05, meta_stride: int = 4,
+        self, input_dim: int, d_node: int = 16, d_ca3: int = 24, eta_l1: float = 0.01, meta_stride: int = 4,
         gain_floor: float = 0.0,
     ) -> None:
         super().__init__()
@@ -441,13 +464,15 @@ class NeuralDeltaFWP(nn.Module):
         self.backbone.eval()
 
         x_sel, x_q = sel_wins[:, -1, :].astype(np.float32, copy=False), q_wins[:, -1, :].astype(np.float32, copy=False)
-        episodes = _phase2_episodes(self.backbone, x_sel, x_q, device)
+        enc_sel = self.backbone._encode_ca3_batched(x_sel)
+        enc_q = self.backbone._encode_ca3_batched(x_q)
+        episodes = _stride1_phase2_episodes(enc_sel, enc_q, device)
 
         p2_meta_mse = p1_val_mse
         if episodes is not None and p2_epochs > 0:
             bat_y, bat_yb, bat_phi = episodes
-            opt2 = torch.optim.AdamW([self.raw_eta, self.raw_rho], lr=2e-2)
-            warm = min(8, bat_y.shape[1] // 4)
+            opt2 = torch.optim.AdamW([self.raw_eta, self.raw_rho], lr=3e-2, weight_decay=1e-2)
+            warm = min(12, bat_y.shape[1] // 4)
             mse_st = torch.mean((bat_y[:, warm:] - bat_yb[:, warm:]) ** 2).detach() + 1e-4
             for _ in range(p2_epochs):
                 opt2.zero_grad(set_to_none=True)
@@ -460,8 +485,8 @@ class NeuralDeltaFWP(nn.Module):
             p2_meta_mse = float(mse_pl.detach().item())
 
         eta_v, rho_v = self._eta_rho_float()
-        ys, ybs, phs = self.backbone._encode_ca3_batched(x_sel)
-        yq, ybq, phq = self.backbone._encode_ca3_batched(x_q)
+        ys, ybs, phs = enc_sel
+        yq, ybq, phq = enc_q
         ds_p, _ = _delta_fwp_rollout_numba(ys, ybs, phs, eta_v, rho_v)
         dq_p, _ = _delta_fwp_rollout_numba(yq, ybq, phq, eta_v, rho_v)
         self._whiten = _build_whitener_from_residuals([ds_p, dq_p], gain_floor=self.gain_floor)

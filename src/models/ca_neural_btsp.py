@@ -332,6 +332,8 @@ class CellAutonomousNeuralBTSPModel(nn.Module):
             self.backbone.load_state_dict({k: v.to(device) for k, v in snap.items()})
             self.backbone.x_mu_ = phase1_source.x_mu_.copy()
             self.backbone.x_sd_ = phase1_source.x_sd_.copy()
+            self.allow_self = bool(phase1_source.allow_self)
+            self.backbone.allow_self = bool(phase1_source.allow_self)
             p1_val_mse = float(phase1_source.telemetry_.get("p1_val_mse", 0.0))
         else:
             tel1 = self.backbone.fit_two_phase(

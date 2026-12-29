@@ -8,7 +8,7 @@ At each time step, the monitor receives a reading $\mathbf{x}_t \in \mathbb{R}^K
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/neural_btsp_architecture.pdf}
+\includegraphics[width=0.94\textwidth]{figures/neural_btsp_architecture.pdf}
 \caption{NeuralBTSP and CA-NeuralBTSP. (a) A peer encoder ($\mathbf{M}_{kk}=0$) feeds a frozen readout ($\mathbf{W}_{\mathrm{base}}$) and a fast readout ($\mathbf{W}_{\mathrm{btsp}}(t)$). A fixed filter ($\mathbf{W}_d$) scores the blended error, then the slow-error gate ($g_{\mathrm{plat}}$) updates the fast weights. (b) Controls that CA-NeuralBTSP sets per channel.}
 \label{fig:neural_btsp_arch}
 \end{figure*}
@@ -24,7 +24,7 @@ Now suppose one sensor jumps. Its peers still predict a normal value, so its err
 
 A sensor that sees itself can copy a fault into its own prediction and hide it. For $K \ge 2$, we therefore predict each sensor only from its $K - 1$ peers, though faults shared across peers can still be reconstructed. Training statistics standardize inputs, $\tilde{\mathbf{x}}_t = (\mathbf{x}_t - \boldsymbol{\mu}_{\mathrm{tr}}) \oslash \max(\boldsymbol{\sigma}_{\mathrm{tr}}, 10^{-4})$, which preserves offsets. The target $\mathbf{y}_t = \operatorname{asinh}(\tilde{\mathbf{x}}_t) \in \mathbb{R}^K$ is linear near zero and logarithmic for spikes.
 
-Peer features are built in three steps. First, a shared two-layer multilayer perceptron (MLP) with Gaussian error linear unit (GELU) activations combines each compressed reading with a learned $d_{\mathrm{node}}$-wide sensor embedding, giving $\mathbf{h}_{t,k}$. Second, a learned mixing matrix with a zero diagonal sums over peers only, $\mathbf{p}_{t,k} = \sum_{j \ne k} M_{k,j}\mathbf{h}_{t,j}$. Third, a second MLP and gain-free row-wise root-mean-square (RMS) normalization yield $\boldsymbol{\Phi}_t \in \mathbb{R}^{K \times d_{\mathrm{ca3}}}$, whose squared row norm stays below $d_{\mathrm{ca3}}$. At $K = 1$, two lagged exponential moving average (EMA) traces replace peer mixing via $\mathbf{W}_{\mathrm{uni}}$.
+Peer features are built in three steps. First, a shared two-layer multilayer perceptron (MLP) with Gaussian error linear unit (GELU) activations combines each compressed reading with a learned $d_{\mathrm{node}}$-wide sensor embedding, giving $\mathbf{h}_{t,k}$. Second, a learned mixing matrix with a zero diagonal sums over peers only, $\mathbf{p}_{t,k} = \sum_{j \ne k} M_{k,j}\mathbf{h}_{t,j}$. Third, a second MLP and gain-free row-wise root-mean-square (RMS) normalization yield $\boldsymbol{\Phi}_t \in \mathbb{R}^{K \times d_{\mathrm{ca3}}}$, whose squared row norm stays below $d_{\mathrm{ca3}}$. At $K = 1$, two lagged exponential moving average (EMA) traces replace peer mixing via $\mathbf{W}_{\mathrm{uni}}$, and Phase 2 trains at stride 1.
 
 \subsection{Competing Readouts (CA1) and Bounded Weights}
 \label{subsec:two_pop_btsp}
@@ -61,13 +61,13 @@ g_{\mathrm{plat}}(t) &= \sigma\!\left(4\Bigl(\sqrt{\tfrac{1}{K}\|\mathbf{V}_d(t)
 \end{aligned}
 \label{eq:milstein_update}
 \end{equation}
-Here $\eta = \operatorname{ReLU}(\alpha_\eta) \ge 0$ is a global rectified linear unit (ReLU) rate, $\rho = 0.02\,\sigma(\alpha_\rho) \in (0, 0.02)$ is the leak, and $W_{\max} = 2.5$. Biases use the same rule with drive $\eta\, q_{t,k}/(1 + \|\mathbf{e}_{t,k}\|_2^2)$. In CA1 recordings, the current weight sets the sign of change \cite{milstein2021bidirectional}; here the gated error does. Section~\ref{subsec:res_ablations} tests hard clipping as a simpler alternative.
+Here $\eta = 0.95\,\sigma(\alpha_\eta) \in (0, 0.95)$ is initialized at $0.08$, $\rho = 0.02\,\sigma(\alpha_\rho) \in (0, 0.02)$ is the leak, and $W_{\max} = 2.5$. Biases use the same rule with drive $\eta\, q_{t,k}/(1 + \|\mathbf{e}_{t,k}\|_2^2)$. In CA1 recordings, the current weight sets the sign of change \cite{milstein2021bidirectional}; here the gated error does. Section~\ref{subsec:res_ablations} tests hard clipping as a simpler alternative.
 
-\noindent\emph{Cell-Autonomous Extension (CA-NeuralBTSP):} When channels differ widely in noise level, one global threshold can suppress learning on quiet sensors, and a ReLU rate can stall at zero. For only $2(K - 1)$ extra scalar parameters, CA-NeuralBTSP gives each sensor its own version of three controls (Fig.~\ref{fig:neural_btsp_arch}(b)):
+\noindent\emph{Cell-Autonomous Extension (CA-NeuralBTSP):} When channels differ widely in noise level, one global threshold can suppress learning on quiet sensors. For only $2(K - 1)$ extra scalar parameters, CA-NeuralBTSP gives each sensor its own version of three controls (Fig.~\ref{fig:neural_btsp_arch}(b)):
 \begin{enumerate}[label=(\arabic*), leftmargin=*, nosep, itemsep=0pt]
     \item \emph{Competition:} each sensor picks its own predictor, with $\gamma_{t,k} = \sigma\bigl(6((d_{t,k}^{\mathrm{st}})^2 - (d_{t,k}^{\mathrm{pl}})^2)\bigr)$.
     \item \emph{Threshold:} each threshold scales with that sensor's healthy error, $\theta_k = \operatorname{softplus}(\alpha_{\theta,k})\,\sigma_{\mathrm{nom},k}$, where $\sigma_{\mathrm{nom},k} = \sqrt{\operatorname{MSE}_{\mathrm{sel},k} + 10^{-4}}$ is its floored validation RMS. Eq.~\eqref{eq:plateau_gate} then compares $\sqrt{V_{d,k}(t)^2 + 10^{-6}}$ with $\theta_k$.
-    \item \emph{Rate:} $\eta_k = 0.95\,\sigma(\alpha_{\eta,k}) \in (0, 0.95)$ replaces $\eta$ and cannot stall at zero.
+    \item \emph{Rate:} per-sensor $\eta_k = 0.95\,\sigma(\alpha_{\eta,k}) \in (0, 0.95)$ replaces global $\eta$.
 \end{enumerate}
 
 \subsection{Two-Phase Relative-Loss Meta-Learning and Calibration}
@@ -78,7 +78,7 @@ Training has two phases, so that learning how to adapt cannot distort the health
 \mathcal{L}_2 = \frac{\mathbb{E}_{t \ge w_0}\bigl[\|\mathbf{d}_t^{\mathrm{pl}}\|_2^2\bigr]}{\mathrm{sg}\!\left(\mathbb{E}_{t \ge w_0}\bigl[\|\mathbf{d}_t^{\mathrm{st}}\|_2^2\bigr]\right) + 10^{-4}} + \lambda_\eta\, \bar{\eta},
 \label{eq:p2_loss}
 \end{equation}
-where $w_0$ is warmup, stop-gradient $\mathrm{sg}$ freezes the denominator, and $\lambda_\eta$ penalizes the mean rate. Buffers reset per episode and block. NeuralBTSP uses stride 4, 128-step episodes ($w_0 = 8$), AdamW rate 0.02, and $\lambda_\eta = 0.05$. CA-NeuralBTSP uses a revised schedule with stride 1, 192-step episodes ($w_0 = 12$), rate 0.03, and $\lambda_\eta = 0.01$. The reproducibility package lists all initial values.
+where $w_0$ is warmup, stop-gradient $\mathrm{sg}$ freezes the denominator, and $\lambda_\eta$ penalizes the mean rate. Buffers reset per episode and block. NeuralBTSP uses stride 4, 128-step episodes ($w_0 = 8$), learning rate 0.02, and penalty 0.05; its rate parameter uses 0.1. CA-NeuralBTSP and delta-rule controls use stride 1, 192-step episodes ($w_0 = 12$), learning rate 0.03, and penalty 0.01. The reproducibility package lists all initial values.
 
 \noindent\emph{Covariance Filter and Gain Floor:} Healthy errors vary widely in some directions and barely at all in others. In the quiet directions, benign shifts look large once rescaled, so we damp those directions instead. One causal pass over $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ estimates the mean $\boldsymbol{\mu}_d$ and covariance $\hat{\boldsymbol{\Sigma}}_d = \mathbf{Q}\operatorname{diag}(\lambda_i)\mathbf{Q}^\top$ of the healthy blended residual, which define a resolvent filter:
 \begin{equation}

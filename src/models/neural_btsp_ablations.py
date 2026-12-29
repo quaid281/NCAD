@@ -24,6 +24,7 @@ import torch.nn.functional as F
 from src.models.neural_btsp import (
     TwoPopNeuralBTSPModel,
     _btsp_rollout_jit,
+    _btsp_rollout_numba,
     _fit_score_filters,
     _phase2_episodes,
     _uni_ema_traces_jit,
@@ -39,157 +40,32 @@ _SHARED_P1_VARIANTS: tuple[str, ...] = (
 )
 
 
-@torch.jit.script
 def _btsp_ablation_rollout_jit(
     y_ec3: torch.Tensor, y_base: torch.Tensor, phi_all: torch.Tensor,
     lam_d: torch.Tensor, lam_p: torch.Tensor, lam_e: torch.Tensor,
     eta: torch.Tensor, theta: torch.Tensor, rho: torch.Tensor, w_max: float,
     enable_plasticity: bool, plastic_only: bool, no_plateau_gate: bool, unbounded_lms: bool,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Parameterized TorchScript BTSP rollout supporting component ablations."""
-    bsz, n_steps, k_ch = y_ec3.shape
-    d_ca3, dev, dtp = phi_all.shape[3], y_ec3.device, y_ec3.dtype
-
-    e = torch.zeros((bsz, k_ch, d_ca3), device=dev, dtype=dtp)
-    vd = torch.zeros((bsz, k_ch), device=dev, dtype=dtp)
-    q = torch.zeros((bsz, k_ch), device=dev, dtype=dtp)
-    w_pl_mat = torch.zeros((bsz, k_ch, d_ca3), device=dev, dtype=dtp)
-    b_btsp = torch.zeros((bsz, k_ch), device=dev, dtype=dtp)
-    d_eff_out = torch.empty((bsz, n_steps, k_ch), device=dev, dtype=dtp)
-    vd_out = torch.empty((bsz, n_steps, k_ch), device=dev, dtype=dtp)
-    d_pl_out = torch.empty((bsz, n_steps, k_ch), device=dev, dtype=dtp)
-
-    lam_d_b, lam_e_b = lam_d.view(1, k_ch), lam_e.view(1, 1, d_ca3)
-    max_w = torch.zeros((), device=dev, dtype=dtp)
-    plat_sum = torch.zeros((), device=dev, dtype=dtp)
-    plat_cnt = 0
-
-    for t in range(n_steps):
-        phi_t = phi_all[:, t, :, :]
-        d_st = y_ec3[:, t, :] - y_base[:, t, :]
-        d_pl = d_st - (torch.sum(w_pl_mat * phi_t, dim=-1) + b_btsp)
-        if plastic_only:
-            d_eff = d_pl
-        else:
-            n_st = torch.sum(d_st * d_st, dim=-1, keepdim=True)
-            n_pl = torch.sum(d_pl * d_pl, dim=-1, keepdim=True)
-            mix_g = torch.sigmoid(6.0 * (n_st - n_pl))
-            d_eff = (1.0 - mix_g) * d_st + mix_g * d_pl
-
-        vd = lam_d_b * vd + (1.0 - lam_d_b) * d_eff
-        d_eff_out[:, t, :], vd_out[:, t, :], d_pl_out[:, t, :] = d_eff, vd, d_pl
-        e = lam_e_b * e + (1.0 - lam_e_b) * phi_t
-
-        if enable_plasticity and t > 4:
-            if no_plateau_gate:
-                g_plat = torch.ones((bsz, 1), device=dev, dtype=dtp)
-            else:
-                vd_rms = torch.sqrt(torch.mean(vd * vd, dim=-1, keepdim=True) + 1e-6)
-                g_plat = torch.sigmoid(4.0 * (vd_rms - theta))
-            plat_sum = plat_sum + torch.mean(g_plat)
-            plat_cnt += 1
-            q = lam_p * q + (1.0 - lam_p) * (g_plat * d_pl)
-
-            e_sq = torch.sum(e * e, dim=-1, keepdim=True) + 1.0
-            drive_w = eta * (q.unsqueeze(-1) * e) / e_sq
-            w_dec = (1.0 - rho) * w_pl_mat
-            drive_b = eta * q / e_sq.squeeze(-1)
-            b_dec = (1.0 - rho) * b_btsp
-            if unbounded_lms:
-                w_pl_mat = torch.clamp(w_dec + drive_w, -1.0e6, 1.0e6)
-                b_btsp = torch.clamp(b_dec + drive_b, -1.0e6, 1.0e6)
-            else:
-                pw, mw = F.relu(drive_w), F.relu(-drive_w)
-                ap, am = pw / (1.0 + pw), mw / (1.0 + mw)
-                w_pl_mat = w_dec + (w_max - w_dec) * ap - (w_max + w_dec) * am
-                pb, mb = F.relu(drive_b), F.relu(-drive_b)
-                apb, amb = pb / (1.0 + pb), mb / (1.0 + mb)
-                b_btsp = b_dec + (w_max - b_dec) * apb - (w_max + b_dec) * amb
-            step_max = torch.maximum(torch.max(w_pl_mat.abs()), torch.max(b_btsp.abs()))
-            max_w = torch.maximum(max_w, step_max)
-
-    mean_g = plat_sum / float(plat_cnt) if plat_cnt > 0 else torch.zeros((), device=dev, dtype=dtp)
-    return d_eff_out, vd_out, d_pl_out, max_w, mean_g
+    """Delegate ablation rollout to ``_btsp_rollout_jit`` with matched small-drive LMS gain."""
+    return _btsp_rollout_jit(
+        y_ec3, y_base, phi_all, lam_d, lam_p, lam_e, eta, theta, rho, w_max,
+        enable_plasticity, plastic_only, no_plateau_gate, unbounded_lms,
+        unbounded_clamp=1.0e6, unbounded_scale=w_max,
+    )
 
 
-@njit(cache=True)
 def _btsp_ablation_rollout_numba(
     y_ec3: np.ndarray, y_base: np.ndarray, phi_all: np.ndarray,
     lam_d: np.ndarray, lam_p: float, lam_e: np.ndarray,
     eta: float, theta: float, rho: float, w_max: float,
     enable_plasticity: bool, plastic_only: bool, no_plateau_gate: bool, unbounded_lms: bool,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float, float]:
-    """Numba mirror of ``_btsp_ablation_rollout_jit`` for full-resolution scoring."""
-    n_steps, k_ch = y_ec3.shape
-    d_ca3 = phi_all.shape[2]
-    e = np.zeros((k_ch, d_ca3), dtype=np.float64)
-    vd, q = np.zeros(k_ch, dtype=np.float64), np.zeros(k_ch, dtype=np.float64)
-    w_pl_mat = np.zeros((k_ch, d_ca3), dtype=np.float64)
-    b_btsp = np.zeros(k_ch, dtype=np.float64)
-    d_eff_out = np.empty((n_steps, k_ch), dtype=np.float64)
-    vd_out = np.empty((n_steps, k_ch), dtype=np.float64)
-    d_pl_out = np.empty((n_steps, k_ch), dtype=np.float64)
-
-    max_w, plat_sum, plat_cnt = 0.0, 0.0, 0
-    one_m_p, one_m_rho = 1.0 - lam_p, 1.0 - rho
-    d_st_row, d_pl_row = np.empty(k_ch, dtype=np.float64), np.empty(k_ch, dtype=np.float64)
-
-    for t in range(n_steps):
-        n_st, n_pl = 0.0, 0.0
-        for k in range(k_ch):
-            dst = y_ec3[t, k] - y_base[t, k]
-            dot_w = b_btsp[k]
-            for d in range(d_ca3):
-                dot_w += w_pl_mat[k, d] * phi_all[t, k, d]
-            dpl = dst - dot_w
-            d_st_row[k], d_pl_row[k] = dst, dpl
-            n_st += dst * dst
-            n_pl += dpl * dpl
-
-        z_mix = 6.0 * (n_st - n_pl)
-        mix_g = 1.0 if (plastic_only or z_mix > 40.0) else (0.0 if z_mix < -40.0 else 1.0 / (1.0 + np.exp(-z_mix)))
-        vd_sq = 0.0
-        for k in range(k_ch):
-            deff = d_pl_row[k] if plastic_only else ((1.0 - mix_g) * d_st_row[k] + mix_g * d_pl_row[k])
-            v = lam_d[k] * vd[k] + (1.0 - lam_d[k]) * deff
-            vd[k] = v
-            vd_sq += v * v
-            d_eff_out[t, k], vd_out[t, k], d_pl_out[t, k] = deff, v, d_pl_row[k]
-            for d in range(d_ca3):
-                e[k, d] = lam_e[d] * e[k, d] + (1.0 - lam_e[d]) * phi_all[t, k, d]
-
-        if enable_plasticity and eta > 0.0 and t > 4:
-            z_plat = 4.0 * (np.sqrt(vd_sq / float(k_ch) + 1e-6) - theta)
-            g_plat = 1.0 if (no_plateau_gate or z_plat > 40.0) else (0.0 if z_plat < -40.0 else 1.0 / (1.0 + np.exp(-z_plat)))
-            plat_sum += g_plat
-            plat_cnt += 1
-            for k in range(k_ch):
-                qk = lam_p * q[k] + one_m_p * (g_plat * d_pl_row[k])
-                q[k] = qk
-                esq = 1.0
-                for d in range(d_ca3):
-                    esq += e[k, d] * e[k, d]
-                inv_esq = eta / esq
-                for d in range(d_ca3):
-                    drv, wdec = qk * e[k, d] * inv_esq, one_m_rho * w_pl_mat[k, d]
-                    if unbounded_lms:
-                        wn = min(1.0e6, max(-1.0e6, wdec + drv))
-                    else:
-                        ap, am = (drv / (1.0 + drv) if drv > 0.0 else 0.0), ((-drv) / (1.0 - drv) if drv < 0.0 else 0.0)
-                        wn = wdec + (w_max - wdec) * ap - (w_max + wdec) * am
-                    w_pl_mat[k, d] = wn
-                    max_w = max(max_w, abs(wn))
-                drvb, bdec = qk * inv_esq, one_m_rho * b_btsp[k]
-                if unbounded_lms:
-                    bn = min(1.0e6, max(-1.0e6, bdec + drvb))
-                else:
-                    apb, amb = (drvb / (1.0 + drvb) if drvb > 0.0 else 0.0), ((-drvb) / (1.0 - drvb) if drvb < 0.0 else 0.0)
-                    bn = bdec + (w_max - bdec) * apb - (w_max + bdec) * amb
-                b_btsp[k] = bn
-                max_w = max(max_w, abs(bn))
-
-    mean_g = plat_sum / float(plat_cnt) if plat_cnt > 0 else 0.0
-    return d_eff_out, vd_out, d_pl_out, max_w, mean_g
+    """Delegate ablation rollout to ``_btsp_rollout_numba`` with matched small-drive LMS gain."""
+    return _btsp_rollout_numba(
+        y_ec3, y_base, phi_all, lam_d, lam_p, lam_e, eta, theta, rho, w_max,
+        enable_plasticity, plastic_only, no_plateau_gate, unbounded_lms,
+        unbounded_clamp=1.0e6, unbounded_scale=w_max,
+    )
 
 
 def _p1_parameters(model: nn.Module) -> List[nn.Parameter]:
@@ -258,7 +134,7 @@ class LinearLOONeuralBTSPModel(nn.Module):
         self.logit_lam_d = nn.Parameter(torch.full((self.input_dim,), 2.4))
         self.logit_lam_p = nn.Parameter(torch.tensor(2.6))
         self.logit_lam_e = nn.Parameter(torch.full((self.d_ca3,), 1.6))
-        self.raw_eta = nn.Parameter(torch.tensor(0.08))
+        self.raw_eta = nn.Parameter(torch.tensor(-2.3865))  # 0.95 * sigmoid(-2.3865) ~= 0.08
         self.raw_theta = nn.Parameter(torch.tensor(-0.3))
         self.raw_rho = nn.Parameter(torch.tensor(-4.5))
         self.x_mu_: Optional[np.ndarray] = None
@@ -349,22 +225,26 @@ def run_phase2_and_whiteners(
         episodes = _phase2_episodes(model, x_sel, x_q, device)
         if episodes is not None:
             bat_y, bat_yb, bat_phi = episodes
-            p2_params = [model.logit_lam_d, model.logit_lam_p, model.logit_lam_e, model.raw_eta, model.raw_theta, model.raw_rho]
-            opt2 = torch.optim.AdamW(p2_params, lr=2e-2)
+            p2_other = [model.logit_lam_d, model.logit_lam_p, model.logit_lam_e, model.raw_theta, model.raw_rho]
+            p2_params = p2_other + [model.raw_eta]
+            opt2 = torch.optim.AdamW(
+                [{"params": p2_other, "lr": 2e-2}, {"params": [model.raw_eta], "lr": 1e-1}]
+            )
             warm = min(8, bat_y.shape[1] // 4)
             mse_st = torch.mean((bat_y[:, warm:] - bat_yb[:, warm:]) ** 2).detach() + 1e-4
             mse_pl = mse_st
             for _ in range(p2_epochs):
                 opt2.zero_grad(set_to_none=True)
+                eta_t = 0.95 * torch.sigmoid(model.raw_eta)
                 args_jit = (
                     bat_y, bat_yb, bat_phi, torch.sigmoid(model.logit_lam_d), torch.sigmoid(model.logit_lam_p),
-                    torch.sigmoid(model.logit_lam_e), F.relu(model.raw_eta), F.softplus(model.raw_theta),
+                    torch.sigmoid(model.logit_lam_e), eta_t, F.softplus(model.raw_theta),
                     0.02 * torch.sigmoid(model.raw_rho), model.w_max, True,
                 )
                 _, _, d_pl, _, _ = (_btsp_ablation_rollout_jit(*args_jit, plastic_only, no_plateau_gate, unbounded_lms)
                                     if use_custom_jit else _btsp_rollout_jit(*args_jit))
                 mse_pl = torch.mean(d_pl[:, warm:] ** 2)
-                loss2 = (mse_pl / mse_st) + model.eta_l1 * F.relu(model.raw_eta)
+                loss2 = (mse_pl / mse_st) + model.eta_l1 * eta_t
                 loss2.backward()
                 torch.nn.utils.clip_grad_norm_(p2_params, 1.0)
                 opt2.step()
@@ -374,7 +254,7 @@ def run_phase2_and_whiteners(
 
     use_pl_default = getattr(model, "enable_plasticity_default", True)
     model.telemetry_ = {
-        "learned_eta": float(F.relu(model.raw_eta).item()) if use_pl_default else 0.0,
+        "learned_eta": float((0.95 * torch.sigmoid(model.raw_eta)).item()) if use_pl_default else 0.0,
         "learned_theta": float(F.softplus(model.raw_theta).item()),
         "w_skill_r2": model.w_skill_,
         "p1_val_mse": float(p1_val_mse),
