@@ -12,15 +12,15 @@
 \midrule
 \textbf{CA-NeuralBTSP} & 0.889 & 0.707 & 0.776 & 0.080 & 0.99 & \underline{103.9} & 2.27 & 0.016 \\
 \textbf{NeuralBTSP} & 0.867 & 0.666 & 0.812 & \bfseries 0.128 & 1.68 & 110.1 & 2.18 & 0.000 \\
-BoundedDelta FWP & \bfseries 0.891 & 0.697 & \underline{0.824} & \underline{0.104} & 1.16 & \bfseries 84.9 & 2.38 & 0.000 \\
-NeuralDelta FWP & \underline{0.890} & 0.696 & 0.823 & 0.103 & 1.16 & 124.2 & 5.25 & 0.000 \\
+Bounded Delta-Rule Control & \bfseries 0.891 & 0.697 & \underline{0.824} & \underline{0.104} & 1.16 & \bfseries 84.9 & 2.38 & 0.000 \\
+Delta-Rule Control & \underline{0.890} & 0.696 & 0.823 & 0.103 & 1.16 & 124.2 & 5.25 & 0.000 \\
 BoundedRef NLMS & 0.883 & \underline{0.709} & 0.818 & 0.091 & 1.03 & 167.7 & \underline{1.42} & 0.000 \\
 Online LOO NLMS & 0.889 & \bfseries 0.717 & \bfseries 0.828 & 0.093 & 1.02 & 163.1 & 1.96 & 0.000 \\
 Online LOO RLS & 0.857 & 0.670 & 0.733 & 0.075 & \underline{0.87} & 276.8 & 10.92 & 0.000 \\
 Online PAST-PCA & 0.840 & 0.699 & 0.717 & 0.046 & \bfseries 0.46 & 122.7 & \bfseries 0.89 & 0.000 \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
+\vspace{1pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.1] S[table-format=1.3] S[table-format=1.2] S[table-format=2.1] S[table-format=2.2] S[table-format=3.1] @{}}
 \toprule
 & \multicolumn{9}{c}{(b) Pre-Specified Untouched HAI 22.04 ($K=86$, 4 test files, 58 attacks pooled, $G=1$ plant, 3 seeds, $F=0$)} \\
@@ -31,12 +31,12 @@ Online LOO RLS & \bfseries 0.909 & \underline{0.704} & \underline{0.724} & \unde
 \textbf{NeuralBTSP} & \underline{0.877} & \bfseries 0.722 & \bfseries 0.759 & \bfseries 44.0 & \bfseries 0.122 & \underline{0.45} & \bfseries 49.9 & \underline{2.50} & \bfseries 20.0 \\
 Online LOO NLMS & 0.865 & 0.630 & 0.638 & 37.0 & 0.032 & 0.49 & 58.1 & 4.29 & 31.2 \\
 \textbf{CA-NeuralBTSP} & 0.863 & 0.627 & 0.667 & 38.7 & 0.021 & 0.47 & 71.8 & \bfseries 2.49 & \underline{23.5} \\
-NeuralDelta FWP & 0.853 & 0.622 & 0.638 & 37.0 & 0.042 & \bfseries 0.43 & \underline{55.4} & 8.00 & 31.7 \\
+Delta-Rule Control & 0.853 & 0.622 & 0.638 & 37.0 & 0.042 & \bfseries 0.43 & \underline{55.4} & 8.00 & 31.7 \\
 \midrule
 \emph{Static control:} CA (No Plast.) & 0.397 & 0.342 & 0.132 & 7.7 & 0.076 & 0.00 & 63.3 & 0.00 & 16.5 \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
+\vspace{1pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l *{12}{S[table-format=1.3]} @{}}
 \toprule
 & \multicolumn{6}{c}{(c) Pooled-35, Seed 42: Score vs.\ Own Shift Null} & \multicolumn{6}{c}{HAI 22.04, Seed 42: Score vs.\ Own Shift Null} \\
@@ -46,10 +46,10 @@ NeuralDelta FWP & 0.853 & 0.622 & 0.638 & 37.0 & 0.042 & \bfseries 0.43 & \under
 \midrule
 \textbf{CA-NeuralBTSP} & 0.892 & 0.556 & 0.722 & 0.383 & 0.759 & 0.388 & 0.867 & 0.805 & 0.626 & 0.504 & 0.735 & 0.622 \\
 \textbf{NeuralBTSP} & 0.874 & 0.502 & 0.688 & 0.304 & 0.684 & 0.277 & 0.896 & 0.696 & 0.733 & 0.328 & 0.793 & 0.470 \\
-NeuralDelta FWP & 0.894 & 0.532 & 0.698 & 0.358 & 0.719 & 0.345 & 0.847 & 0.750 & 0.622 & 0.448 & 0.716 & 0.535 \\
+Delta-Rule Control & 0.894 & 0.532 & 0.698 & 0.358 & 0.719 & 0.345 & 0.847 & 0.750 & 0.622 & 0.448 & 0.716 & 0.535 \\
 Online LOO NLMS & 0.889 & 0.544 & 0.717 & 0.372 & 0.731 & 0.357 & 0.865 & 0.775 & 0.630 & 0.452 & 0.744 & 0.571 \\
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best adaptive method per panel \textbf{bold}; second-best \underline{underlined} (static control separated by rule). Neural models share Phase-1 checkpoints, $\operatorname{asinh}$ LOO inputs, filter~\eqref{eq:spectral_filter} ($F=0$), and $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs; Delay covers caught events only. $\max|\mathbf{W}|$ covers the online correction alone for BTSP, FWP, and BoundedRef rows, the whole predictor for NLMS and RLS, and final weights for PAST-PCA. Panel (a) $\max|\mathbf{W}|$ gives stream-means (global max $\le 2.500$ bounded vs.\ $21.43$ FWP, $40.64$ RLS); on GHL-14 (seed 42), every online predictor gives $0.000$ ER. Panel (b) Hold FPR spans $0.43\%$--$0.48\%$ adaptive ($0.00\%$ static), Score (s) is batched time over the calibration, holdout, and four test files, Caught averages three seeds, and $\max|\mathbf{W}|$ is the 3-seed mean peak (global maxima in Section~\ref{subsec:res_online}). Panel (c) averages 50 circular shifts of each model's own scores (unbolded; cohort SD $0.021$--$0.031$ Pooled-35, $0.029$--$0.050$ HAI).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best adaptive method \textbf{bold}; second \underline{underlined} (static control below rule). Neural models share Phase-1 checkpoints, $\operatorname{asinh}$ LOO inputs, filter~\eqref{eq:spectral_filter} ($F=0$), and $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs; Delay covers caught events. $\max|\mathbf{W}|$ covers online corrections for frozen-base models, whole predictors for NLMS/RLS, and final weights for PAST-PCA. (a) Stream-mean $\max|\mathbf{W}|$ (global max $\le 2.500$ bounded vs.\ $21.43$ Delta-Rule, $4.14$ NLMS, $40.64$ RLS); on GHL-14 (seed 42), every online predictor gives $0.000$ ER. (b) Hold FPR spans $0.43\%$--$0.48\%$ adaptive ($0.00\%$ static); Score (s) is batched time over cal/hold/test files; Caught and $\max|\mathbf{W}|$ average three seeds (global maxima in Section~\ref{subsec:res_online}). (c) Descriptive mean over 50 shifts of own scores (not formal rejection tests; SD $0.021$--$0.031$ Pooled-35, $0.029$--$0.050$ HAI); analytical Early-64 is $0.495$ and $0.697$.}
 \end{table*}

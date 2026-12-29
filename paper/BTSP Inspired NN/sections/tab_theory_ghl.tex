@@ -16,7 +16,7 @@ Weight displacement ($\|\mathbf{W}_{\mathrm{btsp}}\|_F$) & 0.113 & 0.177 & 9.86 
 Fusion (effective + plastic) & \underline{0.671} & \bfseries 0.660 & 10.83 & \underline{0.626} & \bfseries 0.816 & \underline{39.82} & \underline{0.351} & \underline{0.264} & 6.41 \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
+\vspace{1pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.2] S[table-format=2.2] S[table-format=2.1] S[table-format=2.1] S[table-format=2.1] S[table-format=2.1] @{}}
 \toprule
 & \multicolumn{3}{c}{(b) Real Pooled-35 ($n=35$, 3 seeds)} & \multicolumn{4}{c}{Equal-Norm Directional Detection Rate (\%)} \\
@@ -31,7 +31,7 @@ InvSqrt ($10^{-3}$) & 0.846 & 8.99 & 77.10 & \bfseries 95.5 & \bfseries 95.8 & \
 Raw $L_2$ Norm & 0.837 & 4.61 & 32.30 & 39.3 & 94.9 & 36.3 & 36.3 \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
+\vspace{1pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=3.1] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.2] S[table-format=2.1] S[table-format=1.3] S[table-format=2.2] @{}}
 \toprule
 & & \multicolumn{3}{c}{(c) Fixed $p_{99.5}$} & \multicolumn{5}{c}{Causal Adaptive (Ungated, $\theta_{t-1}$)} & \multicolumn{2}{c}{Causal Gated} \\
@@ -45,5 +45,5 @@ NeuralBTSP (No Plast., $\eta{\equiv}0$) & 0.644 & \bfseries 0.913 & 48.40 & 229.
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per column \textbf{bold} (equal best bolded); second-best \underline{underlined}. ER is event recall, and every FPR column is test FPR. (a) Single frozen NeuralBTSP forward pass with $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs. (b) FPR p95 is the 95th percentile of test FPR across streams. InvSqrt is whitening, $1/\sqrt{\lambda_i + \delta}$ or with $10^{-3}$ in place of $\delta$. Detection rate is the share of holdout points that exceed the cutoff after adding $\pm A\mathbf{q}_i$, averaged over both signs. Directions are grouped by healthy residual variance $\lambda_i$: Zero ($\lambda_i < 10^{-8}$, $n=22$ streams), Low (below $\delta$, $n=34$), and High (above both $\delta$ and the median nonzero variance, $n=35$). (c) Trailing 99.5th-percentile threshold ($W_{\mathrm{thr}}=2{,}000$, step 16, pre-observation $\theta_{t-1}$); Raw @5\% and $z_t$ @5\%/@1\% give exact pAUC on $s_t$ and $z_t=s_t/\max(\theta_{t-1},10^{-6})$ (raw @1\% in Tables~\ref{tab:online_controls}--\ref{tab:ablations}), and FP/10k counts false episodes per 10,000 healthy steps.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold} (ties bolded); second \underline{underlined}. ER is event recall; FPR is test FPR. (a) Single frozen NeuralBTSP pass with $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs. (b) FPR p95 is 95th-percentile stream FPR; InvSqrt whitens via $1/\sqrt{\lambda_i + \delta}$ (or $10^{-3}$). Detection rate is holdout share exceeding cutoff under $\pm A\mathbf{q}_i$ by healthy variance $\lambda_i$: Zero ($<10^{-8}$, $n=22$), Low ($<\delta$, $n=34$), High ($>\delta$ and median nonzero, $n=35$). (c) Trailing $p_{99.5}$ ($W_{\mathrm{thr}}=2{,}000$, step 16, pre-step $\theta_{t-1}$); Raw @5\% and $z_t$ @5\%/@1\% give exact pAUC on $s_t$ and $z_t=s_t/\max(\theta_{t-1},10^{-6})$; FP/10k is false episodes per 10,000 healthy steps.}
 \end{table*}

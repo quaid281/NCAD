@@ -11,7 +11,7 @@
 \multirow{14}{*}{Main-118 ($n=118$)}
  & \textbf{CA-NeuralBTSP} & \underline{0.851} & 0.818 & \bfseries 0.662 & 0.700 & 0.053 & 3.73 & \underline{1.63} \\
  & \textbf{NeuralBTSP} & 0.825 & 0.804 & 0.626 & 0.695 & 0.082 & 3.72 & \bfseries 1.56 \\
- & NeuralDelta FWP & \bfseries 0.862 & \underline{0.832} & \bfseries 0.662 & \underline{0.736} & 0.060 & \underline{2.14} & 2.12 \\
+ & Delta-Rule Control & \bfseries 0.862 & \underline{0.832} & \bfseries 0.662 & \underline{0.736} & 0.060 & \underline{2.14} & 2.12 \\
  & Online LOO NLMS & 0.846 & \bfseries 0.838 & 0.660 & 0.708 & 0.048 & \bfseries 2.02 & 1.79 \\
  & NeuralBTSP (No Plast.) & 0.727 & 0.658 & 0.564 & \bfseries 0.765 & 0.104 & 22.77 & 8.18 \\
  & NCAD$^{\dagger}$ & 0.597 & 0.464 & 0.344 & 0.436 & 0.037 & 3.57 & 3.83 \\
@@ -27,7 +27,7 @@
 \multirow{10}{*}{Tuning-Excluded-131 ($n=131$)}
  & \textbf{NeuralBTSP} & \bfseries 0.855 & 0.637 & \bfseries 0.631 & \underline{0.685} & 0.061 & 0.82 & 0.62 \\
  & \textbf{CA-NeuralBTSP} & 0.842 & \bfseries 0.648 & 0.566 & 0.605 & 0.016 & \bfseries 0.60 & \bfseries 0.55 \\
- & NeuralDelta FWP & \underline{0.843} & \underline{0.641} & \underline{0.597} & 0.664 & 0.033 & 0.74 & 0.58 \\
+ & Delta-Rule Control & \underline{0.843} & \underline{0.641} & \underline{0.597} & 0.664 & 0.033 & 0.74 & 0.58 \\
  & Online LOO NLMS & 0.798 & 0.634 & 0.508 & 0.581 & 0.020 & \underline{0.69} & \bfseries 0.55 \\
  & NeuralBTSP (No Plast.) & 0.820 & 0.610 & 0.592 & \bfseries 0.693 & \underline{0.086} & 1.44 & 0.85 \\
  & NCAD$^{\dagger}$ & 0.665 & 0.522 & 0.382 & 0.474 & 0.036 & 0.96 & 0.70 \\
@@ -38,5 +38,5 @@
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best detector per suite \textbf{bold}; second-best \underline{underlined}. Rows average seeds $\{42, 123, 456\}$ under causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs without point adjustment; Mac.@5\% weights datasets equally (9 Main-118, 3 TE-131). Null/reference rows show analytical i.i.d.\ expectation (empirical within $0.003$) and an NLMS 50-shift circular-shift reference (cohort SD $0.022$--$0.024$ Main-118, $0.004$--$0.009$ TE; model-specific nulls appear in Table~\ref{tab:online_controls}(c)). Early-64 pAUC@5\% (ten FPR levels; shift reference uses every threshold), Main-118 then TE: CA $0.706$, $0.540$; NeuralBTSP $0.671$, $0.539$; FWP $0.711$, $0.534$; NLMS $0.696$, $0.489$; shift reference $0.410$, $0.412$. $^{\dagger}$Legacy 12-point grid (mean gap $\approx 0.005$ at 5\%, $0.011$ at 1\%; raw scores unavailable). Mean params: NeuralBTSP/CA $5{,}481$/$5{,}536$ Main-118, $3{,}808$/$3{,}816$ TE.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per suite \textbf{bold} (ties bolded); second \underline{underlined}. Means over seeds $\{42, 123, 456\}$ under causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs without point adjustment; Mac.@5\% weights datasets equally (9 Main-118, 3 TE-131). Null/ref.\ rows give analytical expectation (empirical within $0.003$) and 50-shift NLMS shifts (SD $0.022$--$0.024$ Main-118, $0.004$--$0.009$ TE; model-specific nulls in Table~\ref{tab:online_controls}(c)). Early-64 (3-seed 10-pt grid; shift all thresholds), Main-118 then TE: CA $0.703$, $0.539$; NeuralBTSP $0.671$, $0.539$; Delta-Rule $0.708$, $0.531$; NLMS $0.696$, $0.489$; analytical $0.615$, $0.681$; shift $0.410$, $0.412$. $^{\dagger}$Legacy 12-pt grid (mean gap $\approx 0.005$ @5\%, $0.011$ @1\%). Mean params: NeuralBTSP/CA $5{,}481$/$5{,}536$ Main-118, $3{,}808$/$3{,}816$ TE.}
 \end{table*}

@@ -1,0 +1,37 @@
+\begin{table*}[!t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\caption{Causal Detection on 51 Pure-Class SMAP and MSL Streams Stratified by Point Versus Contextual Anomalies}
+\label{tab:point_contextual}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] @{}}
+\toprule
+ & \multicolumn{4}{c}{Point Anomalies ($n=36$)} & \multicolumn{4}{c}{Contextual Anomalies ($n=15$)} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9}
+{Model} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {ER $\uparrow$} & {FPR (\%) $\downarrow$} & {pAUC@5\% $\uparrow$} & {pAUC@1\% $\uparrow$} & {ER $\uparrow$} & {FPR (\%) $\downarrow$} \\
+\midrule
+\textbf{CA-NeuralBTSP} & \underline{0.956} & \underline{0.792} & 0.819 & 6.84 & \underline{0.807} & 0.529 & \underline{0.604} & \underline{0.63} \\
+\textbf{NeuralBTSP} & 0.911 & 0.729 & 0.815 & 5.64 & \bfseries 0.813 & \bfseries 0.551 & 0.581 & 0.68 \\
+Delta-Rule Control & \bfseries 0.958 & \bfseries 0.796 & \bfseries 0.849 & \underline{0.68} & 0.803 & 0.532 & 0.581 & 0.66 \\
+Online LOO NLMS & 0.872 & 0.693 & 0.708 & \bfseries 0.52 & 0.796 & 0.530 & 0.567 & \bfseries 0.62 \\
+NeuralBTSP (No Plast.) & 0.835 & 0.646 & \underline{0.843} & 12.35 & 0.806 & \underline{0.545} & 0.581 & 2.32 \\
+PCA-LinPred-LN$^{\dagger}$ & 0.513 & 0.333 & 0.565 & 5.86 & 0.699 & 0.457 & 0.500 & 2.96 \\
+NCAD$^{\dagger}$ & 0.752 & 0.489 & 0.630 & 6.72 & 0.648 & 0.250 & 0.415 & 1.40 \\
+CATCH$^{\dagger}$ & 0.400 & 0.304 & 0.778 & 32.96 & 0.397 & 0.234 & \bfseries 0.693 & 29.94 \\
+TimesNet (causal) & 0.441 & 0.220 & 0.806 & 20.29 & 0.316 & 0.238 & 0.485 & 13.62 \\
+\midrule
+\emph{Target-aware ch0: CA-NeuralBTSP} & 0.987 & 0.941 & 0.880 & 9.20 & 0.893 & 0.584 & 0.456 & 0.48 \\
+\emph{Target-aware ch0: NeuralBTSP} & 0.932 & 0.858 & 0.944 & 15.51 & 0.717 & 0.420 & 0.622 & 1.38 \\
+\emph{Target-aware ch0: Delta-Rule Control} & 0.987 & 0.951 & 0.926 & 4.66 & 0.887 & 0.687 & 0.667 & 1.72 \\
+\emph{Target-aware ch0: Online LOO NLMS} & 0.987 & 0.936 & 0.833 & 8.87 & 0.831 & 0.422 & 0.567 & 2.32 \\
+\emph{Target-aware ch0: No Plast.} & 0.883 & 0.822 & 0.972 & 23.64 & 0.628 & 0.449 & 0.511 & 6.15 \\
+\addlinespace[0.8pt]
+\emph{Control: Sensor $|z_0|$} & 0.881 & 0.842 & 0.917 & 16.83 & 0.515 & 0.357 & 0.467 & 5.41 \\
+\emph{Control: All-Channel $\max|z|$} & 0.837 & 0.635 & 0.653 & 8.53 & 0.791 & 0.407 & 0.333 & 0.25 \\
+\emph{Null: Analytical i.i.d.\ random} & 0.817 & 0.540 & {--} & {--} & 0.848 & 0.534 & {--} & {--} \\
+\emph{Ref.: Circular-shift (NLMS)} & 0.606 & 0.417 & {--} & {--} & 0.774 & 0.496 & {--} & {--} \\
+\bottomrule
+\end{tabular*}
+\vspace{1pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best above rule \textbf{bold}; second \underline{underlined} (controls/nulls unbolded). Means over seeds $\{42, 123, 456\}$ under separately calibrated causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs across 51 pure-class SMAP+MSL streams (36 point, 15 contextual; ER event recall, FPR test FPR). Contextual medians (joint): CA $0.876$, NeuralBTSP $0.865$ (CATCH's $0.693$ ER reflects $29.94\%$ FPR). Omitted baselines (TranAD$^{\dagger}$, Anomaly Trans.$^{\dagger}$, DCdetector$^{\dagger}$) score $0.321$--$0.341$ contextual, $0.455$--$0.611$ point; excluded mixed streams (G-7, T-1) average $0.748$ CA, $0.950$ NeuralBTSP, $0.997$ Delta-Rule, $0.995$ NLMS (chance $0.750$). Target-aware ch0 uses all $K$ inputs, scoring $|d_{t,0}^{\mathrm{eff}} - \mu_{d,0}|$. $^{\dagger}$12-pt grid.}
+\end{table*}

@@ -8,7 +8,7 @@ Beautiful Figures (`ieee_vector_style.py`):
       Large-scale pAUC@5% vs. Test FPR (%) frontier on Archive-118 (n=118)
       and Tuning-Excluded-131 (n=131).
   - Fig. 3 (single-column 3.50 in): `online_controls_bar.{svg,pdf}`
-      Canonical matched online-adaptive & fast-weight controls on Pooled-35
+      Canonical matched online-adaptive controls on Pooled-35
       unseen streams (8 methods) comparing pAUC@5%, Point-wise F1, and max|W|.
   - Fig. 4 (full-width 7.16 in): `theory_phase_boundary.{svg,pdf}`
       (a) Approximate linearized slow-ramp internal-voltage boundary vs. empirical.
@@ -145,10 +145,10 @@ def _save_tight_fig_bundle(fig: plt.Figure, name: str, preview_dir: Path | None 
 
 
 def _extract_scaled_ca_points(suite: str) -> list[tuple[str, float, float]]:
-    """Load 3-seed `{42, 123, 456}` stream-mean points for CA, FWP, and NLMS."""
+    """Load 3-seed `{42, 123, 456}` stream-mean points for CA, Delta-Rule Control, and NLMS."""
     lbl_map = {
         "CA_NeuralBTSP_V2": "CA-NeuralBTSP",
-        "NeuralDeltaFWP": "NeuralDelta FWP",
+        "NeuralDeltaFWP": "Delta-Rule Control",
         "OnlineLOO_NLMS": "Online LOO NLMS",
     }
     cols = ["suite", "stream", "seed", "arm", "test_fpr", "exact_pauc_05"]
@@ -223,14 +223,14 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
     pts_p = _extract_rows("prospective131", p131_keep) + _extract_scaled_ca_points("prospective131")
 
     _apply_ieee_style()
-    fig, ax = plt.subplots(figsize=(IEEE_COL_W, 2.28))
-    fig.subplots_adjust(left=0.145, right=0.985, top=0.818, bottom=0.158)
+    fig, ax = plt.subplots(figsize=(IEEE_COL_W, 2.34))
+    fig.subplots_adjust(left=0.145, right=0.985, top=0.818, bottom=0.155)
     style_subtle_grid(ax, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
 
     def _color_pair(lbl: str) -> tuple[str, str]:
         if lbl in {"CA-NeuralBTSP", "NeuralBTSP"}:
             return CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0]
-        if lbl in {"NeuralDelta FWP", "Online LOO NLMS"}:
+        if lbl in {"Delta-Rule Control", "Online LOO NLMS"}:
             return SUNSET_RAMP[2], SUNSET_LOW_PLATEAU
         if "No Plast." in lbl:
             return CHURKIN_PURPLE_TEAL_FILLS[1], CHURKIN_PURPLE_TEAL_EDGES[1]
@@ -239,7 +239,7 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
     ax.scatter([], [], s=24, marker="o", facecolor="#ffffff", edgecolor="#4e4e4e", lw=0.9, label="Main-118 (n=118)")
     ax.scatter([], [], s=24, marker="D", facecolor="#ffffff", edgecolor="#4e4e4e", lw=0.9, label="Tuning-Excl.-131 (TE)")
     ax.scatter([], [], s=26, marker="o", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.9, label="NeuralBTSP / CA")
-    ax.scatter([], [], s=26, marker="o", facecolor=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, lw=0.9, label="NLMS / NeuralDelta")
+    ax.scatter([], [], s=26, marker="o", facecolor=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, lw=0.9, label="NLMS / Delta-Rule")
 
     for lbl, x, y in pts_a:
         fc, ec = _color_pair(lbl)
@@ -257,11 +257,11 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
 
     a_pos = {
         "CA-NeuralBTSP": (10.5, 0.896, "left"),
-        "NeuralBTSP": (10.5, 0.818, "left"),
-        "NeuralDelta FWP": (8.2, 0.975, "left"),
-        "Online LOO NLMS": (2.75, 0.718, "left"),
+        "NeuralBTSP": (10.5, 0.822, "left"),
+        "Delta-Rule Control": (9.2, 0.976, "left"),
+        "Online LOO NLMS": (4.0, 0.692, "left"),
         "NeuralBTSP (No Plast.)": (43.0, 0.768, "center"),
-        "NCAD": (4.8, 0.596, "left"),
+        "NCAD": (4.9, 0.596, "left"),
         "DCdetector": (13.2, 0.438, "left"),
         "PCA-LinPred": (1.02, 0.430, "left"),
         "Anomaly Transf.": (14.5, 0.352, "right"),
@@ -281,7 +281,7 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
             textcoords="data",
             ha=ha,
             va="center",
-            fontsize=6.3,
+            fontsize=6.2,
             fontweight=fw,
             color=col,
             arrowprops={"arrowstyle": "-", "color": "#888888", "lw": 0.5, "shrinkA": 1.2, "shrinkB": 2.8},
@@ -289,10 +289,10 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
         )
 
     p_pos = {
-        "CA-NeuralBTSP": (0.26, 0.990, "left", "CA-NeuralBTSP (TE)"),
-        "NeuralBTSP": (1.68, 0.990, "left", "NeuralBTSP (TE)"),
-        "NeuralDelta FWP": (0.98, 0.728, "left", "FWP (TE)"),
-        "Online LOO NLMS": (0.26, 0.602, "left", "LOO NLMS (TE)"),
+        "CA-NeuralBTSP": (0.26, 0.992, "left", "CA-NeuralBTSP (TE)"),
+        "NeuralBTSP": (1.62, 0.992, "left", "NeuralBTSP (TE)"),
+        "Delta-Rule Control": (0.96, 0.742, "left", "Delta-Rule (TE)"),
+        "Online LOO NLMS": (0.26, 0.618, "left", "LOO NLMS (TE)"),
         "NCAD": (1.58, 0.556, "left", "NCAD (TE)"),
         "CATCH": (14.2, 0.556, "left", "CATCH (TE)"),
     }
@@ -308,7 +308,7 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
                 textcoords="data",
                 ha=ha,
                 va="center",
-                fontsize=6.3,
+                fontsize=6.2,
                 fontweight=fw,
                 color=col,
                 arrowprops={"arrowstyle": "-", "color": "#888888", "lw": 0.5, "shrinkA": 1.2, "shrinkB": 2.8},
@@ -317,7 +317,7 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
 
     ax.set_xscale("log")
     ax.set_xlim(0.25, 75.0)
-    ax.set_ylim(0.24, 1.035)
+    ax.set_ylim(0.24, 1.045)
     ax.set_xticks([0.5, 1, 2, 5, 10, 20, 40])
     ax.set_xticklabels(["0.5%", "1%", "2%", "5%", "10%", "20%", "40%"])
     ax.set_yticks([0.4, 0.6, 0.8, 1.0])
@@ -336,8 +336,8 @@ def build_fig3_online_controls(preview_dir: Path | None = None) -> None:
     onl_m = pd.DataFrame(p35_sum["overall_stream_mean"]).set_index("arm")
 
     _apply_ieee_style()
-    fig, ax = plt.subplots(figsize=(IEEE_COL_W, 1.88))
-    fig.subplots_adjust(left=0.335, right=0.985, top=0.880, bottom=0.185)
+    fig, ax = plt.subplots(figsize=(IEEE_COL_W, 2.02))
+    fig.subplots_adjust(left=0.415, right=0.988, top=0.835, bottom=0.175)
     style_subtle_grid(ax, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
 
     arm_order = [
@@ -345,8 +345,8 @@ def build_fig3_online_controls(preview_dir: Path | None = None) -> None:
         ("OnlineLOO_RLS", "Online LOO RLS"),
         ("BoundedRefNLMS", "BoundedRef NLMS"),
         ("OnlineLOO_NLMS", "Online LOO NLMS"),
-        ("NeuralDeltaFWP", "NeuralDelta FWP"),
-        ("BoundedDeltaFWP", "BoundedDelta FWP"),
+        ("NeuralDeltaFWP", "Delta-Rule Control"),
+        ("BoundedDeltaFWP", "Bounded Delta-Rule Control"),
         ("NeuralBTSP", "NeuralBTSP"),
         ("CA_NeuralBTSP", "CA-NeuralBTSP"),
     ]
@@ -355,8 +355,8 @@ def build_fig3_online_controls(preview_dir: Path | None = None) -> None:
     f1_vals = [float(onl_m.loc[k, "f1"]) for k, _ in arm_order]
     maxw_vals = [float(onl_m.loc[k, "max_abs_w"]) for k, _ in arm_order]
 
-    bar_h = 0.32
-    y_off = 0.195
+    bar_h = 0.34
+    y_off = 0.19
     ax.barh(
         y_pos + y_off,
         pauc_vals,
@@ -378,41 +378,28 @@ def build_fig3_online_controls(preview_dir: Path | None = None) -> None:
         zorder=3,
     )
 
+    x_pauc, x_f1, x_mw = 1.24, 1.52, 1.84
+    hdr_y = len(arm_order) - 0.36
+    ax.text(x_pauc, hdr_y, "pAUC", va="bottom", ha="right", fontsize=6.4, color=CHURKIN_PURPLE_TEAL_EDGES[2], clip_on=False)
+    ax.text(x_f1, hdr_y, "F1", va="bottom", ha="right", fontsize=6.4, color=CHURKIN_PURPLE_TEAL_EDGES[0], clip_on=False)
+    ax.text(x_mw, hdr_y, r"$\max|\mathbf{W}|$", va="bottom", ha="right", fontsize=6.4, color="#222222", clip_on=False)
+
     for idx, (pauc_v, f1_v, mw_v) in enumerate(zip(pauc_vals, f1_vals, maxw_vals)):
         is_ours = idx >= len(arm_order) - 2
-        fw_p = "bold" if is_ours else "normal"
-        col_p = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#222222"
-        ax.text(
-            pauc_v + 0.018,
-            idx + y_off,
-            f"{pauc_v:.3f}",
-            va="center",
-            ha="left",
-            fontsize=6.5,
-            fontweight=fw_p,
-            color=col_p,
-            zorder=5,
-        )
-        ax.text(
-            f1_v + 0.018,
-            idx - y_off,
-            f"{f1_v:.3f} (max|W|={mw_v:.1f})",
-            va="center",
-            ha="left",
-            fontsize=6.2,
-            fontweight=fw_p,
-            color=CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#333333",
-            zorder=5,
-        )
+        fw = "bold" if is_ours else "normal"
+        ax.text(x_pauc, idx, f"{pauc_v:.3f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[2], zorder=5)
+        ax.text(x_f1, idx, f"{f1_v:.3f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
+        ax.text(x_mw, idx, f"{mw_v:.2f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color="#222222", zorder=5)
 
     ax.set_yticks(y_pos)
-    ax.set_yticklabels([lbl for _, lbl in arm_order], fontsize=7.2)
+    ax.set_yticklabels([lbl for _, lbl in arm_order], fontsize=6.7)
     ax.yaxis.set_minor_locator(plt.NullLocator())
-    ax.set_xlim(0.0, 1.14)
-    ax.set_xticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax.set_ylim(-0.62, len(arm_order) - 0.38)
-    ax.set_xlabel("Score Value (Canonical Pooled-35 Streams)")
-    _place_tight_top_legend(ax, ncol=2, y_anchor=1.02, columnspacing=1.0, handletextpad=0.30, fontsize=7.2)
+    ax.set_xlim(0.0, 1.89)
+    ax.set_xticks([0.0, 0.25, 0.50, 0.75])
+    ax.set_xticklabels(["0.00", "0.25", "0.50", "0.75"])
+    ax.set_ylim(-0.56, len(arm_order) - 0.44)
+    ax.set_xlabel("Score on Pooled-35 Streams")
+    _place_tight_top_legend(ax, ncol=2, x_anchor=0.38, y_anchor=1.10, columnspacing=0.85, handletextpad=0.28, fontsize=7.1)
 
     _save_tight_fig_bundle(fig, "online_controls_bar", preview_dir=preview_dir)
     plt.close(fig)
@@ -503,6 +490,9 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     """Create Fig. 5 (full-width 7.16 in): multi-regime trajectories + burst bars."""
     mr = json.loads((ROOT / "reports" / "tnnls_r2_multiregime.json").read_text(encoding="utf-8"))
     r2_reg = json.loads((ROOT / "reports" / "btsp_r2_hsig_clip_casingle_regime.json").read_text(encoding="utf-8"))
+    r5_sw = json.loads((ROOT / "reports" / "btsp_r5_audit_fixes.json").read_text(encoding="utf-8"))[
+        "part2_bounded_delta_comp_switching"
+    ]
     r3_tr = json.loads((ROOT / "reports" / "btsp_r3_fig4_trajectories.json").read_text(encoding="utf-8"))
 
     aba_agg = pd.DataFrame(mr["aba_4000"]["aggregate_stats"]).set_index("model")
@@ -510,6 +500,9 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     for name in ("Hsig_Clip", "CA_SinglePop"):
         aba_agg.loc[name] = pd.DataFrame(r2_reg["aba_4000"]["aggregate_stats"]).set_index("model").loc[name]
         abc_agg.loc[name] = pd.DataFrame(r2_reg["abcab_5800"]["aggregate_stats"]).set_index("model").loc[name]
+    for name in ("BoundedDeltaFWP_CompGlobal", "BoundedDeltaFWP_CompPerCh"):
+        aba_agg.loc[name] = pd.DataFrame(r5_sw["aba_4000"]["aggregate_stats"]).set_index("model").loc[name]
+        abc_agg.loc[name] = pd.DataFrame(r5_sw["abcab_5800"]["aggregate_stats"]).set_index("model").loc[name]
 
     traj = mr["abcab_5800"]["trajectories"]
     steps_old = np.asarray(traj["steps"], dtype=float)
@@ -520,10 +513,10 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
         return s.rolling(3, center=True, min_periods=1).max().to_numpy()
 
     _apply_ieee_style()
-    fig = plt.figure(figsize=(IEEE_FULL_W, 1.90))
-    ax1 = fig.add_axes([0.056, 0.172, 0.376, 0.588])
-    ax2 = fig.add_axes([0.584, 0.172, 0.194, 0.588])
-    ax3 = fig.add_axes([0.795, 0.172, 0.200, 0.588], sharey=ax2)
+    fig = plt.figure(figsize=(IEEE_FULL_W, 2.30))
+    ax1 = fig.add_axes([0.055, 0.152, 0.356, 0.630])
+    ax2 = fig.add_axes([0.594, 0.152, 0.193, 0.630])
+    ax3 = fig.add_axes([0.801, 0.152, 0.195, 0.630], sharey=ax2)
 
     style_subtle_grid(ax1, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
     for x0, x1, col, al in (
@@ -560,12 +553,14 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ax1.set_yticks([0, 2, 4, 6])
     ax1.set_xlabel("Streaming Step t")
     ax1.set_ylabel(r"Score $s_t / \tau_{99.5}$ (10-seed med.)")
-    _place_tight_top_legend(ax1, ncol=3, y_anchor=1.015, columnspacing=0.42, handletextpad=0.22, handlelength=1.05, fontsize=6.9)
+    _place_tight_top_legend(ax1, ncol=3, y_anchor=1.015, columnspacing=0.40, handletextpad=0.22, handlelength=0.92, fontsize=6.6)
     ax1.set_title(r"(a) Extended $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B\!\to\!\mathrm{Fault}$", pad=23)
 
     bar_models = [
         ("TrueSinglePop", "True Single-Pop."),
-        ("BoundedDeltaFWP", "BoundedDelta FWP"),
+        ("BoundedDeltaFWP", "Bounded Delta-Rule Control"),
+        ("BoundedDeltaFWP_CompGlobal", "B-Delta + Global Comp."),
+        ("BoundedDeltaFWP_CompPerCh", "B-Delta + Ch. Comp."),
         ("NoCompetition", "No Competition"),
         ("OnlineLOO_NLMS", "Online LOO NLMS"),
         ("BoundedRefNLMS", "BoundedRef NLMS"),
@@ -586,18 +581,17 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     for i, (ra, pf) in enumerate(zip(aba_ret, aba_post)):
         is_ours = i >= len(bar_models) - 2
         fw = "bold" if is_ours else "normal"
-        col = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#222222"
-        ax2.text(ra + 0.32, i + bh * 0.54, f"{ra:.1f}%", va="center", ha="left", fontsize=6.2, fontweight=fw, color=col, zorder=5)
-        ax2.text(pf + 0.32, i - bh * 0.54, f"{pf:.1f}%", va="center", ha="left", fontsize=6.2, fontweight=fw, color=col, zorder=5)
+        ax2.text(18.5, i, f"{ra:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
+        ax2.text(23.5, i, f"{pf:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[2], zorder=5)
 
     ax2.set_yticks(yp)
-    ax2.set_yticklabels([lbl for _, lbl in bar_models], fontsize=7.0)
+    ax2.set_yticklabels([lbl for _, lbl in bar_models], fontsize=6.6)
     ax2.yaxis.set_minor_locator(plt.NullLocator())
-    ax2.set_xlim(0.0, 18.2)
-    ax2.set_xticks([0, 5, 10, 15])
-    ax2.set_ylim(-0.58, len(bar_models) - 0.42)
+    ax2.set_xlim(0.0, 24.2)
+    ax2.set_xticks([0, 5, 10])
+    ax2.set_ylim(-0.56, len(bar_models) - 0.44)
     ax2.set_xlabel("FPR (%, lower better)")
-    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.03, columnspacing=0.40, handletextpad=0.22, handlelength=0.90, fontsize=6.9)
+    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.03, columnspacing=0.40, handletextpad=0.22, handlelength=0.90, fontsize=6.8)
     ax2.set_title(r"(b) $A\!\to\!B\!\to\!A$ Bursts", pad=19)
 
     style_subtle_grid(ax3, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
@@ -609,18 +603,16 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     for i, (ra, rb) in enumerate(zip(abc_ret_a, abc_ret_b)):
         is_ours = i >= len(bar_models) - 2
         fw = "bold" if is_ours else "normal"
-        col_a = CHURKIN_PURPLE_TEAL_EDGES[0] if is_ours else "#222222"
-        col_b = SUNSET_LOW_PLATEAU if is_ours else "#333333"
-        ax3.text(ra + 0.55, i + bh * 0.54, f"{ra:.1f}%", va="center", ha="left", fontsize=6.2, fontweight=fw, color=col_a, zorder=5)
-        ax3.text(rb + 0.55, i - bh * 0.54, f"{rb:.1f}%", va="center", ha="left", fontsize=6.2, fontweight=fw, color=col_b, zorder=5)
+        ax3.text(37.4, i, f"{ra:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
+        ax3.text(46.8, i, f"{rb:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=SUNSET_RAMP[2] if not is_ours else SUNSET_LOW_PLATEAU, zorder=5)
 
     plt.setp(ax3.get_yticklabels(), visible=False)
     ax3.yaxis.set_minor_locator(plt.NullLocator())
     ax3.tick_params(axis="y", which="both", left=False, right=False, length=0)
-    ax3.set_xlim(0.0, 36.2)
-    ax3.set_xticks([0, 10, 20, 30])
+    ax3.set_xlim(0.0, 48.0)
+    ax3.set_xticks([0, 10, 20])
     ax3.set_xlabel("100-Step Burst FPR (%)")
-    _place_tight_top_legend(ax3, ncol=2, x_anchor=0.47, y_anchor=1.03, columnspacing=0.25, handletextpad=0.18, handlelength=0.78, fontsize=6.8)
+    _place_tight_top_legend(ax3, ncol=2, x_anchor=0.47, y_anchor=1.03, columnspacing=0.25, handletextpad=0.18, handlelength=0.78, fontsize=6.7)
     ax3.set_title(r"(c) $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B$", pad=19)
 
     _save_tight_fig_bundle(fig, "aba_regime_switching", preview_dir=preview_dir)
@@ -630,12 +622,24 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate NeuralBTSP IEEE results figures (Figs. 2-5).")
     parser.add_argument("--preview-dir", type=Path, default=None, help="Optional directory for 220-DPI PNG previews.")
+    parser.add_argument(
+        "--only",
+        nargs="+",
+        choices=("scale_frontier", "online_controls_bar", "theory_phase_boundary", "aba_regime_switching"),
+        default=None,
+        help="Optional subset of figures to regenerate.",
+    )
     args = parser.parse_args()
-    build_fig2_scale_frontier(preview_dir=args.preview_dir)
-    build_fig3_online_controls(preview_dir=args.preview_dir)
-    build_fig4_theory_and_ghl(preview_dir=args.preview_dir)
-    build_fig5_aba_regime_switching(preview_dir=args.preview_dir)
-    print("Exported scale_frontier, online_controls_bar, theory_phase_boundary, and aba_regime_switching.")
+    builders = {
+        "scale_frontier": build_fig2_scale_frontier,
+        "online_controls_bar": build_fig3_online_controls,
+        "theory_phase_boundary": build_fig4_theory_and_ghl,
+        "aba_regime_switching": build_fig5_aba_regime_switching,
+    }
+    targets = args.only or list(builders.keys())
+    for key in targets:
+        builders[key](preview_dir=args.preview_dir)
+    print("Exported " + ", ".join(targets) + ".")
 
 
 if __name__ == "__main__":

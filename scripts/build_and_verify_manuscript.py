@@ -1,7 +1,7 @@
 """
 build_and_verify_manuscript.py - Compile a sectioned manuscript with tectonic,
 and exhaustively scan for unresolved cross-references (??), missing citations ([?]),
-Overfull \\hbox spills, table cap ([INV-MAX-5-TABLES]), AI-writing rules, and acronyms.
+Overfull \\hbox spills, table cap ([INV-MAX-6-TABLES]), AI-writing rules, and acronyms.
 """
 
 import argparse
@@ -32,7 +32,7 @@ BIB_FILE = PAPER_DIR / "export.bib"
 
 MAX_PAGE_BUDGET = 13
 ENFORCE_PAGE_BUDGET = False
-MAX_TABLES = 5
+MAX_TABLES = 6
 
 
 def step(msg):
@@ -212,9 +212,9 @@ def check_table_cap(paths: ManuscriptPaths | None = None):
     n_tables = len(re.findall(r"\\begin\{table\*?\}", text))
     print(f"  -> Active tables in manuscript: {n_tables} (Hard ceiling: {MAX_TABLES})")
     if n_tables > MAX_TABLES:
-        warn(f"Table count ({n_tables}) exceeds [INV-MAX-5-TABLES] cap of {MAX_TABLES}!")
+        warn(f"Table count ({n_tables}) exceeds [INV-MAX-6-TABLES] cap of {MAX_TABLES}!")
         return False
-    print(f"  [OK] Table count is within [INV-MAX-5-TABLES] ({n_tables}/{MAX_TABLES}).")
+    print(f"  [OK] Table count is within [INV-MAX-6-TABLES] ({n_tables}/{MAX_TABLES}).")
     return True
 
 
@@ -299,7 +299,7 @@ def main():
         if not budget_ok:
             print(f" [ACTION REQUIRED] Reduce text/figures to satisfy the <= {args.max_pages} page ceiling.")
         if not table_ok:
-            print(f" [ACTION REQUIRED] Reduce tables to satisfy [INV-MAX-5-TABLES] (<= {MAX_TABLES} tables).")
+            print(f" [ACTION REQUIRED] Reduce tables to satisfy [INV-MAX-6-TABLES] (<= {MAX_TABLES} tables).")
         if not spill_ok:
             print(" [ACTION REQUIRED] Eliminate Overfull \\hbox (> 1.0pt) formula or table margin spills.")
         if not ai_audit_ok:

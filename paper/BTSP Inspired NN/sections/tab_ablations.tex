@@ -1,9 +1,8 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\renewcommand{\arraystretch}{0.94}
-\setlength{\aboverulesep}{0.35ex}
-\setlength{\belowrulesep}{0.4ex}
+\setlength{\aboverulesep}{0.25ex}
+\setlength{\belowrulesep}{0.30ex}
 \setlength{\tabcolsep}{2.4pt}
 \caption{Ablations on Pooled-35: Removing Parts of NeuralBTSP, Building Up CA-NeuralBTSP, and Simplified Versions}
 \label{tab:ablations}
@@ -25,9 +24,9 @@ True Single-Pop. (In-Place) & 5497 & \underline{0.899} & 0.726 & 0.717 & \underl
 Linear Peer Encoder (LOO) & 23854 & 0.884 & 0.695 & 0.692 & 0.828 & 0.118 & 1.36 & 1.26 & 1.85 \\
 \addlinespace[2.5pt]
 \multicolumn{10}{@{}l}{\emph{II. Building up CA-NeuralBTSP, and simplified versions}} \\
-\textbf{CA-NeuralBTSP} (full, stride 1) & 5553 & 0.889 & 0.707 & 0.743 & 0.776 & 0.080 & 0.99 & 0.73 & 2.27 \\
+\textbf{CA-NeuralBTSP} (full, revised Phase 2) & 5553 & 0.889 & 0.707 & 0.743 & 0.776 & 0.080 & 0.99 & 0.73 & 2.27 \\
 CA-NeuralBTSP, Matched Compute (stride 4) & 5553 & 0.890 & 0.708 & 0.745 & 0.786 & 0.082 & 1.07 & 0.75 & 2.23 \\
-NeuralBTSP + Stride-1 Schedule & 5497 & 0.889 & \underline{0.728} & 0.738 & 0.822 & 0.101 & 1.20 & 0.94 & 2.24 \\
+NeuralBTSP + Revised Phase-2 Schedule & 5497 & 0.889 & \underline{0.728} & 0.738 & 0.822 & 0.101 & 1.20 & 0.94 & 2.24 \\
 \quad + Per-Channel Competition & 5497 & 0.892 & 0.711 & \underline{0.748} & 0.783 & 0.085 & 1.01 & 0.76 & 2.24 \\
 \quad\quad + Global Sigmoid Rate ($\text{H}_{\mathrm{sig}}$) & 5497 & 0.892 & 0.714 & 0.747 & 0.781 & 0.084 & 1.03 & 0.75 & 2.23 \\
 CA + Hard Clipping (Scaled, $W_{\max}\boldsymbol{\Delta}$) & 5553 & 0.889 & 0.699 & 0.744 & 0.760 & 0.075 & \bfseries 0.89 & \bfseries 0.67 & 2.46 \\
@@ -39,5 +38,5 @@ CA w/o Peer-Only Mask (Self-Vis.) & 5553 & 0.832 & 0.678 & 0.651 & 0.755 & 0.129
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Pooled-35 means over seeds $\{42, 123, 456\}$ ($0.0\%$ non-finite); stride 4 uses $L_{\mathrm{ep}}\le 128$ (93.3k steps) and stride 1 uses $L_{\mathrm{ep}}\le 192$ (428.9k steps). Linear Peer Encoder and Self-Vis.\ retrain Phase 1; others share Phase-1 checkpoints. Four single-change stride-4 checks are summarized in Section~\ref{subsec:res_ablations}. High Event Rec.\ and Point F1 on disabled-plasticity and self-visible rows reflect excessive false alarms (6.76\%--48.40\% Test FPR). $\max|\mathbf{W}|$ covers the online correction, or the whole readout in Single-Pop.\ rows. Best \textbf{bold}; second \underline{underlined}.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Pooled-35 means over seeds $\{42, 123, 456\}$ ($0.0\%$ non-finite); stride-4 Phase 2 uses $L_{\mathrm{ep}}\le 128$ (93.3k steps), while the revised Phase-2 schedule uses stride 1, $L_{\mathrm{ep}}\le 192$, updated rates/inits, and 428.9k steps (4.6$\times$). Linear Peer and Self-Vis.\ retrain Phase 1; others share checkpoints. Four single-change stride-4 checks appear in Section~\ref{subsec:res_ablations}. High No-Plast.\ and Self-Vis.\ ER/F1 reflect 6.76\%--48.40\% Test FPR. $\max|\mathbf{W}|$ covers online corrections (full readout in Single-Pop.). Best \textbf{bold}; second \underline{underlined}.}
 \end{table*}
