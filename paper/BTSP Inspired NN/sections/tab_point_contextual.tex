@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
-\caption{Causal Detection on 51 Pure-Class SMAP and MSL Streams Stratified by Point Versus Contextual Anomalies}
+\caption{Causal Detection on 51 Pure-Class SMAP and MSL Streams by Fault Class}
 \label{tab:point_contextual}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] @{}}
 \toprule
@@ -33,5 +33,5 @@ TimesNet (causal) & 0.441 & 0.220 & 0.806 & 20.29 & 0.316 & 0.238 & 0.485 & 13.6
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best above rule \textbf{bold}; second \underline{underlined} (controls/nulls unbolded). Means over seeds $\{42, 123, 456\}$ under separately calibrated causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs across 51 pure-class SMAP+MSL streams (36 point, 15 contextual; ER event recall, FPR test FPR). Contextual medians (joint): CA $0.876$, NeuralBTSP $0.865$ (CATCH's $0.693$ ER reflects $29.94\%$ FPR). Omitted baselines (TranAD$^{\dagger}$, Anomaly Trans.$^{\dagger}$, DCdetector$^{\dagger}$) score $0.321$--$0.341$ contextual, $0.455$--$0.611$ point; excluded mixed streams (G-7, T-1) average $0.748$ CA, $0.950$ NeuralBTSP, $0.997$ Delta-Rule, $0.995$ NLMS (chance $0.750$). Target-aware ch0 uses all $K$ inputs, scoring $|d_{t,0}^{\mathrm{eff}} - \mu_{d,0}|$. $^{\dagger}$12-pt grid.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best above rule \textbf{bold}; second \underline{underlined} (three-seed means at $p_{99.5}$; ER = event recall, FPR = test FPR; $^{\dagger}$12-point grid). CATCH's contextual ER reflects its FPR. Omitted baselines (TranAD$^{\dagger}$, Anomaly Trans.$^{\dagger}$, DCdetector$^{\dagger}$) score $0.321$--$0.341$ contextual and $0.455$--$0.611$ point. Target-aware ch0 uses all $K$ inputs, scoring channel 0 only.}
 \end{table*}

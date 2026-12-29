@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
-\caption{Large-Scale Causal Evaluation Against Static, Latent, and Online Baselines Across 249 Main-118 and Tuning-Excluded Streams}
+\caption{Causal Evaluation Against Static and Online Baselines on Main-118 and Tuning-Excluded-131}
 \label{tab:main_scale}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} ll S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=2.2] @{}}
 \toprule
@@ -38,5 +38,5 @@
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per suite \textbf{bold} (ties bolded); second \underline{underlined}. Means over seeds $\{42, 123, 456\}$ under causal $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs without point adjustment; Mac.@5\% weights datasets equally (9 Main-118, 3 TE-131). Null/ref.\ rows give analytical expectation (empirical within $0.003$) and 50-shift NLMS shifts (SD $0.022$--$0.024$ Main-118, $0.004$--$0.009$ TE; model-specific nulls in Table~\ref{tab:online_controls}(c)). Early-64 (3-seed 10-pt grid; shift all thresholds), Main-118 then TE: CA $0.703$, $0.539$; NeuralBTSP $0.671$, $0.539$; Delta-Rule $0.708$, $0.531$; NLMS $0.696$, $0.489$; analytical $0.615$, $0.681$; shift $0.410$, $0.412$. $^{\dagger}$Legacy 12-pt grid (mean gap $\approx 0.005$ @5\%, $0.011$ @1\%). Mean params: NeuralBTSP/CA $5{,}481$/$5{,}536$ Main-118, $3{,}808$/$3{,}816$ TE.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per suite \textbf{bold} (ties bolded); second \underline{underlined}. Three-seed means at causal $p_{99.5}$ cutoffs without point adjustment; Mac.@5\% weights datasets equally. The last two rows of each suite give chance for independent random scores and for circularly shifted NLMS scores. Early-64, Main-118 then TE: CA $0.703$, $0.539$; NeuralBTSP $0.671$, $0.539$; Delta-Rule $0.708$, $0.531$; NLMS $0.696$, $0.489$; analytical $0.615$, $0.681$; shift $0.410$, $0.412$. $^{\dagger}$12-point FPR grid.}
 \end{table*}

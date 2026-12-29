@@ -103,6 +103,10 @@ A strictly positive lower bound requires both $\sigma_{\min}(\mathbf{W}_d) > 0$ 
 - **8-Arm CA isolation & revised Phase-2 schedule matrix (`scripts/run_tnnls_r2_ca_isolation.py::ARM_CONFIGS`, `scripts/run_btsp_ca_controls.py`, `scripts/run_btsp_r2_audit_addons.py`):**
   - *Original stride-4 Phase-2 schedule* (`V1_Base` Arm A, single-change stride-4 edits Arms B--E: `V1_SigmoidOnly`, `V1_PerChanEtaOnly`, `V1_PerChanThetaOnly`, `V1_PerChanCompOnly`): `stride = 4`, `L_ep <= 128`, `cap_32_eps = False`, `warm = 8`, `lr = 0.02`, `eta_l1 = 0.05`, logit/raw inits `(2.4, 2.6, 1.6, eta=0.08, theta=-0.3, rho=-4.5)` (`93.3k` total Pooled-35 steps). Budget-matched `CA_BudgetMatched_s4` (Arm `G_s4`) applies CA controls under `stride = 4`, `L_ep <= 128`, `warm = 8`, `lr = 0.03`, `eta_l1 = 0.01`, inits `(0.4, 0.0, 0.0, -1.2, -0.5, -4.5)`.
   - *Revised Phase-2 schedule* (`V1_RevisedP2Only` Arm F, `VARIANT_H`, `H_sig` / `VARIANT_H_SIGETA`, `H_sig-Clip`, `CA_ClippedDelta`, `CA_Full` Arm G): changes stride `4 -> 1`, episode length `128 -> 192` (`cap_32_eps = True`, `warm = 12`), AdamW `lr = 0.03`, `eta_l1 = 0.01`, initializations `(0.4, 0.0, 0.0, eta_init=0.22 [raw -1.2 sigmoid], theta=-0.5, rho=-4.5)`, totaling `428.9k` steps (`4.6x` stride-4 steps).
+- **Phase-2 initial values (decoded from the logit/raw inits above):**
+  - *`NeuralBTSP`*: $\lambda_d = 0.917$, $\lambda_e = 0.832$, $\lambda_p = 0.931$, $\eta = 0.08$, $\theta_{\mathrm{plat}} = 0.554$, $\rho = 0.00022$.
+  - *`CA-NeuralBTSP`*: $\lambda_d = 0.599$, $\lambda_e = 0.500$, $\lambda_p = 0.500$, $\eta_k = 0.220$, $\theta_k = 0.474\,\sigma_{\mathrm{nom},k}$, $\rho = 0.00022$.
+  - *Warm-up:* the gate, `q`, and fast weights start updating at zero-based index `t > 4`, so the first five readings of each block are skipped.
 - **Mutable adaptation state (`51` scalars per sensor for $K \ge 2$):** `24` fast weights $\mathbf{w}_{\mathrm{btsp},k}$ + `1` fast bias $b_{\mathrm{btsp},k}$ + `24` eligibility traces $\mathbf{e}_k$ + `1` persistent error $V_{d,k}$ + `1` gated error $q_k$ (`+2` univariate EMA traces when $K = 1$), totaling `28.69 KiB` at $K = 72$ and `34.27 KiB` at $K = 86$ in `float64` (excluding frozen network parameters, covariance filter $(\boldsymbol{\mu}_d, \mathbf{W}_d)$, and univariate buffers). Exact parameter counts: $K^2 + 42K + 3{,}348$ (`NeuralBTSP`), $K^2 + 44K + 3{,}346$ (`CA-NeuralBTSP`), and `3,441` at $K = 1$.
 
 ### Eq. (7) Complete Step-by-Step Algebraic Derivation (Reduced Linear Recursion, Schur Stability, $\dot{\mu}_{\mathrm{crit,lin}}$, $\dot{\mu}_{\mathrm{cap}}$, and Partial $\gamma^*$)
@@ -256,6 +260,75 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 | NeuralBTSP | `m=3` (sens.) | No Plast. | +0.006 | [-0.000, +0.018] | 4/9/2 | 0.249 | 0.498 |
 | NeuralBTSP | `m=3` (sens.) | Delta-Rule | +0.009 | [-0.006, +0.033] | 7/2/6 | 0.701 | 0.701 |
 | NeuralBTSP | `m=3` (sens.) | NLMS | +0.016 | [-0.005, +0.037] | 12/2/1 | 0.0192 | 0.0577 |
+- **Secondary $p$-values kept here instead of the main text (Section V).** The manuscript prints a $p$-value when it supports a main claim; the remaining tests, from the same families indexed above, are:
+
+| Comparison | Outcome | $p$-value |
+| :--- | :--- | :---: |
+| NeuralBTSP, Main-118 | Holdout FPR vs. calibration length (Spearman) | `p = 0.10` |
+| CA-NeuralBTSP vs. Delta-Rule Control, Pooled-35 | Peak weight | `p_Holm < 1e-8` |
+| NeuralBTSP w/o weight bounds | Peak weight | `p_Holm < 1e-7` |
+| Linear peer encoder vs. NeuralBTSP | Ranking | `p_raw = 0.348` |
+| Self-visible encoder vs. peer-only | Phase-1 MSE | `p_raw = 5.8e-11` |
+| Revised schedule + per-channel competition vs. full CA | Test FPR | `p_Holm = 1.0` |
+| Stride-4 CA vs. full CA | Test FPR | `p_Holm = 0.0027` |
+| `H_sig-Clip`, Pooled-35 and switching | Phase-2 training time | `p_Holm < 1e-9` |
+| CA Single-Pop. vs. CA | Ranking; test FPR | `p_Holm = 0.298`; `p_raw = 0.037` |
+| CA vs. `H_sig-Clip`, switching | Return-A and post-fault FPR | `p_raw >= 0.25` |
+| CA w/o competition, switching | Return-A burst | `p_raw <= 0.0117` |
+| Bounded Delta-Rule + global / per-channel competition | Return-A burst | `p_raw = 0.0117` / `0.0020` |
+| Per-channel competition alone vs. CA, switching | Return-B; post-fault FPR | `p_raw = 0.0020`; `0.014` |
+| Per-channel competition alone vs. CA, Pooled-35 | Ranking; holdout FPR | `p_raw >= 0.23`; `0.0015` |
+| Energy blending vs. residual blending | Event recall | `p_Holm = 1.0` |
+| `W_max` sweep, Pooled-35 | Ranking | `p_Holm >= 0.96` |
+| `W_max = 3.75`, NeuralBTSP | Holdout FPR | `p_Holm = 0.031` |
+| Eight score filters | Ranking | `p_Holm >= 0.36` |
+| Damped filter vs. whitening and diagonal scaling, NeuralBTSP | Test FPR | `p_Holm <= 0.014` |
+| Damped filter vs. raw L2 norm | Test FPR (paired) | `p_raw >= 0.58` |
+| Ungated moving threshold, frozen model | Test FPR | `p_raw < 1e-9` |
+| Ungated moving threshold, adaptive models | Ranking | `p_Holm >= 0.235` |
+| Gated moving threshold | Test FPR increase | `p_raw <= 4.6e-6` |
+| Chance level, point vs. contextual streams | pAUC@5% (Mann-Whitney) | `p = 0.984` |
+| BTSP models vs. six deep baselines (`m = 6`), contextual | pAUC@5% (11--15 wins) | `p_Holm <= 0.026` |
+| BTSP models vs. five deep baselines (`m = 13` omnibus), contextual | pAUC@5% | `p_Holm <= 0.017` |
+| Adaptive vs. frozen NeuralBTSP, contextual | Ranking; test FPR | `p_Holm >= 0.49`; `>= 0.23` |
+| Raw norm vs. covariance filter | pAUC@5% contextual; point; pAUC@1% | `p_Holm >= 0.48`; `>= 0.60`; `>= 0.48` |
+| Adaptation gain vs. static $R^2$, Main-118 | Correlation (`r = +0.250`) | `p = 0.0065` |
+- **Results detail kept here instead of the main text (Section V).** These secondary values appeared in earlier drafts and are not in Tables II--VI:
+
+| Section V topic | Detail |
+| :--- | :--- |
+| Main-118 | Macro gain CI uses 10,000 resamples; Delta-Rule Control's peak weight passes 32 on its worst stream. |
+| Tuning-Excluded-131 | Median fault length on MITDB is 367 steps; CICIDS `pAUC@5%`: BTSP variants `0.129`--`0.193`, NLMS `0.242`, chance `0.265`. |
+| Onset and calibration | Onset timing uses seeds `{123, 456}`; the short-calibration streams have a median of `493.5` calibration points and are all SMAP/MSL. |
+| HAI 22.04, 1% FPR margins (seed 42, unrounded) | NeuralBTSP `0.406`; CA-NeuralBTSP, Delta-Rule Control, and NLMS `0.122`--`0.177`. |
+| HAI 22.04, peak weight maxima over three seeds | `2.50` both BTSP variants, `4.29` NLMS, `8.69` Delta-Rule Control, `38.78` RLS. |
+| Peer-mask ablation | Phase-1 MSE falls from `0.1519` to `0.0036`. |
+| Revised schedule + per-channel competition | ReLU rate stalls in `21.1%` of runs. |
+| `W_max` sweep, Pooled-35 | `W_max` in `{1.25, 1.75, 2.5, 3.75}`: CA `0.888`--`0.890`, NeuralBTSP `0.861`--`0.867`; `3.75` trims CA FPR to `0.93%` and raises NeuralBTSP holdout FPR. |
+| Gate slope and rate sweep, Active-11 | FPR shifts by at most `0.06` percentage points; cancellation damps under `0.3%` of NeuralBTSP residuals. |
+| Diagonal scaling vs. damped filter | CA-NeuralBTSP FPR `6.10%`. |
+| Moving threshold | Episode precision rises past `22%` with adaptive predictors. |
+| Competition alone (per channel), Pooled-35 | Ranking `0.887`; holdout FPR `0.84%` vs. `0.73%` for CA-NeuralBTSP. |
+| Contextual streams, 1% FPR | NeuralBTSP (`0.551`) beats `max|z|` (`p_Holm = 0.030`); CA-NeuralBTSP (`0.529`) does not (`p_Holm = 0.056`). |
+| Contextual streams, raw-input norm | L2 norm of all standardized channels scores `0.801` `pAUC@5%`. |
+| Point vs. contextual, CA-NeuralBTSP | Between-class gap `+0.149` `pAUC@5%` (`p_Holm = 0.023`). |
+| Command-channel attribution | Nine strong streams: MSL:F-8, M-2, M-3, M-4, M-5; SMAP:E-10, E-11, F-3, P-1. Telemetry supplies `14.2%` (failing) and `20.5%` (strong); interaction terms average `+0.03%` and `-0.40%` (magnitude `1.1%`--`1.2%`). At most two of 15 beat chance on the failing streams. |
+| Command-channel attribution, unusual commands | From `scripts/diagnose_btsp_contextual_failures.py`: `const_selq_act_anom_mean` is the mean number of binary command channels per stream that were constant on `X_sel`/`X_q` (`std <= 1e-8`) and changed value during a fault, `3.0` on the nine strong and `0.0` on the four failing streams. `ca_s42_cmd_wh_p05_mean` is seed-42 CA-NeuralBTSP `pAUC@5%` from the covariance-filtered command coordinates `1..K-1` alone, with their own causal `X_cal` cutoff: `0.948` strong, `0.511` failing. |
+| Target-aware scoring | Beats `|z_0|` on contextual streams (`p_Holm = 0.017`); on mixed SMAP:T-1, CA-NeuralBTSP absorbs the fault (`0.500` vs. `0.935`). |
+| Sensor coupling | Main-118 gains cover 80 streams. |
+| Main-118, CA-NeuralBTSP vs. NeuralBTSP | Median test FPR is lower for CA-NeuralBTSP (`p_Holm < 1e-6`) although means match. |
+| Onset, ECG | Slower NeuralBTSP softens the step-recall loss on ECG. |
+| Contextual streams, chance test | At 5% FPR neither BTSP variant beats chance (`p_raw >= 0.97`). |
+| Stride-4 CA-NeuralBTSP | Trains three times faster than the full schedule at slight FPR cost. |
+| Slow-ramp probe | Pre-blend outputs ignore a sensor's own perturbation. |
+| Regime switching | All five unmatched baselines burst higher than CA-NeuralBTSP on Return-A (`p_Holm <= 0.032`). |
+| Point streams, target-aware | Mean FPR `9.20%` for CA-NeuralBTSP vs. `4.66%` for Delta-Rule Control (Table VI). |
+| Main-118 timing | Both BTSP models score a stream in under `0.14 s`. |
+| Table II note | Shift-null SD `0.022`--`0.024` (Main-118) and `0.004`--`0.009` (TE-131); 12-point grid gap about `0.005` at 5% and `0.011` at 1% FPR; mean parameters NeuralBTSP / CA `5,481` / `5,536` (Main-118) and `3,808` / `3,816` (TE-131). |
+| Table III note | (a) Global peak weight at most `2.500` for bounded models, `21.43` Delta-Rule, `4.14` NLMS, `40.64` RLS. (b) Holdout FPR `0.43%`--`0.48%` adaptive, `0.00%` static. (c) Shift-null SD `0.021`--`0.031` (Pooled-35) and `0.029`--`0.050` (HAI). |
+| Table V note | Trailing threshold step 16; probe direction counts `n = 22` (zero), `34` (low), `35` (high, also requiring a nonzero median). |
+| Table I note | Warmup omits 12 Main-118 and 85 TE-131 fault intervals; minimum `n_tr` 1,920 and raw `n_te` 2,038. |
+| Table VI note | Chance on the two mixed streams is `0.750`. |
 - **Exact pAUC, Early-64 late-anomaly exclusion & analytical Early-64 expectations** (`scripts/tnnls_revision/r9_revision/metrics_r9.py:61,120,131,157`, `reports/btsp_pass3_audit_checks.json`):
   - *Exact integration parity:* `exact_pauc_er` is unmodified numerically since commit `81b3c23`; vertical zero-width segments at duplicate FPRs are preserved without collapsing prior segments (`tests/experiments/test_pauc_integration.py`). Comparing exact all-threshold Early-64 against the 10-point FPR grid yields a signed mean difference of `+0.0049` (`MAE 0.0075`, max `0.0398`) on Pooled-35 and `+0.0054` (`MAE 0.0112`) on Main-118 NLMS.
   - *Late-anomaly exclusion (`> 64` steps):* In `early_and_stratified_er`, fault observations beyond offset 64 (`[gs+64, ge)`) retain `y_tl == 1` and are **excluded** from the healthy FPR denominator `nom = scores[y_tl == 0]` (never relabeled as normal) and excluded from the truncated event peak `max(scores[gs : min(ge, gs+64)])`. Live perturbation (`+1e6` / `-1e6` on `[gs+64, ge)`) yields exact `0.0` delta on both 10-point grid and exact all-threshold Early-64.
