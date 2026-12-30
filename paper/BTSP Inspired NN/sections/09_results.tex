@@ -8,14 +8,14 @@ Online adaptation prevents frozen-detector failure under drift, yet simpler cont
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.66\columnwidth]{figures/scale_frontier.pdf}
+\includegraphics[width=0.86\columnwidth]{figures/scale_frontier.pdf}
 \caption{Fault ranking ($\mathrm{pAUC}@5\%$) against test FPR (log scale), averaged over three seeds, on Main-118 (circles) and the tuning-excluded cohort (TE, 131 streams; diamonds). Stars mark CA-NeuralBTSP. Upper-left is better.}
 \label{fig:scale_frontier}
 \end{figure}
 
 \input{sections/tab_main_scale.tex}
 
-\subsubsection{Main-118: Adaptation Dominates Architecture} Under drift, adaptation matters far more than backbone depth (Fig.~\ref{fig:scale_frontier}, Table~\ref{tab:main_scale}). Frozen baselines mistake drift for faults (20\%--31\% FPR, below chance), so their recall and F1 reflect constant alarming. Plasticity cuts our network's FPR from 22.8\% to 3.73\% (CA-NeuralBTSP) and 4.48\% (NeuralBTSP). It beats the frozen ablation ($p_{\mathrm{Holm}} < 10^{-3}$) and adds 0.147 macro pAUC@5\% to NeuralBTSP (95\% CI 0.048--0.254, $p_{\mathrm{Holm}} < 10^{-3}$).
+\subsubsection{Main-118: Adaptation Dominates Architecture} Under drift, adaptation matters far more than backbone depth (Fig.~\ref{fig:scale_frontier}, Table~\ref{tab:main_scale}). Frozen baselines mistake drift for faults (20\%--31\% FPR, below chance), so their recall and F1 reflect constant alarming. Plasticity cuts FPR from 22.8\% to 3.73\% (CA) and 4.48\% (NeuralBTSP). It beats the frozen ablation ($p_{\mathrm{Holm}} < 10^{-3}$) and adds 0.147 macro pAUC@5\% to NeuralBTSP (95\% CI 0.048--0.254, $p_{\mathrm{Holm}} < 10^{-3}$).
 
 With adaptation active, architecture adds no Main-118 ranking lead. Neither NLMS nor Delta-Rule differs from CA-NeuralBTSP ($p_{\mathrm{Holm}} = 0.766$), and both average near 2\% FPR. Delta-Rule edges CA-NeuralBTSP by 0.014 macro pAUC@5\% (clustered 95\% CI 0.004--0.023) and beats NeuralBTSP ($p_{\mathrm{Holm}} = 0.038$). Adaptive models clear both Early-64 chance references. CA caps peak weights below Delta-Rule (2.03 vs.\ 4.20), yet outliers widen BTSP FPR tails (Section~\ref{subsec:res_discussion}).
 
@@ -30,12 +30,12 @@ With adaptation active, architecture adds no Main-118 ranking lead. Neither NLMS
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.66\columnwidth]{figures/online_controls_bar.pdf}
+\includegraphics[width=0.85\columnwidth]{figures/online_controls_bar.pdf}
 \caption{Matched online models on Pooled-35: fault ranking ($\mathrm{pAUC}@5\%$), point-wise F1, and peak online weight $\max |\mathbf{W}|$.}
 \label{fig:online_controls}
 \end{figure}
 
-Two controls bound our claims. Bounded Delta-Rule caps weights at 2.38, matches ranking, and improves recall and delay, lacking only competition ($\gamma_t$) for quiet returns (Section~\ref{subsec:res_theory}). Every online predictor also absorbs slow GHL-14 ramps because error minimization tracks gradual drift and faults alike.
+Two controls bound our claims. Bounded Delta-Rule caps weights at 2.38, matches ranking, and improves recall and delay, lacking only competition ($\gamma_t$) for quiet returns (Section~\ref{subsec:res_theory}). Every online predictor also absorbs slow GHL-14 ramps because error minimization tracks drift and faults alike.
 
 \input{sections/tab_online_controls.tex}
 
@@ -61,18 +61,18 @@ Weight bounds~\eqref{eq:milstein_update} prevent rare tail blowups rather than l
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.67\textwidth]{figures/theory_phase_boundary.pdf}
+\includegraphics[width=0.76\textwidth]{figures/theory_phase_boundary.pdf}
 \caption{Slow ramps. (a) Four-channel probe: predicted~\eqref{eq:prop3_mucrit} (solid) vs.\ measured (dashed) internal gate-midpoint boundary between absorption (teal) and gate crossing (purple). (b) Scoring corrections catches GHL-14 ramps but spikes Active-11 FPR.}
 \label{fig:theory_boundary}
 \end{figure*}
 
 \input{sections/tab_theory_ghl.tex}
 
-\subsubsection{Reference Preservation and Retrieval} Quiet returns require preserving a frozen baseline and retrieving it promptly on return. On a ten-seed cycle $A{\to}B{\to}C{\to}\text{Return-}A{\to}\text{Return-}B{\to}\text{Fault}$ ($K=8$, Fig.~\ref{fig:aba_switch}), frozen detection fails throughout $B$, while CA-NeuralBTSP adapts within ten steps. On extended Return-$A$, CA-NeuralBTSP alarms on 0.7\% of the first 100 steps, versus 3.8\% for CA Single-Pop.\ ($p_{\mathrm{raw}} = 0.0039$) and 10.2\% for Bounded Delta-Rule ($p_{\mathrm{raw}} = 0.0020$), with lower post-fault FPR than CA Single-Pop.\ ($p_{\mathrm{raw}} \le 0.0078$).
+\subsubsection{Reference Preservation and Retrieval} Quiet returns require preserving a frozen baseline and retrieving it on return. On a ten-seed cycle $A{\to}B{\to}C{\to}\text{Return-}A{\to}\text{Return-}B{\to}\text{Fault}$ ($K=8$, Fig.~\ref{fig:aba_switch}), frozen detection fails throughout $B$, while CA-NeuralBTSP adapts within ten steps. On extended Return-$A$, CA-NeuralBTSP alarms on 0.7\% of the first 100 steps, versus 3.8\% for CA Single-Pop.\ ($p_{\mathrm{raw}} = 0.0039$) and 10.2\% for Bounded Delta-Rule ($p_{\mathrm{raw}} = 0.0020$), with lower post-fault FPR than CA Single-Pop.\ ($p_{\mathrm{raw}} \le 0.0078$).
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.67\textwidth]{figures/aba_regime_switching.pdf}
+\includegraphics[width=0.73\textwidth]{figures/aba_regime_switching.pdf}
 \caption{Regime switching (10 seeds, $K=8$): $A{\to}B{\to}C{\to}\text{Return-}A{\to}\text{Return-}B{\to}\text{Fault}$. (a) Score ratio to cutoff. (b) Return-$A$ and post-fault FPR ($A{\to}B{\to}A$). (c) First-100-step burst ($A{\to}B{\to}C{\to}A{\to}B$). B-Delta + Global/Ch.\ Comp.\ add $\gamma_t$ or $\gamma_{t,k}$ to Bounded Delta-Rule.}
 \label{fig:aba_switch}
 \end{figure*}
@@ -98,24 +98,24 @@ Large-scale suites bound this gain. On TE-131, Cauchy lifts CA on every dataset 
 
 \input{sections/tab_point_contextual.tex}
 
-Both BTSP models beat five of seven static baselines on contextual faults ($p_{\mathrm{Holm}} \le 0.0056$; NCAD and PCA-LinPred-LN $p_{\mathrm{Holm}} = 0.051$), yet trail chance (0.848) and match controls ($p_{\mathrm{Holm}} \ge 0.192$). Adaptation mainly lowers FPR: contextual FPR drops to 0.63\% for CA and point FPR falls to 6.84\% ($p_{\mathrm{Holm}} = 0.025$), where three short-calibration SMAP streams averaging 75.75\% FPR explain the gap over Delta-Rule (0.58\% vs.\ 0.61\% on the rest).
+Both BTSP models beat five of seven static baselines on contextual faults ($p_{\mathrm{Holm}} \le 0.0056$; NCAD and PCA-LinPred-LN $p_{\mathrm{Holm}} = 0.051$), yet trail chance (0.848) and match controls ($p_{\mathrm{Holm}} \ge 0.192$). Adaptation mainly lowers FPR: contextual FPR drops to 0.63\% for CA and point FPR falls to 6.84\% ($p_{\mathrm{Holm}} = 0.025$), where three short-calibration SMAP streams (75.75\% mean FPR) explain the gap over Delta-Rule (0.58\% vs.\ 0.61\% elsewhere).
 
 \subsubsection{Command-Channel Attribution and Target-Aware Scoring} Decomposing the joint score explains why four contextual streams fail across nearly all detectors (MSL:F-7, SMAP:G-1, SMAP:E-13, SMAP:A-3). Splitting $\mathbf{u}_t = (\mathbf{u}_c, \mathbf{u}_b)$ into telemetry ($c$) and commands ($b$) with $\mathbf{A} = \mathbf{W}_d^2$ gives $s_t^2 = \mathbf{u}_c^\top \mathbf{A}_{cc}\mathbf{u}_c + 2\mathbf{u}_c^\top \mathbf{A}_{cb}\mathbf{u}_b + \mathbf{u}_b^\top \mathbf{A}_{bb}\mathbf{u}_b$. On the top 5\% of healthy steps, commands supply 85.8\% of the score on failing streams and 79.9\% on the nine strong streams (0.863--1.000), with negligible cross-term share. Two intermediate streams sit just below chance: SMAP:E-12 (0.784) and SMAP:A-4 (0.811). Strong streams average 3.0 validation-constant command flips during faults versus 0.0 on failing streams (command-term ranking 0.948 vs.\ 0.511, seed 42), so joint scoring succeeds mainly when unusual commands accompany faults.
 
-Scoring telemetry alone rescues the failing four for CA (0.485 to 0.877; chance 0.829) while easing the strong nine to 0.890 (Table~\ref{tab:point_contextual}). Contextual ranking reaches 0.893 without significant gain over joint scoring or chance ($p_{\mathrm{raw}} \ge 0.094$), while recall drops to 0.456. Target-aware scoring aids Delta-Rule, weakens contextual NeuralBTSP and the frozen model, and lifts point ranking ($p_{\mathrm{Holm}} \le 0.022$) at higher FPR; unfiltered $s_t^{\mathrm{raw}}$ hurts failing streams and point FPR ($p_{\mathrm{Holm}} \le 0.038$).
+Scoring telemetry alone rescues the failing four for CA (0.485 to 0.877; chance 0.829) while the strong nine ease to 0.890 (Table~\ref{tab:point_contextual}). Contextual ranking reaches 0.893 without significant gain over joint scoring or chance ($p_{\mathrm{raw}} \ge 0.094$), while recall drops to 0.456. Target-aware scoring aids Delta-Rule, weakens contextual NeuralBTSP and the frozen model, and lifts point ranking ($p_{\mathrm{Holm}} \le 0.022$) at higher FPR; raw $s_t^{\mathrm{raw}}$ hurts failing streams and point FPR ($p_{\mathrm{Holm}} \le 0.038$).
 
 \subsubsection{Unsupervised Binary Compression Across Mixed-Type Domains} Training-only binary compression removes channel labels and partially mitigates single-sensor Cauchy interference. Across SMAP ($K = 25 \to 7$) and MSL ($K = 55 \to 12$), BinPCA preserves telemetry on all 53 streams. On Table~\ref{tab:point_contextual}'s 51 pure-class streams, resolvent-$L_2$ BinPCA lifts CA contextual ranking to 0.848 (failing four to 0.665) at 0.958 point ranking. Across all 53 streams (adding two mixed), CA rises from 0.906 to 0.928. Under Cauchy scoring, BinPCA lifts all 53 streams from 0.883 to 0.906 (MSL 0.831 to 0.890). It cuts p95 FPR nearly fourfold vs.\ raw $L_2$ (6.62\% vs.\ 24.84\%) and widens CA's lead over NLMS (0.906 vs.\ 0.816).
 
-We tested this training-only rule on two additional mixed-binary benchmark domains ($G = 2$). On HAI 22.04 ($K = 86 \to 63$, nearly 2$\times$ faster), Cauchy BinPCA holds 0.909 pAUC@5\% and lifts pAUC@1\% to 0.714. It catches 45.3 attacks (43.6 s delay, 0.58\% FPR), while resolvent $L_2$ rises to 0.869. On 72-channel CICIDS ($K = 72 \to 59$), Cauchy BinPCA lifts CA pAUC@5\% from 0.201 (raw $L_2$) and 0.257 (raw Cauchy) to 0.278. Early-64 more than doubles over raw $L_2$ to 0.205 at 0.50\% FPR, though pAUC@1\% drops to 0.078 (ER 0.077). Ranking trails Delta-Rule (0.296) and NLMS (0.299).
+We tested this training-only rule on two extra mixed-binary domains ($G = 2$). On HAI 22.04 ($K = 86 \to 63$, nearly 2$\times$ faster), Cauchy BinPCA holds 0.909 pAUC@5\% and lifts pAUC@1\% to 0.714. It catches 45.3 attacks (43.6 s delay, 0.58\% FPR), while resolvent $L_2$ rises to 0.869. On 72-channel CICIDS ($K = 72 \to 59$), Cauchy BinPCA lifts CA pAUC@5\% from 0.201 (raw $L_2$) and 0.257 (raw Cauchy) to 0.278. Early-64 more than doubles over raw $L_2$ to 0.205 at 0.50\% FPR, though pAUC@1\% drops to 0.078 (ER 0.077). Ranking trails Delta-Rule (0.296) and NLMS (0.299).
 
 \subsection{Efficiency, Stalled Learning, and Sensor Coupling}
 \label{subsec:res_audit}
 
-Inference fits real-time budgets, sigmoid rates stop stalls, and peer prediction requires coupled sensors. On 86-channel HAI, NeuralBTSP takes 183~$\mu$s/step (5.6$\times$ faster than RLS), CA 422~$\mu$s, and NLMS 28~$\mu$s. Main-118 fitting averages 11.1 s and 33.4 s. Sigmoid rates end ReLU stalls (0.0\% vs.\ 32.2\% Main-118, 37.9\% TE-131). Gains track static predictability $R^2_{\mathrm{st}}$ ($r = +0.224$, $p = 0.015$ NeuralBTSP; $r = +0.191$, $p = 0.039$ CA), and Metro recall is zero.
+Inference fits real-time budgets, sigmoid rates end stalls, and peer prediction needs coupled sensors. On 86-channel HAI, NeuralBTSP takes 183~$\mu$s/step (5.6$\times$ faster than RLS), CA 422~$\mu$s, and NLMS 28~$\mu$s. Main-118 fitting averages 11.1 s and 33.4 s. Sigmoid rates end ReLU stalls (0.0\% vs.\ 32.2\% Main-118, 37.9\% TE-131). Gains track static predictability $R^2_{\mathrm{st}}$ ($r = +0.224$, $p = 0.015$ NeuralBTSP; $r = +0.191$, $p = 0.039$ CA), and Metro recall is zero.
 
 \subsection{Continual-Learning Synthesis and Limitations}
 \label{subsec:res_discussion}
 
 Viewed as continual learning, non-stationary monitoring hinges on four functions: controlling what fast weights learn, preserving a frozen baseline, retrieving it on return, and preserving fault signal during scoring. NeuralBTSP suits long attacks where F1 matters; CA or hard-clipped $\text{H}_{\mathrm{sig}}$-Clip suits low FPR and quiet returns.
 
-Bounded weights still do not guarantee low FPR. On Table~\ref{tab:main_scale}'s Main-118 checkpoints, seven outliers lift CA p95 FPR to 16.25\% (vs.\ 4.33\% Delta-Rule, 4.10\% NLMS), and eight above 10\% lift NeuralBTSP to 26.80\%; four CA outliers reflect calibration shift and three SMAP streams hit~\eqref{eq:capacity_bound}. On unified refits comparing scoring heads, resolvent p95 FPR is 15.53\% and Cauchy cuts it to 9.82\%. Limits remain: $\operatorname{asinh}$ is unablated,~\eqref{eq:spectral_filter} assumes stationary covariance, commands mask contextual faults, wearables favor $L_2$, switching is synthetic, HAI is one plant ($G = 1$), ECG dominates TE-131, baseline BTSP trails chance on CICIDS, and uncoupled sensors, coordinated shifts, spikes, ramps, and post-onset tracking remain open.
+Bounded weights do not guarantee low FPR. On Table~\ref{tab:main_scale}'s Main-118 checkpoints, seven outliers lift CA p95 FPR to 16.25\% (vs.\ 4.33\% Delta-Rule, 4.10\% NLMS), and eight above 10\% lift NeuralBTSP to 26.80\%; four CA outliers reflect calibration shift and three SMAP streams hit~\eqref{eq:capacity_bound}. On unified refits comparing scoring heads, resolvent p95 FPR is 15.53\% and Cauchy cuts it to 9.82\%. Limits remain: $\operatorname{asinh}$ is unablated,~\eqref{eq:spectral_filter} assumes stationary covariance, commands mask contextual faults, wearables favor $L_2$, switching is synthetic, HAI is one plant ($G = 1$), ECG dominates TE-131, baseline BTSP trails chance on CICIDS, and uncoupled sensors, shared shifts, spikes, ramps, and post-onset tracking remain open.

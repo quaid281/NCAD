@@ -8,7 +8,7 @@ At each step, the monitor reads $\mathbf{x}_t \in \mathbb{R}^K$ and decides imme
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.78\textwidth]{figures/neural_btsp_architecture.pdf}
+\includegraphics[width=0.83\textwidth]{figures/neural_btsp_architecture.pdf}
 \caption{NeuralBTSP and CA-NeuralBTSP. (a) A peer encoder ($\mathbf{M}_{kk}=0$) feeds frozen ($\mathbf{W}_{\mathrm{base}}$) and fast ($\mathbf{W}_{\mathrm{btsp}}(t)$) readouts; $\mathbf{W}_d$ scores the blended error, then gate $g_{\mathrm{plat}}$ updates fast weights. (b) Three controls switched from global to per-sensor in CA-NeuralBTSP: competition, slow-error threshold, and sigmoid rate.}
 \label{fig:neural_btsp_arch}
 \end{figure*}

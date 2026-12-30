@@ -5,7 +5,7 @@ Reliable continual anomaly detection under drift requires balancing three compet
 
 Its gains lie in memory control, bounded capacity, and scoring. Bounded updates ($\pm 2.5$) prevent blowups; competition cuts CA's Return-$A$ burst to 0.7\% vs.\ 3.8\% (single-readout) and 10.2\% (Bounded Delta-Rule), with the full circuit improving later returns. On pre-specified HAI, NeuralBTSP catches 43.3 attacks vs.\ 42.0 for RLS at 5.6$\times$ lower latency and doubles F1; RLS leads baseline pAUC@5\% (0.909 vs.\ 0.870). Follow-up audits show $O(K)$ Cauchy scoring cuts Main-118 tail FPR and lifts plant detection across adaptive models via logarithmic compression rather than diagonal weighting alone. On HAI, CA reaches 0.911 pAUC@5\% (44.0 attacks, 0.55\% FPR). Matched Cauchy-RLS (0.905) and Cauchy-NLMS (0.903) catch 48.0 attacks at higher FPR. Training-only BinPCA partially mitigates command dominance across SMAP/MSL and HAI (45.3 attacks), and lifts CICIDS pAUC@5\% while trailing Delta-Rule and NLMS and trading pAUC@1\%.
 
-Three limits remain: adaptive models absorb GHL-14 ramps, contextual spacecraft ranking trails chance (BinPCA needs prospective tests), and bounded weights do not guarantee low FPR on one plant ($G = 1$). Future work targets post-onset tracking, multi-plant tests ($G \ge 2$), and real switching.
+Three limits remain: adaptive models absorb GHL-14 ramps, contextual spacecraft ranking trails chance (BinPCA needs prospective tests), and bounded weights do not guarantee low FPR ($G = 1$ plant). Future work targets post-onset tracking, multi-plant tests ($G \ge 2$), and real switching.
 
 \section*{Acknowledgment}
 We thank the mTSBench and HAI benchmark maintainers.
