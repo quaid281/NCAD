@@ -66,7 +66,7 @@ Weight bounds protect against rare failures; they do not improve typical runs. W
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/aba_regime_switching.pdf}
-\caption{Regime switching (10 seeds, $K=8$): $A{\to}B{\to}C{\to}\text{Ret.\ }A{\to}\text{Ret.\ }B{\to}\text{Fault}$. (a) Score ratio to cutoff across all six stages. (b) First-100-step bursts from the same run when $A$ (frozen predictor) and $B$ (overwritten fast weights) recur; B-Delta + Global/Ch.\ Comp.\ add $\gamma_t$ or $\gamma_{t,k}$.}
+\caption{Regime switching (10 seeds, $K=8$): $A{\to}B{\to}C{\to}A{\to}B{\to}\text{Fault}$. (a) Score ratio to cutoff across all six stages. (b) First-100-step false-alarm burst when Mode $A$ returns: keeping a frozen predictor without competition still bursts (10.2\%), whereas adding the competition gate ($\gamma_t$ or $\gamma_{t,k}$) cuts it to 0.8\%, matching CA-NeuralBTSP (0.7\%).}
 \label{fig:aba_switch}
 \end{figure*}
 

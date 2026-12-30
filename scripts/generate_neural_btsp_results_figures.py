@@ -530,7 +530,7 @@ def build_fig3_real_plant_traces(preview_dir: Path | None = None) -> None:
 
 
 def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
-    """Create Fig. 4 (full-width 7.16 in): matched 2-panel A->B->C->A->B->Fault contrast."""
+    """Create Fig. 4 (full-width 7.16 in): A->B->C->A->B->Fault trace + 5-bar Ret.-A proof."""
     mr = json.loads((ROOT / "reports" / "btsp_t3_switching_seeded.json").read_text(encoding="utf-8"))
     comp = json.loads((ROOT / "reports" / "btsp_postfix_switching_companions.json").read_text(encoding="utf-8"))
 
@@ -549,9 +549,9 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
         return s.rolling(3, center=True, min_periods=1).max().to_numpy()
 
     _apply_ieee_style()
-    fig = plt.figure(figsize=(IEEE_FULL_W, 1.80))
-    ax1 = fig.add_axes([0.056, 0.175, 0.454, 0.605])
-    ax2 = fig.add_axes([0.662, 0.175, 0.332, 0.605])
+    fig = plt.figure(figsize=(IEEE_FULL_W, 1.82))
+    ax1 = fig.add_axes([0.056, 0.180, 0.452, 0.595])
+    ax2 = fig.add_axes([0.708, 0.180, 0.286, 0.595])
 
     style_subtle_grid(ax1, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
     for x0, x1, col, al in (
@@ -565,21 +565,21 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
         ax1.axvspan(x0, x1, color=col, alpha=al, zorder=0)
 
     ax1.axhline(1.0, color="#333333", ls=":", lw=0.95, zorder=2, label=r"Cutoff ($\tau_{99.5}$)")
-    ax1.plot(steps_main, _med_curve(traj_main, "NoPlast"), color="#8a8a8a", ls="--", lw=0.90, zorder=2, label="No Plast.")
+    ax1.plot(steps_main, _med_curve(traj_main, "NoPlast"), color="#8a8a8a", ls="--", lw=0.90, zorder=2, label="Frozen (No Plast.)")
     ax1.plot(steps_comp, _med_curve(traj_comp, "CA_SinglePop"), color=SUNSET_RAMP[2], lw=1.05, alpha=0.95, zorder=3, label="CA Single-Pop.")
     ax1.plot(steps_comp, _med_curve(traj_comp, "Hsig_Clip"), color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.10, alpha=0.95, zorder=4, label=r"$\mathrm{H}_{\mathrm{sig}}$-Clip")
     ax1.plot(steps_main, _med_curve(traj_main, "CA_NeuralBTSP"), color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.30, zorder=5, label="CA-NeuralBTSP")
 
-    lbl_box = {"boxstyle": "round,pad=0.14", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.88}
+    lbl_box = {"boxstyle": "round,pad=0.14", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.90}
     for xp, txt, col in (
-        (400, "A", "#333333"),
-        (1300, "B", "#235c61"),
-        (2300, "C", "#7a4c18"),
-        (3300, "Ret. A\n(ref.)", "#4e2e6b"),
-        (4300, "Ret. B\n(overwr.)", "#235c61"),
+        (400, "Mode\nA", "#333333"),
+        (1300, "Mode\nB", "#235c61"),
+        (2300, "Mode\nC", "#7a4c18"),
+        (3300, "Back to A\n(frozen ref.)", "#4e2e6b"),
+        (4300, "Back to B\n(overwr.)", "#235c61"),
         (5320, "Faults", "#8f2424"),
     ):
-        ax1.text(xp, 7.62, txt, ha="center", va="top", fontsize=6.7, fontweight="bold", color=col, bbox=lbl_box, zorder=6)
+        ax1.text(xp, 7.62, txt, ha="center", va="top", fontsize=6.4, fontweight="bold", color=col, bbox=lbl_box, zorder=6)
 
     ax1.set_xlim(0, 5799)
     ax1.set_ylim(0.0, 7.95)
@@ -588,46 +588,61 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ax1.set_yticks([0, 2, 4, 6])
     ax1.set_xlabel("Streaming Step t")
     ax1.set_ylabel(r"Score $s_t / \tau_{99.5}$ (10-seed med.)")
-    _place_tight_top_legend(ax1, ncol=3, y_anchor=1.015, columnspacing=0.45, handletextpad=0.24, handlelength=1.05, fontsize=6.8)
-    ax1.set_title(r"(a) Multi-Regime Trajectory ($A\!\to\!B\!\to\!C\!\to\!A\!\to\!B\!\to\!\mathrm{Fault}$)", pad=23)
+    _place_tight_top_legend(ax1, ncol=3, y_anchor=1.015, columnspacing=0.45, handletextpad=0.22, handlelength=1.05, fontsize=6.7)
+    ax1.set_title(r"(a) Multi-Regime Trace ($A\!\to\!B\!\to\!C\!\to\!A\!\to\!B\!\to\!\mathrm{Fault}$)", pad=23)
 
-    bar_models = [
-        ("TrueSinglePop", "True Single-Pop."),
-        ("BoundedDeltaFWP", "Bounded Delta-Rule"),
-        ("BoundedDeltaFWP_CompGlobal", "B-Delta + Global Comp."),
-        ("BoundedDeltaFWP_CompPerCh", "B-Delta + Ch. Comp."),
-        ("NoCompetition", "No Competition"),
-        ("OnlineLOO_NLMS", "Online LOO NLMS"),
-        ("BoundedRefNLMS", "BoundedRef NLMS"),
-        ("CA_SinglePop", "CA Single-Pop."),
-        ("NeuralBTSP", "NeuralBTSP"),
-        ("CA_NeuralBTSP", "CA-NeuralBTSP"),
-        ("Hsig_Clip", r"$\mathrm{H}_{\mathrm{sig}}$-Clip"),
+    # Panel (b): 5-bar causal staircase isolating predictor competition on Return to Mode A
+    bar_specs = [
+        ("BoundedDeltaFWP", "Bounded Delta-Rule\n(frozen ref., no gate)", SUNSET_RAMP[2], SUNSET_LOW_PLATEAU),
+        ("CA_SinglePop", "CA Single-Pop.\n(no frozen ref.)", "#b0b0b0", "#555555"),
+        ("BoundedDeltaFWP_CompGlobal", "B-Delta + Global Gate\n(shared competition)", CHURKIN_PURPLE_TEAL_FILLS[2], CHURKIN_PURPLE_TEAL_EDGES[2]),
+        ("BoundedDeltaFWP_CompPerCh", "B-Delta + Per-Sensor Gate\n(per-channel comp.)", CHURKIN_PURPLE_TEAL_FILLS[2], CHURKIN_PURPLE_TEAL_EDGES[2]),
+        ("CA_NeuralBTSP", "CA-NeuralBTSP\n(full dual-memory)", CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0]),
     ]
-    yp = np.arange(len(bar_models))
-    bh = 0.38
+    yp = np.arange(len(bar_specs))
+    vals = [100.0 * float(abc_agg.loc[m, "return_a_burst100_fpr_mean"]) for m, _, _, _ in bar_specs]
 
     style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
-    abc_ret_a = [100.0 * float(abc_agg.loc[m, "return_a_burst100_fpr_mean"]) for m, _ in bar_models]
-    abc_ret_b = [100.0 * float(abc_agg.loc[m, "return_b_burst100_fpr_mean"]) for m, _ in bar_models]
-
-    ax2.barh(yp + bh / 2.0, abc_ret_a, height=bh, color=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.72, label="Ret.-A (frozen ref.)", zorder=3)
-    ax2.barh(yp - bh / 2.0, abc_ret_b, height=bh, color=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, lw=0.72, label="Ret.-B (overwritten)", zorder=3)
-    for i, (ra, rb) in enumerate(zip(abc_ret_a, abc_ret_b)):
-        is_ours = i >= len(bar_models) - 2
+    for i, ((_, _, fc, ec), v) in enumerate(zip(bar_specs, vals)):
+        ax2.barh(i, v, height=0.60, color=fc, edgecolor=ec, lw=0.85, zorder=3)
+        is_ours = i >= 3
         fw = "bold" if is_ours else "normal"
-        ax2.text(44.2, i, f"{ra:.1f}%", va="center", ha="right", fontsize=6.7, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
-        ax2.text(55.6, i, f"{rb:.1f}%", va="center", ha="right", fontsize=6.7, fontweight=fw, color=SUNSET_RAMP[2] if not is_ours else SUNSET_LOW_PLATEAU, zorder=5)
+        txt_col = CHURKIN_PURPLE_TEAL_EDGES[0] if i == 4 else (CHURKIN_PURPLE_TEAL_EDGES[2] if i == 3 else "#222222")
+        ax2.text(v + 0.30, i, f"{v:.1f}%", va="center", ha="left", fontsize=7.0, fontweight=fw, color=txt_col, zorder=5)
+
+    ax2.annotate(
+        "Adding gate cuts\nburst 10.2% to 0.8%",
+        xy=(2.95, 3.0),
+        xytext=(5.45, 2.95),
+        fontsize=6.5,
+        fontweight="bold",
+        color=CHURKIN_PURPLE_TEAL_EDGES[2],
+        ha="left",
+        va="center",
+        bbox=lbl_box,
+        arrowprops={"arrowstyle": "->", "color": CHURKIN_PURPLE_TEAL_EDGES[2], "lw": 0.90, "shrinkA": 1, "shrinkB": 2},
+        zorder=6,
+    )
 
     ax2.set_yticks(yp)
-    ax2.set_yticklabels([lbl for _, lbl in bar_models], fontsize=6.9)
+    ax2.set_yticklabels([lbl for _, lbl, _, _ in bar_specs], fontsize=6.5)
     ax2.yaxis.set_minor_locator(plt.NullLocator())
-    ax2.set_xlim(0.0, 56.8)
-    ax2.set_xticks([0, 10, 20, 30])
-    ax2.set_ylim(-0.56, len(bar_models) - 0.44)
-    ax2.set_xlabel("First-100-Step Return Burst FPR (%, lower better)")
-    _place_tight_top_legend(ax2, ncol=2, x_anchor=0.48, y_anchor=1.03, columnspacing=0.40, handletextpad=0.22, handlelength=0.90, fontsize=6.8)
-    ax2.set_title(r"(b) Return Bursts (Same $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B$ Run)", pad=20)
+    ax2.set_xlim(0.0, 12.8)
+    ax2.set_xticks([0, 3, 6, 9, 12])
+    ax2.set_xticklabels(["0%", "3%", "6%", "9%", "12%"])
+    ax2.set_ylim(-0.55, len(bar_specs) - 0.45)
+    ax2.set_xlabel("False Alarms in First 100 Steps Back in A")
+    ax2.text(
+        0.34,
+        1.055,
+        "Lower is better (10-seed mean, same run as (a))",
+        transform=ax2.transAxes,
+        ha="center",
+        va="bottom",
+        fontsize=6.7,
+        color="#444444",
+    )
+    ax2.set_title("(b) False-Alarm Burst When Mode A Returns", x=0.34, pad=23)
 
     _save_tight_fig_bundle(fig, "aba_regime_switching", preview_dir=preview_dir)
     plt.close(fig)
