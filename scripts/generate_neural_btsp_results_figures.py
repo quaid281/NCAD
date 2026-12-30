@@ -5,14 +5,11 @@ Exports tight, zero-side-whitespace IEEE `.svg` and `.pdf` figures into
 `paper/BTSP Inspired NN/figures/` following Dr. Andrey Churkin's Principles of
 Beautiful Figures (`ieee_vector_style.py`):
   - Fig. 2 (single-column 3.50 in): `scale_frontier.{svg,pdf}`
-      Large-scale pAUC@5% vs. Test FPR (%) frontier on Archive-118 (n=118)
+      Large-scale pAUC@5% vs. Test FPR (%) frontier on Main-118 (n=118)
       and Tuning-Excluded-131 (n=131).
-  - Fig. 3 (single-column 3.50 in): `online_controls_bar.{svg,pdf}`
-      Canonical matched online-adaptive controls on Pooled-35
-      unseen streams (8 methods) comparing pAUC@5%, Point-wise F1, and max|W|.
-  - Fig. 3 (full-width 7.16 in): `theory_phase_boundary.{svg,pdf}`
-      (a) Approximate linearized slow-ramp internal-voltage boundary vs. empirical.
-      (b) Matched persistent-error trajectories at fixed eta=0.12 (slow vs. steep vs. frozen).
+  - Fig. 3 (full-width 7.16 in): `real_plant_traces.{svg,pdf}`
+      (a) Real slow-ramp fault absorbed on GHL plant (heater temp. + score).
+      (b) Real 86-sensor SCADA attack detected on HAI 22.04 (Frozen vs. CA).
   - Fig. 4 (full-width 7.16 in): `aba_regime_switching.{svg,pdf}`
       Controlled A->B->C->A->B->Fault stability-plasticity contrast (trajectory +
       matched Ret.-A vs. Ret.-B first-100-step bursts).
@@ -351,232 +348,184 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
     plt.close(fig)
 
 
-def build_fig3_online_controls(preview_dir: Path | None = None) -> None:
-    """Create Fig. 3 (single-column 3.50 in): Pooled-35 matched online controls."""
-    with open(ROOT / "reports" / "tnnls_rev_pooled35_summary.json", "r", encoding="utf-8") as fh:
-        p35_sum = json.load(fh)
-    onl_m = pd.DataFrame(p35_sum["overall_stream_mean"]).set_index("arm")
-    for t3_path in (
-        ROOT / "reports" / "btsp_t3_nbtsp_sigmoid_pooled35.csv",
-        ROOT / "reports" / "btsp_t3_delta_matched_pooled35.csv",
-    ):
-        if t3_path.exists():
-            t3_df = pd.read_csv(t3_path)
-            t3_s = t3_df.groupby(["arm", "stream"], as_index=False).mean(numeric_only=True)
-            t3_m = t3_s.groupby("arm").mean(numeric_only=True)
-            for arm_k in t3_m.index:
-                if arm_k in onl_m.index:
-                    for col in ("exact_pauc_05", "f1", "max_abs_w"):
-                        onl_m.loc[arm_k, col] = float(t3_m.loc[arm_k, col])
+def build_fig3_real_plant_traces(preview_dir: Path | None = None) -> None:
+    """Create Fig. 3 (full-width 7.16 in): real GHL slow-ramp absorption + HAI plant attack."""
+    data = json.loads((ROOT / "reports" / "btsp_fig3_real_traces.json").read_text(encoding="utf-8"))
+    ghl = data["ghl"]
+    hai = data["hai"]
+
+    tg = np.asarray(ghl["t_rel"], dtype=float)
+    mg = (tg >= -200.0) & (tg <= 940.0)
+    tg = tg[mg]
+    y_true = np.asarray(ghl["y_true"], dtype=float)[mg]
+    y_frz = np.asarray(ghl["y_frozen"], dtype=float)[mg]
+    y_adp = np.asarray(ghl["y_adapted"], dtype=float)[mg]
+    # Exact blended prediction matching CA-NeuralBTSP's scored residual d_eff
+    d_st = y_true - y_frz
+    d_pl = y_true - y_adp
+    z_mix = np.clip(6.0 * (d_st * d_st - d_pl * d_pl), -40.0, 40.0)
+    mix_g = 1.0 / (1.0 + np.exp(-z_mix))
+    y_eff = (1.0 - mix_g) * y_frz + mix_g * y_adp
+    r_ca_g = np.asarray(ghl["ratio_ca"], dtype=float)[mg]
+    r_frz_g = np.asarray(ghl["ratio_frozen"], dtype=float)[mg]
+    g_dur = float(ghl["fault_dur"])
+
+    th = np.asarray(hai["t_rel"], dtype=float)
+    mh = (th >= -140.0) & (th <= float(hai["attack_dur"]) + 140.0)
+    th = th[mh]
+    r_frz_h = np.asarray(hai["ratio_frozen"], dtype=float)[mh]
+    r_res_h = np.asarray(hai["ratio_resolvent"], dtype=float)[mh]
+    r_cau_h = np.asarray(hai["ratio_cauchy"], dtype=float)[mh]
+    h_dur = float(hai["attack_dur"])
 
     _apply_ieee_style()
-    fig, ax = plt.subplots(figsize=(IEEE_COL_W, 2.02))
-    fig.subplots_adjust(left=0.415, right=0.988, top=0.835, bottom=0.175)
-    style_subtle_grid(ax, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
+    fig = plt.figure(figsize=(IEEE_FULL_W, 2.02))
+    # Left: two x-aligned strips spanning exact same vertical box [0.160, 0.800] as ax2
+    ax1_top = fig.add_axes([0.062, 0.445, 0.422, 0.355])
+    ax1_bot = fig.add_axes([0.062, 0.160, 0.422, 0.250], sharex=ax1_top)
+    # Right: full-height HAI 22.04 attack score panel
+    ax2 = fig.add_axes([0.562, 0.160, 0.432, 0.640])
 
-    arm_order = [
-        ("OnlinePAST_PCA", "Online PAST-PCA"),
-        ("OnlineLOO_RLS", "Online LOO RLS"),
-        ("BoundedRefNLMS", "BoundedRef NLMS"),
-        ("OnlineLOO_NLMS", "Online LOO NLMS"),
-        ("NeuralDeltaFWP", "Delta-Rule Control"),
-        ("BoundedDeltaFWP", "Bounded Delta-Rule Control"),
-        ("NeuralBTSP", "NeuralBTSP"),
-        ("CA_NeuralBTSP", "CA-NeuralBTSP"),
-    ]
-    y_pos = np.arange(len(arm_order))
-    pauc_vals = [float(onl_m.loc[k, "exact_pauc_05"]) for k, _ in arm_order]
-    f1_vals = [float(onl_m.loc[k, "f1"]) for k, _ in arm_order]
-    maxw_vals = [float(onl_m.loc[k, "max_abs_w"]) for k, _ in arm_order]
+    lbl_box = {"boxstyle": "round,pad=0.14", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.90}
 
-    bar_h = 0.34
-    y_off = 0.19
-    ax.barh(
-        y_pos + y_off,
-        pauc_vals,
-        height=bar_h,
-        color=CHURKIN_PURPLE_TEAL_FILLS[2],
-        edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2],
-        lw=0.75,
-        label="pAUC@5%",
-        zorder=3,
-    )
-    ax.barh(
-        y_pos - y_off,
-        f1_vals,
-        height=bar_h,
-        color=CHURKIN_PURPLE_TEAL_FILLS[0],
-        edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0],
-        lw=0.75,
-        label="Point-wise F1",
-        zorder=3,
-    )
+    # --- Panel (a) top: real GHL heater temperature & predictions ---
+    style_subtle_grid(ax1_top, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
+    ax1_top.axvspan(0.0, g_dur, color="#fdebe8", alpha=0.90, zorder=0)
+    ax1_top.fill_between(tg, y_frz, y_true, where=(tg >= 0.0) & (tg <= g_dur), color=CHURKIN_PURPLE_TEAL_FILLS[0], alpha=0.09, zorder=1)
+    ax1_top.plot(tg, y_frz, color="#7e7e7e", ls="--", lw=1.25, zorder=2, label="Frozen pred.")
+    ax1_top.plot(tg, y_true, color="#1f1f1f", lw=1.85, zorder=3, label="Actual sensor")
+    ax1_top.plot(tg, y_eff, color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.20, ls=(0, (4.0, 1.4)), zorder=4, label="CA-NeuralBTSP pred.")
 
-    x_pauc, x_f1, x_mw = 1.24, 1.52, 1.84
-    hdr_y = len(arm_order) - 0.36
-    ax.text(x_pauc, hdr_y, "pAUC", va="bottom", ha="right", fontsize=6.4, color=CHURKIN_PURPLE_TEAL_EDGES[2], clip_on=False)
-    ax.text(x_f1, hdr_y, "F1", va="bottom", ha="right", fontsize=6.4, color=CHURKIN_PURPLE_TEAL_EDGES[0], clip_on=False)
-    ax.text(x_mw, hdr_y, r"$\max|\mathbf{W}|$", va="bottom", ha="right", fontsize=6.4, color="#222222", clip_on=False)
-
-    for idx, (pauc_v, f1_v, mw_v) in enumerate(zip(pauc_vals, f1_vals, maxw_vals)):
-        is_ours = idx >= len(arm_order) - 2
-        fw = "bold" if is_ours else "normal"
-        ax.text(x_pauc, idx, f"{pauc_v:.3f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[2], zorder=5)
-        ax.text(x_f1, idx, f"{f1_v:.3f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
-        ax.text(x_mw, idx, f"{mw_v:.2f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color="#222222", zorder=5)
-
-    ax.set_yticks(y_pos)
-    ax.set_yticklabels([lbl for _, lbl in arm_order], fontsize=6.7)
-    ax.yaxis.set_minor_locator(plt.NullLocator())
-    ax.set_xlim(0.0, 1.89)
-    ax.set_xticks([0.0, 0.25, 0.50, 0.75])
-    ax.set_xticklabels(["0.00", "0.25", "0.50", "0.75"])
-    ax.set_ylim(-0.56, len(arm_order) - 0.44)
-    ax.set_xlabel("Score on Pooled-35 Streams")
-    _place_tight_top_legend(ax, ncol=2, x_anchor=0.38, y_anchor=1.10, columnspacing=0.85, handletextpad=0.28, fontsize=7.1)
-
-    _save_tight_fig_bundle(fig, "online_controls_bar", preview_dir=preview_dir)
-    plt.close(fig)
-
-
-def _rollout_4ch_ramp_trace(mu_dot: float, eta: float) -> np.ndarray:
-    """Run exact 4-channel slow-ramp probe rollout from Eq. (7) and return V_d RMS trace."""
-    k_ch, d_ca3, horizon, w_max = 4, 8, 160, 2.5
-    lam_d, lam_p, theta, rho, lam_e = 0.90, 0.92, 0.40, 0.002, 0.80
-    e = np.zeros((k_ch, d_ca3), dtype=np.float64)
-    w_pl = np.zeros((k_ch, d_ca3), dtype=np.float64)
-    vd = np.zeros(k_ch, dtype=np.float64)
-    q = np.zeros(k_ch, dtype=np.float64)
-    b_btsp = np.zeros(k_ch, dtype=np.float64)
-    phi = np.zeros(d_ca3, dtype=np.float64)
-    phi[0] = 0.5
-    vd_rms = np.empty(horizon, dtype=np.float64)
-    for t in range(horizon):
-        y_t = float(mu_dot) * float(t)
-        d_st = np.full(k_ch, y_t, dtype=np.float64)
-        dy_pl = w_pl @ phi + b_btsp
-        d_pl = d_st - dy_pl
-        n_st = float(np.sum(d_st * d_st))
-        n_pl = float(np.sum(d_pl * d_pl))
-        z_mix = max(-40.0, min(40.0, 6.0 * (n_st - n_pl)))
-        mix_g = 1.0 / (1.0 + np.exp(-z_mix))
-        d_eff = (1.0 - mix_g) * d_st + mix_g * d_pl
-        vd = lam_d * vd + (1.0 - lam_d) * d_eff
-        rms_t = float(np.sqrt(np.mean(vd * vd) + 1e-6))
-        vd_rms[t] = rms_t
-        e = lam_e * e + (1.0 - lam_e) * phi[None, :]
-        if eta > 0.0 and t > 4:
-            z_plat = max(-40.0, min(40.0, 4.0 * (rms_t - theta)))
-            g_plat = 1.0 / (1.0 + np.exp(-z_plat))
-            q = lam_p * q + (1.0 - lam_p) * (g_plat * d_pl)
-            e_sq = 1.0 + np.sum(e * e, axis=1)
-            inv_e = eta / e_sq
-            drv_w = (q * inv_e)[:, None] * e
-            ap_w = np.where(drv_w > 0.0, drv_w / (1.0 + np.maximum(drv_w, 0.0)), 0.0)
-            am_w = np.where(drv_w < 0.0, (-drv_w) / (1.0 + np.maximum(-drv_w, 0.0)), 0.0)
-            w_dec = (1.0 - rho) * w_pl
-            w_pl = w_dec + (w_max - w_dec) * ap_w - (w_max + w_dec) * am_w
-            drv_b = q * inv_e
-            ap_b = np.where(drv_b > 0.0, drv_b / (1.0 + np.maximum(drv_b, 0.0)), 0.0)
-            am_b = np.where(drv_b < 0.0, (-drv_b) / (1.0 + np.maximum(-drv_b, 0.0)), 0.0)
-            b_dec = (1.0 - rho) * b_btsp
-            b_btsp = b_dec + (w_max - b_dec) * ap_b - (w_max + b_dec) * am_b
-    return vd_rms
-
-
-def build_fig4_theory_and_ghl(preview_dir: Path | None = None) -> None:
-    """Create Fig. 3 (full-width 7.16 in): slow-ramp boundary + linked time traces."""
-    sweep = pd.read_csv(ROOT / "reports" / "nbtsp_theory_probe_ramp_sweep.csv")
-    with open(ROOT / "reports" / "nbtsp_theory_probe_summary.json", "r", encoding="utf-8") as fh:
-        th_json = json.load(fh)["theory"]
-    curve = pd.DataFrame(th_json["boundary_curve"])
-
-    eta_demo = 0.12
-    mu_slow, mu_steep = 0.008, 0.035
-    theta_plat = 0.40
-    steps = np.arange(160, dtype=float)
-    tr_slow = _rollout_4ch_ramp_trace(mu_slow, eta=eta_demo)
-    tr_steep = _rollout_4ch_ramp_trace(mu_steep, eta=eta_demo)
-    tr_frozen = _rollout_4ch_ramp_trace(mu_slow, eta=0.0)
-
-    _apply_ieee_style()
-    fig, (ax1, ax2) = plt.subplots(
-        1,
-        2,
-        figsize=(IEEE_FULL_W, 1.44),
-        gridspec_kw={"width_ratios": [1.06, 1.00]},
-    )
-    fig.subplots_adjust(left=0.072, right=0.994, top=0.715, bottom=0.235, wspace=0.19)
-
-    # Panel (a): shaded slow-ramp phase boundary with two linked stars
-    style_subtle_grid(ax1, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
-    abs_pts = sweep[sweep["emp_escaped"] == 0]
-    esc_pts = sweep[sweep["emp_escaped"] == 1]
-
-    ax1.fill_between(curve["eta"], 7e-5, curve["emp_crit"], color=CHURKIN_PURPLE_TEAL_FILLS[2], alpha=0.10, zorder=1)
-    ax1.fill_between(curve["eta"], curve["emp_crit"], 0.14, color=CHURKIN_PURPLE_TEAL_FILLS[0], alpha=0.09, zorder=1)
-
-    ax1.scatter(abs_pts["eta"], abs_pts["mu_dot"], s=16, facecolor=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2], lw=0.60, alpha=0.90, zorder=3, label="Absorbed (silent)")
-    ax1.scatter(esc_pts["eta"], esc_pts["mu_dot"], s=16, facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.60, alpha=0.90, zorder=3, label="Crosses gate")
-    ax1.plot(curve["eta"], curve["theo_crit"], color=SUNSET_LOW_PLATEAU, lw=1.6, zorder=4, label="Eq. (7) bound")
-    ax1.plot(curve["eta"], curve["emp_crit"], color=SUNSET_RAMP[2], lw=1.45, ls="--", zorder=4, label="Empirical boundary")
-
-    # Highlight two linked trace points (Slow vs. Steep at eta=0.12)
-    ax1.scatter([eta_demo], [mu_slow], s=88, marker="*", facecolor=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor="#111111", lw=0.85, zorder=6, label="_nolegend_")
-    ax1.scatter([eta_demo], [mu_steep], s=88, marker="*", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor="#111111", lw=0.85, zorder=6, label="_nolegend_")
-    star_box = {"boxstyle": "round,pad=0.12", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.88}
-    ax1.annotate("Slow", xy=(eta_demo, mu_slow), xytext=(eta_demo + 0.012, mu_slow * 0.52), fontsize=6.7, fontweight="bold", color=CHURKIN_PURPLE_TEAL_EDGES[2], ha="left", va="center", bbox=star_box, zorder=6)
-    ax1.annotate("Steep", xy=(eta_demo, mu_steep), xytext=(eta_demo + 0.012, mu_steep * 1.95), fontsize=6.7, fontweight="bold", color=CHURKIN_PURPLE_TEAL_EDGES[0], ha="left", va="center", bbox=star_box, zorder=6)
-
-    ax1.annotate(
-        f"r = {float(th_json['boundary_r']):.3f}\nAgree = {100.0 * float(th_json['sweep_regime_agreement']):.1f}%",
-        xy=(0.168, 0.00020),
-        fontsize=6.9,
-        color="#222222",
-        bbox={"boxstyle": "round,pad=0.22", "facecolor": "#ffffff", "edgecolor": CHURKIN_NEUTRAL_LINE, "lw": 0.65, "alpha": 0.94},
-        zorder=5,
-    )
-    ax1.set_yscale("log")
-    ax1.set_xlim(0.008, 0.262)
-    ax1.set_ylim(7e-5, 0.16)
-    ax1.set_xlabel(r"Learned Plasticity Rate $\eta$")
-    ax1.set_ylabel(r"Ramp Rate $\dot{\mu}$ (log scale)")
-    _place_tight_top_legend(ax1, ncol=2, y_anchor=1.015, columnspacing=0.60, handletextpad=0.24, handlelength=1.15, fontsize=6.8)
-    ax1.set_title(r"(a) Slow-Ramp Boundary ($\theta_{\mathrm{plat}} = 0.40$)", pad=23)
-
-    # Panel (b): live persistent-error trajectories for the two stars + frozen control
-    style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
-    ax2.axhspan(theta_plat, 1.25, color=CHURKIN_PURPLE_TEAL_FILLS[0], alpha=0.07, zorder=0)
-    ax2.axhline(theta_plat, color="#333333", ls=":", lw=1.1, zorder=2, label=r"Gate $\theta_{\mathrm{plat}}$")
-    ax2.plot(steps, tr_frozen, color="#666666", ls="--", lw=1.30, zorder=3, label=r"Slow, frozen ($\eta=0$)")
-    ax2.plot(steps, tr_steep, color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.65, zorder=4, label=r"Steep ($\dot{\mu}=0.035$)")
-    ax2.plot(steps, tr_slow, color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.65, zorder=5, label=r"Slow ($\dot{\mu}=0.008$)")
-
-    ax2.annotate(
-        "Adaptation traps slow\nramp below gate",
-        xy=(124, float(tr_slow[124]) + 0.015),
-        xytext=(72, 0.285),
-        fontsize=6.6,
+    ax1_top.text(430.0, 1.96, "Slow fault (863 steps)", ha="center", va="top", fontsize=6.5, fontweight="bold", color="#8f2424", bbox=lbl_box, zorder=5)
+    ax1_top.annotate(
+        "Adapted hugs ramp\n(median err 0.006)",
+        xy=(390.0, float(np.interp(390.0, tg, y_eff)) - 0.03),
+        xytext=(155.0, 0.74),
+        fontsize=6.4,
         fontweight="bold",
         color=CHURKIN_PURPLE_TEAL_EDGES[2],
         ha="left",
         va="center",
-        bbox={"boxstyle": "round,pad=0.14", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.88},
+        bbox=lbl_box,
         arrowprops={"arrowstyle": "->", "color": CHURKIN_PURPLE_TEAL_EDGES[2], "lw": 0.85, "shrinkA": 1, "shrinkB": 2},
         zorder=6,
     )
-    ax2.text(4, 0.49, r"Gate opens ($\theta_{\mathrm{plat}}$)", fontsize=6.5, color="#333333", ha="left", va="bottom", zorder=5)
+    ax1_top.annotate(
+        "",
+        xy=(680.0, float(np.interp(680.0, tg, y_true))),
+        xytext=(680.0, float(np.interp(680.0, tg, y_frz))),
+        arrowprops={"arrowstyle": "<->", "color": "#555555", "lw": 0.80, "shrinkA": 1.5, "shrinkB": 1.5},
+        zorder=5,
+    )
+    ax1_top.text(695.0, 1.07, "Frozen\ngap", fontsize=6.2, color="#444444", ha="left", va="center", bbox=lbl_box, zorder=5)
 
-    ax2.set_xlim(0, 159)
-    ax2.set_ylim(0.0, 1.18)
-    ax2.set_xticks([0, 40, 80, 120, 160])
-    ax2.set_yticks([0.0, 0.4, 0.8, 1.1])
-    ax2.set_xlabel("Streaming Step t")
-    ax2.set_ylabel(r"Error RMS $\|\mathbf{V}_d\|_2/\sqrt{K}$", fontsize=7.5)
-    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.015, columnspacing=0.55, handletextpad=0.24, handlelength=1.15, fontsize=6.8)
-    ax2.set_title(r"(b) Linked Error Traces at $\eta = 0.12$ ($\star$ in (a))", pad=23)
+    ax1_top.set_xlim(-200.0, 940.0)
+    ax1_top.set_ylim(0.32, 2.04)
+    ax1_top.set_yticks([0.5, 1.0, 1.5, 2.0])
+    ax1_top.set_ylabel("Temp. (asinh)", fontsize=7.4)
+    plt.setp(ax1_top.get_xticklabels(), visible=False)
+    _place_tight_top_legend(ax1_top, ncol=3, y_anchor=1.06, columnspacing=0.45, handletextpad=0.22, handlelength=1.15, fontsize=6.7)
+    ax1_top.set_title("(a) Real Slow Fault Absorbed (GHL Plant, Heater Temp.)", pad=23)
 
-    _save_tight_fig_bundle(fig, "theory_phase_boundary", preview_dir=preview_dir)
+    # --- Panel (a) bottom: resulting alert score stays flat below 1.0 ---
+    style_subtle_grid(ax1_bot, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
+    ax1_bot.axvspan(0.0, g_dur, color="#fdebe8", alpha=0.90, zorder=0)
+    ax1_bot.axhline(1.0, color="#333333", ls=":", lw=0.95, zorder=2)
+    ax1_bot.plot(tg, r_frz_g, color="#7e7e7e", ls="--", lw=1.05, zorder=2)
+    ax1_bot.plot(tg, r_ca_g, color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.35, zorder=4)
+
+    ax1_bot.text(-185.0, 1.09, r"Cutoff $\tau_{99.5}$", fontsize=6.3, color="#333333", ha="left", va="bottom", zorder=5)
+    ax1_bot.text(650.0, 0.61, "Frozen", fontsize=6.1, color="#555555", ha="center", va="bottom", bbox=lbl_box, zorder=5)
+    ax1_bot.annotate(
+        "CA silent in ramp (max 0.26)",
+        xy=(390.0, 0.22),
+        xytext=(38.0, 1.54),
+        fontsize=6.4,
+        fontweight="bold",
+        color=CHURKIN_PURPLE_TEAL_EDGES[0],
+        ha="left",
+        va="center",
+        bbox=lbl_box,
+        arrowprops={"arrowstyle": "->", "color": CHURKIN_PURPLE_TEAL_EDGES[0], "lw": 0.80, "shrinkA": 1, "shrinkB": 2},
+        zorder=6,
+    )
+    ax1_bot.annotate(
+        "Reset\njump",
+        xy=(863.0, 1.94),
+        xytext=(700.0, 1.74),
+        fontsize=6.2,
+        color="#444444",
+        ha="center",
+        va="center",
+        bbox=lbl_box,
+        arrowprops={"arrowstyle": "->", "color": "#555555", "lw": 0.75, "shrinkA": 1, "shrinkB": 2},
+        zorder=6,
+    )
+    ax1_bot.set_ylim(0.0, 2.25)
+    ax1_bot.set_xticks([-200, 0, 200, 400, 600, 800])
+    ax1_bot.set_yticks([0.0, 1.0, 2.0])
+    ax1_bot.set_xlabel("Steps From Fault Onset t")
+    ax1_bot.set_ylabel(r"$s_t / \tau_{99.5}$", fontsize=7.5)
+
+    # --- Panel (b): real HAI 22.04 86-sensor attack ---
+    style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
+    ax2.axvspan(0.0, h_dur, color="#fdebe8", alpha=0.90, zorder=0)
+    ax2.axhline(1.0, color="#333333", ls=":", lw=0.95, zorder=2, label=r"Cutoff ($\tau_{99.5}$)")
+    ax2.plot(th, r_frz_h, color="#7e7e7e", ls="--", lw=1.15, zorder=2, label="Frozen (No Plast.)")
+    ax2.plot(th, r_res_h, color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.15, alpha=0.95, zorder=3, label="CA (Resolvent)")
+    ax2.plot(th, r_cau_h, color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.35, zorder=4, label="CA (Cauchy)")
+
+    ax2.text(32.0, 2.86, "Attack (64 s)", ha="center", va="top", fontsize=6.5, fontweight="bold", color="#8f2424", bbox=lbl_box, zorder=5)
+    ax2.annotate(
+        "Cauchy lifts peak\n(2.08 to 2.65)",
+        xy=(44.0, 2.647),
+        xytext=(88.0, 2.28),
+        fontsize=6.5,
+        fontweight="bold",
+        color=CHURKIN_PURPLE_TEAL_EDGES[0],
+        ha="left",
+        va="center",
+        bbox=lbl_box,
+        arrowprops={"arrowstyle": "->", "color": CHURKIN_PURPLE_TEAL_EDGES[0], "lw": 0.85, "shrinkA": 1, "shrinkB": 2},
+        zorder=6,
+    )
+    ax2.annotate(
+        "Resolvent crosses\nat onset (t = 3 s)",
+        xy=(3.0, 1.95),
+        xytext=(-132.0, 1.85),
+        fontsize=6.4,
+        fontweight="bold",
+        color=CHURKIN_PURPLE_TEAL_EDGES[2],
+        ha="left",
+        va="center",
+        bbox=lbl_box,
+        arrowprops={"arrowstyle": "->", "color": CHURKIN_PURPLE_TEAL_EDGES[2], "lw": 0.85, "shrinkA": 1, "shrinkB": 2},
+        zorder=6,
+    )
+    ax2.annotate(
+        "Frozen stays silent\n(max 0.81 < 1.0)",
+        xy=(44.0, 0.811),
+        xytext=(88.0, 1.38),
+        fontsize=6.4,
+        color="#444444",
+        ha="left",
+        va="center",
+        bbox=lbl_box,
+        arrowprops={"arrowstyle": "->", "color": "#666666", "lw": 0.80, "shrinkA": 1, "shrinkB": 2},
+        zorder=6,
+    )
+
+    ax2.set_xlim(-140.0, 204.0)
+    ax2.set_ylim(0.0, 2.95)
+    ax2.set_xticks([-100, 0, 64, 150])
+    ax2.set_xticklabels(["-100", "0", "64", "150"])
+    ax2.set_yticks([0.0, 0.5, 1.0, 1.5, 2.0, 2.5])
+    ax2.set_xlabel("Seconds From Attack Onset t")
+    ax2.set_ylabel(r"Alert Score $s_t / \tau_{99.5}$")
+    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.015, columnspacing=0.65, handletextpad=0.25, handlelength=1.15, fontsize=6.8)
+    ax2.set_title("(b) Real Plant Attack Detected (HAI 22.04, 86 Sensors)", pad=23)
+
+    _save_tight_fig_bundle(fig, "real_plant_traces", preview_dir=preview_dir)
     plt.close(fig)
 
 
@@ -685,20 +634,19 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate NeuralBTSP IEEE results figures (Figs. 2-5).")
+    parser = argparse.ArgumentParser(description="Generate NeuralBTSP IEEE results figures (Figs. 2-4).")
     parser.add_argument("--preview-dir", type=Path, default=None, help="Optional directory for 220-DPI PNG previews.")
     parser.add_argument(
         "--only",
         nargs="+",
-        choices=("scale_frontier", "online_controls_bar", "theory_phase_boundary", "aba_regime_switching"),
+        choices=("scale_frontier", "real_plant_traces", "aba_regime_switching"),
         default=None,
         help="Optional subset of figures to regenerate.",
     )
     args = parser.parse_args()
     builders = {
         "scale_frontier": build_fig2_scale_frontier,
-        "online_controls_bar": build_fig3_online_controls,
-        "theory_phase_boundary": build_fig4_theory_and_ghl,
+        "real_plant_traces": build_fig3_real_plant_traces,
         "aba_regime_switching": build_fig5_aba_regime_switching,
     }
     targets = args.only or list(builders.keys())
