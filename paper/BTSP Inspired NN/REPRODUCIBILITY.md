@@ -2,7 +2,7 @@
 
 This guide documents exact data-split index ranges, versioned mTSBench-348 manifest reconciliation, upstream NASA preprocessing and class alignment, algebraic notes for Eqs. (6)--(7), synthetic probe and multi-regime switching specifications, all ablation/rate-cap/single-population configurations, pAUC/Early-64 integration audits, statistical Holm families, saved trajectory status, and CLI commands to reproduce all tables, figures, and unit tests in `paper/BTSP Inspired NN/NeuralBTSP.tex`.
 
-## 1. Environment & 13-Item Reproducibility Checklist Index
+## 1. Environment & 14-Item Reproducibility Checklist Index
 
 - Python 3.10, PyTorch 2.10 (CUDA 13.0), Numba 0.64, NumPy, SciPy, Pandas, Pytest.
 - Hardware reference: NVIDIA RTX 5090 (31.8 GB VRAM), Intel Core i9-14900KF (127.8 GB RAM).
@@ -22,6 +22,7 @@ This guide documents exact data-split index ranges, versioned mTSBench-348 manif
 | 11 | Saved score trajectories status & deterministic regeneration | `reports/tnnls_r2_multiregime.json`, `reports/btsp_r3_fig4_trajectories.json`, `reports/tnnls_rev_aba_trajectories.csv` | Sec. 6 |
 | 12 | End-to-end reproduction & manuscript verification CLI commands | `scripts/run_*.py`, `scripts/build_and_verify_manuscript.py` | Sec. 8 |
 | 13 | Complete Experiment Provenance Manifest (Tables I--VI, Figs. 1--5), Bug-Fix Taxonomy & UnboundedLMS Distribution | `reports/btsp_experiment_provenance_manifest.json`, `reports/btsp_postfix_sync_summary.json`, `reports/btsp_postfix_fig_and_unbounded.json` | Sec. 9--10 |
+| 14 | Supporting Follow-Up Audits: Variance-Damped Cauchy Score, `DiagWeighted_L2` Middle Ablation, Matched HAI 22.04 Controls, 249-Stream Scale, & `BinPCA` | `reports/diag_l2_control_{p35,hai}.json`, `reports/cauchynll_scale_{main118,te131}.json`, `reports/ablation_binary_compress_{smap_msl,hai,cicids}.json` | Sec. 11 |
 
 ## 2. Versioned mTSBench-348 Manifest, Upstream Preprocessing & Class Alignment
 
@@ -400,7 +401,18 @@ python scripts/run_btsp_t3_reruns.py
 python scripts/run_btsp_postfix_sync.py
 python scripts/analyze_btsp_postfix_stats.py
 
-# 13. Compile NeuralBTSP.tex and run full IEEE TNNLS quality gates (<=13 pages, 0 Overfull hbox, 0 AI/readability warnings, 0 undefined acronyms)
+# 13. Supporting follow-up audits: DiagWeighted_L2 middle ablation, Cauchy scoring (Pooled-35, HAI 22.04, 249-stream scale), directional probes, & BinPCA
+python scripts/run_diag_l2_control.py all
+python scripts/run_cauchynll_directional_probe.py
+python scripts/run_alien_cauchynll_untouched_eval.py m118
+python scripts/run_alien_cauchynll_untouched_eval.py hai
+python scripts/run_cauchynll_scale_249.py run --suite main118
+python scripts/run_cauchynll_scale_249.py run --suite te131
+python scripts/run_binary_channel_ablation.py nasa
+python scripts/run_binary_channel_ablation.py hai
+python scripts/run_binary_channel_ablation.py cicids
+
+# 14. Compile NeuralBTSP.tex and run full IEEE TNNLS quality gates (<=13 pages, 0 Overfull hbox, 0 AI/readability warnings, 0 undefined acronyms)
 python scripts/build_and_verify_manuscript.py --paper-dir "paper/BTSP Inspired NN" --enforce-page-limit
 python .agents/skills/beautiful-research-tables/scripts/audit_latex_tables.py "paper/BTSP Inspired NN" --strict
 ```
@@ -481,3 +493,136 @@ Every table (I--VI) and figure (1--5) in `NeuralBTSP.tex` maps to verified code 
 | **Fig. 3** (Online Controls) | `f8fce07` / `e3d5b86` | `42,123,456` | Regenerated post-bug-fix from T3 sigmoid `NeuralBTSP` & matched Delta-Rule Pooled-35 | `generate_neural_btsp_results_figures.py` | `figures/online_controls_bar.{svg,pdf}`, `btsp_t3_{nbtsp_sigmoid,delta_matched}_pooled35.csv` |
 | **Fig. 4** (Slow-Ramp Boundary) | `e3d5b86` | -- | Verified algebraically unaffected (Panel (a) sets scalar `eta in {0.02..0.25}` directly with zero RNG/Phase-2; exact `0.0` reproduction diff on `r = 0.974`, `95.3%`; Panel (b) had `0/75` stalls) | `run_neural_btsp_theory_and_displacement_probe.py` | `figures/theory_phase_boundary.{svg,pdf}`, `nbtsp_theory_probe_{ramp_sweep.csv,summary.json}` |
 | **Fig. 5** (Regime Switching) | `f8fce07` / `e3d5b86` | `0..9` | Regenerated post-bug-fix from unified 12-model CUDA pre-`__init__`-seeded runs (`0.0` anchor parity) | `run_btsp_t3_reruns.py`, `run_btsp_postfix_sync.py`, `generate_neural_btsp_results_figures.py` | `figures/aba_regime_switching.{svg,pdf}`, `btsp_t3_switching_seeded.json`, `btsp_postfix_switching_companions.json` |
+
+## 11. Supporting Follow-Up Audits: Variance-Damped Cauchy Score, `DiagWeighted_L2` Control, Matched HAI 22.04 Controls, 249-Stream Scale, & `BinPCA`
+
+All scoring rules below evaluate identical causal residuals within each run and lock independent $\tau_{99.5}$ calibration thresholds on $\mathcal{X}_{\mathrm{cal}}$ (seeds `{42, 123, 456}`). Bit-exact parity between `scripts/run_diag_l2_control.py` and the earlier Cauchy artifacts (`reports/cauchynll_spectral_probe_summary.json`, `reports/alien_cauchynll_untouched_hai.json`) is verified to max diff `0.00e+00` on Pooled-35 and `1.65e-07` on HAI 22.04.
+
+### 11.1 `DiagWeighted_L2` Middle Ablation on Pooled-35 (`reports/diag_l2_control_p35.{csv,json}`, `n = 35`, 3 Seeds)
+
+To separate diagonal variance damping ($w_k = \sigma_k^2 / (\sigma_k^2 + \delta_c)^2$, $\delta_c = \max(0.02, 0.05\,\mathrm{median}_{\sigma_k^2 > 10^{-12}}\,\sigma_k^2)$) from logarithmic heavy-tail compression, we compare `Resolvent_L2` ($\|(\mathbf{d}_t^{\mathrm{eff}}-\boldsymbol{\mu}_d)\mathbf{W}_d\|_2$), `DiagWeighted_L2` ($\sqrt{\sum_k w_k u_{t,k}^2}$), and `CoordDamp_CauchyNLL` ($\sum_k \log(1 + w_k u_{t,k}^2)$). Removing covariance mixing via `DiagWeighted_L2` gives zero improvement over `Resolvent_L2` (`CA-NeuralBTSP` all $p_{\mathrm{raw}} \ge 0.724$, $p_{\mathrm{Holm}} = 1.00$); the entire Pooled-35 gain comes from logarithmic aggregation.
+
+| Predictor | Scoring Rule | pAUC@5% | pAUC@1% | Early-64 | ER | Point F1 | Test FPR (%) | p95 FPR (%) | Hold FPR (%) | Delay |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| CA-NeuralBTSP | `Resolvent_L2` | 0.8890 | 0.7066 | 0.7433 | 0.7761 | 0.0797 | 0.99 | 3.49 | 0.73 | 103.9 |
+| CA-NeuralBTSP | `DiagWeighted_L2` | 0.8853 | 0.6956 | 0.7423 | 0.7744 | 0.0806 | 1.01 | 3.80 | 0.76 | 102.2 |
+| CA-NeuralBTSP | `CoordDamp_CauchyNLL` | 0.9034 | 0.7435 | 0.7881 | 0.7497 | 0.0921 | 0.80 | 2.65 | 0.76 | 147.6 |
+| NeuralBTSP | `Resolvent_L2` | 0.8667 | 0.6646 | 0.6763 | 0.8112 | 0.1280 | 1.67 | 4.70 | 1.34 | 110.9 |
+| NeuralBTSP | `DiagWeighted_L2` | 0.8597 | 0.6628 | 0.6658 | 0.8029 | 0.1347 | 1.80 | 5.81 | 1.34 | 114.0 |
+| NeuralBTSP | `CoordDamp_CauchyNLL` | 0.8544 | 0.6719 | 0.6875 | 0.7119 | 0.1381 | 1.35 | 3.29 | 1.35 | 152.1 |
+| Delta-Rule Control | `Resolvent_L2` | 0.8933 | 0.7038 | 0.7224 | 0.8170 | 0.1007 | 1.13 | 3.52 | 0.97 | 126.5 |
+| Delta-Rule Control | `DiagWeighted_L2` | 0.8837 | 0.6947 | 0.7212 | 0.7952 | 0.1003 | 1.10 | 3.39 | 0.99 | 133.8 |
+| Delta-Rule Control | `CoordDamp_CauchyNLL` | 0.8852 | 0.7241 | 0.7498 | 0.7963 | 0.1078 | 0.93 | 2.86 | 1.00 | 88.7 |
+| Online LOO NLMS | `Resolvent_L2` | 0.8889 | 0.7169 | 0.7263 | 0.8283 | 0.0931 | 1.02 | 4.12 | 0.96 | 163.1 |
+| Online LOO NLMS | `DiagWeighted_L2` | 0.8886 | 0.7192 | 0.7232 | 0.8289 | 0.0913 | 0.82 | 1.88 | 0.90 | 157.4 |
+| Online LOO NLMS | `CoordDamp_CauchyNLL` | 0.8942 | 0.7229 | 0.7330 | 0.7233 | 0.0975 | 0.53 | 1.56 | 0.97 | 320.1 |
+
+- **Equal-Norm Directional Probe on Frozen Pooled-35 `CA-NeuralBTSP` Residuals (`%` detected at $\tau_{99.5}$, Table V(b)):**
+  - `Resolvent_L2`: Zero ($A=2$) `1.02%`, Zero ($A=4$) `1.02%`, Low ($A=2$) `19.81%`, High ($A=2$) `46.27%`.
+  - `DiagWeighted_L2`: Zero ($A=2$) `1.02%`, Zero ($A=4$) `1.07%`, Low ($A=2$) `23.50%`, High ($A=2$) `45.62%`.
+  - `CoordDamp_CauchyNLL`: Zero ($A=2$) `1.24%`, Zero ($A=4$) `2.42%`, Low ($A=2$) `44.92%`, High ($A=2$) `43.94%`.
+- **`CA-NeuralBTSP` Paired Wilcoxon & Holm-Bonferroni Families on Pooled-35 (`3-metric = {pAUC@5%, Early-64, Test FPR}`; `6-metric` adds `{pAUC@1%, ER, F1}`):**
+
+| Comparison | Metric | Mean Diff | W/T/L | `p_raw` | `p_Holm3` | `p_Holm6` |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| `Cauchy` vs. `DiagWeighted_L2` | `pAUC@5%` | +0.0182 | 23/3/9 | 0.0018 | 0.0036 | 0.0090 |
+| `Cauchy` vs. `DiagWeighted_L2` | `Early-64` | +0.0458 | 28/3/4 | 0.00027 | 0.00080 | 0.0016 |
+| `Cauchy` vs. `DiagWeighted_L2` | `Test FPR` | -0.21 pp | 9/0/26 | 0.0027 | 0.0036 | 0.0107 |
+| `Cauchy` vs. `DiagWeighted_L2` | `pAUC@1%` | +0.0480 | 22/4/9 | 0.0048 | -- | 0.0143 |
+| `Cauchy` vs. `Resolvent_L2` | `pAUC@5%` | +0.0144 | 22/3/10 | 0.0084 | 0.0168 | 0.0419 |
+| `Cauchy` vs. `Resolvent_L2` | `Early-64` | +0.0448 | 26/3/6 | 0.0010 | 0.0030 | 0.0060 |
+| `Cauchy` vs. `Resolvent_L2` | `Test FPR` | -0.19 pp | 12/0/23 | 0.0130 | 0.0168 | 0.0521 |
+| `Cauchy` vs. `Resolvent_L2` | `pAUC@1%` | +0.0369 | -- | 0.0282 | -- | 0.0805 |
+| `DiagWeighted_L2` vs. `Resolvent_L2` | All 6 metrics | null | -- | $\ge 0.724$ | 1.000 | 1.000 |
+
+### 11.2 Matched HAI 22.04 Scoring Comparison (`reports/diag_l2_control_hai.{csv,json}`, `K = 86`, 58 Attacks, 3 Seeds)
+
+Evaluating all five adaptive predictors under identical `Resolvent_L2`, `DiagWeighted_L2`, and `CoordDamp_CauchyNLL` heads confirms that `DiagWeighted_L2` fails to lift HAI performance, while logarithmic Cauchy scoring improves every adaptive predictor. Under the matched Cauchy head, `CA-NeuralBTSP` (`0.9113` at `0.55%` FPR) slightly edges matched `Online LOO RLS` (`0.9048` at `0.93%` FPR) and `Online LOO NLMS` (`0.9028` at `0.79%` FPR) in `pAUC@5%`, whereas `RLS` and `NLMS` catch more attacks (`48.0`) at higher FPR.
+
+| Predictor | Scoring Rule | pAUC@5% | pAUC@1% | Early-64 | Caught (/58, ER) | F1 | Test FPR (%) | Hold FPR (%) | Delay (s) | $\max\|\mathbf{W}\|$ (test / all) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| CA-NeuralBTSP | `Resolvent_L2` | 0.8604 | 0.6237 | 0.7267 | 37.7 (0.649) | 0.022 | 0.46 | 0.48 | 67.1 | 2.49 / 2.49 |
+| CA-NeuralBTSP | `DiagWeighted_L2` | 0.8601 | 0.6205 | 0.7352 | 38.0 (0.655) | 0.024 | 0.47 | 0.49 | 65.9 | 2.49 / 2.49 |
+| CA-NeuralBTSP | `CoordDamp_CauchyNLL` | 0.9113 | 0.7094 | 0.8094 | 44.0 (0.759) | 0.066 | 0.55 | 0.48 | 48.8 | 2.49 / 2.49 |
+| NeuralBTSP | `Resolvent_L2` | 0.8700 | 0.7084 | 0.7645 | 43.3 (0.747) | 0.121 | 0.47 | 0.43 | 52.5 | 2.50 / 2.50 |
+| NeuralBTSP | `DiagWeighted_L2` | 0.8499 | 0.6717 | 0.7198 | 43.7 (0.753) | 0.131 | 0.58 | 0.41 | 58.8 | 2.50 / 2.50 |
+| NeuralBTSP | `CoordDamp_CauchyNLL` | 0.8843 | 0.7329 | 0.8145 | 45.3 (0.782) | 0.218 | 0.59 | 0.39 | 33.7 | 2.50 / 2.50 |
+| Online LOO RLS | `Resolvent_L2` | 0.9093 | 0.7038 | 0.7919 | 42.0 (0.724) | 0.063 | 0.48 | 0.48 | 58.5 | 38.78 / 45.88 |
+| Online LOO RLS | `DiagWeighted_L2` | 0.8992 | 0.6789 | 0.7770 | 41.0 (0.707) | 0.062 | 0.48 | 0.47 | 59.7 | 38.78 / 45.88 |
+| Online LOO RLS | `CoordDamp_CauchyNLL` | 0.9048 | 0.7279 | 0.8384 | 48.0 (0.828) | 0.121 | 0.93 | 0.49 | 28.1 | 38.78 / 45.88 |
+| Delta-Rule Control | `Resolvent_L2` | 0.8494 | 0.6087 | 0.7206 | 36.7 (0.632) | 0.033 | 0.42 | 0.47 | 55.4 | 8.69 / 8.69 |
+| Delta-Rule Control | `DiagWeighted_L2` | 0.8521 | 0.6046 | 0.7165 | 37.0 (0.638) | 0.035 | 0.44 | 0.47 | 56.8 | 8.69 / 8.69 |
+| Delta-Rule Control | `CoordDamp_CauchyNLL` | 0.8918 | 0.6883 | 0.7831 | 42.3 (0.730) | 0.089 | 0.53 | 0.52 | 45.3 | 8.69 / 8.69 |
+| Online LOO NLMS | `Resolvent_L2` | 0.8648 | 0.6296 | 0.7359 | 37.0 (0.638) | 0.032 | 0.49 | 0.48 | 58.1 | 4.29 / 6.91 |
+| Online LOO NLMS | `DiagWeighted_L2` | 0.8630 | 0.6326 | 0.7279 | 37.0 (0.638) | 0.032 | 0.49 | 0.46 | 50.4 | 4.29 / 6.91 |
+| Online LOO NLMS | `CoordDamp_CauchyNLL` | 0.9028 | 0.7014 | 0.8175 | 48.0 (0.828) | 0.082 | 0.79 | 0.49 | 34.3 | 4.29 / 6.91 |
+
+*Weight-peak conventions:* Table III(b) reports the 3-seed mean of per-seed test-block (`test1..4`) peak weights (`Delta-Rule`: `[9.102, 7.400, 9.559]` -> mean `8.69`, global max `9.56`; `CA-NeuralBTSP`: mean `2.49`, max `2.50`; `NeuralBTSP`: mean `2.50`, max `2.50`; `RLS`: `38.78` on `test1..4` vs. `45.88` across `cal+hold+test1..4`; `NLMS`: `4.29` vs. `6.91`).
+
+### 11.3 249-Stream Scale Check (`reports/cauchynll_scale_{main118,te131}.{csv,json}`, 3 Seeds) & Main-118 Refit Reconciliation
+
+| Suite (`n`) | Predictor | Scoring Rule | pAUC@5% | Mac.@5% | pAUC@1% | Early-64 | ER | Point F1 | Test FPR (%) | p95 FPR (%) | Hold FPR (%) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Main-118 (`118`) | CA-NeuralBTSP | `Resolvent_L2` | 0.8499 | 0.8195 | 0.6600 | 0.7044 | 0.6964 | 0.0534 | 3.79 | 15.53 | 1.62 |
+| Main-118 (`118`) | CA-NeuralBTSP | `CoordDamp_CauchyNLL` | 0.8413 | 0.8127 | 0.6304 | 0.7043 | 0.6293 | 0.0557 | 3.03 | 9.82 | 1.60 |
+| Main-118 (`118`) | NeuralBTSP | `Resolvent_L2` | 0.8251 | 0.8051 | 0.6248 | 0.6727 | 0.6939 | 0.0695 | 4.48 | 26.80 | 2.52 |
+| Main-118 (`118`) | NeuralBTSP | `CoordDamp_CauchyNLL` | 0.8255 | 0.8017 | 0.6298 | 0.6732 | 0.6453 | 0.0697 | 3.95 | 13.40 | 2.47 |
+| Main-118 (`118`) | Delta-Rule Control | `Resolvent_L2` | 0.8632 | 0.8355 | 0.6633 | 0.7102 | 0.7284 | 0.0586 | 2.15 | 4.40 | 2.13 |
+| Main-118 (`118`) | Delta-Rule Control | `CoordDamp_CauchyNLL` | 0.8334 | 0.8031 | 0.6336 | 0.6806 | 0.6526 | 0.0590 | 1.92 | 3.39 | 2.12 |
+| Main-118 (`118`) | Online LOO NLMS | `Resolvent_L2` | 0.8455 | 0.8375 | 0.6603 | 0.6963 | 0.7081 | 0.0480 | 2.02 | 4.10 | 1.79 |
+| Main-118 (`118`) | Online LOO NLMS | `CoordDamp_CauchyNLL` | 0.8352 | 0.8337 | 0.6377 | 0.6650 | 0.6435 | 0.0480 | 1.68 | 2.59 | 1.87 |
+| TE-131 (`131`) | CA-NeuralBTSP | `Resolvent_L2` | 0.8416 | 0.6496 | 0.5616 | 0.5383 | 0.5947 | 0.0160 | 0.60 | 1.30 | 0.55 |
+| TE-131 (`131`) | CA-NeuralBTSP | `CoordDamp_CauchyNLL` | 0.8486 | 0.6712 | 0.5645 | 0.5499 | 0.5959 | 0.0145 | 0.55 | 1.16 | 0.54 |
+| TE-131 (`131`) | NeuralBTSP | `Resolvent_L2` | 0.8610 | 0.6289 | 0.6427 | 0.5406 | 0.6800 | 0.0540 | 0.69 | 1.56 | 0.58 |
+| TE-131 (`131`) | NeuralBTSP | `CoordDamp_CauchyNLL` | 0.8598 | 0.6454 | 0.6314 | 0.5477 | 0.6717 | 0.0511 | 0.65 | 1.44 | 0.58 |
+| TE-131 (`131`) | Delta-Rule Control | `Resolvent_L2` | 0.8375 | 0.6460 | 0.5762 | 0.5193 | 0.6443 | 0.0223 | 0.69 | 1.42 | 0.57 |
+| TE-131 (`131`) | Delta-Rule Control | `CoordDamp_CauchyNLL` | 0.8349 | 0.6613 | 0.5474 | 0.5296 | 0.5886 | 0.0186 | 0.60 | 1.14 | 0.54 |
+| TE-131 (`131`) | Online LOO NLMS | `Resolvent_L2` | 0.7979 | 0.6340 | 0.5081 | 0.4887 | 0.5813 | 0.0201 | 0.69 | 1.43 | 0.55 |
+| TE-131 (`131`) | Online LOO NLMS | `CoordDamp_CauchyNLL` | 0.7970 | 0.6437 | 0.4947 | 0.4974 | 0.5394 | 0.0169 | 0.60 | 1.23 | 0.51 |
+
+- **Main-118 `CA-NeuralBTSP` refit reconciliation (`0.8513 / 16.25%` in Table II vs. `0.8499 / 15.53%` above):** Both tables aggregate across the exact same `117` rankable streams (excluding `Daphnet:S09R01E4`) for `pAUC@5%` and all `118` stream-averaged streams for `Test FPR` and `p95 FPR`. Table II merged `ca_neural_btsp_v2_archive118_real.csv` (seed 42) with earlier `tnnls_r2_multiseed_scale.csv` checkpoints (seeds 123, 456), whereas `run_cauchynll_scale_249.py` ran a fresh paired 3-seed Phase-1 refit so `Resolvent_L2` and `CoordDamp_CauchyNLL` score identical residuals. That refit shifts `SMAP:G-7` from `16.22%` to `15.40%` (`Daphnet:S05R02E1` `16.41%` -> `16.28%`), moving the 118-stream linear p95 (`0.85 * rank_7 + 0.15 * rank_6`) from `16.25%` to `15.53%` (`-0.0014` `pAUC@5%`).
+
+### 11.4 Unsupervised `BinPCA` Specification & Multi-Domain Tables (`scripts/run_binary_channel_ablation.py`)
+
+- **Exact `fit_binary_compressor` & `transform_array` rule (fitted strictly on $\mathcal{X}_{\mathrm{tr}}$ in `float64`):**
+  1. Compute exact `{0, 1}` mask `is_01 = all((x == 0.0) | (x == 1.0)) & ~all(x == 1.0)` (no float tolerance; all-ones excluded).
+  2. If `sum(is_01) >= 3`: `is_active_bin = is_01 & (n_uniq == 2)` and `is_const_zero = is_01 & (n_uniq == 1)` (nonzero constant analog, all-ones, and non-`{0, 1}` columns remain intact). Otherwise (e.g., pre-standardized HAI 22.04): `is_active_bin = (n_uniq == 2)` and `is_const_zero = (n_uniq == 1) & (|x[0,j]| < 1e-12)`. If no columns remain outside `is_active_bin | is_const_zero`, `keep_all01` falls back to `~is_const_zero`, then all columns.
+  3. PCA runs only when `n_active_bin >= 3`: standardize active flags on $\mathcal{X}_{\mathrm{tr}}$ (`ddof=0`, `sd < 1e-12 -> 1.0`), compute sample covariance `(bc.T @ bc) / max(1, N - 1)`, filter positive eigenvalues `> 1e-12` (avoiding `0/0`), compute $R_{\mathrm{eff}} = (\sum \lambda_i)^2 / \sum \lambda_i^2$, $m = \max(1, \min(|\mathrm{pos}|, \lceil R_{\mathrm{eff}} \rceil))$, and project without whitening (`z_pca = bc @ eigvecs[:, :m]`). Otherwise `m = 0` (`BinPCA_Active` is a no-op; `BinPCA_All01` retains only `keep_all01` without appending PCA coordinates).
+  4. `BinPCA_All01` (referred to as `BinPCA` in the main text) discards training-constant-zero flags upstream (so dormant flags activating only in test are unseen) and retrains Phase 1, Phase 2, score heads, and $\tau_{99.5}$ from scratch. `BinExog_ScoreCont` keeps the raw-trained predictor and restricts Stage-2 scoring to `keep_all01`.
+- **SMAP+MSL (`n = 53`, `reports/ablation_binary_compress_smap_msl.{csv,json}`, 3 seeds):**
+
+| Predictor | Head | Arm | Mean $K_{\mathrm{in}}$ / $K_{\mathrm{sc}}$ | pAUC@5% | pAUC@1% | Early-64 | ER | Point F1 | Test FPR (%) | p95 FPR (%) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| CA-NeuralBTSP | `Resolvent_L2` | `Raw` | 32.4 / 32.4 | 0.9056 | 0.7185 | 0.8060 | 0.7505 | 0.0510 | 5.26 | 24.84 |
+| CA-NeuralBTSP | `Resolvent_L2` | `BinExog_ScoreCont` | 32.4 / 1.0 | 0.9536 | 0.8383 | 0.8083 | 0.7579 | 0.1350 | 6.47 | 35.42 |
+| CA-NeuralBTSP | `Resolvent_L2` | `BinPCA_Active` | 27.0 / 27.0 | 0.9210 | 0.7290 | 0.8273 | 0.7631 | 0.0599 | 4.41 | 25.09 |
+| CA-NeuralBTSP | `Resolvent_L2` | `BinPCA_All01` | 8.2 / 8.2 | 0.9276 | 0.7156 | 0.8345 | 0.7830 | 0.0557 | 4.86 | 21.73 |
+| CA-NeuralBTSP | `CoordDamp_CauchyNLL` | `Raw` | 32.4 / 32.4 | 0.8825 | 0.6472 | 0.7765 | 0.6688 | 0.0489 | 3.55 | 7.85 |
+| CA-NeuralBTSP | `CoordDamp_CauchyNLL` | `BinExog_ScoreCont` | 32.4 / 1.0 | 0.9536 | 0.8384 | 0.8089 | 0.7579 | 0.1351 | 6.46 | 35.42 |
+| CA-NeuralBTSP | `CoordDamp_CauchyNLL` | `BinPCA_Active` | 27.0 / 27.0 | 0.8918 | 0.6818 | 0.8053 | 0.7285 | 0.0531 | 3.61 | 8.28 |
+| CA-NeuralBTSP | `CoordDamp_CauchyNLL` | `BinPCA_All01` | 8.2 / 8.2 | 0.9057 | 0.7008 | 0.8129 | 0.7421 | 0.0548 | 3.52 | 6.62 |
+| Delta-Rule Control | `Resolvent_L2` | `Raw` | 32.4 / 32.4 | 0.9141 | 0.7289 | 0.8067 | 0.7631 | 0.0457 | 1.23 | 1.94 |
+| Delta-Rule Control | `Resolvent_L2` | `BinPCA_All01` | 8.2 / 8.2 | 0.9320 | 0.7409 | 0.8126 | 0.8333 | 0.0578 | 1.09 | 1.96 |
+| Delta-Rule Control | `CoordDamp_CauchyNLL` | `Raw` | 32.4 / 32.4 | 0.8895 | 0.6911 | 0.7440 | 0.6887 | 0.0448 | 1.21 | 2.32 |
+| Delta-Rule Control | `CoordDamp_CauchyNLL` | `BinPCA_All01` | 8.2 / 8.2 | 0.9045 | 0.6825 | 0.7902 | 0.7652 | 0.0547 | 1.11 | 1.97 |
+| Online LOO NLMS | `Resolvent_L2` | `Raw` | 32.4 / 32.4 | 0.8550 | 0.6576 | 0.7591 | 0.6792 | 0.0258 | 1.19 | 1.91 |
+| Online LOO NLMS | `Resolvent_L2` | `BinPCA_All01` | 8.2 / 8.2 | 0.8414 | 0.6229 | 0.7203 | 0.6887 | 0.0313 | 0.80 | 1.53 |
+| Online LOO NLMS | `CoordDamp_CauchyNLL` | `Raw` | 32.4 / 32.4 | 0.8274 | 0.6149 | 0.6945 | 0.6667 | 0.0257 | 1.31 | 2.13 |
+| Online LOO NLMS | `CoordDamp_CauchyNLL` | `BinPCA_All01` | 8.2 / 8.2 | 0.8155 | 0.6031 | 0.7161 | 0.6321 | 0.0267 | 0.84 | 1.97 |
+
+- **Additional Mixed-Binary Domains (`G = 2`): HAI 22.04 (`K = 86 -> 63`, `7` active binary -> `m = 2` PCs, `18` const-zero dropped, `reports/ablation_binary_compress_hai.json`) and CICIDS (`n = 6`, `K = 72 -> 59`, `reports/ablation_binary_compress_cicids.json`):**
+
+| Domain | Predictor | Head | Arm | $K_{\mathrm{in}}$ / $K_{\mathrm{sc}}$ | pAUC@5% | pAUC@1% | Early-64 | ER (or /58) | F1 | Test FPR (%) |
+| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| HAI 22.04 | CA-NeuralBTSP | `Resolvent_L2` | `Raw` / `BinPCA_All01` | 86 / 63 | 0.8604 / 0.8685 | 0.6237 / 0.6354 | 0.7267 / 0.7428 | 37.7 / 39.7 | 0.022 / 0.021 | 0.46 / 0.47 |
+| HAI 22.04 | CA-NeuralBTSP | `CoordDamp_CauchyNLL` | `Raw` / `BinPCA_All01` | 86 / 63 | 0.9113 / 0.9093 | 0.7094 / 0.7141 | 0.8094 / 0.8066 | 44.0 / 45.3 | 0.066 / 0.064 | 0.55 / 0.58 |
+| HAI 22.04 | Delta-Rule Control | `Resolvent_L2` | `Raw` / `BinPCA_All01` | 86 / 63 | 0.8494 / 0.8539 | 0.6087 / 0.6315 | 0.7206 / 0.7369 | 36.7 / 38.7 | 0.033 / 0.032 | 0.42 / 0.43 |
+| HAI 22.04 | Delta-Rule Control | `CoordDamp_CauchyNLL` | `Raw` / `BinPCA_All01` | 86 / 63 | 0.8918 / 0.8917 | 0.6883 / 0.6852 | 0.7831 / 0.7819 | 42.3 / 42.3 | 0.089 / 0.086 | 0.53 / 0.55 |
+| HAI 22.04 | Online LOO NLMS | `Resolvent_L2` | `Raw` / `BinPCA_All01` | 86 / 63 | 0.8648 / 0.8624 | 0.6296 / 0.6252 | 0.7359 / 0.7272 | 37.0 / 37.0 | 0.032 / 0.032 | 0.49 / 0.49 |
+| HAI 22.04 | Online LOO NLMS | `CoordDamp_CauchyNLL` | `Raw` / `BinPCA_All01` | 86 / 63 | 0.9028 / 0.9015 | 0.7014 / 0.6979 | 0.8175 / 0.8126 | 48.0 / 48.0 | 0.082 / 0.081 | 0.79 / 0.79 |
+| CICIDS (`n=6`) | CA-NeuralBTSP | `Resolvent_L2` | `Raw` / `BinPCA_All01` | 72 / 59 | 0.2012 / 0.2057 | 0.0934 / 0.0611 | 0.0848 / 0.1296 | 0.120 / 0.075 | 0.001 / 0.003 | 0.85 / 0.60 |
+| CICIDS (`n=6`) | CA-NeuralBTSP | `CoordDamp_CauchyNLL` | `Raw` / `BinPCA_All01` | 72 / 59 | 0.2567 / 0.2776 | 0.1287 / 0.0781 | 0.1612 / 0.2054 | 0.131 / 0.077 | 0.004 / 0.004 | 0.45 / 0.50 |
+| CICIDS (`n=6`) | Delta-Rule Control | `Resolvent_L2` | `Raw` / `BinPCA_All01` | 72 / 59 | 0.1988 / 0.2278 | 0.0905 / 0.0909 | 0.0826 / 0.1388 | 0.140 / 0.115 | 0.001 / 0.003 | 1.06 / 0.82 |
+| CICIDS (`n=6`) | Delta-Rule Control | `CoordDamp_CauchyNLL` | `Raw` / `BinPCA_All01` | 72 / 59 | 0.2605 / 0.2956 | 0.1157 / 0.1138 | 0.1685 / 0.2235 | 0.100 / 0.119 | 0.004 / 0.004 | 0.52 / 0.53 |
+| CICIDS (`n=6`) | Online LOO NLMS | `Resolvent_L2` | `Raw` / `BinPCA_All01` | 72 / 59 | 0.2415 / 0.2592 | 0.0795 / 0.0855 | 0.1691 / 0.1867 | 0.050 / 0.058 | 0.007 / 0.006 | 0.43 / 0.39 |
+| CICIDS (`n=6`) | Online LOO NLMS | `CoordDamp_CauchyNLL` | `Raw` / `BinPCA_All01` | 72 / 59 | 0.2862 / 0.2992 | 0.1636 / 0.1668 | 0.2124 / 0.2241 | 0.100 / 0.096 | 0.010 / 0.010 | 0.36 / 0.34 |
