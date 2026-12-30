@@ -316,6 +316,10 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 | Point vs. contextual, CA-NeuralBTSP | Between-class gap `+0.149` `pAUC@5%` (`p_Holm = 0.023`). |
 | Command-channel attribution | Nine strong streams: MSL:F-8, M-2, M-3, M-4, M-5; SMAP:E-10, E-11, F-3, P-1. Telemetry supplies `14.2%` (failing) and `20.5%` (strong); interaction terms average `+0.03%` and `-0.40%` (magnitude `1.1%`--`1.2%`). At most two of 15 beat chance on the failing streams. |
 | Command-channel attribution, unusual commands | From `scripts/diagnose_btsp_contextual_failures.py`: `const_selq_act_anom_mean` is the mean number of binary command channels per stream that were constant on `X_sel`/`X_q` (`std <= 1e-8`) and changed value during a fault, `3.0` on the nine strong and `0.0` on the four failing streams. `ca_s42_cmd_wh_p05_mean` is seed-42 CA-NeuralBTSP `pAUC@5%` from the covariance-filtered command coordinates `1..K-1` alone, with their own causal `X_cal` cutoff: `0.948` strong, `0.511` failing. |
+| Why a damped constant command still moves the joint score | The filter is fitted on residuals, so a constant command keeps a tiny nonzero residual (`std` `1.75e-4`--`4.22e-3` on SMAP:F-3 and MSL:F-8) and a small gain (`||W_d[b,:]||` `0.005`--`0.12` vs. `2.0`--`3.2` for active channels). A `0 -> 1` flip is divided by the `1e-4` training floor (`asinh(1e4) = 9.90`) and enters every other channel's prediction through the peer encoder. Author trace on SMAP:F-3 at the fault peak (step `5295`): it shifts active-channel baselines by up to `4.80`, and zeroing only the eight validation-constant inputs cuts the frozen score from `18.44` to `9.62`. MSL:M-4 and M-5 have `0` such flips and `1.000` command-only `pAUC@5%`. |
+| CA-NeuralBTSP vs. `H_sig-Clip`, regime switching | No significant difference (`p_raw >= 0.50`). |
+| The four failing contextual streams | MSL:F-7, SMAP:G-1, SMAP:E-13, SMAP:A-3. |
+| Independent synthetic check of that mechanism | `TwoPopNeuralBTSPModel`, `K = 8` with two constant channels, frozen readout, seeds `{0, 1, 2}`: flipping one constant channel raises the mean score to `10.1`, `9.1`, `7.7` (healthy p95 `3.4`--`3.6`). Keeping only the leak into other channels gives the same values; keeping only the flipped channel's own error gives `1.2`--`1.6`. |
 | Target-aware scoring | Beats `|z_0|` on contextual streams (`p_Holm = 0.017`); on mixed SMAP:T-1, CA-NeuralBTSP absorbs the fault (`0.500` vs. `0.935`). |
 | Main-118, CA-NeuralBTSP vs. NeuralBTSP | Median test FPR is lower for CA-NeuralBTSP (`0.45%` vs. `0.65%`, `p_Holm = 1.7e-10`). |
 | Main-118 timing | Mean fit times: `11.1 s` (p95 `26.0 s`, max `32.4 s`) for NeuralBTSP, `33.4 s` (max `135.1 s`) for CA-NeuralBTSP; mean scoring `< 0.28 s`. |
@@ -339,6 +343,28 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
     *(Static No Plast. 3-seed grid E64: `0.577` Main-118 `< 0.615`, `0.515` TE-131 `< 0.681`, `0.330` HAI `< 0.697`. Seed-42 vs. 3-seed `{42, 123, 456}` parity verified in `reports/btsp_pass4_audit_checks.json`: Main-118 CA `0.706 -> 0.703`, Delta-Rule `0.711 -> 0.708`; TE-131 CA `0.540 -> 0.539`, Delta-Rule `0.534 -> 0.531`. On TE-131, MITDB/SVDB analytical E64 is `0.703` and CICIDS is `0.211`; temporal score dependence is consistent with fewer effective threshold-crossing opportunities per 64-step onset than independent random scoring, so all models beat the dynamic circular-shift null while trailing analytical i.i.d. random.)*
 - **Alarm episode precision** (`src/models/btsp_audit_controls.py::alarm_episode_stats`): Returns `NaN` when zero alarm episodes fire (`TP_ep + FP_ep == 0`), excluded from stream-seed means.
 - **Saved score trajectories status (`reports/btsp_pass4_audit_checks.json`):** Synthetic regime-switching and slow-ramp trajectories are saved on disk (`reports/tnnls_r2_multiregime.json`, `reports/btsp_r3_fig4_trajectories.json`, `reports/tnnls_rev_aba_trajectories.csv`). The directory `reports/score_dumps/` contains only `4,074` legacy static/JEPA `.npz` arrays (`0` BTSP files); per-timestep real-stream BTSP score trajectories across 282 mTSBench streams + HAI 22.04 are omitted from disk due to storage size and reproduced deterministically via the Section 8 CLI commands below.
+
+- **Values moved out of the main text in the December 30 readability pass (Sections IV--V).** All come from the synchronized post-bug-fix artifacts indexed in Section 10 and the follow-up audits in Section 11:
+
+| Topic | Value |
+| :--- | :--- |
+| Main-118 peak online weight (stream mean) | CA-NeuralBTSP `2.03`, Delta-Rule Control `4.20` |
+| w/o weight bounds, peak weight | `p_Holm < 1e-8` |
+| Revised Phase-2 schedule alone, `pAUC@5%` | `p_raw = 0.010` |
+| Stride-4 single-change edits, `pAUC@5%` | `0.849`--`0.868` vs. `0.890` for all CA controls at stride 4 |
+| CA Single-Pop. vs. CA-NeuralBTSP, event recall | `p_Holm = 0.022` |
+| Tighter `W_max` caps, CA-NeuralBTSP test FPR | `p_Holm <= 1.4e-5` |
+| Gate and rate sweeps, Active-11 `pAUC@5%` | shift at most `0.005` |
+| Ungated moving threshold, frozen model | ranking trails CA-NeuralBTSP by `0.130` |
+| Cauchy vs. resolvent, six-metric family, Pooled-35 | `pAUC@5%` and Early-64 `p_Holm <= 0.042`; FPR `p_Holm = 0.052` (vs. diagonal L2, FPR `p_Holm = 0.011`) |
+| Cauchy, TE-131, CA-NeuralBTSP | vs. Delta-Rule Control `p_Holm = 0.0046`; vs. NLMS `p_Holm < 1e-3` |
+| Cauchy, Main-118 by dataset, CA-NeuralBTSP `pAUC@5%` | SMD `+0.039`, GECCO `+0.022`, MSL `-0.059`, OPPORTUNITY `-0.030`, SMAP `-0.011` |
+| Diagonal-weighted L2, HAI 22.04, five predictors | `pAUC@5%` `0.850`--`0.899` |
+| BinPCA + Cauchy, HAI 22.04, CA-NeuralBTSP | `45.3` attacks, delay `43.6` s, FPR `0.58%` |
+| Target-aware scoring, point faults, five models | ranking `p_Holm <= 0.022` at higher FPR |
+| Unfiltered norm `s_raw`, point-stream FPR | `p_Holm <= 0.038`; also lowers ranking on the four failing contextual streams |
+| Adaptation gain vs. static `R^2` | NeuralBTSP `p = 0.015`, CA-NeuralBTSP `p = 0.039` |
+| Holm family sizes | four tests in Table II, seven or 14 in Table III, nine in Table IV, two to 13 in follow-ups |
 
 ## 7. Submission & Companion-Manuscript Disclosure Checklist
 

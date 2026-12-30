@@ -52,5 +52,5 @@ Online LOO NLMS & 0.889 & 0.544 & 0.717 & 0.372 & 0.731 & 0.357 & 0.865 & 0.775 
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best adaptive \textbf{bold}; second \underline{underlined}. All share inputs, filter~\eqref{eq:spectral_filter} ($F=0$), and $p_{99.5}$ cutoffs; Delay covers caught events. $\max|\mathbf{W}|$ covers online weights (whole predictors for NLMS/RLS, final weights for PAST-PCA), averaged over streams in (a) and per-seed peaks in (b) (Delta-Rule mean 8.69, global max 9.56). GHL-14 has zero ER at cutoff. Score (s) is batched cal/hold/test time. (b) uses the pre-specified protocol with corrected neural code. (c) Ref.\ is 50-shift mean of seed-42 scores.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best adaptive \textbf{bold}; second \underline{underlined}. All share inputs, filter~\eqref{eq:spectral_filter} ($F=0$), and $p_{99.5}$ cutoffs. $\max|\mathbf{W}|$ is peak weight and covers online weights (whole predictors for NLMS/RLS, final weights for PAST-PCA), averaged over streams in (a) and seeds in (b). GHL-14 has zero ER at cutoff. Score (s) is batched time over calibration, holdout, and test. (c) Ref.\ is the circular-shift reference.}
 \end{table*}

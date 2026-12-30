@@ -38,5 +38,5 @@ CA w/o Peer-Only Mask (Self-Vis.) & 5553 & 0.832 & 0.678 & 0.651 & 0.755 & 0.129
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Pooled-35 three-seed means; best \textbf{bold}, second \underline{underlined}. Revised Phase 2 uses stride 1 and longer episodes (428.9k vs.\ 93.3k steps at stride 4). Because corrected NeuralBTSP already uses a global sigmoid rate, adding per-channel competition under revised Phase 2 directly yields $\text{H}_{\mathrm{sig}}$ (historical name retained). Linear Peer and Self-Vis.\ retrain Phase 1; others share checkpoints. Additive w/o Weight Bounds matches small-drive gain ($W_{\max}\boldsymbol{\Delta}$, cap $10^6$; median $4.86$, p95 $22.36$, $3/105$ runs at cap); $\max|\mathbf{W}|$ covers online corrections (full readout in Single-Pop.).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Pooled-35 three-seed means; best \textbf{bold}, second \underline{underlined}. Revised Phase 2 uses stride 1 and longer episodes (428.9k vs.\ 93.3k steps at stride 4). Linear Peer and Self-Vis.\ retrain Phase 1; others share checkpoints. Without bounds, median peak weight is $4.86$, but $3/105$ runs reach the $10^6$ cap. $\max|\mathbf{W}|$ covers online corrections (full readout in Single-Pop.).}
 \end{table*}

@@ -1,13 +1,11 @@
 \section{Conclusion and Future Work}
 \label{sec:conclusion}
 
-Reliable continual anomaly detection balances three demands: adapting to healthy drift, preserving and retrieving earlier knowledge, and maintaining fault visibility. NeuralBTSP and CA-NeuralBTSP pair a frozen peer predictor with bounded online corrections to separate baseline memory from drift tracking without test-time backpropagation.
+A reliable monitor must adapt to healthy drift, remember healthy behavior, and keep faults visible. NeuralBTSP and CA-NeuralBTSP address the first two demands by pairing a frozen peer predictor with bounded online corrections, without test-time backpropagation. The third remains only partly solved.
 
-Across 282 mTSBench streams and the external HAI 22.04 plant, online adaptation drives most gains under drift, preventing both frozen-detector failures. Simpler adaptive controls show no significant Main-118 ranking gap, so architectural complexity alone cannot justify continual learning. The circuit's value lies in controlling adaptation: bounded updates ($\pm 2.5$) prevent rare weight-growth blowups, while predictor competition cuts return-to-baseline false alarms from 10.2\% to 0.8\% on a matched control (0.7\% in CA-NeuralBTSP), separating knowledge retention from deployment access. NeuralBTSP also runs 5.6$\times$ faster per step than RLS on HAI.
+Across 282 mTSBench streams and the external HAI 22.04 plant, adaptation drives most of the gain. It prevents both ways a frozen detector fails: constant alarms on Main-118 and silence on HAI. Simpler adaptive controls show no significant Main-118 ranking gap, so added complexity must earn its place in other ways. Bounded updates ($\pm 2.5$) prevent rare weight blowups. Predictor competition cuts false alarms on return to an earlier regime from 10.2\% to 0.8\% on a matched control. On HAI, NeuralBTSP runs 5.6$\times$ faster per step than RLS, although RLS ranks attacks better at 5\% FPR (0.909 vs.\ 0.870).
 
-Our analysis also marks limits adaptation alone cannot solve. Online updates can absorb gradual faults like GHL-14 ramps alongside healthy drift, and surviving residuals can vanish under mixed-channel aggregation. Variance-damped Cauchy scoring cuts Main-118 tail FPR and lifts HAI detection across adaptive models via logarithmic compression over diagonal weighting, while training-only BinPCA partially curbs command dominance on SMAP, MSL, HAI, and CICIDS; contextual ranking trails chance and needs prospective tests.
-
-Reliable monitoring requires controlling what is learned, keeping references accessible, and preserving fault signal. Future work targets post-onset tracking, drift monitors, multi-plant tests ($G \ge 2$), and real switching.
+Two problems remain. Adaptation absorbs gradual faults, such as the GHL-14 ramps, along with healthy drift. A fault that survives in the residuals can also vanish when many sensors share one score; Cauchy scoring and BinPCA help only in part, and contextual ranking still does not beat chance. Future work targets tracking faults after onset, separate drift monitors, tests on several plants ($G \ge 2$), and regime switching in real data.
 
 \section*{Acknowledgment}
 We thank the mTSBench and HAI benchmark maintainers.
