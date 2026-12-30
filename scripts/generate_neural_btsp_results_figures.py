@@ -10,12 +10,12 @@ Beautiful Figures (`ieee_vector_style.py`):
   - Fig. 3 (single-column 3.50 in): `online_controls_bar.{svg,pdf}`
       Canonical matched online-adaptive controls on Pooled-35
       unseen streams (8 methods) comparing pAUC@5%, Point-wise F1, and max|W|.
-  - Fig. 4 (full-width 7.16 in): `theory_phase_boundary.{svg,pdf}`
+  - Fig. 3 (full-width 7.16 in): `theory_phase_boundary.{svg,pdf}`
       (a) Approximate linearized slow-ramp internal-voltage boundary vs. empirical.
-      (b) Residual-decomposition readout trade-off on GHL-14 vs. Active-11.
-  - Fig. 5 (full-width 7.16 in): `aba_regime_switching.{svg,pdf}`
-      Controlled A->B->A->Fault and extended A->B->C->A->B->Fault stability-
-      plasticity contrast (reference retention vs. plastic overwriting).
+      (b) Matched persistent-error trajectories at fixed eta=0.12 (slow vs. steep vs. frozen).
+  - Fig. 4 (full-width 7.16 in): `aba_regime_switching.{svg,pdf}`
+      Controlled A->B->C->A->B->Fault stability-plasticity contrast (trajectory +
+      matched Ret.-A vs. Ret.-B first-100-step bursts).
 """
 
 from __future__ import annotations
@@ -439,98 +439,155 @@ def build_fig3_online_controls(preview_dir: Path | None = None) -> None:
     plt.close(fig)
 
 
+def _rollout_4ch_ramp_trace(mu_dot: float, eta: float) -> np.ndarray:
+    """Run exact 4-channel slow-ramp probe rollout from Eq. (7) and return V_d RMS trace."""
+    k_ch, d_ca3, horizon, w_max = 4, 8, 160, 2.5
+    lam_d, lam_p, theta, rho, lam_e = 0.90, 0.92, 0.40, 0.002, 0.80
+    e = np.zeros((k_ch, d_ca3), dtype=np.float64)
+    w_pl = np.zeros((k_ch, d_ca3), dtype=np.float64)
+    vd = np.zeros(k_ch, dtype=np.float64)
+    q = np.zeros(k_ch, dtype=np.float64)
+    b_btsp = np.zeros(k_ch, dtype=np.float64)
+    phi = np.zeros(d_ca3, dtype=np.float64)
+    phi[0] = 0.5
+    vd_rms = np.empty(horizon, dtype=np.float64)
+    for t in range(horizon):
+        y_t = float(mu_dot) * float(t)
+        d_st = np.full(k_ch, y_t, dtype=np.float64)
+        dy_pl = w_pl @ phi + b_btsp
+        d_pl = d_st - dy_pl
+        n_st = float(np.sum(d_st * d_st))
+        n_pl = float(np.sum(d_pl * d_pl))
+        z_mix = max(-40.0, min(40.0, 6.0 * (n_st - n_pl)))
+        mix_g = 1.0 / (1.0 + np.exp(-z_mix))
+        d_eff = (1.0 - mix_g) * d_st + mix_g * d_pl
+        vd = lam_d * vd + (1.0 - lam_d) * d_eff
+        rms_t = float(np.sqrt(np.mean(vd * vd) + 1e-6))
+        vd_rms[t] = rms_t
+        e = lam_e * e + (1.0 - lam_e) * phi[None, :]
+        if eta > 0.0 and t > 4:
+            z_plat = max(-40.0, min(40.0, 4.0 * (rms_t - theta)))
+            g_plat = 1.0 / (1.0 + np.exp(-z_plat))
+            q = lam_p * q + (1.0 - lam_p) * (g_plat * d_pl)
+            e_sq = 1.0 + np.sum(e * e, axis=1)
+            inv_e = eta / e_sq
+            drv_w = (q * inv_e)[:, None] * e
+            ap_w = np.where(drv_w > 0.0, drv_w / (1.0 + np.maximum(drv_w, 0.0)), 0.0)
+            am_w = np.where(drv_w < 0.0, (-drv_w) / (1.0 + np.maximum(-drv_w, 0.0)), 0.0)
+            w_dec = (1.0 - rho) * w_pl
+            w_pl = w_dec + (w_max - w_dec) * ap_w - (w_max + w_dec) * am_w
+            drv_b = q * inv_e
+            ap_b = np.where(drv_b > 0.0, drv_b / (1.0 + np.maximum(drv_b, 0.0)), 0.0)
+            am_b = np.where(drv_b < 0.0, (-drv_b) / (1.0 + np.maximum(-drv_b, 0.0)), 0.0)
+            b_dec = (1.0 - rho) * b_btsp
+            b_btsp = b_dec + (w_max - b_dec) * ap_b - (w_max + b_dec) * am_b
+    return vd_rms
+
+
 def build_fig4_theory_and_ghl(preview_dir: Path | None = None) -> None:
-    """Create Fig. 4 (full-width 7.16 in): slow-ramp boundary + decomposed readout."""
+    """Create Fig. 3 (full-width 7.16 in): slow-ramp boundary + linked time traces."""
     sweep = pd.read_csv(ROOT / "reports" / "nbtsp_theory_probe_ramp_sweep.csv")
     with open(ROOT / "reports" / "nbtsp_theory_probe_summary.json", "r", encoding="utf-8") as fh:
         th_json = json.load(fh)["theory"]
     curve = pd.DataFrame(th_json["boundary_curve"])
 
-    act_df = pd.read_csv(ROOT / "reports" / "nbtsp_theory_probe_act11_real.csv")
-    ghl_df = pd.read_csv(ROOT / "reports" / "nbtsp_theory_probe_ghl14_real.csv")
-    act_m = act_df.groupby(["arm", "stream"], as_index=False).mean(numeric_only=True).groupby("arm").mean(numeric_only=True)
-    ghl_m = ghl_df.groupby(["arm", "stream"], as_index=False).mean(numeric_only=True).groupby("arm").mean(numeric_only=True)
+    eta_demo = 0.12
+    mu_slow, mu_steep = 0.008, 0.035
+    theta_plat = 0.40
+    steps = np.arange(160, dtype=float)
+    tr_slow = _rollout_4ch_ramp_trace(mu_slow, eta=eta_demo)
+    tr_steep = _rollout_4ch_ramp_trace(mu_steep, eta=eta_demo)
+    tr_frozen = _rollout_4ch_ramp_trace(mu_slow, eta=0.0)
 
     _apply_ieee_style()
     fig, (ax1, ax2) = plt.subplots(
         1,
         2,
-        figsize=(IEEE_FULL_W, 1.56),
-        gridspec_kw={"width_ratios": [1.14, 1.00]},
+        figsize=(IEEE_FULL_W, 1.44),
+        gridspec_kw={"width_ratios": [1.06, 1.00]},
     )
-    fig.subplots_adjust(left=0.072, right=0.994, top=0.715, bottom=0.22, wspace=0.20)
+    fig.subplots_adjust(left=0.072, right=0.994, top=0.715, bottom=0.235, wspace=0.19)
 
+    # Panel (a): shaded slow-ramp phase boundary with two linked stars
     style_subtle_grid(ax1, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
     abs_pts = sweep[sweep["emp_escaped"] == 0]
     esc_pts = sweep[sweep["emp_escaped"] == 1]
 
-    ax1.scatter(abs_pts["eta"], abs_pts["mu_dot"], s=18, facecolor=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2], lw=0.65, alpha=0.92, zorder=3, label="Compensated by adaptation")
-    ax1.scatter(esc_pts["eta"], esc_pts["mu_dot"], s=18, facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.65, alpha=0.92, zorder=3, label="Error exceeds gate midpoint")
-    ax1.plot(curve["eta"], curve["theo_crit"], color=SUNSET_LOW_PLATEAU, lw=1.6, zorder=4, label="Approx. linearized bound")
-    ax1.plot(curve["eta"], curve["emp_crit"], color=SUNSET_RAMP[2], lw=1.45, ls="--", zorder=4, label="Empirical transition")
+    ax1.fill_between(curve["eta"], 7e-5, curve["emp_crit"], color=CHURKIN_PURPLE_TEAL_FILLS[2], alpha=0.10, zorder=1)
+    ax1.fill_between(curve["eta"], curve["emp_crit"], 0.14, color=CHURKIN_PURPLE_TEAL_FILLS[0], alpha=0.09, zorder=1)
+
+    ax1.scatter(abs_pts["eta"], abs_pts["mu_dot"], s=16, facecolor=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2], lw=0.60, alpha=0.90, zorder=3, label="Absorbed (silent)")
+    ax1.scatter(esc_pts["eta"], esc_pts["mu_dot"], s=16, facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.60, alpha=0.90, zorder=3, label="Crosses gate")
+    ax1.plot(curve["eta"], curve["theo_crit"], color=SUNSET_LOW_PLATEAU, lw=1.6, zorder=4, label="Eq. (7) bound")
+    ax1.plot(curve["eta"], curve["emp_crit"], color=SUNSET_RAMP[2], lw=1.45, ls="--", zorder=4, label="Empirical boundary")
+
+    # Highlight two linked trace points (Slow vs. Steep at eta=0.12)
+    ax1.scatter([eta_demo], [mu_slow], s=88, marker="*", facecolor=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor="#111111", lw=0.85, zorder=6, label="_nolegend_")
+    ax1.scatter([eta_demo], [mu_steep], s=88, marker="*", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor="#111111", lw=0.85, zorder=6, label="_nolegend_")
+    star_box = {"boxstyle": "round,pad=0.12", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.88}
+    ax1.annotate("Slow", xy=(eta_demo, mu_slow), xytext=(eta_demo + 0.012, mu_slow * 0.52), fontsize=6.7, fontweight="bold", color=CHURKIN_PURPLE_TEAL_EDGES[2], ha="left", va="center", bbox=star_box, zorder=6)
+    ax1.annotate("Steep", xy=(eta_demo, mu_steep), xytext=(eta_demo + 0.012, mu_steep * 1.95), fontsize=6.7, fontweight="bold", color=CHURKIN_PURPLE_TEAL_EDGES[0], ha="left", va="center", bbox=star_box, zorder=6)
 
     ax1.annotate(
-        f"Boundary r = {float(th_json['boundary_r']):.3f}\nRegime agree = {100.0 * float(th_json['sweep_regime_agreement']):.1f}%",
-        xy=(0.130, 0.0014),
-        fontsize=7.2,
+        f"r = {float(th_json['boundary_r']):.3f}\nAgree = {100.0 * float(th_json['sweep_regime_agreement']):.1f}%",
+        xy=(0.168, 0.00020),
+        fontsize=6.9,
         color="#222222",
-        bbox={"boxstyle": "round,pad=0.24", "facecolor": "#ffffff", "edgecolor": CHURKIN_NEUTRAL_LINE, "lw": 0.65, "alpha": 0.94},
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": "#ffffff", "edgecolor": CHURKIN_NEUTRAL_LINE, "lw": 0.65, "alpha": 0.94},
         zorder=5,
     )
     ax1.set_yscale("log")
     ax1.set_xlim(0.008, 0.262)
-    ax1.set_ylim(7e-5, 0.14)
+    ax1.set_ylim(7e-5, 0.16)
     ax1.set_xlabel(r"Learned Plasticity Rate $\eta$")
     ax1.set_ylabel(r"Ramp Rate $\dot{\mu}$ (log scale)")
-    _place_tight_top_legend(ax1, ncol=2, y_anchor=1.015, columnspacing=0.48, handletextpad=0.24, handlelength=1.15, fontsize=6.8)
-    ax1.set_title(r"(a) Slow-Ramp Internal Boundary ($\theta_{\mathrm{plat}}$)", pad=23)
+    _place_tight_top_legend(ax1, ncol=2, y_anchor=1.015, columnspacing=0.60, handletextpad=0.24, handlelength=1.15, fontsize=6.8)
+    ax1.set_title(r"(a) Slow-Ramp Boundary ($\theta_{\mathrm{plat}} = 0.40$)", pad=23)
 
+    # Panel (b): live persistent-error trajectories for the two stars + frozen control
     style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
-    readouts = [
-        ("Somatic_d_eff", "Effective err.\n" + r"($\mathbf{d}_{\mathrm{eff}}$)"),
-        ("PlasticCorr_Norm", "Plastic corr.\n" + r"($\|\Delta \mathbf{y}^{\mathrm{pl}}\|_2$)"),
-        ("Fusion_Som_Dy", "Fusion\n(Eff. + Plast.)"),
-    ]
-    x = np.arange(len(readouts))
-    w = 0.25
+    ax2.axhspan(theta_plat, 1.25, color=CHURKIN_PURPLE_TEAL_FILLS[0], alpha=0.07, zorder=0)
+    ax2.axhline(theta_plat, color="#333333", ls=":", lw=1.1, zorder=2, label=r"Gate $\theta_{\mathrm{plat}}$")
+    ax2.plot(steps, tr_frozen, color="#666666", ls="--", lw=1.30, zorder=3, label=r"Slow, frozen ($\eta=0$)")
+    ax2.plot(steps, tr_steep, color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.65, zorder=4, label=r"Steep ($\dot{\mu}=0.035$)")
+    ax2.plot(steps, tr_slow, color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.65, zorder=5, label=r"Slow ($\dot{\mu}=0.008$)")
 
-    ghl_pauc = [float(ghl_m.loc[k, "exact_pauc_05"]) for k, _ in readouts]
-    ghl_fpr = [float(ghl_m.loc[k, "test_fpr"]) for k, _ in readouts]
-    act_fpr = [float(act_m.loc[k, "test_fpr"]) for k, _ in readouts]
+    ax2.annotate(
+        "Adaptation traps slow\nramp below gate",
+        xy=(124, float(tr_slow[124]) + 0.015),
+        xytext=(72, 0.285),
+        fontsize=6.6,
+        fontweight="bold",
+        color=CHURKIN_PURPLE_TEAL_EDGES[2],
+        ha="left",
+        va="center",
+        bbox={"boxstyle": "round,pad=0.14", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.88},
+        arrowprops={"arrowstyle": "->", "color": CHURKIN_PURPLE_TEAL_EDGES[2], "lw": 0.85, "shrinkA": 1, "shrinkB": 2},
+        zorder=6,
+    )
+    ax2.text(4, 0.49, r"Gate opens ($\theta_{\mathrm{plat}}$)", fontsize=6.5, color="#333333", ha="left", va="bottom", zorder=5)
 
-    b1 = ax2.bar(x - w, ghl_pauc, width=w, color=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.75, zorder=3, label="GHL-14 pAUC@5%")
-    b2 = ax2.bar(x, ghl_fpr, width=w, color=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2], lw=0.75, zorder=3, label="GHL-14 FPR")
-    b3 = ax2.bar(x + w, act_fpr, width=w, color=CHURKIN_PURPLE_TEAL_FILLS[1], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[1], lw=0.75, zorder=3, label="Active-11 FPR")
-
-    for bars in (b1, b2, b3):
-        for rect in bars:
-            h = float(rect.get_height())
-            ax2.text(rect.get_x() + rect.get_width() / 2.0, h + 0.013, f"{h:.2f}", ha="center", va="bottom", fontsize=7.3, color="#222222", zorder=5)
-
-    ax2.set_xticks(x)
-    ax2.set_xticklabels([lbl for _, lbl in readouts], fontsize=7.4)
-    ax2.xaxis.set_minor_locator(plt.NullLocator())
-    ax2.set_ylim(0.0, 0.55)
-    ax2.set_yticks([0.0, 0.2, 0.4])
-    ax2.set_ylabel("Metric / FPR (0 to 1)")
-    _place_tight_top_legend(ax2, ncol=3, y_anchor=1.05, columnspacing=0.55, handletextpad=0.25, handlelength=1.1)
-    ax2.set_title("(b) Decomposed Readouts: GHL-14 vs. Active-11", pad=23)
+    ax2.set_xlim(0, 159)
+    ax2.set_ylim(0.0, 1.18)
+    ax2.set_xticks([0, 40, 80, 120, 160])
+    ax2.set_yticks([0.0, 0.4, 0.8, 1.1])
+    ax2.set_xlabel("Streaming Step t")
+    ax2.set_ylabel(r"Error RMS $\|\mathbf{V}_d\|_2/\sqrt{K}$", fontsize=7.5)
+    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.015, columnspacing=0.55, handletextpad=0.24, handlelength=1.15, fontsize=6.8)
+    ax2.set_title(r"(b) Linked Error Traces at $\eta = 0.12$ ($\star$ in (a))", pad=23)
 
     _save_tight_fig_bundle(fig, "theory_phase_boundary", preview_dir=preview_dir)
     plt.close(fig)
 
 
 def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
-    """Create Fig. 5 (full-width 7.16 in): multi-regime trajectories + burst bars."""
+    """Create Fig. 4 (full-width 7.16 in): matched 2-panel A->B->C->A->B->Fault contrast."""
     mr = json.loads((ROOT / "reports" / "btsp_t3_switching_seeded.json").read_text(encoding="utf-8"))
     comp = json.loads((ROOT / "reports" / "btsp_postfix_switching_companions.json").read_text(encoding="utf-8"))
 
-    aba_agg = pd.DataFrame(mr["aba_4000"]["aggregate_stats"]).set_index("model")
     abc_agg = pd.DataFrame(mr["abcab_5800"]["aggregate_stats"]).set_index("model")
-    comp_aba = pd.DataFrame(comp["aba_4000"]["aggregate_stats"]).set_index("model")
     comp_abc = pd.DataFrame(comp["abcab_5800"]["aggregate_stats"]).set_index("model")
     for name in ("Hsig_Clip", "CA_SinglePop", "BoundedDeltaFWP_CompGlobal", "BoundedDeltaFWP_CompPerCh"):
-        aba_agg.loc[name] = comp_aba.loc[name]
         abc_agg.loc[name] = comp_abc.loc[name]
 
     traj_main = mr["abcab_5800"]["trajectories"]
@@ -543,10 +600,9 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
         return s.rolling(3, center=True, min_periods=1).max().to_numpy()
 
     _apply_ieee_style()
-    fig = plt.figure(figsize=(IEEE_FULL_W, 2.30))
-    ax1 = fig.add_axes([0.055, 0.152, 0.356, 0.630])
-    ax2 = fig.add_axes([0.594, 0.152, 0.193, 0.630])
-    ax3 = fig.add_axes([0.801, 0.152, 0.195, 0.630], sharey=ax2)
+    fig = plt.figure(figsize=(IEEE_FULL_W, 1.80))
+    ax1 = fig.add_axes([0.056, 0.175, 0.454, 0.605])
+    ax2 = fig.add_axes([0.662, 0.175, 0.332, 0.605])
 
     style_subtle_grid(ax1, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
     for x0, x1, col, al in (
@@ -560,12 +616,12 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
         ax1.axvspan(x0, x1, color=col, alpha=al, zorder=0)
 
     ax1.axhline(1.0, color="#333333", ls=":", lw=0.95, zorder=2, label=r"Cutoff ($\tau_{99.5}$)")
-    ax1.plot(steps_main, _med_curve(traj_main, "NoPlast"), color="#8a8a8a", ls="--", lw=0.85, zorder=2, label="No Plast.")
-    ax1.plot(steps_comp, _med_curve(traj_comp, "CA_SinglePop"), color=SUNSET_RAMP[2], lw=1.00, alpha=0.95, zorder=3, label="CA Single-Pop.")
-    ax1.plot(steps_comp, _med_curve(traj_comp, "Hsig_Clip"), color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.05, alpha=0.95, zorder=4, label=r"$\mathrm{H}_{\mathrm{sig}}$-Clip")
-    ax1.plot(steps_main, _med_curve(traj_main, "CA_NeuralBTSP"), color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.25, zorder=5, label="CA-NeuralBTSP")
+    ax1.plot(steps_main, _med_curve(traj_main, "NoPlast"), color="#8a8a8a", ls="--", lw=0.90, zorder=2, label="No Plast.")
+    ax1.plot(steps_comp, _med_curve(traj_comp, "CA_SinglePop"), color=SUNSET_RAMP[2], lw=1.05, alpha=0.95, zorder=3, label="CA Single-Pop.")
+    ax1.plot(steps_comp, _med_curve(traj_comp, "Hsig_Clip"), color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.10, alpha=0.95, zorder=4, label=r"$\mathrm{H}_{\mathrm{sig}}$-Clip")
+    ax1.plot(steps_main, _med_curve(traj_main, "CA_NeuralBTSP"), color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.30, zorder=5, label="CA-NeuralBTSP")
 
-    lbl_box = {"boxstyle": "round,pad=0.12", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.86}
+    lbl_box = {"boxstyle": "round,pad=0.14", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.88}
     for xp, txt, col in (
         (400, "A", "#333333"),
         (1300, "B", "#235c61"),
@@ -574,7 +630,7 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
         (4300, "Ret. B\n(overwr.)", "#235c61"),
         (5320, "Faults", "#8f2424"),
     ):
-        ax1.text(xp, 7.62, txt, ha="center", va="top", fontsize=6.5, fontweight="bold", color=col, bbox=lbl_box, zorder=6)
+        ax1.text(xp, 7.62, txt, ha="center", va="top", fontsize=6.7, fontweight="bold", color=col, bbox=lbl_box, zorder=6)
 
     ax1.set_xlim(0, 5799)
     ax1.set_ylim(0.0, 7.95)
@@ -583,12 +639,12 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ax1.set_yticks([0, 2, 4, 6])
     ax1.set_xlabel("Streaming Step t")
     ax1.set_ylabel(r"Score $s_t / \tau_{99.5}$ (10-seed med.)")
-    _place_tight_top_legend(ax1, ncol=3, y_anchor=1.015, columnspacing=0.40, handletextpad=0.22, handlelength=0.92, fontsize=6.6)
-    ax1.set_title(r"(a) Extended $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B\!\to\!\mathrm{Fault}$", pad=23)
+    _place_tight_top_legend(ax1, ncol=3, y_anchor=1.015, columnspacing=0.45, handletextpad=0.24, handlelength=1.05, fontsize=6.8)
+    ax1.set_title(r"(a) Multi-Regime Trajectory ($A\!\to\!B\!\to\!C\!\to\!A\!\to\!B\!\to\!\mathrm{Fault}$)", pad=23)
 
     bar_models = [
         ("TrueSinglePop", "True Single-Pop."),
-        ("BoundedDeltaFWP", "Bounded Delta-Rule Control"),
+        ("BoundedDeltaFWP", "Bounded Delta-Rule"),
         ("BoundedDeltaFWP_CompGlobal", "B-Delta + Global Comp."),
         ("BoundedDeltaFWP_CompPerCh", "B-Delta + Ch. Comp."),
         ("NoCompetition", "No Competition"),
@@ -600,50 +656,29 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
         ("Hsig_Clip", r"$\mathrm{H}_{\mathrm{sig}}$-Clip"),
     ]
     yp = np.arange(len(bar_models))
-    bh = 0.37
+    bh = 0.38
 
     style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
-    aba_ret = [100.0 * float(aba_agg.loc[m, "return_a_burst100_fpr_mean"]) for m, _ in bar_models]
-    aba_post = [100.0 * float(aba_agg.loc[m, "post_fault_recovery_fpr_mean"]) for m, _ in bar_models]
-
-    ax2.barh(yp + bh / 2.0, aba_ret, height=bh, color=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.68, label="Ret.-A", zorder=3)
-    ax2.barh(yp - bh / 2.0, aba_post, height=bh, color=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2], lw=0.68, label="Post-Fault", zorder=3)
-    for i, (ra, pf) in enumerate(zip(aba_ret, aba_post)):
-        is_ours = i >= len(bar_models) - 2
-        fw = "bold" if is_ours else "normal"
-        ax2.text(22.2, i, f"{ra:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
-        ax2.text(28.0, i, f"{pf:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[2], zorder=5)
-
-    ax2.set_yticks(yp)
-    ax2.set_yticklabels([lbl for _, lbl in bar_models], fontsize=6.6)
-    ax2.yaxis.set_minor_locator(plt.NullLocator())
-    ax2.set_xlim(0.0, 28.8)
-    ax2.set_xticks([0, 5, 10, 15])
-    ax2.set_ylim(-0.56, len(bar_models) - 0.44)
-    ax2.set_xlabel("FPR (%, lower better)")
-    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.03, columnspacing=0.40, handletextpad=0.22, handlelength=0.90, fontsize=6.8)
-    ax2.set_title(r"(b) $A\!\to\!B\!\to\!A$ Bursts", pad=19)
-
-    style_subtle_grid(ax3, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
     abc_ret_a = [100.0 * float(abc_agg.loc[m, "return_a_burst100_fpr_mean"]) for m, _ in bar_models]
     abc_ret_b = [100.0 * float(abc_agg.loc[m, "return_b_burst100_fpr_mean"]) for m, _ in bar_models]
 
-    ax3.barh(yp + bh / 2.0, abc_ret_a, height=bh, color=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.68, label="Ret.-A (ref.)", zorder=3)
-    ax3.barh(yp - bh / 2.0, abc_ret_b, height=bh, color=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, lw=0.68, label="Ret.-B (overwr.)", zorder=3)
+    ax2.barh(yp + bh / 2.0, abc_ret_a, height=bh, color=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.72, label="Ret.-A (frozen ref.)", zorder=3)
+    ax2.barh(yp - bh / 2.0, abc_ret_b, height=bh, color=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, lw=0.72, label="Ret.-B (overwritten)", zorder=3)
     for i, (ra, rb) in enumerate(zip(abc_ret_a, abc_ret_b)):
         is_ours = i >= len(bar_models) - 2
         fw = "bold" if is_ours else "normal"
-        ax3.text(46.0, i, f"{ra:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
-        ax3.text(57.8, i, f"{rb:.1f}", va="center", ha="right", fontsize=6.4, fontweight=fw, color=SUNSET_RAMP[2] if not is_ours else SUNSET_LOW_PLATEAU, zorder=5)
+        ax2.text(44.2, i, f"{ra:.1f}%", va="center", ha="right", fontsize=6.7, fontweight=fw, color=CHURKIN_PURPLE_TEAL_EDGES[0], zorder=5)
+        ax2.text(55.6, i, f"{rb:.1f}%", va="center", ha="right", fontsize=6.7, fontweight=fw, color=SUNSET_RAMP[2] if not is_ours else SUNSET_LOW_PLATEAU, zorder=5)
 
-    plt.setp(ax3.get_yticklabels(), visible=False)
-    ax3.yaxis.set_minor_locator(plt.NullLocator())
-    ax3.tick_params(axis="y", which="both", left=False, right=False, length=0)
-    ax3.set_xlim(0.0, 59.2)
-    ax3.set_xticks([0, 10, 20, 30])
-    ax3.set_xlabel("100-Step Burst FPR (%)")
-    _place_tight_top_legend(ax3, ncol=2, x_anchor=0.47, y_anchor=1.03, columnspacing=0.25, handletextpad=0.18, handlelength=0.78, fontsize=6.7)
-    ax3.set_title(r"(c) $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B$", pad=19)
+    ax2.set_yticks(yp)
+    ax2.set_yticklabels([lbl for _, lbl in bar_models], fontsize=6.9)
+    ax2.yaxis.set_minor_locator(plt.NullLocator())
+    ax2.set_xlim(0.0, 56.8)
+    ax2.set_xticks([0, 10, 20, 30])
+    ax2.set_ylim(-0.56, len(bar_models) - 0.44)
+    ax2.set_xlabel("First-100-Step Return Burst FPR (%, lower better)")
+    _place_tight_top_legend(ax2, ncol=2, x_anchor=0.48, y_anchor=1.03, columnspacing=0.40, handletextpad=0.22, handlelength=0.90, fontsize=6.8)
+    ax2.set_title(r"(b) Return Bursts (Same $A\!\to\!B\!\to\!C\!\to\!A\!\to\!B$ Run)", pad=20)
 
     _save_tight_fig_bundle(fig, "aba_regime_switching", preview_dir=preview_dir)
     plt.close(fig)

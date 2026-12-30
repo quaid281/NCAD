@@ -8,7 +8,7 @@ Adaptation is what prevents failure under drift, and simpler adaptive controls s
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.96\columnwidth]{figures/scale_frontier.pdf}
+\includegraphics[width=\columnwidth]{figures/scale_frontier.pdf}
 \caption{Fault ranking ($\mathrm{pAUC}@5\%$) against test FPR (log scale), averaged over three seeds, on Main-118 (circles) and the tuning-excluded cohort (TE, 131 streams; diamonds). Stars mark CA-NeuralBTSP. Upper-left is better.}
 \label{fig:scale_frontier}
 \end{figure}
@@ -50,12 +50,12 @@ Weight bounds protect against rare failures; they do not improve typical runs. W
 \subsection{Mechanisms, Scoring Geometry, and Thresholds}
 \label{subsec:res_theory}
 
-\subsubsection{When Adaptation Conceals Faults} Eq.~\eqref{eq:prop3_mucrit} estimates how slow a fault must be to hide in the adaptation. Across 128 synthetic ramps, it tracks the measured gate crossing ($r = 0.974$) and classifies 95.3\% of outcomes correctly (Fig.~\ref{fig:theory_boundary}(a)). Probes also confirm~\eqref{eq:capacity_bound} and show linearized stability on 99.57\% of unit-gate runs. The cause suggests no easy fix. Scoring the absorbed correction $\|\Delta \mathbf{y}_t^{\mathrm{pl}}\|_2$ recovers part of the GHL-14 ramps, but FPR on drifting Active-11 streams jumps from 1.22\% to 46.60\% (Table~\ref{tab:theory_ghl}(a), Fig.~\ref{fig:theory_boundary}(b)).
+\subsubsection{When Adaptation Conceals Faults} Eq.~\eqref{eq:prop3_mucrit} estimates how slow a fault must be to hide in the adaptation. Across 128 synthetic ramps, it tracks gate crossing ($r = 0.974$, 95.3\% agreement; Fig.~\ref{fig:theory_boundary}(a)), trapping a slow ramp below $\theta_{\mathrm{plat}}$ while steeper or frozen runs cross it (Fig.~\ref{fig:theory_boundary}(b)). Probes also confirm~\eqref{eq:capacity_bound} and linearized stability on 99.57\% of unit-gate runs. Scoring the absorbed correction $\|\Delta \mathbf{y}_t^{\mathrm{pl}}\|_2$ recovers part of GHL-14 ramps, but Active-11 FPR jumps from 1.22\% to 46.60\% (Table~\ref{tab:theory_ghl}(a)).
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.90\textwidth]{figures/theory_phase_boundary.pdf}
-\caption{Slow ramps. (a) Four-channel probe: predicted~\eqref{eq:prop3_mucrit} (solid) vs.\ measured (dashed) internal gate-midpoint boundary between absorption (teal) and gate crossing (purple). (b) Scoring corrections catches GHL-14 ramps but spikes Active-11 FPR.}
+\includegraphics[width=\textwidth]{figures/theory_phase_boundary.pdf}
+\caption{Slow-ramp absorption (4-channel probe, $\theta_{\mathrm{plat}} = 0.40$). (a) Eq.~\eqref{eq:prop3_mucrit} (solid) vs.\ empirical (dashed) boundary separating absorbed ramps (teal) from crossings (purple). (b) Linked traces at $\eta = 0.12$ ($\star$): adaptation traps the slow ramp below $\theta_{\mathrm{plat}}$ while steep and frozen ($\eta = 0$) runs cross it.}
 \label{fig:theory_boundary}
 \end{figure*}
 
@@ -65,8 +65,8 @@ Weight bounds protect against rare failures; they do not improve typical runs. W
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.88\textwidth]{figures/aba_regime_switching.pdf}
-\caption{Regime switching (10 seeds, $K=8$): $A{\to}B{\to}C{\to}\text{Return-}A{\to}\text{Return-}B{\to}\text{Fault}$. (a) Score ratio to cutoff. (b) Return-$A$ and post-fault FPR ($A{\to}B{\to}A$). (c) First-100-step burst ($A{\to}B{\to}C{\to}A{\to}B$). B-Delta + Global/Ch.\ Comp.\ add $\gamma_t$ or $\gamma_{t,k}$ to Bounded Delta-Rule.}
+\includegraphics[width=\textwidth]{figures/aba_regime_switching.pdf}
+\caption{Regime switching (10 seeds, $K=8$): $A{\to}B{\to}C{\to}\text{Ret.\ }A{\to}\text{Ret.\ }B{\to}\text{Fault}$. (a) Score ratio to cutoff across all six stages. (b) First-100-step bursts from the same run when $A$ (frozen reference) and $B$ (overwritten fast weights) recur; B-Delta + Global/Ch.\ Comp.\ add $\gamma_t$ or $\gamma_{t,k}$.}
 \label{fig:aba_switch}
 \end{figure*}
 
@@ -95,7 +95,7 @@ Both BTSP models outrank five of seven static baselines on contextual faults ($p
 
 \subsubsection{Command-Channel Attribution and Target-Aware Scoring} On/off command channels crowd out the telemetry sensor in the joint score, which explains why four contextual streams fail across nearly all detectors. We split the centered residual $\mathbf{u}_t = (\mathbf{u}_c, \mathbf{u}_b)$ into telemetry ($c$) and commands ($b$). With $\mathbf{A} = \mathbf{W}_d^2$, the squared score has telemetry, interaction, and command terms: $s_t^2 = \mathbf{u}_c^\top \mathbf{A}_{cc}\mathbf{u}_c + 2\mathbf{u}_c^\top \mathbf{A}_{cb}\mathbf{u}_b + \mathbf{u}_b^\top \mathbf{A}_{bb}\mathbf{u}_b$. On the top 5\% of healthy steps, commands supply 85.8\% of the score on the four failing streams and 79.9\% on the nine strong ones, with a negligible interaction term. What separates the groups is unusual commands: on strong streams, an average of 3.0 command channels that were constant in validation change during a fault, versus 0.0 on failing ones. The filter damps a constant command's own error, but its flip is an extreme input to the peer encoder and distorts the predictions of other, undamped channels. On SMAP:F-3, removing these inputs at the fault peak nearly halves the frozen score (18.44 to 9.62). Strong streams without such flips (MSL:M-4, M-5) respond through already-active commands. The command term alone earns 0.948 pAUC@5\% on strong streams and 0.511 on failing ones (seed 42). A high joint score can thus reflect accompanying commands, not the monitored sensor.
 
-Scoring only the telemetry sensor rescues the failing streams, at a cost. On those four, CA-NeuralBTSP rises from 0.485 to 0.877 (chance 0.829), while the nine strong streams ease to 0.890. Across all 15, it reaches 0.893 without a significant gain over joint scoring or chance ($p_{\mathrm{raw}} \ge 0.094$), and event recall drops from 0.604 to 0.456. Better ranking therefore need not mean better alarms. The rule also helps Delta-Rule Control but hurts NeuralBTSP and the frozen model.
+Scoring only the telemetry sensor rescues the failing streams, at a cost. On those four, CA-NeuralBTSP rises from 0.485 to 0.877 (chance 0.829), while the nine strong streams ease to 0.890. Across all 15, it reaches 0.893 without a significant gain over joint scoring or chance ($p_{\mathrm{raw}} \ge 0.094$), and event recall drops from 0.604 to 0.456. Better ranking therefore need not mean better alarms. It also helps Delta-Rule Control but hurts NeuralBTSP and the frozen model.
 
 \subsubsection{Unsupervised Binary Compression Across Mixed-Type Domains} Compressing command flags recovers part of the hidden signal without channel labels. BinPCA shrinks SMAP from 25 to 7 channels and MSL from 55 to 12. With the default filter, it lifts CA-NeuralBTSP's contextual ranking from 0.807 to 0.848, equal to chance, and the four failing streams to 0.665, while point ranking holds at 0.958. Adding Cauchy scoring cuts 95th-percentile FPR across all 53 streams from 24.84\% to 6.62\%, although Cauchy scoring alone accounts for most of that drop.
 
@@ -113,4 +113,4 @@ The better variant depends on the task. NeuralBTSP suits long attacks, where F1 
 
 Bounded weights do not guarantee few false alarms. On Main-118, seven outlier streams lift CA-NeuralBTSP's 95th-percentile FPR to 16.25\%, versus 4.33\% for Delta-Rule Control and 4.10\% for NLMS, and eight lift NeuralBTSP's to 26.80\%. Four of the CA-NeuralBTSP outliers come from calibration shift, and three are SMAP streams that reach the correction limit in~\eqref{eq:capacity_bound}.
 
-Several limits remain. In the method, $\operatorname{asinh}$ compression is not ablated, the filter assumes stationary covariance, and commands can mask contextual faults. In the evidence, regime switching is synthetic, HAI is one plant ($G = 1$), ECG dominates Tuning-Excluded-131, and both BTSP variants trail chance on CICIDS. Uncoupled sensors, shared shifts, brief spikes, slow ramps, and tracking faults after onset remain open.
+Several limits remain. In the method, $\operatorname{asinh}$ compression is not ablated, the filter assumes stationary covariance, and commands can mask contextual faults. In the evidence, regime switching is synthetic, HAI is one plant ($G = 1$), ECG dominates Tuning-Excluded-131, and both BTSP variants trail chance on CICIDS. Uncoupled sensors, shared shifts, spikes, slow ramps, and post-onset tracking remain open.
