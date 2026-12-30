@@ -6,6 +6,3 @@ A reliable monitor must adapt to healthy drift, remember healthy behavior, and k
 Across 282 mTSBench streams and the external HAI 22.04 plant, adaptation drives most of the gain. It prevents both ways a frozen detector fails: constant alarms on Main-118 and silence on HAI. Simpler adaptive controls show no significant Main-118 ranking gap, so added complexity must earn its place in other ways. Bounded updates ($\pm 2.5$) prevent rare weight blowups. Predictor competition cuts false alarms on return to an earlier regime from 10.2\% to 0.8\% on a matched control. On HAI, NeuralBTSP runs 5.6$\times$ faster per step than RLS, although RLS ranks attacks better at 5\% FPR (0.909 vs.\ 0.870).
 
 Two problems remain. Adaptation absorbs gradual faults, such as the GHL-14 ramps, along with healthy drift. A fault that survives in the residuals can also vanish when many sensors share one score; Cauchy scoring and BinPCA help only in part, and contextual ranking still does not beat chance. Future work targets tracking faults after onset, separate drift monitors, tests on several plants ($G \ge 2$), and regime switching in real data.
-
-\section*{Acknowledgment}
-We thank the mTSBench and HAI benchmark maintainers.

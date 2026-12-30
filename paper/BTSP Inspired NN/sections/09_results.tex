@@ -8,7 +8,7 @@ Adaptation is what prevents failure under drift, and simpler adaptive controls s
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.90\columnwidth]{figures/scale_frontier.pdf}
+\includegraphics[width=0.94\columnwidth]{figures/scale_frontier.pdf}
 \caption{Fault ranking ($\mathrm{pAUC}@5\%$) against test FPR (log scale), averaged over three seeds, on Main-118 (circles) and the tuning-excluded cohort (TE, 131 streams; diamonds). Stars mark CA-NeuralBTSP. Upper-left is better.}
 \label{fig:scale_frontier}
 \end{figure}
@@ -30,7 +30,7 @@ Among adaptive models, a more complex architecture brings no ranking lead. Neith
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.89\columnwidth]{figures/online_controls_bar.pdf}
+\includegraphics[width=0.94\columnwidth]{figures/online_controls_bar.pdf}
 \caption{Matched online models on Pooled-35: fault ranking ($\mathrm{pAUC}@5\%$), point-wise F1, and peak online weight $\max |\mathbf{W}|$.}
 \label{fig:online_controls}
 \end{figure}
@@ -61,7 +61,7 @@ Weight bounds protect against rare failures; they do not improve typical runs. W
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.80\textwidth]{figures/theory_phase_boundary.pdf}
+\includegraphics[width=0.82\textwidth]{figures/theory_phase_boundary.pdf}
 \caption{Slow ramps. (a) Four-channel probe: predicted~\eqref{eq:prop3_mucrit} (solid) vs.\ measured (dashed) internal gate-midpoint boundary between absorption (teal) and gate crossing (purple). (b) Scoring corrections catches GHL-14 ramps but spikes Active-11 FPR.}
 \label{fig:theory_boundary}
 \end{figure*}
@@ -72,7 +72,7 @@ Weight bounds protect against rare failures; they do not improve typical runs. W
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.76\textwidth]{figures/aba_regime_switching.pdf}
+\includegraphics[width=0.77\textwidth]{figures/aba_regime_switching.pdf}
 \caption{Regime switching (10 seeds, $K=8$): $A{\to}B{\to}C{\to}\text{Return-}A{\to}\text{Return-}B{\to}\text{Fault}$. (a) Score ratio to cutoff. (b) Return-$A$ and post-fault FPR ($A{\to}B{\to}A$). (c) First-100-step burst ($A{\to}B{\to}C{\to}A{\to}B$). B-Delta + Global/Ch.\ Comp.\ add $\gamma_t$ or $\gamma_{t,k}$ to Bounded Delta-Rule.}
 \label{fig:aba_switch}
 \end{figure*}
