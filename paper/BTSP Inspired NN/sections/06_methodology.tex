@@ -8,7 +8,7 @@ At each time step, the monitor receives a reading $\mathbf{x}_t \in \mathbb{R}^K
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.83\textwidth]{figures/neural_btsp_architecture.pdf}
+\includegraphics[width=0.78\textwidth]{figures/neural_btsp_architecture.pdf}
 \caption{NeuralBTSP and CA-NeuralBTSP. (a) A peer encoder ($\mathbf{M}_{kk}=0$) feeds frozen ($\mathbf{W}_{\mathrm{base}}$) and fast ($\mathbf{W}_{\mathrm{btsp}}(t)$) readouts; $\mathbf{W}_d$ scores the blended error, then gate $g_{\mathrm{plat}}$ updates fast weights. (b) Three controls switched from global to per-sensor in CA-NeuralBTSP: competition, slow-error threshold, and sigmoid rate.}
 \label{fig:neural_btsp_arch}
 \end{figure*}
@@ -135,6 +135,6 @@ c_{t+1} &= (1 - \rho)c_t + W_{\max}\eta q_t,\\
 \end{equation}
 Here $\chi$ is the fraction of affected channels, $g^*$ is the midpoint gate value, $\kappa = W_{\max}\eta g^*$ is the effective learning gain, and $C_k$ bounds the correction in~\eqref{eq:capacity_bound}. The first rate describes a correction that still tracks the ramp, and the second a correction at its cap. Higher learning rates thus absorb faster ramps (Fig.~\ref{fig:theory_boundary}(a)).
 
-The approximation assumes small update drives, fast weights far below saturation, settled eligibility, and competition strongly favoring the adaptive readout ($\gamma^* \approx 1$). Affected channels follow equal residual ramps, while unaffected channels contribute negligibly to the global gate. The linearized rate requires stable, sufficiently settled dynamics and a positive denominator, with Schur stability when $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$ (checked per channel in CA-NeuralBTSP, which omits $\sqrt{\chi}$). The capacity rate assumes zero-initialized error traces and a uniform correction bound, giving a sufficient condition for crossing the gate midpoint while neglecting the $10^{-6}$ stabilizer. We make no global nonlinear stability claim, and~\eqref{eq:prop3_mucrit} marks internal gate behavior rather than the calibrated alarm cutoff. The accompanying reproducibility package gives the state matrix, partial-competition sensitivity, and derivation.
+The approximation assumes small update drives, unsaturated fast weights, settled eligibility, and $\gamma^* \approx 1$, with equal ramps on affected channels and negligible gate input from unaffected ones. Linearized stability requires $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$ (checked per channel in CA-NeuralBTSP, omitting $\sqrt{\chi}$), and the capacity rate assumes zero-initialized traces and a uniform correction bound. We make no global nonlinear stability claim, and~\eqref{eq:prop3_mucrit} marks internal gate crossing rather than the calibrated cutoff; the reproducibility package gives the full state matrix and derivation.
 
 \noindent\emph{Complexity:} NeuralBTSP has $K^2 + 42K + 3{,}348$ parameters (14,356 at 86 channels) and CA-NeuralBTSP has $K^2 + 44K + 3{,}346$ (14,526 at 86 channels). Mutable state is 51 scalars per sensor (34.3 kibibytes at 86 channels in float64), with step cost quadratic in channels and linear in feature width.
