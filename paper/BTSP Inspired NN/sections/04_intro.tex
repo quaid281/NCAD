@@ -3,9 +3,9 @@
 
 A detector monitoring a machine for months can fail in two opposite ways. If it never updates, routine change turns alarms into noise. If it updates freely, it can learn the fault and go silent. We call a harmless change in healthy sensor readings \emph{drift}, such as a new load level. Data with drift are \emph{non-stationary}: what counts as normal changes over time.
 
-Continual learning usually means gaining new knowledge without losing old knowledge \cite{wang2024clsurvey}. A monitor faces an extra problem: some new behavior should not be learned at all, because a model that can predict a fault no longer sees it. Reliable monitoring must therefore meet three demands: adapt to drift, remember healthy behavior, and keep faults visible.
+Continual learning usually means gaining new knowledge without losing old knowledge \cite{wang2024clsurvey}. A monitor faces an extra problem: some new behavior should not be learned at all, because a fault the model can predict is harder to detect. Reliable monitoring must therefore meet three demands: adapt to drift, remember healthy behavior, and keep faults visible.
 
-Existing detectors meet only some of these demands. Most deep models stay frozen after offline training \cite{chalapathy2019deep, Hundman2018b} and can raise many false alarms or miss faults under drift. Fast-weight networks, which change some weights at every step \cite{schmidhuber1992learning, schlag2021linear}, keep a single evolving memory. New data can overwrite what it knew, trigger false alarms when an earlier operating mode (\emph{regime}) returns, and push weights without limit. Control charts \cite{page1954continuous, lowry1992multivariate} keep a fixed reference but accumulate alarms under drift.
+Existing detectors meet only some of these demands. Most deep models stay frozen after offline training \cite{chalapathy2019deep, Hundman2018b} and can raise false alarms or miss faults under drift. Fast-weight networks change some weights at every step \cite{schmidhuber1992learning, schlag2021linear}. With only one evolving memory, new data can overwrite old knowledge, trigger false alarms when an earlier operating mode (\emph{regime}) returns, and push weights without limit. Control charts \cite{page1954continuous, lowry1992multivariate} keep a fixed reference but accumulate alarms under drift.
 
 Prediction can also hide a fault. A model that predicts a sensor from itself can copy the fault into its prediction. Normalizing each window separately \cite{ba2016layernormalization} erases constant offsets, even when the offset is the fault.
 
@@ -18,8 +18,8 @@ We evaluate on 282 public streams and an external 86-channel plant. We measure b
 Our contributions are:
 
 \begin{enumerate}[label=\arabic*), leftmargin=*, nosep, itemsep=0.2pt]
-    \item \emph{Bounded dual-memory continual learning:} NeuralBTSP and CA-NeuralBTSP pair a frozen predictor with a bounded online one, so adapting to drift does not overwrite healthy behavior.
-    \item \emph{Theory of when adaptation hides faults:} We bound the online weights and corrections, state when a fault must stay visible, and derive an approximate ramp speed below which it is absorbed.
-    \item \emph{Roles of the learning mechanisms:} Matched controls, ablations, and regime switching separate adaptation from architecture. Adaptation accounts for most ranking gains, predictor competition for quiet returns, and weight bounds for protection against rare blowups.
+    \item \emph{Bounded dual-memory continual learning:} Both variants pair a frozen predictor with a bounded online one, so adapting to drift does not overwrite healthy behavior.
+    \item \emph{Theoretical characterization of fault absorption:} We bound the online weights and corrections, give conditions under which a large residual survives adaptation, and derive an approximate internal boundary for slow-fault absorption.
+    \item \emph{Isolation of the learning mechanisms:} Matched controls, ablations, and regime switching separate adaptation from architecture. Adaptation accounts for most ranking gains, predictor competition for quiet returns, and weight bounds for protection against rare, severe weight growth.
     \item \emph{Fault visibility during scoring:} Merged scores can bury a fault, above all a \emph{contextual} fault, whose values look normal but are wrong for their context. Scoring the telemetry sensor alone, damping extreme errors with a Cauchy score, and compressing binary command channels each recover only part of the signal.
 \end{enumerate}
