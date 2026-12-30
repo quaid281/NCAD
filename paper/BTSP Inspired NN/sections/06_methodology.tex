@@ -8,8 +8,8 @@ At each step, the monitor reads $\mathbf{x}_t \in \mathbb{R}^K$ and decides imme
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.83\textwidth]{figures/neural_btsp_architecture.pdf}
-\caption{NeuralBTSP and CA-NeuralBTSP. (a) A peer encoder ($\mathbf{M}_{kk}=0$) feeds frozen ($\mathbf{W}_{\mathrm{base}}$) and fast ($\mathbf{W}_{\mathrm{btsp}}(t)$) readouts; $\mathbf{W}_d$ scores the blended error, then gate $g_{\mathrm{plat}}$ updates fast weights. (b) Three controls switched from global to per-sensor in CA-NeuralBTSP: competition, slow-error threshold, and sigmoid rate.}
+\includegraphics[width=0.88\textwidth]{figures/neural_btsp_architecture.pdf}
+\caption{NeuralBTSP and CA-NeuralBTSP. (a) A peer encoder ($\mathbf{M}_{kk}=0$) feeds frozen ($\mathbf{W}_{\mathrm{base}}$) and fast ($\mathbf{W}_{\mathrm{btsp}}(t)$) readouts; $\mathbf{W}_d$ scores the blended error, then gate $g_{\mathrm{plat}}$ updates fast weights. (b) Per-sensor CA-NeuralBTSP controls: competition, slow-error threshold, and sigmoid rate.}
 \label{fig:neural_btsp_arch}
 \end{figure*}
 
@@ -67,7 +67,7 @@ Here $\eta = 0.95\,\sigma(\alpha_\eta) \in (0, 0.95)$ starts at $0.08$ (replacin
 \begin{enumerate}[label=(\arabic*), leftmargin=*, nosep, itemsep=0pt]
     \item \emph{Competition:} each sensor blends the two predictors independently, with $\gamma_{t,k} = \sigma\bigl(6((d_{t,k}^{\mathrm{st}})^2 - (d_{t,k}^{\mathrm{pl}})^2)\bigr)$.
     \item \emph{Threshold:} each threshold scales with that sensor's healthy error, $\theta_k = \operatorname{softplus}(\alpha_{\theta,k})\,\sigma_{\mathrm{nom},k}$, where $\sigma_{\mathrm{nom},k} = \sqrt{\operatorname{MSE}_{\mathrm{sel},k} + 10^{-4}}$ is its floored validation RMS. Eq.~\eqref{eq:plateau_gate} then compares $\sqrt{V_{d,k}(t)^2 + 10^{-6}}$ with $\theta_k$.
-    \item \emph{Rate:} per-sensor $\eta_k = 0.95\,\sigma(\alpha_{\eta,k}) \in (0, 0.95)$ replaces global $\eta$.
+    \item \emph{Rate:} $\eta_k = 0.95\,\sigma(\alpha_{\eta,k}) \in (0, 0.95)$ replaces global $\eta$.
 \end{enumerate}
 
 \subsection{Two-Phase Relative-Loss Meta-Learning and Calibration}
@@ -78,7 +78,7 @@ Training has two phases, so that learning how to adapt cannot distort the health
 \mathcal{L}_2 = \frac{\mathbb{E}_{t \ge w_0}\bigl[\|\mathbf{d}_t^{\mathrm{pl}}\|_2^2\bigr]}{\mathrm{sg}\!\left(\mathbb{E}_{t \ge w_0}\bigl[\|\mathbf{d}_t^{\mathrm{st}}\|_2^2\bigr]\right) + 10^{-4}} + \lambda_\eta\, \bar{\eta}.
 \label{eq:p2_loss}
 \end{equation}
-Here $w_0$ is the Phase-2 loss warmup (distinct from Algorithm~\ref{alg:neural_btsp}'s five-step rollout initialization), $\mathrm{sg}$ stops gradients, and $\lambda_\eta$ penalizes mean rate. Buffers reset per episode and block. NeuralBTSP uses stride 4, 128-step episodes ($w_0 = 8$), AdamW learning rate 0.02 with a separate optimizer learning rate of 0.1 on $\alpha_\eta$, and $\lambda_\eta = 0.05$. CA-NeuralBTSP and delta-rule controls use stride 1, 192-step episodes ($w_0 = 12$), rate 0.03, and $\lambda_\eta = 0.01$; non-gated controls update from step 1. The accompanying reproducibility package lists all initial values.
+Here $w_0$ is the Phase-2 loss warmup (distinct from Algorithm~\ref{alg:neural_btsp}'s five-step rollout initialization), $\mathrm{sg}$ stops gradients, and $\lambda_\eta$ penalizes mean rate. Buffers reset per episode and block. NeuralBTSP uses stride 4, 128-step episodes ($w_0 = 8$), AdamW learning rate 0.02 with a separate optimizer learning rate of 0.1 on $\alpha_\eta$, and $\lambda_\eta = 0.05$. CA-NeuralBTSP and delta-rule controls use stride 1, 192-step episodes ($w_0 = 12$), rate 0.03, and $\lambda_\eta = 0.01$; non-gated controls update from step 1. The reproducibility package lists all initial values.
 
 \noindent\emph{Covariance Filter and Gain Floor:} Healthy residuals vary widely along some directions and barely along others. One causal pass over $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ estimates the healthy blended residual mean $\boldsymbol{\mu}_d$ and covariance $\hat{\boldsymbol{\Sigma}}_d = \mathbf{Q}\operatorname{diag}(\lambda_i)\mathbf{Q}^\top$, defining a resolvent filter:
 \begin{equation}
@@ -121,7 +121,7 @@ s_t &\ge \sigma_{\min}(\mathbf{W}_d)\sqrt{\textstyle\sum_{k=1}^{K} L_{t,k}^2},
 \end{equation}
 with the shared $\gamma_t$ in NeuralBTSP. The lower bound in~\eqref{eq:capacity_bound} is strictly positive only when both $\sigma_{\min}(\mathbf{W}_d) > 0$ and at least one $L_{t,k} > 0$, so it is vacuous whenever zero-variance residual modes are muted (Section~\ref{subsec:res_discussion}).
 
-\noindent\emph{Blind Spots:} Opposite-sign residuals can cancel, faults preserving healthy correlations look normal to peers, and~\eqref{eq:spectral_filter} mutes zero-variance directions. Sudden jumps alarm at onset before fast weights absorb a plateau, favoring onset over duration. Without mode context, no data-only monitor separates drift from identical slow faults; the frozen readout quiets regime returns.
+\noindent\emph{Blind Spots:} Opposite-sign residuals can cancel, faults preserving healthy correlations look normal to peers, and~\eqref{eq:spectral_filter} mutes zero-variance directions. Sudden jumps alarm at onset before fast weights absorb a plateau, favoring onset over duration. Without mode context, no data-only monitor separates drift from identical slow faults; the frozen readout quiets returns.
 
 \noindent\emph{Slow-Ramp Absorption and Escape Boundary:} A fault that grows slowly enough is learned before it opens the gate. Let the frozen residual grow as $r_t = \dot{\mu}t$ in compressed units (not raw sensor units), and let $c_t$ be the learned correction. Linearizing the per-channel dynamics around zero gives a reduced recursion and an approximate escape boundary $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$. This is the ramp rate at which persistent error reaches the gate midpoint within horizon $T$:
 \begin{equation}
@@ -135,6 +135,6 @@ c_{t+1} &= (1 - \rho)c_t + W_{\max}\eta q_t,\\
 \end{equation}
 Here $\chi$ is the fraction of affected channels, $g^*$ is the midpoint gate value, $\kappa = W_{\max}\eta g^*$ is the effective learning gain, and $C_k$ bounds the correction in~\eqref{eq:capacity_bound}. The first rate describes a correction that still tracks the ramp, and the second a correction at its cap. Higher learning rates thus absorb faster ramps (Fig.~\ref{fig:theory_boundary}(a)).
 
-The linearization assumes small update drives, fast-weight magnitudes small relative to the saturation cap, settled eligibility, and $\gamma^* \approx 1$, with equal ramps on affected channels and negligible gate input from unaffected ones. The linear rate further assumes a positive linearized denominator and sufficiently settled ramp dynamics over horizon $T$, while neglecting the $10^{-6}$ RMS numerical stabilizer in~\eqref{eq:plateau_gate}. Linearized stability requires $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$ (checked per channel in CA-NeuralBTSP, omitting $\sqrt{\chi}$), and the capacity rate assumes zero-initialized traces and a uniform correction bound. We make no global nonlinear stability claim, and~\eqref{eq:prop3_mucrit} marks internal gate crossing rather than the calibrated cutoff; the reproducibility package gives the full state matrix and derivation.
+The linearization assumes small update drives, fast-weight magnitudes small relative to the saturation cap, settled eligibility, and $\gamma^* \approx 1$, with equal ramps on affected channels and negligible gate input from unaffected ones. The linear rate further assumes a positive linearized denominator and sufficiently settled ramp dynamics over horizon $T$, while neglecting the $10^{-6}$ RMS numerical stabilizer in~\eqref{eq:plateau_gate}. Linearized stability requires $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$ (checked per channel in CA-NeuralBTSP, omitting $\sqrt{\chi}$), and the capacity rate assumes zero-initialized traces and uniform bounds. We make no global nonlinear stability claim, and~\eqref{eq:prop3_mucrit} marks internal gate crossing rather than the calibrated cutoff; the package gives the state matrix and derivation.
 
 \noindent\emph{Complexity:} NeuralBTSP has $K^2 + 42K + 3{,}348$ parameters (14,356 at 86 channels) and CA-NeuralBTSP has $K^2 + 44K + 3{,}346$ (14,526 at 86 channels). Mutable state is 51 scalars per sensor (34.3 kibibytes at 86 channels in float64), with step cost quadratic in channels and linear in feature width.

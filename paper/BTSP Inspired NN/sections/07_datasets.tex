@@ -10,7 +10,7 @@ Each stream fits independently. Every cohort has one role to prevent tuning leak
 
 Our pinned mTSBench snapshot \cite{zhou2026mtsbench} holds 348 series across 19 datasets (four above the 344 cited in \cite{zhou2026mtsbench}). We exclude 66: 30 synthetic GutenTAG, four dev streams removed from Main-118, and 32 under 1,600 healthy rows.
 
-Benchmark arrays inherit upstream scaling. On 46 of 53 Main-118 SMAP/MSL streams, channel 0 arrives scaled to $[-1, 1]$ by test range. Training standardization cancels this except on 15 point-fault streams with near-constant channel 0 (10 constant, five low-variance; zero contextual or mixed). Static baselines use 0.01-floored scaling while online models add $10^{-4}$-floored scaling and $\operatorname{asinh}$ compression, so we isolate adaptation via the frozen ablation and matched controls (reproducibility package lists all 15 streams).
+Benchmark arrays inherit upstream scaling. On 46 of 53 Main-118 SMAP/MSL streams, channel 0 arrives scaled to $[-1, 1]$ by test range. Training standardization cancels this except on 15 point-fault streams with near-constant channel 0 (10 constant, five low-variance; zero contextual or mixed). Static baselines use 0.01-floored scaling while online models add $10^{-4}$-floored scaling and $\operatorname{asinh}$, so frozen and matched controls isolate adaptation (15 streams listed in package).
 
 HAI 22.04 couples boiler, turbine, and water-treatment hardware via a thermal and pumped-storage simulator. It logs 86 unscaled supervisory control and data acquisition (SCADA) channels at 1 Hz across 279 h of healthy operation in six files and 359,924 test steps containing 58 attacks. As one industrial control system (ICS) plant ($G = 1$), we omit HAI 23.05.
 
