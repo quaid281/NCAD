@@ -2,6 +2,8 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
+\setlength{\aboverulesep}{0.28ex}
+\setlength{\belowrulesep}{0.32ex}
 \renewcommand{\arraystretch}{0.90}
 \caption{Causal Evaluation Against Static and Online Baselines on Main-118 and Tuning-Excluded-131}
 \label{tab:main_scale}
@@ -24,7 +26,7 @@
  & TranAD$^{\dagger}$ & 0.322 & 0.233 & 0.187 & 0.642 & 0.158 & 29.95 & 25.41 \\
  & \emph{Null: Analytical i.i.d.\ random} & 0.772 & 0.634 & 0.541 & {--} & {--} & {--} & {--} \\
  & \emph{Ref.: Circular-shift (NLMS)} & 0.603 & 0.495 & 0.415 & {--} & {--} & {--} & {--} \\
-\addlinespace[2pt]
+\midrule
 \multirow{10}{*}{Tuning-Excluded-131 ($n=131$)}
  & \textbf{NeuralBTSP} & \bfseries 0.861 & 0.629 & \bfseries 0.643 & \underline{0.680} & 0.054 & \underline{0.69} & 0.58 \\
  & \textbf{CA-NeuralBTSP} & 0.842 & \bfseries 0.648 & 0.566 & 0.605 & 0.016 & \bfseries 0.60 & \bfseries 0.55 \\
