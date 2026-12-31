@@ -370,6 +370,19 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 | Target-aware scoring, point faults, five models | ranking `p_Holm <= 0.022` at higher FPR |
 | Unfiltered norm `s_raw`, point-stream FPR | `p_Holm <= 0.038`; also lowers ranking on the four failing contextual streams |
 | Adaptation gain vs. static `R^2` | NeuralBTSP `p = 0.015`, CA-NeuralBTSP `p = 0.039` |
+| Tuning-Excluded-131, CA-NeuralBTSP test FPR vs. the other adaptive models | `p_Holm <= 0.0047` |
+| Main-118, CA-NeuralBTSP holdout calibration error vs. calibration length | Spearman `r = -0.249`, `p = 0.0066` |
+| Peer-only mask removed, ranking | `p_raw >= 0.053` |
+| w/o slow-error gate, Pooled-35 test FPR | `1.75%` vs. `1.67%` |
+| CA Single-Pop. vs. CA-NeuralBTSP, Pooled-35 test FPR | `1.08%` vs. `0.99%`, `p_raw = 0.037` |
+| Cauchy, Pooled-35, CA-NeuralBTSP | Early-64 rises to `0.788`; event recall `0.776` to `0.750`; test FPR `0.99%` to `0.80%` |
+| Cauchy, TE-131, CA-NeuralBTSP `pAUC@5%` | `0.842` to `0.849`, `p_raw = 0.034` |
+| Contextual ranking vs. NCAD and PCA-LinPred-LN | `p_Holm = 0.051` (not significant) |
+| Contextual test FPR, adaptive vs. frozen | `0.63%` vs. `2.32%`, `p_Holm >= 0.35` (not significant) |
+| Telemetry-only scoring, CA-NeuralBTSP `pAUC@5%` | `0.890` on the nine strong streams; `0.893` across all 15 |
+| BinPCA, CA-NeuralBTSP, four failing contextual streams | `pAUC@5%` rises to `0.665` |
+| BinPCA and Cauchy, CICIDS, CA-NeuralBTSP | `pAUC@5%` `0.201` (default filter, raw channels), `0.206` (BinPCA alone), `0.257` (Cauchy alone), `0.278` (both), chance `0.265`; BinPCA lowers `pAUC@1%` under either score (`0.093` to `0.061`, `0.129` to `0.078`) |
+| Eligibility traces | No single-part ablation was run; Delta-Rule Control removes traces, gating, and competition together. |
 | Holm family sizes | four tests in Table II, seven or 14 in Table III, nine in Table IV, two to 13 in follow-ups |
 
 ## 7. Submission & Companion-Manuscript Disclosure Checklist

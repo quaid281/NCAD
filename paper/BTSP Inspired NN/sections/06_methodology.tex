@@ -17,7 +17,7 @@ At each step, the monitor receives a reading $\mathbf{x}_t \in \mathbb{R}^K$ fro
 
 Now suppose one sensor jumps. Its peers still predict a normal value, so its error rises at once. If the jump is brief and moderate, the slow-error gate stays mostly closed and little is learned. If the change persists, the gate opens, the fast readout learns a correction, and the error shrinks. That is the right response to drift, but also how a slow fault can be absorbed (Section~\ref{subsec:complexity}). When the original regime returns, the frozen readout fits again and the blend shifts back to it.
 
-\noindent\emph{Offline Stages:} Everything except the fast weights and their running averages is fixed before deployment. Healthy data are split into five blocks (Section~\ref{subsec:exp_split}). In Phase 1, $\mathcal{X}_{\mathrm{tr}}$ trains the predictor. In Phase 2, $\mathcal{X}_{\mathrm{sel}}$ and $\mathcal{X}_q$ tune adaptation and fit $\mathbf{W}_d$. Then $\mathcal{X}_{\mathrm{cal}}$ locks the cutoff, and $\mathcal{X}_{\mathrm{hold}}$ audits false alarms. CA3, CA1, and EC3 name hippocampal regions, unrelated to CA in CA-NeuralBTSP.
+\noindent\emph{Offline Stages:} Everything except the fast weights and their running averages is fixed before deployment. Healthy data are split into five blocks (Section~\ref{subsec:exp_split}). In Phase 1, $\mathcal{X}_{\mathrm{tr}}$ trains the predictor. In Phase 2, $\mathcal{X}_{\mathrm{sel}}$ and $\mathcal{X}_q$ tune adaptation and fit $\mathbf{W}_d$. Then $\mathcal{X}_{\mathrm{cal}}$ locks the cutoff, and $\mathcal{X}_{\mathrm{hold}}$ audits false alarms. CA3, CA1, and EC3 name regions of the hippocampal circuit, unrelated to CA in CA-NeuralBTSP.
 
 \subsection{Leave-One-Out Peer Encoder (CA3) and Targets}
 \label{subsec:ca3_encoder}
@@ -29,11 +29,11 @@ Peer features form in three steps. A shared two-layer multilayer perceptron (MLP
 \subsection{Competing Readouts (CA1) and Bounded Weights}
 \label{subsec:two_pop_btsp}
 
-\noindent\emph{Frozen and Fast Readouts:} Keeping two predictors allows adaptation without overwriting healthy behavior, loosely echoing coexisting stable and plastic hippocampal cells \cite{vaidya2025formation}. The frozen readout predicts $\hat{y}_{t,k}^{\mathrm{base}} = \langle \mathbf{w}_{\mathrm{base},k}, \boldsymbol{\phi}_{t,k} \rangle + b_{\mathrm{base},k}$ and leaves the static residual $d_{t,k}^{\mathrm{st}} = y_{t,k} - \hat{y}_{t,k}^{\mathrm{base}}$. The fast readout $(\mathbf{W}_{\mathrm{btsp}}(t), \mathbf{b}_{\mathrm{btsp}}(t))$ starts at zero and predicts only what the frozen one missed. Its correction $\Delta y_{t,k}^{\mathrm{pl}} = \langle \mathbf{w}_{\mathrm{btsp},k}(t), \boldsymbol{\phi}_{t,k} \rangle + b_{\mathrm{btsp},k}(t)$ leaves the plastic residual $d_{t,k}^{\mathrm{pl}} = d_{t,k}^{\mathrm{st}} - \Delta y_{t,k}^{\mathrm{pl}}$.
+\noindent\emph{Frozen and Fast Readouts:} Keeping two predictors allows adaptation without overwriting healthy behavior, an engineering choice that BTSP does not supply. The frozen readout predicts $\hat{y}_{t,k}^{\mathrm{base}} = \langle \mathbf{w}_{\mathrm{base},k}, \boldsymbol{\phi}_{t,k} \rangle + b_{\mathrm{base},k}$ and leaves the static residual $d_{t,k}^{\mathrm{st}} = y_{t,k} - \hat{y}_{t,k}^{\mathrm{base}}$. The fast readout $(\mathbf{W}_{\mathrm{btsp}}(t), \mathbf{b}_{\mathrm{btsp}}(t))$ starts at zero and predicts only what the frozen one missed. Its correction $\Delta y_{t,k}^{\mathrm{pl}} = \langle \mathbf{w}_{\mathrm{btsp},k}(t), \boldsymbol{\phi}_{t,k} \rangle + b_{\mathrm{btsp},k}(t)$ leaves the plastic residual $d_{t,k}^{\mathrm{pl}} = d_{t,k}^{\mathrm{st}} - \Delta y_{t,k}^{\mathrm{pl}}$.
 
 \noindent\emph{Predictor Competition:} A smooth gate $\gamma_t = \sigma\bigl(6(\|\mathbf{d}_t^{\mathrm{st}}\|_2^2 - \|\mathbf{d}_t^{\mathrm{pl}}\|_2^2)\bigr)$ favors the readout with the lower squared error, giving the blended residual $\mathbf{d}_t^{\mathrm{eff}} = (1 - \gamma_t)\mathbf{d}_t^{\mathrm{st}} + \gamma_t \mathbf{d}_t^{\mathrm{pl}}$. When a healthy regime returns, the static residual shrinks and $\gamma_t$ falls, so the frozen readout takes over without relearning.
 
-\noindent\emph{Slow-Error Gate:} Learning should follow lasting change, not single spikes. Three EMA traces with learned decays $\lambda_d, \lambda_e, \lambda_p \in (0, 1)$ supply that memory. Persistent error $\mathbf{V}_d(t)$ averages the blended residual. Eligibility $\mathbf{e}_t$ tracks recently active peer features, and $\mathbf{q}_t$ holds the gated error for learning:
+\noindent\emph{Slow-Error Gate:} Learning should follow lasting change, not single spikes. Three EMA traces with learned decays $\lambda_d, \lambda_e, \lambda_p \in (0, 1)$ supply that memory. Persistent error $\mathbf{V}_d(t)$ averages the blended residual. Eligibility $\mathbf{e}_t$ tracks recently active peer features, as BTSP does for recent inputs, and $\mathbf{q}_t$ holds the gated error for learning:
 \begin{equation}
 \begin{aligned}
 V_{d,k}(t) &= \lambda_{d,k} V_{d,k}(t-1) + (1 - \lambda_{d,k}) d_{t,k}^{\mathrm{eff}}, \\
@@ -41,7 +41,7 @@ V_{d,k}(t) &= \lambda_{d,k} V_{d,k}(t-1) + (1 - \lambda_{d,k}) d_{t,k}^{\mathrm{
 \end{aligned}
 \label{eq:vd_elig}
 \end{equation}
-The gate opens smoothly as the RMS of the persistent error approaches and exceeds a learned threshold $\theta_{\mathrm{plat}} > 0$, echoing dendritic plateau potentials \cite{bittner2017behavioral}. It scales how much of the plastic residual enters $\mathbf{q}_t$. In all BTSP variants, updates begin after five initialization steps:
+The gate opens smoothly as the RMS of the persistent error approaches and exceeds a learned threshold $\theta_{\mathrm{plat}} > 0$. It acts as BTSP's plateau potential does \cite{bittner2017behavioral}, but waits for lasting error. It scales how much of the plastic residual enters $\mathbf{q}_t$. In all BTSP variants, updates begin after five initialization steps:
 \begin{equation}
 \begin{aligned}
 g_{\mathrm{plat}}(t) &= \sigma\!\left(4\Bigl(\sqrt{\tfrac{1}{K}\|\mathbf{V}_d(t)\|_2^2 + 10^{-6}} - \theta_{\mathrm{plat}}\Bigr)\right), \\
@@ -87,7 +87,7 @@ Here $w_0$ skips the first steps of each episode, $\mathrm{sg}$ stops gradients,
 \end{equation}
 with $\delta = \max\bigl(0.02,\, 0.05(\operatorname{median}_i \lambda_i + 10^{-4})\bigr)$ and gain $f(\lambda) = \sqrt{\lambda}/(\lambda + \delta)$. The score $s_t = \|(\mathbf{d}_t^{\mathrm{eff}} - \boldsymbol{\mu}_d)\mathbf{W}_d\|_2$ is compared against $\tau_{99.5}$ (Algorithm~\ref{alg:neural_btsp}).
 
-Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) would amplify low-variance directions. The gain $f(\lambda)$ instead peaks at $\lambda = \delta$ and falls to zero with $\lambda$, so the filter strongly damps them. Constant sensors, which keep a tiny but typically nonzero residual, fall in this group. They occur in 76 of 118 Main-118 streams and make up 76\% of MSL channels. An optional floor $F \in [0, 1]$ lifts the gain below $\delta$ to $\max(f(\lambda_i), 0.5 F / \sqrt{\delta})$. Primary runs keep $F = 0$, chosen retrospectively on mTSBench (Section~\ref{subsec:res_theory}).
+Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) would amplify low-variance directions. The gain $f(\lambda)$ instead peaks at $\lambda = \delta$ and falls to zero with $\lambda$, so the filter strongly damps them. Constant sensors, which keep a tiny but typically nonzero residual, fall in this group. They occur in 76 of 118 Main-118 streams and make up 76\% of MSL channels. An optional floor $F \in [0, 1]$ lifts the gain below $\delta$ to $\max(f(\lambda_i), 0.5 F / \sqrt{\delta})$. Primary runs keep $F = 0$, chosen retrospectively on mTSBench.
 
 \begin{algorithm}[t]
 \caption{Fitting and Inference for Both Variants}

@@ -50,7 +50,7 @@ where $\ell_t \in \{0, 1\}$ marks fault steps and $\widetilde{\mathrm{ER}}(f)$ i
 \noindent\emph{Alarm Metrics} ask how a detector behaves in use. Each detector and scoring rule locks its own cutoff $\tau_{99.5}$ at the 99.5th percentile of its healthy scores on $\mathcal{X}_{\mathrm{cal}}$, so about 0.5\% of healthy steps should alarm if nothing drifts.
 \begin{itemize}[leftmargin=*, nosep, itemsep=0pt]
     \item \emph{Event recall} and \emph{Test FPR} are ER and FPR at that cutoff on test data. \emph{Hold FPR} is measured on the unseen healthy block $\mathcal{X}_{\mathrm{hold}}$; a value far above 0.5\% means that calibration failed before testing. \emph{FPR p95} is the 95th percentile of test FPR across streams and exposes failures that a mean hides.
-    \item \emph{Point F1} balances precision and recall over single steps. It rewards flagging whole faults, so models that adapt to a fault score low.
+    \item \emph{Point F1} balances precision and recall over single steps. It rewards flagging whole faults, so adaptive models score low.
     \item \emph{Delay} is the number of steps from fault start to first alarm, averaged over caught faults only. False episodes (FP/10k) count unbroken false-alarm runs per 10,000 healthy steps, or how often an operator is interrupted.
 \end{itemize}
 
