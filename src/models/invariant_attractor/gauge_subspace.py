@@ -1,9 +1,10 @@
-"""Gem 2 & Gem 3: Cross-Channel Equation-of-State Level Monitor and Parameter-Free Fusion.
+"""Cross-channel window-mean PCA orthogonal residual monitor and parameter-free fusion.
 
-Implements ``GaugeSubspaceLevel`` (orthogonal level residual ``||(I - P_drift)(mu_W - mu_bar)||_2``
+Implements ``GaugeSubspaceLevel`` (orthogonal window-mean residual ``||(I - P_drift)(mu_W - mu_bar)||_2``
 standardized on ``X_q``, short-circuiting to 0 when ``K <= 1``), ``TwoTimescaleInvariantFusion``
 (parameter-free ``X_q``-standardized ``max`` or positive-excess ``rms``), and
-``local_galilean_multilag_residual`` (0-epoch, 0-param Galilean multi-lag surprise on ``W=64``).
+``local_centered_multilag_residual`` (backward-compatible alias ``local_galilean_multilag_residual``:
+0-epoch, 0-param window-centered multi-lag difference residual on ``W=64``).
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ def _window_means_f64(windows: np.ndarray, win_len: int = DEFAULT_WIN_LEN) -> np
 
 
 class GaugeSubspaceLevel:
-    """Gem 2: Cross-channel equation-of-state level monitor invariant to benign drift.
+    """Cross-channel window-mean PCA orthogonal residual monitor invariant to low-rank drift.
 
     Free scalar parameters (2 <= 4 cap): ``var_threshold`` (0.95) and ``max_rank_frac`` (0.50).
     """
@@ -59,7 +60,7 @@ class GaugeSubspaceLevel:
         return bool(self.active_)
 
     def fit(self, tr_windows: np.ndarray, q_windows: Optional[np.ndarray] = None) -> "GaugeSubspaceLevel":
-        """Fit benign drift subspace on ``X_tr`` and optional ``X_q`` standardization."""
+        """Fit low-rank nominal drift subspace on ``X_tr`` and optional ``X_q`` standardization."""
         mu_tr = _window_means_f64(tr_windows, win_len=self.win_len)
         n_tr, k_ch = mu_tr.shape
         self.k_channels_ = int(k_ch)
@@ -138,7 +139,7 @@ class GaugeSubspaceLevel:
 
 
 class TwoTimescaleInvariantFusion:
-    """Gem 3: Parameter-free ``X_q``-standardized fusion (``max`` or positive-excess ``rms``)."""
+    """Parameter-free ``X_q``-standardized score fusion (``max`` or positive-excess ``rms``)."""
 
     def __init__(self, mode: str = "max") -> None:
         if mode not in ("max", "rms"):
@@ -181,14 +182,14 @@ class TwoTimescaleInvariantFusion:
         return np.sqrt(np.mean(pos * pos, axis=0)).astype(np.float32)
 
 
-def local_galilean_multilag_residual(
+def local_centered_multilag_residual(
     windows: np.ndarray,
     *,
     win_len: int = DEFAULT_WIN_LEN,
     lags: tuple[int, ...] = (1, 4, 16),
     scale_rms: Optional[np.ndarray] = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Fast 0-epoch, 0-param Galilean-invariant multi-lag difference surprise on ``W=64``."""
+    """Fast 0-epoch, 0-param window-centered multi-lag difference residual on ``W=64``."""
     arr = np.asarray(windows)
     if arr.ndim != 3:
         raise ValueError(f"Expected 3D windows (N, W, K), got shape {arr.shape}.")
@@ -211,7 +212,12 @@ def local_galilean_multilag_residual(
     return np.mean(np.stack(parts, axis=0), axis=0).astype(np.float32), scale_rms
 
 
+# Backward-compatible export name preserved for existing scripts and tests.
+local_galilean_multilag_residual = local_centered_multilag_residual
+
+
 __all__ = [
     "DEFAULT_MAX_RANK_FRAC", "DEFAULT_VAR_THRESHOLD",
-    "GaugeSubspaceLevel", "TwoTimescaleInvariantFusion", "local_galilean_multilag_residual",
+    "GaugeSubspaceLevel", "TwoTimescaleInvariantFusion",
+    "local_centered_multilag_residual", "local_galilean_multilag_residual",
 ]

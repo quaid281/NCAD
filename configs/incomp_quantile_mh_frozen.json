@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0.0",
+  "experiment": "incomp_quantile_mh_stage2_main118_hai234",
+  "frozen_before_evaluation": true,
+  "verified_pilot_reference": "Option A Dev-24 pilot verified in swarm #71/#72 (zero model changes after Dev-24 freeze).",
+  "arm_names": [
+    "IncompQuantile_MH",
+    "AdditiveNICE_Quantile_MH",
+    "IncompRaw_MH",
+    "UnconstrainedQuantileConv",
+    "UnconstrainedMomentConv",
+    "UnconstrainedConv_ResOnly"
+  ],
+  "per_sensor_arms": [
+    "IncompQuantile_MH",
+    "AdditiveNICE_Quantile_MH",
+    "IncompRaw_MH",
+    "UnconstrainedQuantileConv",
+    "UnconstrainedConv_ResOnly"
+  ],
+  "model_hyperparameters": {
+    "fluid_win": 32,
+    "center_win": 64,
+    "horizons": [1, 8, 64],
+    "mass_grid": [0.05, 0.1625, 0.275, 0.3875, 0.5, 0.6125, 0.725, 0.8375, 0.95],
+    "flow_hidden": 36,
+    "ctrl_hidden": 48,
+    "n_blocks": 2,
+    "rank": 8,
+    "eta_max": 1.5,
+    "shear_scale": 0.5,
+    "const_sd_floor": 0.01,
+    "epochs": 20,
+    "batch_size": 64,
+    "lr": 0.002,
+    "max_train_chunks": 1536
+  },
+  "source_sha256": {
+    "src/models/incompressible_flow/operators.py": "991978db081df0fc1356140d86a4b322f281cc082b80b251609ccfcf26413e73",
+    "src/models/incompressible_flow/mh_operators.py": "cc59bdac374b4606d635af187e085f447264f842c292e54584eaf6bf39ca1efa",
+    "src/models/incompressible_flow/mh_suite.py": "5b4c32ef01d15f91247bd925080fa440436bd9543cb4484e4459a98f4bced276"
+  },
+  "protocol": {
+    "context_size_C": 256,
+    "isolation_gap_S": 64,
+    "window_size_W": 320,
+    "align_slice": 319,
+    "vus_window_size": 64,
+    "threshold_rules": ["cal0.005", "SPOT"],
+    "bootstrap_resamples": 4000,
+    "bootstrap_seed": 42
+  },
+  "quarantine": {
+    "holdout131_quarantined": true,
+    "forbidden_cohorts": ["Prospective-131", "Holdout-131"],
+    "forbidden_datasets": ["MITDB", "SVDB", "cicids"],
+    "forbidden_hai_files": ["test1.csv"]
+  },
+  "cohorts": {
+    "main118": {
+      "manifest_csv": "reports/dataset_manifest_282.csv",
+      "tier2_manifest_txt": "reports/streams_141_tier2.txt",
+      "cohort_label": "Archive-118",
+      "expected_n_streams": 118,
+      "expected_n_fault_streams": 117,
+      "default_seeds": [42],
+      "width_strata": {
+        "K<=10": [1, 10],
+        "11<=K<=35": [11, 35],
+        "K>=36": [36, 100000]
+      }
+    },
+    "hai234": {
+      "data_dir": "mTSBench_data/HAI_22_04/hai-22.04",
+      "default_seeds": [42, 123, 456],
+      "fit_files": ["train1.csv", "train2.csv", "train3.csv", "train4.csv"],
+      "cal_file": "train5.csv",
+      "hold_file": "train6.csv",
+      "test_files": ["test2.csv", "test3.csv", "test4.csv"],
+      "expected_n_files": 3,
+      "expected_attacks_total": 51,
+      "target_provenance": "Official ETRI HAI 22.04 Technical Details v4.0 pp. 33-35 cross-referenced against Scenario/Target Controller definitions (pp. 25-28) and exact 86 CSV tag names (resolving ETRI PDF typos P1_FIT01->P1_FT01, P1_PP04_SP->P1_PP04SP, P2_LCV01D->P3_LCV01D, and the 1-cell Target Point column shift on A302-A306).",
+      "attack_targets": {
+        "test2": [
+          ["A201", ["P1_B2016"]],
+          ["A202", ["P1_FCV03D"]],
+          ["A203", ["P2_AutoSD"]],
+          ["A204", ["P1_PCV01D", "P2_SCO"]],
+          ["A205", ["P3_LCV01D"]],
+          ["A206", ["P1_B2016", "P1_PIT01", "P2_AutoSD", "P2_SIT01"]],
+          ["A207", ["P1_LCV01D"]],
+          ["A208", ["P2_SCO", "P2_SIT01"]],
+          ["A209", ["P1_B2016", "P1_PIT01", "P1_FT01"]],
+          ["A210", ["P2_AutoSD"]],
+          ["A211", ["P1_PCV01D", "P1_PIT01"]],
+          ["A212", ["P3_LCP01D"]],
+          ["A213", ["P1_PP04"]],
+          ["A214", ["P3_LCV01D"]],
+          ["A215", ["P1_B3005", "P1_FT03"]],
+          ["A216", ["P1_B2016", "P1_B3005"]],
+          ["A217", ["P1_FCV03D"]]
+        ],
+        "test3": [
+          ["A301", ["P3_LCV01D", "P1_FCV03D"]],
+          ["A302", ["P1_B3004", "P1_LIT01"]],
+          ["A303", ["P1_LCV01D", "P1_LIT01", "P3_LCV01D"]],
+          ["A304", ["P3_LCV01D", "P3_LIT01"]],
+          ["A305", ["P1_LCV01D"]],
+          ["A306", ["P1_PCV01D", "P1_B3004", "P1_LIT01"]],
+          ["A307", ["P1_FCV01D", "P1_TIT01"]],
+          ["A308", ["P1_PCV01D", "P1_PIT01", "P1_PP04"]],
+          ["A309", ["P1_B3005", "P1_FCV01D"]],
+          ["A310", ["P3_LCP01D", "P3_LCV01D"]]
+        ],
+        "test4": [
+          ["A401", ["P2_ManualSD"]],
+          ["A402", ["P1_FCV01D"]],
+          ["A403", ["P2_RTR"]],
+          ["A404", ["P2_AutoSD", "P3_LCV01D"]],
+          ["A405", ["P1_B4002"]],
+          ["A406", ["P1_B3005", "P1_FT03", "P1_FCV01D"]],
+          ["A407", ["P1_FCV03D", "P1_LCV01D", "P1_LIT01"]],
+          ["A408", ["P1_PCV01D", "P1_PIT01", "P1_LCV01D", "P1_LIT01"]],
+          ["A409", ["P1_LCV01D", "P1_FCV01D"]],
+          ["A410", ["P1_FCV03D", "P1_FT03", "P2_AutoSD", "P2_SIT01"]],
+          ["A411", ["P1_PP04", "P2_RTR"]],
+          ["A412", ["P1_FCV01D", "P1_TIT01", "P1_B2016"]],
+          ["A413", ["P1_LCV01D", "P2_AutoSD", "P2_SIT01"]],
+          ["A414", ["P2_VTR02", "P3_LCP01D", "P3_LIT01"]],
+          ["A415", ["P2_VTR02"]],
+          ["A416", ["P1_FCV03D", "P1_FT03", "P1_LIT01"]],
+          ["A417", ["P1_PP04SP"]],
+          ["A418", ["P1_B2016", "P1_B3004"]],
+          ["A419", ["P1_B2016", "P3_LCP01D"]],
+          ["A420", ["P1_PCV01D"]],
+          ["A421", ["P2_SCO", "P2_SIT01", "P1_PP04"]],
+          ["A422", ["P1_B2016", "P1_PIT01", "P2_AutoSD"]],
+          ["A423", ["P1_B3005", "P2_SCO"]],
+          ["A424", ["P1_FCV03D", "P1_PP04"]]
+        ]
+      }
+    }
+  }
+}

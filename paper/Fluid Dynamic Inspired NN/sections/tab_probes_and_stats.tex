@@ -2,109 +2,78 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{1.5pt}
-\caption{Synthetic Stress Probes ($K = 9$), Paired Statistical Contrasts (cal0.005), and Follow-Up Exact VUS \& Miss-Aware Delay}
-\label{tab:probes_stats}
+\caption{Controlled Synthetic Geometry Audit and Frozen Three-Seed Dev-24 Confirmation (cal0.005)}
+\label{tab:probes}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
     l
-    S[table-format=1.3]
-    S[table-format=1.3]
-    S[table-format=1.3]
-    S[table-format=1.3]
-    S[table-format=1.3]
+    S[table-format=-3.2]
+    S[table-format=-3.2]
+    S[table-format=-3.2]
+    S[table-format=3.1]
+    S[table-format=3.1]
+    S[table-format=3.1]
+    S[table-format=3.1]
     S[table-format=1.3]
     S[table-format=1.2]
-    S[table-format=2.2]
-    S[table-format=2.1]
-    S[table-format=2.1]
+    S[table-format=3.1]
+    S[table-format=1.3]
     @{}
 }
 \toprule
-\multicolumn{11}{@{}l}{\textbf{(a) Synthetic Stress Probes: Three-Fault Envelope (A1--A3), $+15\sigma$ Offset Parity (B1), and Step Settling (B2; cal0.005)}} \\
+\multicolumn{12}{@{}l}{\textbf{(a) Synthetic Volume-Collapse ($8\sigma$ Single-Sensor, 12-Step) and Constant-Channel ($0 \to 1$ Flip, $K = 86$) Audits (Seed 42)}} \\
 \midrule
-& \multicolumn{2}{c}{\textbf{A1: Short Impulse}} & \multicolumn{2}{c}{\textbf{A2: Sustained DC}} & \multicolumn{2}{c}{\textbf{A3: 2$\times$ Freq.\ Shift}} & \multicolumn{2}{c}{\textbf{B1: Offset Inv.}} & \multicolumn{2}{c}{\textbf{B2: Step Recov.\ (st)}} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
-\textbf{Model} & {\textbf{ER $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Onset ER $\uparrow$}} & {\textbf{Late Pt-Rec.}} & {\textbf{Late Pt-Rec.\ $\uparrow$}} & {\textbf{PR-AUC $\uparrow$}} & {\textbf{Nom.\ (\%)}} & {\textbf{Shift (pp)}} & {\textbf{$+5\sigma$ $\downarrow$}} & {\textbf{$+10\sigma$ $\downarrow$}} \\
+& \multicolumn{3}{c}{\textbf{$\log|\det \mathbf{J}|$}} & \multicolumn{3}{c}{\textbf{$8\sigma$ Pt.\ Rec.\ (\%)}} & \multicolumn{3}{c}{\textbf{12-Step $0 \to 1$ Flip}} & \multicolumn{2}{c}{\textbf{200-Step Flip}} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-12}
+\textbf{Model} & {\textbf{$K=9$}} & {\textbf{$K=38$}} & {\textbf{$K=86$}} & {\textbf{$K=9$}} & {\textbf{$K=38$}} & {\textbf{$K=86$}} & {\textbf{Pt.\ (\%)}} & {\textbf{AUROC}} & {\textbf{tFPR}} & {\textbf{Pt.\ (\%)}} & {\textbf{AUROC}} \\
 \midrule
-\textbf{Quotient-ZCA (Ref.)} & \bfseries 1.000 & \bfseries 0.914 & \bfseries 1.000 & 0.007 & 0.123 & 0.757 & 0.80 & 0.00 & 62.0 & \bfseries 65.0 \\
-\textbf{Quotient-DSM (Alt.)} & \bfseries 1.000 & 0.464 & \bfseries 1.000 & 0.005 & 0.129 & 0.816 & 0.45 & 0.00 & 63.3 & \underline{66.0} \\
-Quotient-ZCA-Rand (0-ep.) & \bfseries 1.000 & \underline{0.535} & \bfseries 1.000 & 0.007 & \underline{0.570} & \bfseries 0.961 & 0.88 & 0.00 & \underline{60.7} & 68.0 \\
-Quotient-FrozenDSM (0-ep.\ enc.) & \bfseries 1.000 & 0.243 & \bfseries 1.000 & 0.006 & 0.541 & \underline{0.956} & 0.70 & 0.00 & \bfseries 60.0 & 68.0 \\
-Quotient-DSM-Rand (0-ep.\ head) & 0.067 & 0.034 & 0.000 & 0.004 & 0.005 & 0.527 & 0.57 & 0.00 & {0.3$^{\ddagger}$} & {0.0$^{\ddagger}$} \\
+\textbf{Incomp-Quantile} & 0.00 & 0.00 & 0.00 & \bfseries 100.0 & \bfseries 100.0 & \bfseries 100.0 & \bfseries 100.0 & \bfseries 1.000 & \bfseries 0.30 & \bfseries 100.0 & \bfseries 1.000 \\
+NICE-Quantile & 0.00 & 0.00 & 0.00 & \bfseries 100.0 & \bfseries 100.0 & \bfseries 100.0 & \bfseries 100.0 & \bfseries 1.000 & 2.52 & \bfseries 100.0 & \bfseries 1.000 \\
+\textbf{Incomp-Raw} & 0.00 & 0.00 & 0.00 & \bfseries 100.0 & \bfseries 100.0 & \bfseries 100.0 & \bfseries 100.0 & \bfseries 1.000 & 1.83 & \bfseries 100.0 & \bfseries 1.000 \\
 \addlinespace[1.5pt]
-NCAD ($W = 320$, 265.5k) & 0.000 & 0.017 & 0.444 & 0.002 & 0.001 & 0.490 & 0.57 & -0.57 & {0.0$^{\ddagger}$} & {0.0$^{\ddagger}$} \\
-Linear level monitor$^{\dagger}$ & \bfseries 1.000 & 0.090 & \bfseries 1.000 & \bfseries 1.000 & \bfseries 0.572 & 0.839 & 0.72 & 0.00 & {--} & {--} \\
+Free-Quantile & {--} & {--} & {--} & \bfseries 100.0 & \bfseries 100.0 & \bfseries 100.0 & 0.0 & 0.592 & 2.03 & 2.0 & 0.487 \\
+Free-Moment & {--} & {--} & {--} & \bfseries 100.0 & 83.3 & 98.3 & 0.0 & 0.529 & 0.49 & 0.5 & 0.457 \\
+Res-Only & {--} & {--} & {--} & \bfseries 100.0 & \bfseries 100.0 & \bfseries 100.0 & 0.0 & 0.628 & 1.48 & 0.7 & 0.461 \\
+\addlinespace[1.5pt]
+Unconstrained-Enc (Tr.) & -11.76 & -100.93 & -244.55 & 81.7 & 60.0 & 10.0 & 2.1 & 0.475 & 0.69 & 0.7 & 0.480 \\
+Unconstrained-Enc (Untr.) & -19.93 & -113.64 & -258.86 & 81.7 & 71.7 & 76.7 & 0.0 & 0.452 & \underline{0.44} & 0.5 & 0.483 \\
 \bottomrule
 \end{tabular*}
-\vspace{4pt}
+
+\vspace{2.5pt}
+
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
-    l l l r c r r c S[table-format=1.3]
+    l
+    S[table-format=1.4]
+    S[table-format=1.4]
+    S[table-format=1.4]
+    S[table-format=1.4]
+    S[table-format=1.2]
+    S[table-format=1.4]
+    S[table-format=1.4]
+    S[table-format=1.4]
+    S[table-format=1.2]
+    S[table-format=1.4]
+    S[table-format=1.2]
     @{}
 }
 \toprule
-\multicolumn{9}{@{}l}{\textbf{(b) Paired Statistical Contrasts (Focal Minus Comparator; Stream Bootstrap + Holm $p$ vs.\ Dataset Equal-Weight $\Delta$ + Cluster CI)}} \\
+\multicolumn{12}{@{}l}{\textbf{(b) Frozen Three-Seed Dev-24 Confirmation (Seeds $\{42, 123, 456\}$, cal0.005)}} \\
 \midrule
-& & & \multicolumn{3}{c}{\textbf{Stream-Level Unit ($n = 117/118$ or $131$)}} & \multicolumn{3}{c}{\textbf{Dataset-Level Unit ($G = 9$ or $G = 3$)}} \\
-\cmidrule(lr){4-6} \cmidrule(lr){7-9}
-\textbf{Cohort} & \textbf{Focal vs.\ Comparator} & \textbf{Metric} & {\textbf{Str.\ $\Delta$}} & {\textbf{Stream 95\% CI}} & {\textbf{Holm $p$}} & {\textbf{Ds.\ $\Delta$}} & {\textbf{Cluster 95\% CI}} & {\textbf{Clust.\ $p$}} \\
+& \multicolumn{5}{c}{\textbf{Dev-19 ($n = 19$, 6 Datasets)}} & \multicolumn{4}{c}{\textbf{HAI-dev1 (test1, $K = 86$)}} & \multicolumn{2}{c}{\textbf{GHL-dev4 ($n = 4$)}} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-10} \cmidrule(lr){11-12}
+\textbf{Model} & {\textbf{VUS-PR}} & {\textbf{VUS-ROC}} & {\textbf{pA@5}} & {\textbf{F1}} & {\textbf{tFPR}} & {\textbf{VUS-PR}} & {\textbf{VUS-ROC}} & {\textbf{F1}} & {\textbf{tFPR}} & {\textbf{VUS-ROC}} & {\textbf{tFPR}} \\
 \midrule
-\multirow{10}{*}{Main-118}
- & Quotient-DSM vs.\ Quotient-ZCA & pA@5 & $+0.011$ & $[-0.001,\, +0.026]$ & 0.812 & $-0.007$ & $[-0.060,\, +0.029]$ & 0.961 \\
- & Centered vs.\ Uncentered (6-ep.) & pA@5 & $+0.068$ & $[+0.037,\, +0.102]$ & $3.4\!\times\!10^{-4}$ & $+0.167$ & $[+0.044,\, +0.339]$ & 0.004 \\
- & Centered vs.\ Uncentered (6-ep.) & tFPR (pp) & $-11.52$ & $[-16.70,\, -6.81]$ & $3.5\!\times\!10^{-4}$ & $-18.27$ & $[-41.47,\, -2.41]$ & 0.016 \\
- & Ridge vs.\ Resolvent (Dev-19 tuned) & pA@5 & $+0.019$ & $[+0.007,\, +0.033]$ & 0.0055 & $+0.025$ & $[+0.012,\, +0.037]$ & 0.004 \\
- & Quotient-ZCA vs.\ Centered-MultiLag & pA@5 & $+0.059$ & $[+0.014,\, +0.106]$ & 0.045 & $+0.089$ & $[-0.035,\, +0.237]$ & 0.332 \\
- & Quotient-ZCA vs.\ Centered-Brenier & pA@5 & $+0.085$ & $[+0.046,\, +0.127]$ & $5.9\!\times\!10^{-5}$ & $+0.097$ & $[+0.003,\, +0.198]$ & 0.082 \\
- & Quotient-ZCA vs.\ Centered-AE & pA@5 & $+0.167$ & $[+0.118,\, +0.219]$ & $1.2\!\times\!10^{-9}$ & $+0.174$ & $[+0.048,\, +0.326]$ & 0.020 \\
- & Quotient-ZCA vs.\ NCAD & pA@5 & $+0.212$ & $[+0.154,\, +0.269]$ & $2.7\!\times\!10^{-9}$ & $+0.311$ & $[+0.170,\, +0.452]$ & 0.008 \\
- & Quotient-ZCA vs.\ Centered-TimesNet & pA@5 & $+0.420$ & $[+0.357,\, +0.481]$ & $1.2\!\times\!10^{-16}$ & $+0.435$ & $[+0.352,\, +0.526]$ & 0.004 \\
- & Quotient-ZCA vs.\ Centered-CATCH & tFPR (pp) & $-17.78$ & $[-22.17,\, -13.46]$ & $1.2\!\times\!10^{-15}$ & $-11.80$ & $[-17.85,\, -5.83]$ & 0.004 \\
+\textbf{Incomp-Quantile} & \underline{0.3856} & 0.7299 & 0.6403 & \underline{0.1687} & 4.56 & \underline{0.4407} & \bfseries 0.9563 & \underline{0.5289} & \underline{0.59} & \bfseries 0.6819 & 0.43 \\
+NICE-Quantile & 0.3849 & 0.7330 & \underline{0.6811} & 0.1648 & \bfseries 3.96 & 0.4256 & 0.9527 & 0.5277 & 0.72 & 0.5388 & 0.43 \\
+\textbf{Incomp-Raw} & 0.3634 & 0.7176 & 0.6675 & 0.1559 & 4.57 & \bfseries 0.4950 & 0.9508 & \bfseries 0.5482 & \bfseries 0.52 & \underline{0.6239} & 0.43 \\
 \addlinespace[1.5pt]
-\multirow{8}{*}{Holdout-131}
- & Quotient-ZCA vs.\ Quotient-DSM & pA@5 & $+0.035$ & $[+0.022,\, +0.049]$ & $1.1\!\times\!10^{-6}$ & $+0.035$ & $[+0.002,\, +0.079]$ & 0.250 \\
- & Centered vs.\ Uncentered (6-ep.) & pA@5 & $+0.057$ & $[+0.038,\, +0.079]$ & $5.4\!\times\!10^{-10}$ & $+0.060$ & $[+0.015,\, +0.117]$ & 0.250 \\
- & Ridge vs.\ Resolvent (Dev-19 tuned) & pA@5 & $+0.016$ & $[+0.005,\, +0.028]$ & 0.0077 & $+0.024$ & $[+0.000,\, +0.053]$ & 0.250 \\
- & Quotient-ZCA vs.\ Centered-AE & pA@5 & $+0.026$ & $[+0.006,\, +0.046]$ & 0.0013 & $+0.050$ & $[+0.001,\, +0.127]$ & 0.250 \\
- & Quotient-ZCA vs.\ Centered-Brenier & pA@5 & $+0.097$ & $[+0.064,\, +0.133]$ & $5.2\!\times\!10^{-7}$ & $+0.053$ & $[-0.034,\, +0.160]$ & 1.000 \\
- & Quotient-ZCA vs.\ Centered-MultiLag & pA@5 & $+0.096$ & $[+0.062,\, +0.130]$ & $1.0\!\times\!10^{-7}$ & $+0.080$ & $[+0.035,\, +0.128]$ & 0.250 \\
- & Quotient-ZCA vs.\ NCAD & pA@5 & $+0.181$ & $[+0.148,\, +0.214]$ & $3.4\!\times\!10^{-15}$ & $+0.145$ & $[+0.043,\, +0.211]$ & 0.250 \\
- & Quotient-ZCA vs.\ Centered-CATCH & pA@5 & $+0.282$ & $[+0.238,\, +0.326]$ & $1.9\!\times\!10^{-18}$ & $+0.234$ & $[+0.119,\, +0.361]$ & 0.250 \\
+Free-Quantile & \bfseries 0.4138 & \bfseries 0.7612 & 0.6684 & \bfseries 0.1922 & 5.92 & 0.4173 & \underline{0.9533} & 0.4966 & 0.60 & 0.6058 & 0.46 \\
+Free-Moment & 0.3832 & \underline{0.7452} & \bfseries 0.7027 & 0.1637 & 7.47 & 0.4071 & 0.9472 & 0.4822 & 0.72 & 0.6212 & 0.43 \\
+Res-Only & 0.3724 & 0.7205 & 0.6522 & 0.1505 & \underline{4.53} & 0.4128 & 0.9453 & 0.5105 & 0.72 & 0.3933 & \bfseries 0.41 \\
 \bottomrule
 \end{tabular*}
-\vspace{4pt}
-\begin{tabular*}{\textwidth}{
-    @{\extracolsep{\fill}}
-    l l
-    S[table-format=1.3]
-    S[table-format=1.3]
-    S[table-format=2.1]
-    S[table-format=3.1]
-    S[table-format=3.1]
-    S[table-format=2.1]
-    S[table-format=2.1]
-    S[table-format=3.1]
-    S[table-format=3.1]
-    @{}
-}
-\toprule
-\multicolumn{11}{@{}l}{\textbf{(c) Follow-Up Exact VUS ($W = 64$) \cite{paparrizos2022volume} and Miss-Aware Delay (Quotient-ZCA vs.\ Fixed \& Boundedness-Matched Ridge, Three Seeds)}} \\
-\midrule
-& & \multicolumn{2}{c}{\textbf{Exact VUS ($W = 64$)}} & \multicolumn{4}{c}{\textbf{Frozen cal0.005 ($p_{99.5}$)}} & \multicolumn{3}{c}{\textbf{Static SPOT ($q = 10^{-3}$)}} \\
-\cmidrule(lr){3-4} \cmidrule(lr){5-8} \cmidrule(lr){9-11}
-\textbf{Cohort} & \textbf{Model} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{VUS-ROC $\uparrow$}} & {\textbf{Miss (\%) $\downarrow$}} & {\textbf{Det.\ Delay}} & {\textbf{Cens.\ Delay $\downarrow$}} & {\textbf{$\le 64$ (\%) $\uparrow$}} & {\textbf{Miss (\%) $\downarrow$}} & {\textbf{Det.\ Delay}} & {\textbf{Cens.\ Delay $\downarrow$}} \\
-\midrule
-\multirow{3}{*}{Main-118 ($n = 117$)}
- & Quotient-ZCA (Ref.) & 0.243 & 0.668 & 28.5 & 103.6 & 143.5 & 53.7 & 44.3 & 126.3 & 206.6 \\
- & Ridge ($u = 10^{-3}$) & \bfseries 0.252 & \bfseries 0.678 & \bfseries 27.4 & 96.5 & \bfseries 134.2 & \bfseries 56.4 & \bfseries 41.1 & 137.8 & \bfseries 180.6 \\
- & Ridge ($4u = 4\!\times\!10^{-3}$) & \underline{0.250} & \underline{0.672} & 29.5 & 108.2 & 146.2 & 53.4 & \underline{42.6} & 139.6 & \underline{195.2} \\
-\addlinespace[1.5pt]
-\multirow{3}{*}{Holdout-131 ($n = 131$)}
- & Quotient-ZCA (Ref.) & 0.281 & 0.690 & \underline{24.3} & 90.5 & 135.3 & 43.0 & 39.1 & 121.7 & 197.3 \\
- & Ridge ($u = 10^{-3}$) & \bfseries 0.317 & \bfseries 0.712 & \bfseries 21.0 & 90.8 & \bfseries 119.4 & \bfseries 45.4 & \bfseries 36.7 & 114.9 & 196.6 \\
- & Ridge ($4u = 4\!\times\!10^{-3}$) & \underline{0.288} & \underline{0.695} & 24.4 & 89.9 & \underline{135.2} & \underline{43.1} & \underline{38.3} & 118.0 & \bfseries 189.5 \\
-\bottomrule
-\end{tabular*}
-\vspace{1.5pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} (a) Onset ER: share of faults with an alarm in their first 64 steps. Late Pt-Rec.: pointwise recall late in a fault, the share of its time steps from 320 after onset to the end that raise an alarm. B1 Nom.: alarm rate on a clean stream; Shift: its change in percentage points (pp) after the offset, with max score diff.\ $\le 1.4\!\times\!10^{-6}$ (NCAD $62\%$ of $\tau$); B2: steps to 16 observations below cutoff ($^{\ddagger}$0--2 alarms; $^{\dagger}$CPU ref.). (b) 4{,}000-resample stream bootstrap + Holm $p$ ($m = 18/13/3$); cluster CI + sign-flip $p$ ($G = 9$ min $0.004$, $G = 3$ min $0.250$). (c) Delay in steps (st); Exact VUS \cite{paparrizos2022volume}; Det.\ Delay: conditional over detected events (unbolded); Cens.\ Delay: misses assigned full fault duration; $\le 64$: caught within 64 steps.}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (tFPR in \%). In (a), exact $|\log|\det \mathbf{J}|| \le 2.4 \times 10^{-6}$ across all three volume-preserving flows; single-step unconstrained encoder controls (Tr.\ = trained, Untr.\ = untrained) confirm severe Jacobian collapse. In (b), all six arms attain 0.00 ER on GHL-dev4 under static cal0.005 due to the 0.18\% anomaly rate.}
 \end{table*}

@@ -1,40 +1,56 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.4pt}
-\caption{Summary of All 268 Disjoint Multivariate Telemetry Streams Across 15 Benchmarks}
+\setlength{\tabcolsep}{1.8pt}
+\caption{Disjoint Multivariate Benchmark Cohorts: 276 Real Telemetry Streams Across 16 Datasets}
 \label{tab:datasets}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} llc S[table-format=3.0] S[table-format=2.0] S[table-format=8.0] S[table-format=7.0] S[table-format=8.0] S[table-format=5.0] S[table-format=2.2] S[table-format=2.2] @{}}
+\begin{tabular*}{\textwidth}{
+    @{\extracolsep{\fill}}
+    l
+    l
+    S[table-format=3.0]
+    c
+    S[table-format=7.0]
+    S[table-format=7.0]
+    S[table-format=8.0]
+    S[table-format=5.0]
+    S[table-format=2.2]
+    @{}
+}
 \toprule
-\textbf{Cohort} & \textbf{Dataset} & \textbf{Split} & {\textbf{Streams}} & {\textbf{$K$}} & {\textbf{Train (pts)}} & {\textbf{Cal.\ (pts)}} & {\textbf{Test (pts)}} & {\textbf{Events}} & {\textbf{Pool (\%)}} & {\textbf{Med.\ (\%)}} \\
+\textbf{Cohort} & \textbf{Dataset} & {\textbf{Streams}} & {\textbf{$K$}} & {\textbf{Fit Steps}} & {\textbf{Cal Steps}} & {\textbf{Test Steps}} & {\textbf{Events}} & {\textbf{Med.\ Anom.\ (\%)}} \\
 \midrule
-\multirow{6}{*}{Dev-19 ($n=19$)}
- & Daphnet & Str & 6 & 9 & 48240 & 7481 & 217344 & 72 & 13.34 & 15.93 \\
- & Genesis & Pre & 1 & 18 & 3244 & 408 & 9332 & 2 & 0.30 & 0.30 \\
- & MSL & Off & 4 & 55 & 10116 & 1131 & 9324 & 6 & 24.84 & 21.74 \\
- & SMAP & Off & 6 & 25 & 17022 & 2019 & 50834 & 7 & 15.18 & 10.85 \\
- & Metro & Str & 1 & 5 & 24072 & 4053 & 24102 & 25 & 0.13 & 0.13 \\
- & SWAN & Str & 1 & 38 & 19672 & 3283 & 72000 & 6615 & 27.92 & 27.92 \\
-\addlinespace[2pt]
-\multirow{9}{*}{Main-118 ($n=118$)}
- & Daphnet & Str & 15 & 9 & 80443 & 11677 & 334746 & 92 & 11.76 & 9.85 \\
- & Exathlon & Str & 17 & 20 & 153799 & 24195 & 625580 & 63 & 10.23 & 9.67 \\
- & GECCO & Str & 1 & 9 & 27560 & 4663 & 83113 & 37 & 1.54 & 1.54 \\
- & MSL & Off & 13 & 55 & 34123 & 3892 & 40556 & 16 & 9.00 & 6.45 \\
- & OPPORTUNITY & Str & 12 & 32 & 61771 & 8890 & 283847 & 12 & 1.91 & 1.94 \\
- & PSM & Off & 1 & 26 & 132481 & 23024 & 70273 & 39 & 32.05 & 32.05 \\
- & SMAP & Off & 40 & 25 & 110561 & 12949 & 322746 & 52 & 10.54 & 3.63 \\
- & SMD & Off & 18 & 38 & 436573 & 73519 & 256589 & 196 & 5.67 & 4.42 \\
- & CreditCard & Str & 1 & 29 & 56804 & 9781 & 170885 & 229 & 0.15 & 0.15 \\
-\addlinespace[2pt]
-\multirow{3}{*}{Holdout-131 ($n=131$)}
- & MITDB & Str & 47 & 2 & 5415890 & 940265 & 24440000 & 6840 & 13.13 & 5.18 \\
- & SVDB & Str & 78 & 2 & 3102197 & 530406 & 14330880 & 14629 & 13.43 & 7.15 \\
- & CICIDS & Str & 6 & 72 & 278722 & 47817 & 1343920 & 16317 & 23.91 & 6.75 \\
+\multirow{8}{*}{Dev-24 (freeze)}
+  & Daphnet \cite{bachlin2010wearable} & 6 & 9 & 20748 & 7481 & 215430 & 71 & 16.12 \\
+  & Genesis \cite{birgelen2018anomaly} & 1 & 18 & 1396 & 408 & 9013 & 2 & 0.31 \\
+  & MSL \cite{Hundman2018b} & 4 & 55 & 4354 & 1131 & 8048 & 6 & 25.45 \\
+  & SMAP \cite{Hundman2018b} & 6 & 25 & 7327 & 2019 & 48920 & 7 & 11.27 \\
+  & Metro \cite{hogue2019metro} & 1 & 5 & 10352 & 4053 & 23783 & 25 & 0.13 \\
+  & SWAN \cite{angryk2020multivariate} & 1 & 38 & 8460 & 3283 & 71681 & 6615 & 28.04 \\
+  & HAI-dev1 (test1) \cite{shin2023hai} & 1 & 86 & 507602 & 237281 & 86081 & 7 & 1.03 \\
+  & GHL-dev4 \cite{filonov2016multivariate} & 4 & 16 & 206400 & 83360 & 318728 & 4 & 0.18 \\
+\addlinespace[1.5pt]
+Untouched ICS & HAI 22.04 test2--4 \cite{shin2023hai} & 3 & 86 & {507{,}602$^{\ast}$} & {237{,}281$^{\ast}$} & 273843 & 51 & 3.49 \\
+\addlinespace[1.5pt]
+\multirow{9}{*}{Untouched Main-118}
+  & Daphnet \cite{bachlin2010wearable} & 15 & 9 & 34603 & 11677 & 329961 & 88 & 10.15 \\
+  & Exathlon \cite{jacob2021exathlon} & 17 & 20 & 66151 & 24195 & 620157 & 63 & 9.75 \\
+  & GECCO \cite{moritz2018gecco} & 1 & 9 & 11851 & 4663 & 82794 & 37 & 1.54 \\
+  & MSL \cite{Hundman2018b} & 13 & 55 & 14686 & 3892 & 36409 & 16 & 7.09 \\
+  & OPPORTUNITY \cite{roggen2010collecting} & 12 & 32 & 26574 & 8890 & 280019 & 12 & 1.96 \\
+  & PSM \cite{abdulaal2021practical} & 1 & 26 & 56968 & 23024 & 69954 & 39 & 32.20 \\
+  & SMAP \cite{Hundman2018b} & 40 & 25 & 47587 & 12949 & 309986 & 52 & 3.77 \\
+  & SMD \cite{su2019robust} & 18 & 38 & 187745 & 73519 & 250847 & 188 & 4.40 \\
+  & CreditCard \cite{dalpozzolo2018credit} & 1 & 29 & 24427 & 9781 & 170566 & 229 & 0.15 \\
+\addlinespace[1.5pt]
+\multirow{3}{*}{Untouched Holdout-131}
+  & MITDB \cite{moody2001impact} & 47 & 2 & 2328863 & 940265 & 24425007 & 6838 & 5.18 \\
+  & SVDB \cite{greenwald1990improved} & 78 & 2 & 1334021 & 530406 & 14305998 & 14600 & 7.16 \\
+  & CICIDS \cite{sharafaldin2018cicids} & 6 & 72 & 119855 & 47817 & 1342006 & 16263 & 6.72 \\
 \midrule
-\textbf{Total (15 Benchmarks)} & {Disjoint streams} & {--} & \bfseries 268 & {2--72} & 10013290 & 1709453 & 42686071 & 45249 & {--} & {--} \\
+\textbf{Total (4 Disjoint Cohorts)} & \textbf{16 Benchmarks} & \bfseries 276 & \textbf{2--86} & \bfseries 5019970 & \bfseries 2030094 & \bfseries 43279231 & \bfseries 45213 & {--} \\
 \bottomrule
 \end{tabular*}
 \vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Split provenance: \textbf{Off} = official separate anomaly-free split (82 streams: 10 Dev-19, 72 Main-118); \textbf{Pre} = contiguous normal prefix (1); \textbf{Str} = anomaly-stripped stitched normal training data (185; our code reads no training labels, but the benchmark authors used them to build these files). Pool/Med.\ give pooled and median anomaly rates. Median $n_{\mathrm{cal}}$: 408 Dev-19, 493.5 Main-118, 7{,}752 Holdout-131 (95.4\% ECG, 4.6\% CICIDS). Daphnet S09R01E4 has no test faults ($n = 117$ streams with test faults). Metro and three Exathlon tests contain duplicate timestamps.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} $^{\ast}$HAI 22.04 test2--4 shares nominal training runs train1--4 (507{,}602 fit steps), train5 (237{,}281 cal steps), and train6 (258{,}881 holdout steps) with HAI-dev1; totals count these nominal runs once. Main-118 includes 117 fault-bearing streams plus fault-free Daphnet S09R01E4. Aligned test steps begin at index 319 on every stream.}
 \end{table*}
