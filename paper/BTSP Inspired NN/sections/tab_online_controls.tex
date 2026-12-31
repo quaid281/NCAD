@@ -34,13 +34,13 @@ Online LOO NLMS & 0.865 & 0.630 & 0.638 & 37.0 & 0.032 & 0.49 & 58.1 & 4.29 & 31
 \textbf{CA-NeuralBTSP} & 0.860 & 0.624 & 0.649 & 37.7 & 0.022 & \underline{0.46} & 67.1 & \bfseries 2.49 & \underline{23.5} \\
 Delta-Rule Control & 0.849 & 0.609 & 0.632 & 36.7 & 0.033 & \bfseries 0.42 & \underline{55.4} & 8.69 & 31.7 \\
 \midrule
-\emph{Static control:} CA (No Plast.) & 0.397 & 0.342 & 0.132 & 7.7 & 0.076 & 0.00 & 63.3 & 0.00 & 16.5 \\
+\emph{Frozen ablation:} CA (No Plast.) & 0.397 & 0.342 & 0.132 & 7.7 & 0.076 & 0.00 & 63.3 & 0.00 & 16.5 \\
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l *{12}{S[table-format=1.3]} @{}}
 \toprule
-& \multicolumn{6}{c}{(c) Pooled-35, Seed 42: Score vs.\ Own Shift Ref.} & \multicolumn{6}{c}{HAI 22.04, Seed 42: Score vs.\ Own Shift Ref.} \\
+& \multicolumn{6}{c}{(c) Pooled-35, Seed 42: Score vs.\ Own Circular-Shift Ref.} & \multicolumn{6}{c}{HAI 22.04, Seed 42: Score vs.\ Own Circular-Shift Ref.} \\
 \cmidrule(lr){2-7} \cmidrule(lr){8-13}
 & \multicolumn{2}{c}{pAUC@5\%} & \multicolumn{2}{c}{pAUC@1\%} & \multicolumn{2}{c}{Early-64} & \multicolumn{2}{c}{pAUC@5\%} & \multicolumn{2}{c}{pAUC@1\%} & \multicolumn{2}{c}{Early-64} \\
 {Model} & {Score} & {Ref.} & {Score} & {Ref.} & {Score} & {Ref.} & {Score} & {Ref.} & {Score} & {Ref.} & {Score} & {Ref.} \\
@@ -52,5 +52,5 @@ Online LOO NLMS & 0.889 & 0.544 & 0.717 & 0.372 & 0.731 & 0.357 & 0.865 & 0.775 
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best adaptive \textbf{bold}; second \underline{underlined}. All share inputs, filter~\eqref{eq:spectral_filter} ($F=0$), and $p_{99.5}$ cutoffs. $\max|\mathbf{W}|$ is peak weight and covers online weights (whole predictors for NLMS/RLS, final weights for PAST-PCA), averaged over streams in (a) and seeds in (b). GHL-14 has zero ER at cutoff. Score (s) is batched time over calibration, holdout, and test. (c) Ref.\ is the circular-shift reference.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best adaptive \textbf{bold}; second \underline{underlined}. All share inputs, filter~\eqref{eq:spectral_filter} ($F=0$), and $p_{99.5}$ cutoffs. $\max|\mathbf{W}|$ is peak weight and covers online weights (whole predictors for NLMS/RLS, final weights for PAST-PCA), averaged over streams in (a) and seeds in (b). GHL-14 has zero ER at cutoff. Score (s) is batched time over calibration, holdout, and test. (c) Score is the model's actual metric; Ref.\ averages 50 random circular time shifts of that model's own scores (Section~\ref{subsec:exp_metrics}), so larger Score minus Ref.\ indicates stronger detection above chance.}
 \end{table*}

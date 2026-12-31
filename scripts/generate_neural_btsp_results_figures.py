@@ -4,9 +4,9 @@
 Exports tight, zero-side-whitespace IEEE `.svg` and `.pdf` figures into
 `paper/BTSP Inspired NN/figures/` following Dr. Andrey Churkin's Principles of
 Beautiful Figures (`ieee_vector_style.py`):
-  - Fig. 2 (single-column 3.50 in): `scale_frontier.{svg,pdf}`
-      Large-scale pAUC@5% vs. Test FPR (%) frontier on Main-118 (n=118)
-      and Tuning-Excluded-131 (n=131).
+  - Fig. 2 (full-width 7.16 in): `scale_frontier.{svg,pdf}`
+      Two-panel pAUC@5% vs. Test FPR (%) frontier: (a) Main-118 (n=118)
+      and (b) Tuning-Excluded-131 (n=131), matching Table II verbatim.
   - Fig. 3 (full-width 7.16 in): `real_plant_traces.{svg,pdf}`
       (a) Real slow-ramp fault absorbed on GHL plant (heater temp. + score).
       (b) Real 86-sensor SCADA attack detected on HAI 22.04 (Frozen vs. CA).
@@ -175,7 +175,7 @@ def _extract_scaled_ca_points(suite: str) -> list[tuple[str, float, float]]:
 
 
 def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
-    """Create Fig. 2 (single-column 3.50 in): large-scale Test FPR vs pAUC@5%."""
+    """Create Fig. 2 (full-width 7.16 in, two panels): Main-118 & TE-131 Test FPR vs pAUC@5%."""
     aud = _load_scale_summary()
 
     def _extract_rows(suite: str, keep: dict[str, str]) -> list[tuple[str, float, float]]:
@@ -242,107 +242,152 @@ def build_fig2_scale_frontier(preview_dir: Path | None = None) -> None:
             ]
 
     _apply_ieee_style()
-    fig, ax = plt.subplots(figsize=(IEEE_COL_W, 2.34))
-    fig.subplots_adjust(left=0.145, right=0.985, top=0.818, bottom=0.155)
-    style_subtle_grid(ax, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(IEEE_FULL_W, 1.78), sharey=True)
+    fig.subplots_adjust(left=0.068, right=0.992, top=0.798, bottom=0.205, wspace=0.068)
 
-    def _color_pair(lbl: str) -> tuple[str, str]:
-        if lbl in {"CA-NeuralBTSP", "NeuralBTSP"}:
-            return CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0]
+    def _style_for(lbl: str) -> tuple[str, str, str, float, int]:
+        if lbl == "CA-NeuralBTSP":
+            return CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0], "*", 88, 6
+        if lbl == "NeuralBTSP":
+            return CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0], "o", 40, 5
         if lbl in {"Delta-Rule Control", "Online LOO NLMS"}:
-            return SUNSET_RAMP[2], SUNSET_LOW_PLATEAU
+            return SUNSET_RAMP[2], SUNSET_LOW_PLATEAU, "^", 38, 4
         if "No Plast." in lbl:
-            return CHURKIN_PURPLE_TEAL_FILLS[1], CHURKIN_PURPLE_TEAL_EDGES[1]
-        return "#b8b8b8", "#4e4e4e"
+            return CHURKIN_PURPLE_TEAL_FILLS[2], CHURKIN_PURPLE_TEAL_EDGES[2], "s", 34, 4
+        return "#b8b8b8", "#4e4e4e", "o", 28, 3
 
-    ax.scatter([], [], s=24, marker="o", facecolor="#ffffff", edgecolor="#4e4e4e", lw=0.9, label="Main-118 (n=118)")
-    ax.scatter([], [], s=24, marker="D", facecolor="#ffffff", edgecolor="#4e4e4e", lw=0.9, label="Tuning-Excl.-131 (TE)")
-    ax.scatter([], [], s=26, marker="o", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.9, label="NeuralBTSP / CA")
-    ax.scatter([], [], s=26, marker="o", facecolor=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, lw=0.9, label="NLMS / Delta-Rule")
-
-    for lbl, x, y in pts_a:
-        fc, ec = _color_pair(lbl)
-        mk = "*" if lbl == "CA-NeuralBTSP" else "o"
-        sz = 72 if lbl == "CA-NeuralBTSP" else (36 if lbl == "NeuralBTSP" else 24)
-        zo = 5 if lbl == "CA-NeuralBTSP" else (4 if lbl == "NeuralBTSP" else 3)
-        ax.scatter([x], [y], s=sz, marker=mk, facecolor=fc, edgecolor=ec, lw=0.85, zorder=zo, label="_nolegend_")
-
-    for lbl, x, y in pts_p:
-        fc, ec = _color_pair(lbl)
-        mk = "*" if lbl == "CA-NeuralBTSP" else "D"
-        sz = 72 if lbl == "CA-NeuralBTSP" else (34 if lbl == "NeuralBTSP" else 22)
-        zo = 5 if lbl == "CA-NeuralBTSP" else (4 if lbl == "NeuralBTSP" else 3)
-        ax.scatter([x], [y], s=sz, marker=mk, facecolor=fc, edgecolor=ec, lw=0.85, zorder=zo, label="_nolegend_")
-
-    a_pos = {
-        "CA-NeuralBTSP": (10.5, 0.896, "left"),
-        "NeuralBTSP": (10.5, 0.822, "left"),
-        "Delta-Rule Control": (9.2, 0.976, "left"),
-        "Online LOO NLMS": (4.0, 0.692, "left"),
-        "NeuralBTSP (No Plast.)": (43.0, 0.768, "center"),
-        "NCAD": (4.9, 0.596, "left"),
-        "DCdetector": (13.2, 0.438, "left"),
-        "PCA-LinPred": (1.02, 0.430, "left"),
-        "Anomaly Transf.": (14.5, 0.352, "right"),
-        "TimesNet": (66.0, 0.398, "right"),
-        "CATCH": (19.5, 0.275, "right"),
-        "TranAD": (32.0, 0.484, "center"),
-    }
-    for lbl, x, y in pts_a:
-        tx, ty, ha = a_pos[lbl]
-        disp_lbl = "No Plast." if lbl == "NeuralBTSP (No Plast.)" else lbl
-        fw = "bold" if lbl in {"CA-NeuralBTSP", "NeuralBTSP"} else "normal"
-        col = CHURKIN_PURPLE_TEAL_EDGES[0] if lbl == "CA-NeuralBTSP" else "#222222"
-        ax.annotate(
-            disp_lbl,
-            xy=(x, y),
-            xytext=(tx, ty),
-            textcoords="data",
-            ha=ha,
-            va="center",
-            fontsize=6.2,
-            fontweight=fw,
-            color=col,
-            arrowprops={"arrowstyle": "-", "color": "#888888", "lw": 0.5, "shrinkA": 1.2, "shrinkB": 2.8},
-            zorder=6,
+    def _plot_panel(
+        ax: plt.Axes,
+        pts: list[tuple[str, float, float]],
+        pos_map: dict[str, tuple[float, float, str]],
+        chance_y: float,
+        chance_x: float,
+        chance_ha: str,
+        xlim: tuple[float, float],
+        xticks: list[float],
+        xticklabels: list[str],
+        title: str,
+    ) -> None:
+        style_subtle_grid(ax, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
+        ax.axhline(chance_y, color="#666666", ls="--", lw=0.85, zorder=2)
+        ax.text(
+            chance_x,
+            chance_y + 0.016,
+            f"Analytical chance ({chance_y:.3f})",
+            ha=chance_ha,
+            va="bottom",
+            fontsize=6.3,
+            style="italic",
+            color="#4a4a4a",
+            zorder=2,
         )
-
-    p_pos = {
-        "CA-NeuralBTSP": (0.26, 0.992, "left", "CA-NeuralBTSP (TE)"),
-        "NeuralBTSP": (1.62, 0.992, "left", "NeuralBTSP (TE)"),
-        "Delta-Rule Control": (0.96, 0.742, "left", "Delta-Rule (TE)"),
-        "Online LOO NLMS": (0.26, 0.618, "left", "LOO NLMS (TE)"),
-        "NCAD": (1.58, 0.556, "left", "NCAD (TE)"),
-        "CATCH": (14.2, 0.556, "left", "CATCH (TE)"),
-    }
-    for lbl, x, y in pts_p:
-        if lbl in p_pos:
-            tx, ty, ha, tag = p_pos[lbl]
-            fw = "bold" if lbl in {"NeuralBTSP", "CA-NeuralBTSP"} else "normal"
-            col = CHURKIN_PURPLE_TEAL_EDGES[0] if lbl in {"NeuralBTSP", "CA-NeuralBTSP"} else "#222222"
+        for lbl, x, y in pts:
+            fc, ec, mk, sz, zo = _style_for(lbl)
+            ax.scatter([x], [y], s=sz, marker=mk, facecolor=fc, edgecolor=ec, lw=0.85, zorder=zo, label="_nolegend_")
+            tx, ty, ha = pos_map[lbl]
+            disp_lbl = "No Plast." if "No Plast." in lbl else lbl
+            fw = "bold" if lbl in {"CA-NeuralBTSP", "NeuralBTSP"} else "normal"
+            col = CHURKIN_PURPLE_TEAL_EDGES[0] if lbl in {"CA-NeuralBTSP", "NeuralBTSP"} else "#222222"
             ax.annotate(
-                tag,
+                disp_lbl,
                 xy=(x, y),
                 xytext=(tx, ty),
                 textcoords="data",
                 ha=ha,
                 va="center",
-                fontsize=6.2,
+                fontsize=6.5,
                 fontweight=fw,
                 color=col,
-                arrowprops={"arrowstyle": "-", "color": "#888888", "lw": 0.5, "shrinkA": 1.2, "shrinkB": 2.8},
-                zorder=6,
+                arrowprops={"arrowstyle": "-", "color": "#888888", "lw": 0.55, "shrinkA": 1.2, "shrinkB": 3.0},
+                zorder=7,
             )
+        ax.set_xscale("log")
+        ax.set_xlim(*xlim)
+        ax.set_ylim(0.24, 1.035)
+        ax.set_xticks(xticks)
+        ax.set_xticklabels(xticklabels)
+        ax.set_yticks([0.4, 0.6, 0.8, 1.0])
+        ax.set_xlabel("Test FPR (%, log scale, lower is better)")
+        ax.set_title(title, pad=5)
 
-    ax.set_xscale("log")
-    ax.set_xlim(0.25, 75.0)
-    ax.set_ylim(0.24, 1.045)
-    ax.set_xticks([0.5, 1, 2, 5, 10, 20, 40])
-    ax.set_xticklabels(["0.5%", "1%", "2%", "5%", "10%", "20%", "40%"])
-    ax.set_yticks([0.4, 0.6, 0.8, 1.0])
-    ax.set_xlabel("Test FPR (%, log scale, lower is better)")
-    ax.set_ylabel("Event-Ranking pAUC@5%")
-    _place_tight_top_legend(ax, ncol=2, y_anchor=1.015, columnspacing=0.60, handletextpad=0.22, fontsize=6.9)
+    a_pos = {
+        "CA-NeuralBTSP": (6.6, 0.938, "left"),
+        "NeuralBTSP": (7.8, 0.850, "left"),
+        "Delta-Rule Control": (2.35, 0.975, "left"),
+        "Online LOO NLMS": (1.28, 0.715, "left"),
+        "NeuralBTSP (No Plast.)": (18.0, 0.648, "center"),
+        "NCAD": (5.2, 0.597, "left"),
+        "DCdetector": (13.6, 0.495, "left"),
+        "PCA-LinPred": (3.85, 0.422, "right"),
+        "Anomaly Transf.": (14.2, 0.355, "right"),
+        "CATCH": (18.5, 0.275, "right"),
+        "TranAD": (32.0, 0.485, "center"),
+        "TimesNet": (61.5, 0.390, "right"),
+    }
+    p_pos = {
+        "CA-NeuralBTSP": (0.39, 0.970, "left"),
+        "NeuralBTSP": (1.42, 0.975, "left"),
+        "Delta-Rule Control": (1.58, 0.892, "left"),
+        "Online LOO NLMS": (0.39, 0.708, "left"),
+        "NeuralBTSP (No Plast.)": (2.30, 0.805, "left"),
+        "NCAD": (1.60, 0.665, "left"),
+        "PCA-LinPred": (3.65, 0.513, "left"),
+        "CATCH": (10.67, 0.435, "center"),
+    }
+
+    _plot_panel(
+        ax1,
+        pts_a,
+        a_pos,
+        chance_y=0.772,
+        chance_x=58.0,
+        chance_ha="right",
+        xlim=(1.15, 65.0),
+        xticks=[2, 5, 10, 20, 40],
+        xticklabels=["2%", "5%", "10%", "20%", "40%"],
+        title="(a) Main-118 (n = 118 streams)",
+    )
+    _plot_panel(
+        ax2,
+        pts_p,
+        p_pos,
+        chance_y=0.853,
+        chance_x=18.2,
+        chance_ha="right",
+        xlim=(0.35, 19.5),
+        xticks=[0.5, 1, 2, 5, 10],
+        xticklabels=["0.5%", "1%", "2%", "5%", "10%"],
+        title="(b) Tuning-Excluded-131 (n = 131 streams)",
+    )
+    ax1.set_ylabel("Event-Ranking pAUC@5%")
+
+    leg_handles = [
+        ax1.scatter([], [], s=76, marker="*", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.85),
+        ax1.scatter([], [], s=34, marker="o", facecolor=CHURKIN_PURPLE_TEAL_FILLS[0], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[0], lw=0.85),
+        ax1.scatter([], [], s=34, marker="^", facecolor=SUNSET_RAMP[2], edgecolor=SUNSET_LOW_PLATEAU, lw=0.85),
+        ax1.scatter([], [], s=30, marker="s", facecolor=CHURKIN_PURPLE_TEAL_FILLS[2], edgecolor=CHURKIN_PURPLE_TEAL_EDGES[2], lw=0.85),
+        ax1.scatter([], [], s=28, marker="o", facecolor="#b8b8b8", edgecolor="#4e4e4e", lw=0.85),
+    ]
+    leg_labels = [
+        "CA-NeuralBTSP",
+        "NeuralBTSP",
+        "Adaptive Controls (Delta-Rule / NLMS)",
+        "Frozen Ablation (No Plast.)",
+        "Static Baselines",
+    ]
+    leg = fig.legend(
+        leg_handles,
+        leg_labels,
+        loc="upper center",
+        bbox_to_anchor=(0.52, 0.995),
+        ncol=5,
+        frameon=False,
+        borderaxespad=0.0,
+        columnspacing=0.72,
+        handletextpad=0.22,
+        fontsize=6.8,
+    )
+    leg._outside_anchor = (0.52, 0.995)  # type: ignore[attr-defined]
 
     _save_tight_fig_bundle(fig, "scale_frontier", preview_dir=preview_dir)
     plt.close(fig)
@@ -472,7 +517,7 @@ def build_fig3_real_plant_traces(preview_dir: Path | None = None) -> None:
     ax2.axvspan(0.0, h_dur, color="#fdebe8", alpha=0.90, zorder=0)
     ax2.axhline(1.0, color="#333333", ls=":", lw=0.95, zorder=2, label=r"Cutoff ($\tau_{99.5}$)")
     ax2.plot(th, r_frz_h, color="#7e7e7e", ls="--", lw=1.15, zorder=2, label="Frozen (No Plast.)")
-    ax2.plot(th, r_res_h, color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.15, alpha=0.95, zorder=3, label="CA (Resolvent)")
+    ax2.plot(th, r_res_h, color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.15, alpha=0.95, zorder=3, label="CA (Covariance)")
     ax2.plot(th, r_cau_h, color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.35, zorder=4, label="CA (Cauchy)")
 
     ax2.text(32.0, 2.86, "Attack (64 s)", ha="center", va="top", fontsize=6.5, fontweight="bold", color="#8f2424", bbox=lbl_box, zorder=5)
@@ -490,7 +535,7 @@ def build_fig3_real_plant_traces(preview_dir: Path | None = None) -> None:
         zorder=6,
     )
     ax2.annotate(
-        "Resolvent crosses\nat onset (t = 3 s)",
+        "Covariance crosses\nat onset (t = 3 s)",
         xy=(3.0, 1.95),
         xytext=(-132.0, 1.85),
         fontsize=6.4,
@@ -521,7 +566,7 @@ def build_fig3_real_plant_traces(preview_dir: Path | None = None) -> None:
     ax2.set_xticklabels(["-100", "0", "64", "150"])
     ax2.set_yticks([0.0, 0.5, 1.0, 1.5, 2.0, 2.5])
     ax2.set_xlabel("Seconds From Attack Onset t")
-    ax2.set_ylabel(r"Alert Score $s_t / \tau_{99.5}$")
+    ax2.set_ylabel(r"Score $s_t / \tau_{99.5}$")
     _place_tight_top_legend(ax2, ncol=2, y_anchor=1.015, columnspacing=0.65, handletextpad=0.25, handlelength=1.15, fontsize=6.8)
     ax2.set_title("(b) Real Plant Attack Detected (HAI 22.04, 86 Sensors)", pad=23)
 
@@ -567,19 +612,32 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ax1.axhline(1.0, color="#333333", ls=":", lw=0.95, zorder=2, label=r"Cutoff ($\tau_{99.5}$)")
     ax1.plot(steps_main, _med_curve(traj_main, "NoPlast"), color="#8a8a8a", ls="--", lw=0.90, zorder=2, label="Frozen (No Plast.)")
     ax1.plot(steps_comp, _med_curve(traj_comp, "CA_SinglePop"), color=SUNSET_RAMP[2], lw=1.05, alpha=0.95, zorder=3, label="CA Single-Pop.")
-    ax1.plot(steps_comp, _med_curve(traj_comp, "Hsig_Clip"), color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.10, alpha=0.95, zorder=4, label=r"$\mathrm{H}_{\mathrm{sig}}$-Clip")
     ax1.plot(steps_main, _med_curve(traj_main, "CA_NeuralBTSP"), color=CHURKIN_PURPLE_TEAL_EDGES[0], lw=1.30, zorder=5, label="CA-NeuralBTSP")
 
     lbl_box = {"boxstyle": "round,pad=0.14", "facecolor": "#ffffff", "edgecolor": "none", "alpha": 0.90}
     for xp, txt, col in (
-        (400, "Mode\nA", "#333333"),
-        (1300, "Mode\nB", "#235c61"),
-        (2300, "Mode\nC", "#7a4c18"),
-        (3300, "Back to A\n(frozen ref.)", "#4e2e6b"),
+        (400, "Regime\nA", "#333333"),
+        (1300, "Regime\nB", "#235c61"),
+        (2300, "Regime\nC", "#7a4c18"),
+        (3300, "Back to A\n(frozen pred.)", "#4e2e6b"),
         (4300, "Back to B\n(overwr.)", "#235c61"),
         (5320, "Faults", "#8f2424"),
     ):
         ax1.text(xp, 7.62, txt, ha="center", va="top", fontsize=6.4, fontweight="bold", color=col, bbox=lbl_box, zorder=6)
+
+    ax1.annotate(
+        "CA quiet;\nSingle-Pop.\nspikes",
+        xy=(2785, 4.35),
+        xytext=(2300, 4.35),
+        fontsize=5.6,
+        fontweight="bold",
+        color="#4e2e6b",
+        ha="center",
+        va="center",
+        bbox={"boxstyle": "round,pad=0.14", "facecolor": "#ffffff", "edgecolor": "#c4b5fd", "lw": 0.55, "alpha": 0.94},
+        arrowprops={"arrowstyle": "->", "color": SUNSET_LOW_PLATEAU, "lw": 0.85, "shrinkA": 2.0, "shrinkB": 2.0},
+        zorder=7,
+    )
 
     ax1.set_xlim(0, 5799)
     ax1.set_ylim(0.0, 7.95)
@@ -588,15 +646,15 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ax1.set_yticks([0, 2, 4, 6])
     ax1.set_xlabel("Streaming Step t")
     ax1.set_ylabel(r"Score $s_t / \tau_{99.5}$ (10-seed med.)")
-    _place_tight_top_legend(ax1, ncol=3, y_anchor=1.015, columnspacing=0.45, handletextpad=0.22, handlelength=1.05, fontsize=6.7)
+    _place_tight_top_legend(ax1, ncol=2, y_anchor=1.015, columnspacing=0.65, handletextpad=0.25, handlelength=1.15, fontsize=6.7)
     ax1.set_title(r"(a) Multi-Regime Trace ($A\!\to\!B\!\to\!C\!\to\!A\!\to\!B\!\to\!\mathrm{Fault}$)", pad=23)
 
     # Panel (b): 5-bar causal staircase isolating predictor competition on Return to Mode A
     bar_specs = [
-        ("BoundedDeltaFWP", "Bounded Delta-Rule\n(frozen ref., no gate)", SUNSET_RAMP[2], SUNSET_LOW_PLATEAU),
-        ("CA_SinglePop", "CA Single-Pop.\n(no frozen ref.)", "#b0b0b0", "#555555"),
-        ("BoundedDeltaFWP_CompGlobal", "B-Delta + Global Gate\n(shared competition)", CHURKIN_PURPLE_TEAL_FILLS[2], CHURKIN_PURPLE_TEAL_EDGES[2]),
-        ("BoundedDeltaFWP_CompPerCh", "B-Delta + Per-Sensor Gate\n(per-channel comp.)", CHURKIN_PURPLE_TEAL_FILLS[2], CHURKIN_PURPLE_TEAL_EDGES[2]),
+        ("BoundedDeltaFWP", "Bounded Delta-Rule\n(frozen pred., no comp.)", SUNSET_RAMP[2], SUNSET_LOW_PLATEAU),
+        ("CA_SinglePop", "CA Single-Pop.\n(no frozen pred.)", "#b0b0b0", "#555555"),
+        ("BoundedDeltaFWP_CompGlobal", "B-Delta + Shared\nPredictor Comp.", CHURKIN_PURPLE_TEAL_FILLS[2], CHURKIN_PURPLE_TEAL_EDGES[2]),
+        ("BoundedDeltaFWP_CompPerCh", "B-Delta + Per-Sensor\nPredictor Comp.", CHURKIN_PURPLE_TEAL_FILLS[2], CHURKIN_PURPLE_TEAL_EDGES[2]),
         ("CA_NeuralBTSP", "CA-NeuralBTSP\n(full dual-memory)", CHURKIN_PURPLE_TEAL_FILLS[0], CHURKIN_PURPLE_TEAL_EDGES[0]),
     ]
     yp = np.arange(len(bar_specs))
@@ -611,7 +669,7 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
         ax2.text(v + 0.30, i, f"{v:.1f}%", va="center", ha="left", fontsize=7.0, fontweight=fw, color=txt_col, zorder=5)
 
     ax2.annotate(
-        "Adding gate cuts\nburst 10.2% to 0.8%",
+        "Competition cuts\nburst 10.2% to 0.8%",
         xy=(2.95, 3.0),
         xytext=(5.45, 2.95),
         fontsize=6.5,
@@ -642,7 +700,7 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
         fontsize=6.7,
         color="#444444",
     )
-    ax2.set_title("(b) False-Alarm Burst When Mode A Returns", x=0.34, pad=23)
+    ax2.set_title("(b) False-Alarm Burst When Regime A Returns", x=0.34, pad=23)
 
     _save_tight_fig_bundle(fig, "aba_regime_switching", preview_dir=preview_dir)
     plt.close(fig)

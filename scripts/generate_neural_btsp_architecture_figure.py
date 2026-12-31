@@ -448,7 +448,7 @@ def _draw_panel_b_ca_strip(ax: plt.Axes) -> None:
         ax.plot([x_k, x_k], [y_base, y_k], color=C_PLUM, lw=0.75, alpha=0.75, zorder=6)
         ax.scatter([x_k], [y_k], s=17, marker="o", facecolor=C_PLUM, edgecolor="#FFFFFF", lw=0.45, zorder=8)
 
-    ax.text(10.96, 0.94, "3. Sigmoid Adaptation Rate", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
+    ax.text(10.96, 0.94, "3. Sigmoid Learning Rate", fontsize=7.6, color=C_INK, fontweight="bold", ha="left", va="top", zorder=4)
     ax.text(10.96, 0.55, r"Global: scalar $\eta = 0.95\,\sigma(\alpha_\eta)$", fontsize=7.3, color=C_SLATE, ha="left", va="center", zorder=4)
     ax.text(10.96, 0.23, r"CA: per-sensor $\eta_k = 0.95\,\sigma(\alpha_{\eta,k})$", fontsize=7.3, color=C_PLUM, fontweight="bold", ha="left", va="center", zorder=4)
 
@@ -478,7 +478,7 @@ def build_figure(preview_png: Path | None = None) -> None:
     ax.text(
         0.08,
         5.92,
-        "(a) Two-Population NeuralBTSP Signal-Flow Circuit",
+        "(a) NeuralBTSP Signal-Flow Circuit",
         fontsize=8.2,
         color=C_INK,
         fontweight="bold",
@@ -506,10 +506,10 @@ def build_figure(preview_png: Path | None = None) -> None:
     ax.text(2.12, 4.74, "Leave-One-Out Peer Encoder (CA3)", fontsize=7.4, color=C_SLATE, fontweight="bold", ha="left", va="top", zorder=3)
 
     _rbox(ax, 5.78, 2.86, 4.58, 1.94, "#F8FBFD", C_ZONE_EDGE, lw=0.75, r=0.10, ls="--", zorder=1)
-    ax.text(5.83, 4.74, "Two-Population Readout (CA1)", fontsize=7.2, color=C_TEAL, fontweight="bold", ha="left", va="top", zorder=3)
+    ax.text(5.83, 4.74, "Two Predictors (CA1)", fontsize=7.2, color=C_TEAL, fontweight="bold", ha="left", va="top", zorder=3)
 
     _rbox(ax, 10.64, 2.86, 3.62, 1.94, "#FBFBFD", C_ZONE_EDGE, lw=0.75, r=0.10, ls="--", zorder=1)
-    ax.text(10.76, 4.74, "Causal Effective-Error Score", fontsize=7.4, color=C_INK, fontweight="bold", ha="left", va="top", zorder=3)
+    ax.text(10.76, 4.74, "Causal Blended-Residual Scoring", fontsize=7.4, color=C_INK, fontweight="bold", ha="left", va="top", zorder=3)
 
     _rbox(ax, 4.24, 1.36, 10.02, 1.34, "#FCF9FE", C_PLUM_MID, lw=0.8, r=0.10, ls="--", zorder=1)
     _draw_stage_badge(ax, 4.34, 2.52, "3", "Adapt", C_PLUM, C_PLUM_LT, pill_w=0.98, pill_h=0.28)
@@ -617,7 +617,7 @@ def build_figure(preview_png: Path | None = None) -> None:
 
     _arrow(ax, (12.26, 3.78), (12.56, 3.78), C_INK, lw=1.0)
     _draw_score_plot(ax, 12.58, 3.28, 1.48, 0.98)
-    ax.text(13.32, 4.30, "Alert Score", fontsize=7.6, color=C_CORAL, fontweight="bold", ha="center", va="bottom", zorder=7)
+    ax.text(13.32, 4.30, "Score", fontsize=7.6, color=C_CORAL, fontweight="bold", ha="center", va="bottom", zorder=7)
     ax.text(13.32, 3.20, r"$X_{\mathrm{cal}}$ cutoff", fontsize=7.3, color=C_SUB, ha="center", va="top", zorder=6)
 
     # =====================================================================
