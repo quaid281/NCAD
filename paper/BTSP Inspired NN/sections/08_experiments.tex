@@ -38,6 +38,13 @@ The metrics cover four questions: whether faults score higher than healthy steps
 \end{equation}
 where $\ell_t \in \{0, 1\}$ marks fault steps and $\widetilde{\mathrm{ER}}(f)$ is the event recall reached at FPR $f$. We never apply point adjustment.
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/scale_frontier.pdf}
+\caption{Fault ranking ($\mathrm{pAUC}@5\%$) against test FPR (log scale, three-seed means) on (a) Main-118 ($n = 118$) and (b) Tuning-Excluded-131 ($n = 131$), matching Table~\ref{tab:main_scale}. Dashed lines mark analytical i.i.d.\ chance. Upper-left is better.}
+\label{fig:scale_frontier}
+\end{figure*}
+
 \noindent\emph{Ranking Metrics} need no fixed cutoff. Primary \emph{pAUC@5\%} averages event recall over 0\%--5\% FPR ($\alpha = 0.05$; 1 is perfect), and \emph{pAUC@1\%} stops at 1\%. \emph{Mac.@5\%} averages pAUC@5\% within each dataset and then across datasets. \emph{Early-64} scores pAUC@5\% on each fault's first 64 steps, excluding later fault steps rather than labeling them healthy.
 
 \noindent\emph{Alarm Metrics} test fixed-cutoff behavior after locking $\tau_{99.5}$ at each detector's 99.5th healthy percentile on $\mathcal{X}_{\mathrm{cal}}$ (0.5\% target FPR). At that cutoff, we measure \emph{Event recall} and \emph{Test FPR}, plus \emph{Hold FPR} on unseen healthy $\mathcal{X}_{\mathrm{hold}}$ (values far above 0.5\% flag pre-test calibration drift) and \emph{FPR p95} (95th percentile of test FPR across streams). \emph{Point F1} scores step precision and recall, rewarding whole-fault flagging where adaptive models score low. \emph{Delay} averages steps from fault onset to first alarm over caught faults, and false episodes (\emph{FP/10k}) count unbroken false-alarm runs per 10,000 healthy steps.

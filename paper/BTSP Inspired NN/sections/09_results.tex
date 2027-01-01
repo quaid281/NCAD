@@ -6,13 +6,6 @@ Adaptation is what prevents failure under drift, but our circuit does not outran
 \subsection{Adaptation Versus Architectural Complexity}
 \label{subsec:res_scale}
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=\textwidth]{figures/scale_frontier.pdf}
-\caption{Fault ranking ($\mathrm{pAUC}@5\%$) against test FPR (log scale, three-seed means) on (a) Main-118 ($n = 118$) and (b) Tuning-Excluded-131 ($n = 131$), matching Table~\ref{tab:main_scale}. Dashed lines mark analytical i.i.d.\ chance. Upper-left is better.}
-\label{fig:scale_frontier}
-\end{figure*}
-
 \input{sections/tab_main_scale.tex}
 
 \subsubsection{Main-118: Adaptation Dominates Architecture} Static reconstruction models alarm on 20\%--31\% of healthy steps and rank below chance (Fig.~\ref{fig:scale_frontier}, Table~\ref{tab:main_scale}), consistent with shift though healthy drift is not separately quantified per stream; high recall and F1 reflect frequent alarming. Plasticity cuts CA-NeuralBTSP FPR from 22.8\% to 3.73\% and lifts ranking ($p_{\mathrm{Holm}} < 10^{-3}$). NeuralBTSP gains 0.147 macro pAUC@5\% (95\% CI 0.048--0.254). Under model-specific 200-shift circular nulls, all four adaptive models beat their own null by stream ($+0.241$ to $+0.259$, $p_{\mathrm{raw}} \le 3.1 \times 10^{-12}$). Dataset-macro excess is also large, as CA-NeuralBTSP reaches 0.817 vs.\ 0.497 (95\% CI 0.165--0.472).
@@ -52,7 +45,7 @@ By contrast, removing $\operatorname{asinh}$ compression severely degrades CA-Ne
 \label{subsubsec:conceals}
 Eq.~\eqref{eq:prop3_mucrit} approximates the internal gate boundary below which a slow fault can be absorbed. Across 128 synthetic ramps, it tracks gate crossing ($r = 0.974$, 95.3\% agreement; plotted in the reproducibility package), and probes confirm~\eqref{eq:capacity_bound} and linearized stability on 99.57\% of unit-gate runs. Fig.~\ref{fig:real_traces}(a) shows absorption on a real GHL heating-loop fault: the frozen prediction stays flat, while CA-NeuralBTSP follows the slow climb and raises no alarm until the abrupt final reset. The frozen score also stays below its cutoff, so even a clear gap on one sensor need not raise an alarm. Scoring the online correction $\|\Delta \mathbf{y}_t^{\mathrm{pl}}\|_2$ is no remedy: it recovers part of the GHL-14 ramps but raises Active-11 FPR from 1.22\% to 46.60\% (Table~\ref{tab:theory_ghl}(a)).
 
-\begin{figure*}[!t]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/real_plant_traces.pdf}
 \caption{Illustrative cases (seed 42, CA-NeuralBTSP). Each score is divided by its own cutoff, so peak heights do not compare error sizes. (a) GHL stream 43: the adaptive prediction follows the ramp, and neither score crosses the cutoff before the reset. (b) HAI 22.04, test file 4, attack 8: only the frozen score never crosses it.}
@@ -63,7 +56,7 @@ Eq.~\eqref{eq:prop3_mucrit} approximates the internal gate boundary below which 
 
 \subsubsection{Returning to an Earlier Regime} A frozen predictor helps only if the network can return to it. We test this on a synthetic eight-channel process that visits regimes $A$, $B$, and $C$, returns to $A$ then $B$, and ends with a fault (ten seeds, Fig.~\ref{fig:aba_switch}). The frozen ablation fails throughout $B$, while CA-NeuralBTSP adapts within ten steps. When $A$ returns at step 2,800, CA Single-Pop.\ spikes because regimes $B$ and $C$ overwrote regime $A$. CA-NeuralBTSP instead switches back to $\mathbf{W}_{\mathrm{base}}$ and stays quiet, alarming on 0.7\% of the first 100 steps versus 3.8\% for CA Single-Pop.\ ($p_{\mathrm{raw}} = 0.0039$) and 10.2\% for Bounded Delta-Rule Control ($p_{\mathrm{raw}} = 0.0020$). $\text{H}_{\mathrm{sig}}$-Clip matches this 0.7\% burst and is omitted from Fig.~\ref{fig:aba_switch}(a) because its trace tracks CA-NeuralBTSP within 0.02.
 
-\begin{figure*}[!t]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/aba_regime_switching.pdf}
 \caption{Regime switching (10 seeds, $K=8$): $A{\to}B{\to}C{\to}A{\to}B{\to}\text{Fault}$. (a) Score ratio to cutoff across all six stages. (b) False alarms in the first 100 steps after regime $A$ returns. Bounded Delta-Rule (B-Delta) keeps a frozen predictor without competition; two bars add shared ($\gamma_t$) or per-sensor ($\gamma_{t,k}$) competition.}
