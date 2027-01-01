@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
-\caption{Diagnostic Audits: (a) Residual Split (Sec.~\ref{subsubsec:conceals}), (b) Score Filter and Blind-Spot Probe (Sec.~\ref{subsubsec:visibility}), and (c) Fixed Versus Moving Cutoff (Sec.~\ref{subsubsec:moving_thresh})}
+\caption{Diagnostic Audits: (a) Residual Split (Section~\ref{subsubsec:conceals}), (b) Score Filter and Blind-Spot Probe (Section~\ref{subsubsec:visibility}), and (c) Fixed Versus Moving Cutoff (Section~\ref{subsubsec:moving_thresh})}
 \label{tab:theory_ghl}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.3] S[table-format=1.2] @{}}
 \toprule
@@ -45,5 +45,5 @@ NeuralBTSP (No Plast., $\eta{\equiv}0$) & 0.644 & \bfseries 0.913 & 48.40 & 229.
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold} (ties bolded); second \underline{underlined}. ER = event recall; FPR = test FPR. (a) Scoring $\mathbf{d}_t^{\mathrm{eff}}$ vs.\ the online correction on one fixed NeuralBTSP pass. (b) Whitening uses $1/\sqrt{\lambda_i + \delta}$; Cauchy and diagonal-weighted $L_2$ are defined in Section~\ref{subsec:exp_baselines}; probe columns show share above cutoff for $\pm A\mathbf{q}_i$ injected along zero- ($<10^{-8}$), low- ($<\delta$), or high-variance ($>\delta$) directions. (c) Trailing 2,000-step $p_{99.5}$ cutoff $\tau_{t-1}$ (refreshed every 16 steps; Paused skips up to 200 consecutive alarms), scored via $\tilde{s}_t=s_t/\max(\tau_{t-1},10^{-6})$.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold} (ties bolded); second \underline{underlined}. ER = event recall; FPR = test FPR. (a) Scoring $\mathbf{d}_t^{\mathrm{eff}}$ vs.\ the online correction on one fixed NeuralBTSP pass. (b) Whitening uses $1/\sqrt{\lambda_i + \delta}$; Cauchy and diagonal-weighted $L_2$ are defined in Section~\ref{subsec:exp_baselines}; probe columns show share above cutoff for $\pm A\mathbf{q}_i$ injected along zero- ($<10^{-8}$), low- ($<\delta$), or high-variance ($>\delta$) directions. (c) Trailing 2,000-step 99.5th-percentile cutoff $\tau_{t-1}$ (refreshed every 16 steps; Paused skips up to 200 consecutive alarms), scored via $\tilde{s}_t=s_t/\max(\tau_{t-1},10^{-6})$.}
 \end{table*}

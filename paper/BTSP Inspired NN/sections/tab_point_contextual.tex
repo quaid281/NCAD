@@ -29,12 +29,12 @@ TimesNet (causal) & 0.441 & 0.220 & 0.806 & 20.29 & 0.316 & 0.238 & 0.485 & 13.6
 \midrule
 \multicolumn{9}{@{}l}{\emph{(b) Frozen Zero-Retraining Scoring Heads (Dev-19 Frozen, No Channel Labels, Matched Rollouts)}} \\
 \addlinespace[1.5pt]
-CA-NeuralBTSP (Resolvent, default) & \bfseries 0.956 & \underline{0.798} & \underline{0.818} & 7.06 & 0.805 & \underline{0.526} & \bfseries 0.589 & \bfseries 0.61 \\
+CA-NeuralBTSP (Covariance filter, default) & \bfseries 0.956 & \underline{0.798} & \underline{0.818} & 7.06 & 0.805 & \underline{0.526} & \bfseries 0.589 & \bfseries 0.61 \\
 CA-NeuralBTSP (Cauchy NLL) & 0.929 & 0.733 & 0.759 & \underline{4.49} & 0.788 & 0.429 & 0.441 & 0.71 \\
 \textbf{CA-NeuralBTSP + Fiber-Cauchy-Fisher} & \underline{0.944} & \bfseries 0.819 & \bfseries 0.833 & 7.00 & \bfseries 0.878 & \bfseries 0.564 & \underline{0.548} & \underline{0.67} \\
 Online LOO NLMS + Fiber-Cauchy-Fisher & 0.845 & 0.676 & 0.639 & \bfseries 0.61 & \underline{0.808} & 0.476 & 0.478 & 1.92 \\
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best per panel \textbf{bold}; second \underline{underlined} (excluding controls/chance in~(a); 3-seed means at $p_{99.5}$; ER = event recall, FPR = test FPR; unified exact full-sweep pAUC across all rows, with static baselines re-scored in FP32 on the 51 streams). CATCH contextual ER reflects its FPR. Omitted static baselines (TranAD, Anomaly Trans., DCdetector) score $0.322$--$0.342$ contextual and $0.456$--$0.611$ point. Panel~(b) applies Dev-19-frozen heads to identical CA-NeuralBTSP and NLMS residuals (matched default CA contextual baseline: $0.805$ vs.\ $0.807$ in~(a)).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best per panel \textbf{bold}; second \underline{underlined} (excluding controls/chance in~(a); 3-seed means at $\tau_{99.5}$; ER = event recall, FPR = test FPR; unified exact full-sweep pAUC across all rows, with static baselines re-scored in FP32 on the 51 streams). CATCH contextual ER reflects its FPR. Omitted static baselines (TranAD, Anomaly Trans., DCdetector) score $0.322$--$0.342$ contextual and $0.456$--$0.611$ point. Panel~(b) applies Dev-19-frozen heads to identical CA-NeuralBTSP and NLMS residuals (matched default CA contextual baseline: $0.805$ vs.\ $0.807$ in~(a)).}
 \end{table*}

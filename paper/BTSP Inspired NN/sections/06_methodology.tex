@@ -66,7 +66,7 @@ The rectified linear unit (ReLU) selects the upward or downward step. The learni
 \noindent\emph{Cell-Autonomous Extension (CA-NeuralBTSP):} When sensors differ widely in noise level, one global threshold can suppress learning on low-noise sensors. For only $2(K - 1)$ extra scalar parameters, CA-NeuralBTSP gives each sensor its own version of three controls (Fig.~\ref{fig:neural_btsp_arch}(b)):
 \begin{enumerate}[label=(\arabic*), leftmargin=*, nosep, itemsep=0pt]
     \item \emph{Competition:} each sensor blends the two predictors independently, with $\gamma_{t,k} = \sigma\bigl(6((d_{t,k}^{\mathrm{st}})^2 - (d_{t,k}^{\mathrm{pl}})^2)\bigr)$.
-    \item \emph{Threshold:} each threshold scales with that sensor's healthy error, $\theta_k = \operatorname{softplus}(\alpha_{\theta,k})\,\sigma_{\mathrm{nom},k}$, where $\sigma_{\mathrm{nom},k} = \sqrt{\operatorname{MSE}_{\mathrm{sel},k} + 10^{-4}}$ is its floored validation RMS. Eq.~\eqref{eq:plateau_gate} then compares $\sqrt{V_{d,k}(t)^2 + 10^{-6}}$ with $\theta_k$.
+    \item \emph{Threshold:} each threshold scales with that sensor's healthy error, $\theta_k = \operatorname{softplus}(\alpha_{\theta,k})\,\sigma_{\mathrm{nom},k}$, where $\sigma_{\mathrm{nom},k} = \sqrt{\operatorname{MSE}_{\mathrm{sel},k} + 10^{-4}}$ is its floored validation RMS. Equation~\eqref{eq:plateau_gate} then compares $\sqrt{V_{d,k}(t)^2 + 10^{-6}}$ with $\theta_k$.
     \item \emph{Rate:} $\eta_k = 0.95\,\sigma(\alpha_{\eta,k}) \in (0, 0.95)$ replaces global $\eta$.
 \end{enumerate}
 
@@ -112,7 +112,7 @@ Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) amplifies low-variance dir
 \subsection{Complexity, Structural Properties, and Blind Spots}
 \label{subsec:complexity}
 
-\noindent\emph{Complexity:} NeuralBTSP has $K^2 + 42K + 3{,}348$ parameters (14,356 at 86 channels) and CA-NeuralBTSP has $K^2 + 44K + 3{,}346$ (14,526). Each sensor carries 51 mutable scalars, and step cost is quadratic in channels and linear in feature width.
+\noindent\emph{Complexity:} NeuralBTSP has $K^2 + 42K + 3{,}348$ parameters (14,356 at 86 channels) and CA-NeuralBTSP has $K^2 + 44K + 3{,}346$ (14,526). Each sensor carries 51 mutable scalars, and step cost scales as $O(K^2 + K d_{\mathrm{ca3}})$ (quadratic in channels and linear in feature width).
 
 \noindent\emph{Bounded Weights and Capacity:} The weight cap limits how much of a fault the online predictor can explain away. Because~\eqref{eq:milstein_update} convexly combines the decayed weight with $\pm W_{\max}$, fast weights and biases stay inside $[-W_{\max}, +W_{\max}]$ for any input. With RMS-bounded features ($\|\boldsymbol{\phi}_{t,k}\|_1 < d_{\mathrm{ca3}} = 24$), each sensor and the centered score satisfy:
 \begin{equation}
