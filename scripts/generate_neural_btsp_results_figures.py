@@ -436,6 +436,7 @@ def build_fig3_real_plant_traces(preview_dir: Path | None = None) -> None:
     # --- Panel (a) top: real GHL heater temperature & predictions ---
     style_subtle_grid(ax1_top, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
     ax1_top.axvspan(0.0, g_dur, color="#fdebe8", alpha=0.90, zorder=0)
+    ax1_top.fill([], [], facecolor="#fdebe8", edgecolor="#d99b91", lw=0.65, label="Actual fault")
     ax1_top.fill_between(tg, y_frz, y_true, where=(tg >= 0.0) & (tg <= g_dur), color=CHURKIN_PURPLE_TEAL_FILLS[0], alpha=0.09, zorder=1)
     ax1_top.plot(tg, y_frz, color="#7e7e7e", ls="--", lw=1.25, zorder=2, label="Frozen pred.")
     ax1_top.plot(tg, y_true, color="#1f1f1f", lw=1.85, zorder=3, label="Actual sensor")
@@ -469,7 +470,7 @@ def build_fig3_real_plant_traces(preview_dir: Path | None = None) -> None:
     ax1_top.set_yticks([0.5, 1.0, 1.5, 2.0])
     ax1_top.set_ylabel("Temp. (asinh)", fontsize=7.4)
     plt.setp(ax1_top.get_xticklabels(), visible=False)
-    _place_tight_top_legend(ax1_top, ncol=3, y_anchor=1.06, columnspacing=0.45, handletextpad=0.22, handlelength=1.15, fontsize=6.7)
+    _place_tight_top_legend(ax1_top, ncol=2, y_anchor=1.02, columnspacing=0.65, handletextpad=0.25, handlelength=1.15, fontsize=6.7)
     ax1_top.set_title("(a) Real Slow Fault Absorbed (GHL Plant, Heater Temp.)", pad=23)
 
     # --- Panel (a) bottom: resulting alert score stays flat below 1.0 ---
@@ -515,6 +516,7 @@ def build_fig3_real_plant_traces(preview_dir: Path | None = None) -> None:
     # --- Panel (b): real HAI 22.04 86-sensor attack ---
     style_subtle_grid(ax2, major_lw=0.55, minor_lw=0.22, lock_square_aspect=False)
     ax2.axvspan(0.0, h_dur, color="#fdebe8", alpha=0.90, zorder=0)
+    ax2.fill([], [], facecolor="#fdebe8", edgecolor="#d99b91", lw=0.65, label="Actual attack")
     ax2.axhline(1.0, color="#333333", ls=":", lw=0.95, zorder=2, label=r"Cutoff ($\tau_{99.5}$)")
     ax2.plot(th, r_frz_h, color="#7e7e7e", ls="--", lw=1.15, zorder=2, label="Frozen (No Plast.)")
     ax2.plot(th, r_res_h, color=CHURKIN_PURPLE_TEAL_EDGES[2], lw=1.15, alpha=0.95, zorder=3, label="CA (Covariance)")
@@ -567,7 +569,7 @@ def build_fig3_real_plant_traces(preview_dir: Path | None = None) -> None:
     ax2.set_yticks([0.0, 0.5, 1.0, 1.5, 2.0, 2.5])
     ax2.set_xlabel("Seconds From Attack Onset t")
     ax2.set_ylabel(r"Score $s_t / \tau_{99.5}$")
-    _place_tight_top_legend(ax2, ncol=2, y_anchor=1.015, columnspacing=0.65, handletextpad=0.25, handlelength=1.15, fontsize=6.8)
+    _place_tight_top_legend(ax2, ncol=3, y_anchor=1.015, columnspacing=0.45, handletextpad=0.22, handlelength=1.05, fontsize=6.6)
     ax2.set_title("(b) Real Plant Attack Detected (HAI 22.04, 86 Sensors)", pad=23)
 
     _save_tight_fig_bundle(fig, "real_plant_traces", preview_dir=preview_dir)
@@ -609,6 +611,7 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ):
         ax1.axvspan(x0, x1, color=col, alpha=al, zorder=0)
 
+    ax1.fill([], [], facecolor="#fdebe8", edgecolor="#d99b91", lw=0.65, label="Actual fault")
     ax1.axhline(1.0, color="#333333", ls=":", lw=0.95, zorder=2, label=r"Cutoff ($\tau_{99.5}$)")
     ax1.plot(steps_main, _med_curve(traj_main, "NoPlast"), color="#8a8a8a", ls="--", lw=0.90, zorder=2, label="Frozen (No Plast.)")
     ax1.plot(steps_comp, _med_curve(traj_comp, "CA_SinglePop"), color=SUNSET_RAMP[2], lw=1.05, alpha=0.95, zorder=3, label="CA Single-Pop.")
@@ -646,7 +649,7 @@ def build_fig5_aba_regime_switching(preview_dir: Path | None = None) -> None:
     ax1.set_yticks([0, 2, 4, 6])
     ax1.set_xlabel("Streaming Step t")
     ax1.set_ylabel(r"Score $s_t / \tau_{99.5}$ (10-seed med.)")
-    _place_tight_top_legend(ax1, ncol=2, y_anchor=1.015, columnspacing=0.65, handletextpad=0.25, handlelength=1.15, fontsize=6.7)
+    _place_tight_top_legend(ax1, ncol=3, y_anchor=1.015, columnspacing=0.45, handletextpad=0.22, handlelength=1.05, fontsize=6.6)
     ax1.set_title(r"(a) Multi-Regime Trace ($A\!\to\!B\!\to\!C\!\to\!A\!\to\!B\!\to\!\mathrm{Fault}$)", pad=23)
 
     # Panel (b): 5-bar causal staircase isolating predictor competition on Return to Mode A
