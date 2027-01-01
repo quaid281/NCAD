@@ -12,6 +12,6 @@ Of 348 mTSBench series \cite{zhou2026mtsbench}, we exclude 66: 30 synthetic Gute
 
 Upstream scaling affects 46 of 53 Main-118 SMAP/MSL streams, where channel 0 arrives scaled to $[-1, 1]$ by its test range. Standardization cancels this except on 15 nearly constant point-fault streams (10 constant, five low-variance); Section~\ref{subsec:res_contextual} checks sensitivity without them. Static baselines use a 0.01 floor. Online models use $10^{-4}$ and $\operatorname{asinh}$.
 
-HAI 22.04 logs 86 unscaled supervisory control and data acquisition (SCADA) channels at 1 Hz across boiler, turbine, and water-treatment hardware. Six healthy files span 279 h; four test files cover 359,924 steps with 58 attacks. As one industrial control system (ICS) plant ($G = 1$), we omit HAI 23.05.
+HAI 22.04 logs 86 unscaled supervisory control and data acquisition (SCADA) channels at 1 Hz across boiler, turbine, and water-treatment hardware. Six healthy files span 279 h; four test files cover 359,924 steps with 58 attacks. It is one industrial control system (ICS) plant ($G = 1$ independent source); we omit HAI 23.05 because it records the same plant.
 
 \input{sections/tab_datasets.tex}

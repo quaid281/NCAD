@@ -25,7 +25,7 @@ Fusion (residual + correction) & \underline{0.671} & \bfseries 0.660 & 10.83 & \
 \midrule
 \textbf{Covariance filter ($F=0$, default)} & \underline{0.889} & \underline{0.99} & \underline{3.49} & 1.0 & 1.0 & 19.8 & \bfseries 46.3 \\
 Diag.\ Weighted $L_2$ ($O(K)$) & 0.885 & 1.01 & 3.80 & 1.0 & 1.1 & 23.5 & \underline{45.6} \\
-\textbf{Coord.\ Cauchy ($\nu{=}1$, $O(K)$)} & \bfseries 0.903 & \bfseries 0.80 & \bfseries 2.65 & 1.2 & 2.4 & 44.9 & 43.9 \\
+\textbf{Coord.\ Cauchy NLL ($O(K)$)} & \bfseries 0.903 & \bfseries 0.80 & \bfseries 2.65 & 1.2 & 2.4 & 44.9 & 43.9 \\
 Covariance filter ($F=1.0$) & 0.863 & 5.23 & 43.70 & \underline{76.2} & \bfseries 95.0 & \underline{65.8} & 43.9 \\
 Whitening ($\delta$) & 0.861 & 6.22 & 55.01 & \bfseries 90.4 & \bfseries 95.0 & \bfseries 91.8 & 36.8 \\
 Unweighted $L_2$ & 0.837 & 4.61 & 32.30 & 39.3 & \underline{94.9} & 36.3 & 36.3 \\
@@ -34,9 +34,9 @@ Unweighted $L_2$ & 0.837 & 4.61 & 32.30 & 39.3 & \underline{94.9} & 36.3 & 36.3 
 \vspace{1pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=3.1] S[table-format=1.3] S[table-format=1.3] S[table-format=1.3] S[table-format=1.2] S[table-format=2.1] S[table-format=1.3] S[table-format=2.2] @{}}
 \toprule
-& & \multicolumn{3}{c}{(c) Fixed $\tau_{99.5}$} & \multicolumn{5}{c}{Moving Cutoff (Continuous, $\theta_{t-1}$)} & \multicolumn{2}{c}{Moving (Paused)} \\
+& & \multicolumn{3}{c}{(c) Fixed $\tau_{99.5}$} & \multicolumn{5}{c}{Moving Cutoff (Continuous, $\tau_{t-1}$)} & \multicolumn{2}{c}{Moving (Paused)} \\
 \cmidrule(lr){3-5} \cmidrule(lr){6-10} \cmidrule(lr){11-12}
-{Model (Pooled-35, 3 seeds)} & {Raw @5\%} & {ER $\uparrow$} & {FPR (\%)} & {FP/10k} & {$z_t$ @5\%} & {$z_t$ @1\%} & {ER $\uparrow$} & {FPR (\%)} & {FP/10k} & {$z_t$ @5\%} & {FPR (\%)} \\
+{Model (Pooled-35, 3 seeds)} & {$s_t$ @5\%} & {ER $\uparrow$} & {FPR (\%)} & {FP/10k} & {$\tilde{s}_t$ @5\%} & {$\tilde{s}_t$ @1\%} & {ER $\uparrow$} & {FPR (\%)} & {FP/10k} & {$\tilde{s}_t$ @5\%} & {FPR (\%)} \\
 \midrule
 \textbf{CA-NeuralBTSP} & \bfseries 0.889 & 0.776 & \bfseries 0.99 & \underline{78.0} & \bfseries 0.875 & \underline{0.677} & 0.765 & \underline{0.53} & 44.6 & \bfseries 0.846 & \underline{7.75} \\
 \textbf{NeuralBTSP} & 0.867 & 0.811 & 1.67 & 89.8 & 0.851 & 0.657 & \bfseries 0.775 & 0.59 & \bfseries 36.0 & 0.787 & 8.63 \\
@@ -45,5 +45,5 @@ NeuralBTSP (No Plast., $\eta{\equiv}0$) & 0.644 & \bfseries 0.913 & 48.40 & 229.
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold} (ties bolded); second \underline{underlined}. ER = event recall; FPR = test FPR. (a) Scoring $\mathbf{d}_t^{\mathrm{eff}}$ vs.\ the online correction on one fixed NeuralBTSP pass. (b) Whitening uses $1/\sqrt{\lambda_i + \delta}$; Cauchy and diagonal-weighted $L_2$ are defined in Section~\ref{subsec:exp_baselines}; probe columns show share above cutoff for $\pm A\mathbf{q}_i$ injected along zero- ($<10^{-8}$), low- ($<\delta$), or high-variance ($>\delta$) directions. (c) Trailing 2,000-step $p_{99.5}$ cutoff $\theta_{t-1}$ scored via $z_t=s_t/\max(\theta_{t-1},10^{-6})$.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold} (ties bolded); second \underline{underlined}. ER = event recall; FPR = test FPR. (a) Scoring $\mathbf{d}_t^{\mathrm{eff}}$ vs.\ the online correction on one fixed NeuralBTSP pass. (b) Whitening uses $1/\sqrt{\lambda_i + \delta}$; Cauchy and diagonal-weighted $L_2$ are defined in Section~\ref{subsec:exp_baselines}; probe columns show share above cutoff for $\pm A\mathbf{q}_i$ injected along zero- ($<10^{-8}$), low- ($<\delta$), or high-variance ($>\delta$) directions. (c) Trailing 2,000-step $p_{99.5}$ cutoff $\tau_{t-1}$ (refreshed every 16 steps; Paused skips up to 200 consecutive alarms), scored via $\tilde{s}_t=s_t/\max(\tau_{t-1},10^{-6})$.}
 \end{table*}
