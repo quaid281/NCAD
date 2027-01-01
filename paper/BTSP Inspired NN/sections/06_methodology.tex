@@ -41,7 +41,7 @@ V_{d,k}(t) &= \lambda_{d,k} V_{d,k}(t-1) + (1 - \lambda_{d,k}) d_{t,k}^{\mathrm{
 \end{aligned}
 \label{eq:vd_elig}
 \end{equation}
-The gate opens smoothly as the RMS of the slow error approaches and exceeds a learned threshold $\theta_{\mathrm{plat}} > 0$. It acts as BTSP's plateau potential does \cite{bittner2017behavioral}, but waits for lasting error. It scales how much of the online residual enters $\mathbf{q}_t$. In all BTSP variants, updates begin after five initialization steps:
+Here $\lambda_{d,k}$ is shared ($\lambda_d$) in NeuralBTSP and sensor-specific in CA-NeuralBTSP. The gate opens smoothly as the RMS of the slow error approaches and exceeds a learned threshold $\theta_{\mathrm{plat}} > 0$. It acts as BTSP's plateau potential does \cite{bittner2017behavioral}, but waits for lasting error. It scales how much of the online residual enters $\mathbf{q}_t$. In all BTSP variants, updates begin after five initialization steps:
 \begin{equation}
 \begin{aligned}
 g_{\mathrm{plat}}(t) &= \sigma\!\left(4\Bigl(\sqrt{\tfrac{1}{K}\|\mathbf{V}_d(t)\|_2^2 + 10^{-6}} - \theta_{\mathrm{plat}}\Bigr)\right), \\
@@ -99,7 +99,7 @@ Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) amplifies low-variance dir
 \State \textbf{Offline Training (Phases 1--2):}
 \State \quad \emph{Phase 1:} Fit $(\boldsymbol{\mu}_{\mathrm{tr}}, \boldsymbol{\sigma}_{\mathrm{tr}})$, peer encoder, and $(\mathbf{W}_{\mathrm{base}}, \mathbf{b}_{\mathrm{base}})$ on $\mathcal{X}_{\mathrm{tr}}$ (early stop on $\mathcal{X}_{\mathrm{sel}}$); freeze; save $\sigma_{\mathrm{nom},k}$ on $\mathcal{X}_{\mathrm{sel}}$ for CA.
 \State \quad \emph{Phase 2:} Meta-learn adaptation parameters via BPTT under~\eqref{eq:p2_loss} on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ with zero-init state per episode.
-\State \textbf{Offline Calibration:} With zero-init state per block, roll out \emph{Predict} and \emph{Adapt} on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ to fit the score head (default $\boldsymbol{\mu}_d, \mathbf{W}_d$ via~\eqref{eq:spectral_filter}) after warmup, then score $\mathcal{X}_{\mathrm{cal}}$ to lock the $p_{99.5}$ cutoff $\tau_{99.5}$.
+\State \textbf{Offline Calibration:} Reset fast weights and traces to zero per block; roll out \emph{Predict} and \emph{Adapt} on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ to fit the score head (default $\boldsymbol{\mu}_d, \mathbf{W}_d$ via~\eqref{eq:spectral_filter}) after warmup, then score $\mathcal{X}_{\mathrm{cal}}$ to lock the $p_{99.5}$ cutoff $\tau_{99.5}$.
 \State \textbf{Online Deployment:} Reset $(\mathbf{W}_{\mathrm{btsp}}(1), \mathbf{b}_{\mathrm{btsp}}(1), \mathbf{V}_d(0), \mathbf{e}_0, \mathbf{q}_0) \gets \mathbf{0}$.
 \For{$t = 1, 2, \dots$}
     \State \emph{(1) Predict:} $\mathbf{y}_t \gets \operatorname{asinh}(\tilde{\mathbf{x}}_t)$; encode $\boldsymbol{\Phi}_t$; form $\mathbf{d}_t^{\mathrm{st}} = \mathbf{y}_t - \hat{\mathbf{y}}_t^{\mathrm{base}}$, $\mathbf{d}_t^{\mathrm{pl}} = \mathbf{d}_t^{\mathrm{st}} - \Delta \mathbf{y}_t^{\mathrm{pl}}$, and blended $\mathbf{d}_t^{\mathrm{eff}}$ via $\gamma_t$ (or $\gamma_{t,k}$).
@@ -125,11 +125,15 @@ s_t &\ge \sigma_{\min}(\mathbf{W}_d)\sqrt{\textstyle\sum_{k=1}^{K} L_{t,k}^2},
 \end{equation}
 with the shared $\gamma_t$ in NeuralBTSP. Here $L_{t,k}$ is the minimum surviving residual on sensor $k$ after subtracting the maximum online correction and centering offset; clearing it guarantees a positive score (not an alarm) when $\sigma_{\min}(\mathbf{W}_d) > 0$. On Pooled-35, realized $\max|\Delta y_{t,k}^{\mathrm{pl}}|$ has median 8.34 and peak 39.91, a 13.3\% median fraction of the 62.5 ceiling. Across all 105 runs, $\sigma_{\min}(\mathbf{W}_d) < 10^{-3}$ in 11.4\% of runs (12 of 105, three streams), so~\eqref{eq:capacity_bound} characterizes formal capacity rather than a tight operational floor.
 
-\noindent\emph{Regime-Return Residual Suppression:} When a sensor returns to its frozen healthy prediction with any obsolete online correction ($d_{t,k}^{\mathrm{st}} = 0$, $c \in \mathbb{R}$), per-sensor competition damps it exponentially via $\gamma_{t,k} = 1/(1 + \exp(6c^2))$. The blended residual obeys $|d_{t,k}^{\mathrm{eff}}| = |c|/(1 + \exp(6c^2)) \le 0.113$ (peaking near $|c| \approx 0.351$), and in general $|d_{t,k}^{\mathrm{eff}}| \le |d_{t,k}^{\mathrm{st}}| + 0.113$. This bound holds on 100\% of the 8,000 Fig.~\ref{fig:aba_switch} return steps.
+\noindent\emph{Per-Sensor Competition Residual Bound:} Under CA-NeuralBTSP's per-sensor competition, each blended residual cannot exceed the better local predictor by more than 0.114 in compressed units:
+\begin{equation*}
+|d_{t,k}^{\mathrm{eff}}| \le \min\bigl(|d_{t,k}^{\mathrm{st}}|, |d_{t,k}^{\mathrm{pl}}|\bigr) + 0.114.
+\end{equation*}
+This coordinate-wise guarantee does not extend to NeuralBTSP's shared scalar competition when other sensors remain nonzero. Letting $u > 0$ denote the gap above the smaller magnitude gives an excess bounded by $u/(1 + e^{6u^2}) \le 0.11344 < 0.114$ (peak near $u = 0.351$; for general sharpness $\beta$, roughly $0.278/\sqrt{\beta}$). It holds on all 8,000 Fig.~\ref{fig:aba_switch} return steps.
 
 \noindent\emph{Blind Spots:} Faults preserving healthy peer correlations look normal, and~\eqref{eq:spectral_filter} damps low-variance directions. Opposite-sign residuals can partly cancel in $\mathbf{d}_t^{\mathrm{eff}}$ (Section~\ref{subsec:res_theory}), and no sensor-only monitor separates a slow fault from identical drift.
 
-\noindent\emph{Slow-Ramp Absorption and Escape Boundary:} A slowly growing fault can be absorbed before the gate opens. Let the frozen residual grow as $r_t = \dot{\mu}t$ in compressed units, with online correction $c_t$. In the plastic-predictor-dominant regime ($\gamma^* \approx 1$), a local linear approximation of per-sensor error dynamics gives a reduced recursion. This yields an approximate escape boundary $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$, where slow error reaches the gate midpoint within horizon $T$:
+\noindent\emph{Slow-Ramp Absorption and Gate-Activation Boundary:} A slowly growing fault can be absorbed before the gate opens. Let the frozen residual grow as $r_t = \dot{\mu}t$ in compressed units, with online correction $c_t$. In the plastic-predictor-dominant regime ($\gamma^* \approx 1$), a local linear approximation reduces the per-sensor dynamics. This yields an approximate gate-activation boundary $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$ at horizon $T$:
 \begin{equation}
 \begin{aligned}
 q_t &= \lambda_p q_{t-1} + (1 - \lambda_p)\, g^*(r_t - c_t),\\
@@ -139,6 +143,6 @@ c_{t+1} &= (1 - \rho)c_t + W_{\max}\eta q_t,\\
 \end{aligned}
 \label{eq:prop3_mucrit}
 \end{equation}
-Here $\chi$ is the fraction of affected sensors, $g^*$ is the midpoint gate value, $\kappa = W_{\max}\eta g^*$ is the effective learning gain, and $C_k$ bounds the correction in~\eqref{eq:capacity_bound}. Escape speed is the smaller of tracking-lag escape below the weight cap ($\dot{\mu}_{\mathrm{crit,lin}}$) and cap saturation ($\dot{\mu}_{\mathrm{cap}}$); higher rates absorb faster ramps.
+Here $\chi$ is the fraction of affected sensors, $g^*$ is the midpoint gate value, $\kappa = W_{\max}\eta g^*$ is the effective learning gain (absorbing settled eligibility, normalization, and bias updates), and $C_k$ bounds the correction in~\eqref{eq:capacity_bound}. Escape speed is the smaller of tracking-lag escape below the weight cap ($\dot{\mu}_{\mathrm{crit,lin}}$) and cap saturation ($\dot{\mu}_{\mathrm{cap}}$); higher rates absorb faster ramps.
 
 This boundary is a plastic-predictor-dominant local approximation ($\gamma^* \approx 1$), not an unrestricted linearization around zero (where $\gamma = 0.5$). It omits the small RMS stabilizer in~\eqref{eq:plateau_gate} and assumes small updates, uncapped weights, settled eligibility, equally ramping affected sensors, and a positive denominator (plus zero-initialized traces for $\dot{\mu}_{\mathrm{cap}}$). Linearized stability holds when $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$ (without $\sqrt{\chi}$ in CA-NeuralBTSP). We claim no global nonlinear stability, and~\eqref{eq:prop3_mucrit} marks the gate midpoint rather than the alarm cutoff; the reproducibility package gives details.

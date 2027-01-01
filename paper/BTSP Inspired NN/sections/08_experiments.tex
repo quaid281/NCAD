@@ -7,6 +7,8 @@ All 282 mTSBench streams keep their official splits and labels. Each healthy ser
 
 \noindent\emph{Causal Scoring:} Detectors score only the last step of each window, online models reset per block, and causal TimesNet estimates periods per window. Adding $+100$ to future readings changes zero scores across all 12 audited detectors.
 
+\noindent\emph{Real-World Recurring-Regime Protocol:} Zero-anomaly, model-blind $A{\to}B{\to}A$ spans are selected before comparing detectors across five datasets (HAI 22.04, SMD, Daphnet, OPPORTUNITY, GECCO; three seeds). Track 1 uses 12 uninterrupted continuous recordings (four HAI, five SMD, one each Daphnet, OPPORTUNITY, GECCO). Track 2 uses 11 disjoint real-block switches from the same recordings (nine shared files, adding four HAI hardware Auto--Manual--Auto runs). Healthy blocks split chronologically with 64-step isolation gaps and frozen $\mathcal{X}_{\mathrm{cal}}$ $p_{99.5}$ cutoffs. Paired Wilcoxon tests operate over recordings, which share datasets and are not five independent domain draws.
+
 \subsection{Baselines, Adaptive Controls, and Follow-Up Audits}
 \label{subsec:exp_baselines}
 
@@ -37,13 +39,6 @@ The metrics cover four questions: whether faults score higher than healthy steps
 \label{eq:pauc_er}
 \end{equation}
 where $\ell_t \in \{0, 1\}$ marks fault steps and $\widetilde{\mathrm{ER}}(f)$ is the event recall reached at FPR $f$. We never apply point adjustment.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/scale_frontier.pdf}
-\caption{Fault ranking ($\mathrm{pAUC}@5\%$) against test FPR (log scale, three-seed means) on (a) Main-118 ($n = 118$) and (b) Tuning-Excluded-131 ($n = 131$), matching Table~\ref{tab:main_scale}. Dashed lines mark analytical i.i.d.\ chance. Upper-left is better.}
-\label{fig:scale_frontier}
-\end{figure*}
 
 \noindent\emph{Ranking Metrics} need no fixed cutoff. Primary \emph{pAUC@5\%} averages event recall over 0\%--5\% FPR ($\alpha = 0.05$; 1 is perfect), and \emph{pAUC@1\%} stops at 1\%. \emph{Mac.@5\%} averages pAUC@5\% within each dataset and then across datasets. \emph{Early-64} scores pAUC@5\% on each fault's first 64 steps, excluding later fault steps rather than labeling them healthy.
 
