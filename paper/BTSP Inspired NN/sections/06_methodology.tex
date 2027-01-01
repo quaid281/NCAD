@@ -90,19 +90,21 @@ with $\delta = \max\bigl(0.02,\, 0.05(\operatorname{median}_i \lambda_i + 10^{-4
 Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) would amplify low-variance directions. The gain $f(\lambda)$ instead peaks at $\lambda = \delta$ and falls to zero with $\lambda$, so the filter strongly damps them. Constant sensors, which keep a tiny but typically nonzero residual, fall in this group. They occur in 76 of 118 Main-118 streams and make up 76\% of MSL channels. An optional floor $F \in [0, 1]$ lifts the gain below $\delta$ to $\max(f(\lambda_i), 0.5 F / \sqrt{\delta})$. Primary runs keep $F = 0$, chosen retrospectively on mTSBench.
 
 \begin{algorithm}[t]
-\caption{Fitting and Inference for Both Variants}
+\caption{Fitting, Calibration, and Causal Inference}
 \label{alg:neural_btsp}
 \scriptsize
 \begin{algorithmic}[1]
-\Require Healthy splits $\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q, \mathcal{X}_{\mathrm{cal}}$; stream $\{\mathbf{x}_t\}_{t \ge 1}$
-\Ensure Strictly causal calibrated alarms $\{a_t\}$
-\State \textbf{Phase 1:} Fit $(\boldsymbol{\mu}_{\mathrm{tr}}, \boldsymbol{\sigma}_{\mathrm{tr}})$, encoder, $(\mathbf{W}_{\mathrm{base}}, \mathbf{b}_{\mathrm{base}})$ on $\mathcal{X}_{\mathrm{tr}}$ (stop on $\mathcal{X}_{\mathrm{sel}}$); freeze; save $\sigma_{\mathrm{nom},k}$ for CA.
-\State \textbf{Phase 2:} Meta-learn adaptation parameters via BPTT under~\eqref{eq:p2_loss} on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$.
-\State \textbf{Scoring:} Fit $(\boldsymbol{\mu}_d, \mathbf{W}_d)$ on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$; lock $\tau_{99.5}$ on $\mathcal{X}_{\mathrm{cal}}$; zero-init buffers.
-\For{$t = 1, 2, \dots$ (causal deployment)}
-    \State Compute $\mathbf{y}_t = \operatorname{asinh}(\tilde{\mathbf{x}}_t)$, $\boldsymbol{\Phi}_t$, $\mathbf{d}_t^{\mathrm{st}}$, $\mathbf{d}_t^{\mathrm{pl}}$, and blended $\mathbf{d}_t^{\mathrm{eff}}$ via $\gamma_t$ or $\gamma_{t,k}$.
-    \State Score $s_t \gets \|(\mathbf{d}_t^{\mathrm{eff}} - \boldsymbol{\mu}_d)\mathbf{W}_d\|_2$; emit $a_t \gets \mathbb{I}(s_t > \tau_{99.5})$.
-    \State Update $(\mathbf{V}_d(t), \mathbf{e}_t)$ via~\eqref{eq:vd_elig}; for $t > 5$, update $(g_{\mathrm{plat}}, \mathbf{q}_t)$ via~\eqref{eq:plateau_gate} (or CA) and fast weights via~\eqref{eq:milstein_update}.
+\Require Healthy splits $\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q, \mathcal{X}_{\mathrm{cal}}$; test stream $\{\mathbf{x}_t\}_{t \ge 1}$
+\Ensure Strictly causal calibrated alarms $\{a_t\}_{t \ge 1}$
+\State \textbf{Offline Training (Phases 1--2):}
+\State \quad \emph{Phase 1:} Fit $(\boldsymbol{\mu}_{\mathrm{tr}}, \boldsymbol{\sigma}_{\mathrm{tr}})$, peer encoder, and $(\mathbf{W}_{\mathrm{base}}, \mathbf{b}_{\mathrm{base}})$ on $\mathcal{X}_{\mathrm{tr}}$ (early stop on $\mathcal{X}_{\mathrm{sel}}$); freeze; save $\sigma_{\mathrm{nom},k}$ on $\mathcal{X}_{\mathrm{sel}}$ for CA.
+\State \quad \emph{Phase 2:} Meta-learn adaptation parameters via BPTT under~\eqref{eq:p2_loss} on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ with zero-init state per episode.
+\State \textbf{Offline Calibration:} With zero-init state per block, roll out \emph{Predict} and \emph{Adapt} on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ to fit the score head (default $\boldsymbol{\mu}_d, \mathbf{W}_d$ via~\eqref{eq:spectral_filter}) after warmup, then score $\mathcal{X}_{\mathrm{cal}}$ to lock the $p_{99.5}$ cutoff $\tau_{99.5}$.
+\State \textbf{Online Deployment:} Reset $(\mathbf{W}_{\mathrm{btsp}}(1), \mathbf{b}_{\mathrm{btsp}}(1), \mathbf{V}_d(0), \mathbf{e}_0, \mathbf{q}_0) \gets \mathbf{0}$.
+\For{$t = 1, 2, \dots$}
+    \State \emph{(1) Predict:} $\mathbf{y}_t \gets \operatorname{asinh}(\tilde{\mathbf{x}}_t)$; encode $\boldsymbol{\Phi}_t$; form $\mathbf{d}_t^{\mathrm{st}} = \mathbf{y}_t - \hat{\mathbf{y}}_t^{\mathrm{base}}$, $\mathbf{d}_t^{\mathrm{pl}} = \mathbf{d}_t^{\mathrm{st}} - \Delta \mathbf{y}_t^{\mathrm{pl}}$, and blended $\mathbf{d}_t^{\mathrm{eff}}$ via $\gamma_t$ (or $\gamma_{t,k}$).
+    \State \emph{(2) Score:} Compute $s_t \gets \|(\mathbf{d}_t^{\mathrm{eff}} - \boldsymbol{\mu}_d)\mathbf{W}_d\|_2$ (or plug-in head); emit $a_t \gets \mathbb{I}(s_t > \tau_{99.5})$.
+    \State \emph{(3) Adapt:} Update $(\mathbf{V}_d(t), \mathbf{e}_t)$ via~\eqref{eq:vd_elig}; for $t > 5$, update $(g_{\mathrm{plat}}, \mathbf{q}_t)$ via~\eqref{eq:plateau_gate} (or CA) and fast weights to $t{+}1$ via~\eqref{eq:milstein_update}.
 \EndFor
 \end{algorithmic}
 \end{algorithm}
