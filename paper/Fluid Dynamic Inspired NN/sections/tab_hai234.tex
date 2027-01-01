@@ -1,8 +1,8 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{1.8pt}
-\caption{Untouched Three-Seed HAI 22.04 Test2--4 Benchmark ($K = 86$, 51 Attacks, Seeds $\{42, 123, 456\}$): (a) Detection and (b) Root-Cause Localization}
+\setlength{\tabcolsep}{1.2pt}
+\caption{Untouched Three-Seed HAI 22.04 Test2--4 Benchmark ($K = 86$, 51 Attacks, Matched Guarding, Seeds $\{42, 123, 456\}$): (a) Detection and (b) Attack-Target Localization}
 \label{tab:hai234}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -12,32 +12,38 @@
     S[table-format=1.4]
     S[table-format=1.4]
     c
-    S[table-format=1.2]
-    S[table-format=1.4]
-    S[table-format=1.4]
-    S[table-format=1.4]
-    S[table-format=1.4]
+    S[table-format=2.2]
     S[table-format=2.1]
+    S[table-format=1.4]
+    S[table-format=1.4]
+    S[table-format=1.4]
+    S[table-format=3.1]
     @{}
 }
 \toprule
-\multicolumn{12}{@{}l}{\textbf{(a) Detection Performance on Pooled 51 Attacks, Three-File Mean (cal0.005), and Static SPOT}} \\
+\multicolumn{12}{@{}l}{\textbf{(a) Detection Performance on Pooled 51 Attacks (cal0.005), Operational FA/hr \& Latency, Three-File Mean, and Static SPOT}} \\
 \midrule
-& \multicolumn{6}{c}{\textbf{Pooled 51 Attacks (cal0.005)}} & \multicolumn{2}{c}{\textbf{3-File Mean}} & \multicolumn{2}{c}{\textbf{SPOT (Pooled)}} & {\textbf{Size}} \\
-\cmidrule(lr){2-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-12}
-\textbf{Model} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{VUS-ROC $\uparrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{F1 $\uparrow$}} & {\textbf{tFPR (\%) $\downarrow$}} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{VUS-ROC $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{F1 $\uparrow$}} & {\textbf{Params (k)}} \\
+& \multicolumn{7}{c}{\textbf{Pooled 51 Attacks (cal0.005)}} & \multicolumn{2}{c}{\textbf{3-File Mean}} & {\textbf{SPOT}} & {\textbf{Size}} \\
+\cmidrule(lr){2-8} \cmidrule(lr){9-10} \cmidrule(lr){11-11} \cmidrule(lr){12-12}
+\textbf{Model} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{VUS-ROC $\uparrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{F1 $\uparrow$}} & {\textbf{FA/hr $\downarrow$}} & {\textbf{Lat.\ (s)}} & {\textbf{VUS-PR}} & {\textbf{F1 $\uparrow$}} & {\textbf{F1 $\uparrow$}} & {\textbf{Par.\ (k)}} \\
 \midrule
-\textbf{Incomp-Raw} & \textbf{0.5312} $\pm$ 0.0012 & 0.8879 $\pm$ 0.0010 & \bfseries 0.9168 & \underline{0.9020} & \textbf{0.5468} $\pm$ 0.0046 & 0.94 & \bfseries 0.5499 & 0.8904 & \underline{0.6471} & \underline{0.3853} & 43.2 \\
-\textbf{Incomp-Quantile} & 0.5032 $\pm$ 0.0034 & \textbf{0.8967} $\pm$ 0.0005 & 0.8832 & 0.8301 & 0.5104 $\pm$ 0.0143 & 0.99 & \underline{0.5289} & \bfseries 0.8988 & \bfseries 0.6536 & 0.3531 & 84.8 \\
-NICE-Quantile & \underline{0.5161} $\pm$ 0.0084 & \underline{0.8894} $\pm$ 0.0031 & 0.8849 & 0.8627 & \underline{0.5340} $\pm$ 0.0084 & \underline{0.92} & 0.5264 & \underline{0.8919} & 0.5425 & \bfseries 0.3980 & 76.4 \\
-\addlinespace[1.5pt]
-Free-Quantile & 0.5120 $\pm$ 0.0057 & 0.8878 $\pm$ 0.0021 & 0.9011 & 0.8824 & 0.5100 $\pm$ 0.0062 & \bfseries 0.90 & 0.5239 & 0.8904 & 0.5752 & 0.3357 & 84.2 \\
-Free-Moment & 0.4890 $\pm$ 0.0107 & 0.8809 $\pm$ 0.0011 & 0.9036 & 0.8889 & 0.4987 $\pm$ 0.0278 & 0.99 & 0.5063 & 0.8835 & 0.5817 & 0.2937 & 69.5 \\
-Res-Only & 0.4863 $\pm$ 0.0138 & 0.8759 $\pm$ 0.0051 & \underline{0.9130} & \bfseries 0.9216 & 0.5046 $\pm$ 0.0314 & 0.97 & 0.4954 & 0.8784 & 0.5882 & 0.3166 & 19.6 \\
+\textbf{Incomp-Raw} & \textbf{0.5310} $\pm$ 0.0026 & 0.8879 $\pm$ 0.0008 & \bfseries 0.9151 & \underline{0.9085} & \textbf{0.5458} $\pm$ 0.0178 & 5.99 & \bfseries 20.2 & \bfseries 0.5497 & \bfseries 0.5487 & \underline{0.3892} & 43.2 \\
+\textbf{Incomp-Quantile} & 0.5062 $\pm$ 0.0074 & \textbf{0.8939} $\pm$ 0.0015 & 0.8899 & 0.8301 & 0.5177 $\pm$ 0.0160 & 5.07 & \underline{23.0} & \underline{0.5325} & 0.5214 & 0.3522 & 84.8 \\
+NICE-Quantile & \underline{0.5146} $\pm$ 0.0080 & \underline{0.8889} $\pm$ 0.0013 & 0.8869 & 0.8693 & \underline{0.5338} $\pm$ 0.0103 & 8.48 & 23.7 & 0.5247 & \underline{0.5243} & \bfseries 0.3987 & 76.4 \\
+\addlinespace[1.2pt]
+Res-Only & 0.5030 $\pm$ 0.0078 & 0.8811 $\pm$ 0.0021 & \underline{0.9103} & \bfseries 0.9281 & 0.5171 $\pm$ 0.0122 & 8.11 & 25.3 & 0.5157 & 0.5142 & 0.3221 & 19.6 \\
+Free-Quantile & 0.4797 $\pm$ 0.0040 & 0.8836 $\pm$ 0.0009 & 0.8833 & 0.7516 & 0.4639 $\pm$ 0.0057 & 5.73 & \underline{23.0} & 0.4850 & 0.4407 & 0.3136 & 84.2 \\
+Free-Moment & 0.4790 $\pm$ 0.0223 & 0.8799 $\pm$ 0.0051 & 0.8991 & 0.8889 & 0.4786 $\pm$ 0.0213 & 9.55 & 27.0 & 0.4923 & 0.4663 & 0.3066 & 69.5 \\
+\addlinespace[1.2pt]
+Mahalanobis-LW & 0.4335 $\pm$ 0.0000 & 0.8573 $\pm$ 0.0000 & 0.9044 & 0.5686 & 0.3449 $\pm$ 0.0000 & \bfseries 0.55 & 29.0 & 0.4325 & 0.3193 & 0.1948 & 1.9 \\
+Cond-RealNVP & 0.3813 $\pm$ 0.0161 & 0.8450 $\pm$ 0.0044 & 0.8832 & 0.6209 & 0.2556 $\pm$ 0.0079 & 1.19 & 28.7 & 0.3808 & 0.2481 & 0.1407 & 52.9 \\
+TimesNet-Causal & 0.3181 $\pm$ 0.0071 & 0.7980 $\pm$ 0.0062 & 0.8683 & 0.6471 & 0.3363 $\pm$ 0.0023 & 5.57 & 30.8 & 0.3133 & 0.3229 & 0.2456 & 651.9 \\
+PCA-SPE & 0.2517 $\pm$ 0.0000 & 0.7632 $\pm$ 0.0000 & 0.7629 & 0.5686 & 0.3088 $\pm$ 0.0000 & \underline{0.86} & 31.0 & 0.2513 & 0.2924 & 0.2114 & 0.7 \\
+TranAD & 0.2411 $\pm$ 0.0077 & 0.7488 $\pm$ 0.0034 & 0.8612 & 0.6405 & 0.2383 $\pm$ 0.0111 & 11.46 & 39.0 & 0.2403 & 0.2232 & 0.1850 & 122.6 \\
 \bottomrule
 \end{tabular*}
 
-\vspace{2.5pt}
+\vspace{2.2pt}
 
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -49,23 +55,33 @@ Res-Only & 0.4863 $\pm$ 0.0138 & 0.8759 $\pm$ 0.0051 & \underline{0.9130} & \bfs
     S[table-format=2.1]
     S[table-format=2.1]
     S[table-format=2.1]
-    S[table-format=1.4]
+    S[table-format=2.1]
+    S[table-format=2.1]
+    S[table-format=1.3]
     @{}
 }
 \toprule
-\multicolumn{9}{@{}l}{\textbf{(b) Untouched 51-Attack Per-Sensor Root-Cause Localization (Three-Seed Mean $\pm$ Sample SD, Peak Score Within Attack Window)}} \\
+\multicolumn{11}{@{}l}{\textbf{(b) Untouched 51-Attack Per-Sensor Attack-Target Localization (3-Seed Mean $\pm$ SD): Full-Window Retrospective, Causal Operational, and Leakage}} \\
 \midrule
-& \multicolumn{4}{c}{\textbf{Overall 51 Attacks (Pooled Test2--4)}} & \multicolumn{3}{c}{\textbf{Per-File Top-3 Hit (\%)}} & {\textbf{vs.\ NICE}} \\
-\cmidrule(lr){2-5} \cmidrule(lr){6-8} \cmidrule(lr){9-9}
-\textbf{Model} & {\textbf{Top-1 (\%) $\uparrow$}} & {\textbf{Top-3 (\%) $\uparrow$}} & {\textbf{Top-5 (\%) $\uparrow$}} & {\textbf{MRR $\uparrow$}} & {\textbf{test2 (17)}} & {\textbf{test3 (10)}} & {\textbf{test4 (24)}} & {\textbf{$\Delta$MRR}} \\
+& \multicolumn{4}{c}{\textbf{Full-Window Retrospective (Pooled 51)}} & \multicolumn{3}{c}{\textbf{Per-File Full Top-3 (\%)}} & \multicolumn{2}{c}{\textbf{Causal Top-3 (\%)}} & {\textbf{Leakage}} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-8} \cmidrule(lr){9-10} \cmidrule(lr){11-11}
+\textbf{Model} & {\textbf{Top-1 (\%) $\uparrow$}} & {\textbf{Top-3 (\%) $\uparrow$}} & {\textbf{Top-5 (\%) $\uparrow$}} & {\textbf{MRR $\uparrow$}} & {\textbf{t2 (17)}} & {\textbf{t3 (10)}} & {\textbf{t4 (24)}} & {\textbf{1st-Al.}} & {\textbf{+32s}} & {\textbf{$L_{\mathrm{off}}(\mathbf{J})$ $\downarrow$}} \\
 \midrule
-\textbf{Incomp-Quantile} & 31.37 $\pm$ 0.00 & \textbf{60.78} $\pm$ 1.96 & \textbf{69.93} $\pm$ 2.26 & \textbf{0.4878} $\pm$ 0.0056 & \bfseries 66.7 & \bfseries 63.3 & \bfseries 55.6 & +0.0903 \\
-\textbf{Incomp-Raw} & 32.68 $\pm$ 1.13 & \underline{56.86} $\pm$ 5.19 & 68.63 $\pm$ 1.96 & 0.4761 $\pm$ 0.0049 & \underline{64.7} & 50.0 & 54.2 & +0.0786 \\
-Res-Only & \textbf{33.33} $\pm$ 0.00 & 56.21 $\pm$ 2.26 & \underline{69.28} $\pm$ 1.13 & \underline{0.4807} $\pm$ 0.0053 & 60.8 & \underline{53.3} & 54.2 & +0.0832 \\
-Free-Quantile & \textbf{33.33} $\pm$ 0.00 & 53.59 $\pm$ 1.13 & 64.05 $\pm$ 4.93 & 0.4728 $\pm$ 0.0039 & 60.8 & 36.7 & \bfseries 55.6 & +0.0753 \\
-NICE-Quantile & 26.80 $\pm$ 4.08 & 44.44 $\pm$ 1.13 & 52.29 $\pm$ 2.26 & 0.3975 $\pm$ 0.0300 & 51.0 & 33.3 & 44.4 & {0.0000} \\
+\textbf{Incomp-Quantile} & 30.07 $\pm$ 1.13 & \textbf{61.44} $\pm$ 4.53 & \textbf{70.59} $\pm$ 1.96 & 0.4789 $\pm$ 0.0110 & \bfseries 68.6 & \bfseries 60.0 & \underline{56.9} & 44.4 & \underline{49.7} & \bfseries 0.039 \\
+\textbf{Incomp-Raw} & \textbf{34.64} $\pm$ 3.00 & \underline{54.90} $\pm$ 0.00 & 68.63 $\pm$ 1.96 & \textbf{0.4851} $\pm$ 0.0169 & 60.8 & 53.3 & 51.4 & \bfseries 48.4 & \bfseries 51.6 & \underline{0.054} \\
+NICE-Quantile & 29.41 $\pm$ 1.96 & 44.44 $\pm$ 2.26 & 51.63 $\pm$ 2.26 & 0.4083 $\pm$ 0.0203 & 51.0 & 33.3 & 44.4 & 39.2 & 32.7 & 0.841 \\
+\addlinespace[1.2pt]
+Res-Only & 33.33 $\pm$ 0.00 & \underline{54.90} $\pm$ 1.96 & \underline{69.93} $\pm$ 1.13 & 0.4769 $\pm$ 0.0056 & \underline{62.7} & 50.0 & 51.4 & \underline{47.1} & 49.0 & {--} \\
+Free-Quantile & \underline{33.99} $\pm$ 1.13 & 53.59 $\pm$ 1.13 & 67.97 $\pm$ 1.13 & \underline{0.4827} $\pm$ 0.0086 & 58.8 & 40.0 & 55.6 & 38.6 & 42.5 & {--} \\
+Free-Moment & 33.33 $\pm$ 0.00 & 53.59 $\pm$ 5.66 & 66.01 $\pm$ 4.93 & 0.4729 $\pm$ 0.0123 & 56.9 & 46.7 & 54.2 & 46.4 & 48.4 & {--} \\
+\addlinespace[1.2pt]
+Cond-RealNVP & 32.03 $\pm$ 3.00 & 50.98 $\pm$ 8.99 & 62.09 $\pm$ 7.42 & 0.4512 $\pm$ 0.0286 & 51.0 & \underline{56.7} & 48.6 & 36.6 & 33.3 & {--} \\
+Mahalanobis-LW & 25.49 $\pm$ 0.00 & 49.02 $\pm$ 0.00 & 68.63 $\pm$ 0.00 & 0.4235 $\pm$ 0.0000 & 52.9 & 40.0 & 50.0 & 33.3 & 31.4 & {--} \\
+PCA-SPE & 31.37 $\pm$ 0.00 & 49.02 $\pm$ 0.00 & 62.75 $\pm$ 0.00 & 0.4378 $\pm$ 0.0000 & 41.2 & 40.0 & \bfseries 58.3 & 31.4 & 29.4 & {--} \\
+TimesNet-Causal & 18.30 $\pm$ 1.13 & 37.91 $\pm$ 1.13 & 49.02 $\pm$ 1.96 & 0.3266 $\pm$ 0.0108 & 33.3 & 23.3 & 47.2 & 20.9 & 21.6 & {--} \\
+TranAD & 10.46 $\pm$ 3.00 & 29.41 $\pm$ 0.00 & 41.18 $\pm$ 0.00 & 0.2633 $\pm$ 0.0156 & 29.4 & 20.0 & 33.3 & 23.5 & 22.2 & {--} \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined}. Models fit once per seed on train1--4, calibrate on train5, and hold out train6 (cal0.005 hFPR 0.59\%--0.66\%; SPOT tFPR 0.28\%--0.45\%). $\pm$ denotes unbiased sample SD across seeds $\{42, 123, 456\}$. Coordinate-free Cauchy--Stokes beats axis-aligned NICE by $+16.34$ percentage points Top-3 and $+0.0903$ MRR.}
+\par\vspace{2.5pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined}. All 11 models use matched guarding; unguarded scoring differs by exact $0.000000$ for all six internal models ($\le 0.0018$ VUS-PR external). cal0.005 hFPR: 0.59\%--0.64\% (internal), 0.42\%--0.49\% (external); tFPR: 0.81\%--0.99\% (internal), 0.24\%--0.48\% (external); SPOT FA/hr $\le 1.31$. Lat.\ = median delay (s) on detected attacks (mean 28.1\,s Incomp-Quantile). Causal Top-3 scores all 51 attacks unconditionally at first alarm (1st-Al.) and over $[t_{\mathrm{alarm}}, t_{\mathrm{alarm}}+32]$ (+32s; conditional-on-detected +32s: 59.8\% Incomp-Quantile, 56.8\% Incomp-Raw, 37.6\% NICE). Paired $N=51$: Incomp-Quantile beats NICE ($+16.99$\,pp Full Top-3, $p_{\mathrm{perm}}=0.0032$, McNemar 10/1 $p=0.0117$; +32s $p=0.0093$), vs.\ Res-Only/Free-Quantile/Free-Moment $p \ge 0.072$. Cond-RealNVP $|\log|\det \mathbf{J}|| = 168.1$ (GradLoc 9.8\% Top-3). Euler vs.\ trapezoidal shifts VUS-PR $\le 0.0075$, trimming FA/hr 31\%--41\%.}
 \end{table*}

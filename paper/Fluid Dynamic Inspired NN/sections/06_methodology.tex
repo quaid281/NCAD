@@ -1,28 +1,38 @@
 \section{Methodology}
 \label{sec:method}
 
-Before writing equations, we trace one 86-channel industrial telemetry slice through our detector (Fig.~\ref{fig:arch}). First, a causal float64 preprocessor separates active continuous state sensors from discrete or constant channels. It subtracts each sensor's trailing 64-step average without dividing by local spread, then extracts nine 1D quantile parcels over the trailing 32 steps per sensor. Second, a ridge-fitted linear anchor and a shared causal dilated 1D convolutional trunk predict step velocities using strictly past observations, and an explicit-Euler left-Riemann integrator computes multi-horizon balance residuals at horizons $h \in \{1, 8, 64\}$ for both the raw state and the nine quantile parcels. Third, two stacked Cauchy--Stokes incompressible blocks rotate, hyperbolically stretch with zero trace, symplectically shear, and rotate back into the original sensor basis ($\det \mathbf{J} = 1$). Fourth, an offline training pass minimizes exact volume-preserving Gaussian NLL with zero extra penalty terms; at deployment, all weights stay frozen and each sensor's maximum standardized residual across horizons yields both the stream anomaly score and a direct per-sensor root-cause ranking.
+\subsection{From Fluid Mechanics to Fault Detection}
+\label{subsec:fluid_map}
+
+Fluid mechanics enters this work as a source of architectural constraints rather than a physical model of the plant. Four ideas carry over:
+
+\begin{enumerate}[label=\arabic*), leftmargin=*, nosep, itemsep=1pt]
+    \item \emph{Balance finds the fault signal.} In a fluid, change inside a region equals net boundary flow. We compare each sensor's observed change with the change predicted from its past and score the unexplained remainder (Section~\ref{subsec:continuity}).
+    \item \emph{Incompressibility prevents total collapse.} Fixing the residual-space Jacobian determinant at one rules out volume collapse across learned feature maps (Section~\ref{subsec:cauchy_stokes}).
+    \item \emph{Rotation, strain, and shear keep the map flexible.} Inspired by the Cauchy--Stokes decomposition of local motion into rotation and traceless strain \cite{chorin1993mathematical}, we compose orthogonal rotations, bounded traceless stretching, and symplectic shear for explicit volume and spectral control.
+    \item \emph{Parcels expose distributional shifts.} Tracking nine quantiles of each sensor's recent window forms a discretized $W_2$-like quantile distance sensitive to variance and skew changes.
+\end{enumerate}
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.83\textwidth]{figures/fig1_incomp_architecture.pdf}
-\caption{Multi-horizon incompressible feature flow architecture. (a) Causal signal flow pairing float64 centering, a constant-channel bypass rail, explicit-Euler continuity on raw states and 1D quantile parcels, two Cauchy--Stokes blocks ($\det \mathbf{J} = 1$), and NLL scoring. (b) Compressible collapse in b1 versus sensor-aligned Cauchy--Stokes pullback in b2 and NICE smearing in b3.}
+\includegraphics[width=0.94\textwidth]{figures/fig1_incomp_architecture.pdf}
+\caption{Cauchy--Stokes-inspired volume-preserving feature flow. (a) Raw readings $\mathbf{x}_t$ map to centered multi-horizon balance residuals $\mathbf{r}_h$, which two volume-preserving blocks ($\det(\partial \mathbf{z}_h / \partial \mathbf{r}_h) = 1$) reshape and return to the sensor axes; constant channels use a separate guard. (b) Empirical 8$\times$8 HAI Jacobian submatrices show high diagonal concentration for our flow ($L_{\mathrm{off}} = 0.039$) versus heavy cross-channel mixing for NICE ($L_{\mathrm{off}} = 0.841$).}
 \label{fig:arch}
 \end{figure*}
 
-\subsection{Problem Formulation and Causal Split Protocol}
+\noindent\emph{One Reading, Step by Step:} Take one step from the 86-channel plant (Fig.~\ref{fig:arch}). \emph{(1) Prepare:} A splitter separates active sensors ($K_s = 60$ on HAI) from discrete or constant side inputs ($K_u = 26$, including 18 constant channels) and subtracts each active sensor's 64-step mean. \emph{(2) Balance:} A ridge predictor and causal convolutional trunk estimate velocities; summing over 1, 8, and 64 steps yields raw and nine-quantile residuals. \emph{(3) Flow:} Two blocks rotate, stretch, and shear each residual vector and rotate back to sensor axes. \emph{(4) Score:} Each sensor's largest standardized residual gives $s_{t,k}$, and the maximum over sensors and guarded channels gives $s_t$. Weights stay frozen in use.
+
+\subsection{Problem Formulation and Causal Split}
 \label{subsec:problem}
 
-Consider a multivariate stream of length $T$ with $K$ sensor channels, denoted $\{\mathbf{x}_t\}_{t=1}^{T}$. At each discrete timestamp, a strictly causal detector reads only past and present observations and outputs a scalar anomaly score $s_t$ alongside a per-sensor attribution vector $\mathbf{a}_t$ across all channels. An alarm fires whenever the scalar score crosses one frozen cutoff $\tau$ set on nominal calibration data, with zero online threshold updates during deployment.
+A stream $\{\mathbf{x}_t\}_{t=1}^{T}$ has $K$ channels. At each step, a causal detector uses only past and present readings to output a scalar score $s_t$, a binary alarm $\hat{y}_t = \mathbb{I}(s_t > \tau)$, and a vector $\mathbf{s}_t = (s_{t,1}, \dots, s_{t,K})$ of per-sensor scores. The cutoff $\tau$ is frozen on healthy calibration data. Our primary cutoff, cal0.005, is the 99.5th calibration percentile; a second cutoff uses Streaming Peaks-Over-Threshold (SPOT) \cite{siffer2017anomaly, grimshaw1993computing}.
 
-All training, validation, and calibration steps respect strict chronological isolation. On single-file benchmark streams, the nominal training sequence is partitioned in time order into a fit block $\mathcal{X}_{\mathrm{fit}}$, a buffer block, and a final 35\% tail split across a 64-step isolation gap into calibration ($\mathcal{X}_{\mathrm{cal}}$) and holdout ($\mathcal{X}_{\mathrm{hold}}$) blocks. Inside $\mathcal{X}_{\mathrm{fit}}$, the final 15\% serves exclusively for early stopping and per-sensor residual root-mean-square (RMS) normalization. On multi-file industrial plant data, separate nominal runs supply fit, calibration, and holdout segments. Every model evaluates identical aligned test timestamps starting at index 319 so comparisons match 320-step contextual baselines without boundary mismatch.
+All splits follow time order. In single-file benchmarks, the healthy training sequence splits into a fit block $\mathcal{X}_{\mathrm{fit}}$, a buffer, and a 35\% tail divided with a 64-step gap into calibration ($\mathcal{X}_{\mathrm{cal}}$) and holdout ($\mathcal{X}_{\mathrm{hold}}$) blocks. The final 15\% of $\mathcal{X}_{\mathrm{fit}}$ supplies early stopping and per-sensor residual root-mean-square (RMS) scales. Multi-file plant data use separate healthy runs. Every model is evaluated on the same aligned test steps starting at index 319.
 
-\subsection{Offset Centering, Quantile Parcels, and Explicit-Euler Continuity}
+\subsection{Balance Residuals: What the Past Does Not Explain}
 \label{subsec:continuity}
 
-Sensor offsets drift routinely after maintenance or setpoint changes, whereas local dynamics reveal faults. Our float64 state splitter first replaces any non-finite or extreme reading ($> 10^{12}$) via causal carry-forward and marks those timestamps with a fail-closed alarm sentinel. On nominal training data, channels with standard deviation (SD) above $10^{-8}$ and more than four unique sampled values become active state channels $\mathbf{x}_t^{(s)} \in \mathbb{R}^{K_s}$; remaining discrete or constant channels become exogenous ports $\mathbf{u}_t \in \mathbb{R}^{K_u}$ (falling back cleanly if all channels are discrete).
-
-To cancel arbitrary constant DC offsets without floating-point rounding drift, we subtract the trailing $W_c = 64$ causal boxcar mean in float64 before dividing by the fixed training scale $\boldsymbol{\sigma}_x \in \mathbb{R}_{>0}^{K_s}$. From the resulting centered state $\tilde{\mathbf{x}}_t \in \mathbb{R}^{K_s}$, we compute a trailing $W_q = 32$ empirical inverse distribution at $M = 9$ evenly spaced mass coordinates $u_m \in \{0.05, 0.1625, \dots, 0.95\}$:
+\noindent\emph{Removing Harmless Offsets:} Benign setpoint shifts alter levels without changing dynamics. The splitter replaces non-finite or extreme readings ($> 10^{12}$) with the last valid reading and flags that step. Channels with healthy standard deviation (SD) above $10^{-8}$ and more than four distinct values form the active state $\mathbf{x}_t^{(s)} \in \mathbb{R}^{K_s}$, while discrete or constant channels form side inputs $\mathbf{u}_t \in \mathbb{R}^{K_u}$. We subtract the trailing mean over $W_c = 64$ steps in double precision and divide by the fixed training scale $\boldsymbol{\sigma}_x$. From the centered state $\tilde{\mathbf{x}}_t$, the quantile branch extracts $M = 9$ evenly spaced quantiles over $W_q = 32$ steps at levels $u_m \in \{0.05, 0.1625, \dots, 0.95\}$:
 \begin{equation}
 \begin{aligned}
 \tilde{\mathbf{x}}_t &= \bigl(\mathbf{x}_t^{(s)} - \tfrac{1}{W_c}\textstyle\sum_{i=0}^{W_c-1}\mathbf{x}_{t-i}^{(s)}\bigr) \oslash \boldsymbol{\sigma}_x, \\
@@ -30,11 +40,9 @@ Q_{t,k}(u_m) &= \hat{F}_{t,k}^{-1}(u_m), \qquad m = 1, \dots, M.
 \end{aligned}
 \label{eq:center_quantile}
 \end{equation}
-In 1D optimal transport, $Q_{t,k}(u)$ is the exact monotone Monge--Brenier map \cite{brenier1991polar, benamou2000computational}, so its Euclidean displacement measures exact $W_2$ distributional transport per sensor. Unlike window LN or RevIN, centering in~\eqref{eq:center_quantile} never divides by local window variance, so transient spikes retain full amplitude.
+In one dimension, squared differences across these nine quantiles form a discretized $W_2$-like quantile distance approximating optimal transport \cite{brenier1991polar, benamou2000computational}. Because~\eqref{eq:center_quantile} never divides by the current window spread, sharp spikes keep their full size.
 
-To model normal evolution across fast impulses and slow drifts simultaneously, we first fit a closed-form ridge linear velocity anchor $\mathbf{v}_t^{(0)} = \mathbf{A}_0 \tilde{\mathbf{x}}_t + \mathbf{B}_0 \tilde{\mathbf{u}}_t + \mathbf{c}_0$ across horizons $\mathcal{H} = \{1, 8, 64\}$. A single causal dilated convolutional trunk (two layers, kernel width 5, dilations 1 and 2, GELU activations, width $H = 36$, zero-initialized output heads) takes $\tilde{\mathbf{x}}_t$, its trailing median $Q_{t,:}(0.5)$, and its centered log-spread $\log\bigl(Q_{t,:}(0.95) - Q_{t,:}(0.05) + \epsilon_\tau\bigr)$ to output velocity corrections $\mathbf{g}_t^{\mathrm{front}} \in \mathbb{R}^{K_s}$ and $\mathbf{g}_t^{\mathrm{q}} \in \mathbb{R}^{K_s \times M}$, modulated by a smooth radial damping factor $(1 + 0.1\,\mathrm{RMS}(\tilde{\mathbf{x}}_t))^{-1}$. Shifting the trunk activations right by one step yields a strictly past context $\mathbf{h}_{t-1} \in \mathbb{R}^{H}$ with $\partial \mathbf{h}_{t-1}/\partial \tilde{\mathbf{x}}_t = \mathbf{0}$.
-
-To preserve exact Jacobian control, we sum the linear anchor velocity and each learned nonlinear correction into total velocities for the raw state and for the nine quantile parcels. Integrating these velocities with a strictly causal explicit-Euler left-Riemann sum $\mathbf{I}_v(t) = \sum_{s=0}^{t-1} \mathbf{v}_s$ ensures that the integral at step $t$ depends only on strictly earlier steps. Equation~\eqref{eq:euler_residuals} defines the multi-horizon balance residuals for each horizon $h$ in $\mathcal{H}$.
+\noindent\emph{Predicting and Checking the Balance:} A closed-form ridge linear anchor $\mathbf{v}_t^{(0)} = \mathbf{A}_0 \tilde{\mathbf{x}}_t + \mathbf{B}_0 \tilde{\mathbf{u}}_t + \mathbf{c}_0$, fitted across horizons $\mathcal{H} = \{1, 8, 64\}$, gives a baseline velocity. A two-layer causal convolutional trunk of width $H = 36$, kernel width 5, dilations 1 and 2, and Gaussian error linear unit (GELU) activations adds zero-initialized bounded velocity corrections from the centered state, its trailing median, and its log-spread. Shifting its hidden activations by one step supplies a strictly past context $\mathbf{h}_{t-1} \in \mathbb{R}^{H}$. Summing predicted velocities over earlier steps, $\mathbf{I}_v(t) = \sum_{s=0}^{t-1} \mathbf{v}_s$, and subtracting from observed changes leaves the balance residuals:
 \begin{equation}
 \begin{aligned}
 \mathbf{r}_h^{\mathrm{front}}(t) &= \frac{1}{\sqrt{h}}\Bigl[\bigl(\tilde{\mathbf{x}}_t - \tilde{\mathbf{x}}_{t-h}\bigr) - \bigl(\mathbf{I}_v^{\mathrm{front}}(t) - \mathbf{I}_v^{\mathrm{front}}(t-h)\bigr)\Bigr], \\
@@ -42,31 +50,29 @@ To preserve exact Jacobian control, we sum the linear anchor velocity and each l
 \end{aligned}
 \label{eq:euler_residuals}
 \end{equation}
-Because the velocity integral reads only strictly past timestamps and the horizon scale equals one at the single-step horizon, the instantaneous Jacobian of the step-1 front residual with respect to the current sensor state equals the identity matrix everywhere: $\partial \mathbf{r}_1^{\mathrm{front}}(t)/\partial \tilde{\mathbf{x}}_t = \mathbf{I}_{K_s}$. Dividing longer horizons by the square root of horizon length produces exact diffusive variance weighting under squared-norm training without disturbing the unit step-1 Jacobian.
+Short horizons respond to abrupt faults and long horizons track slower drifts, while the square-root scaling balances diffusive variance across horizons. Because the velocity sum depends strictly on earlier steps, the one-step raw residual has an identity Jacobian with respect to the centered active state, $\partial \mathbf{r}_1^{\mathrm{front}}(t) / \partial \tilde{\mathbf{x}}_t = \mathbf{I}_{K_s}$. Differentiating instead with respect to standardized raw inputs multiplies the determinant by the boxcar centering factor $(1 - 1/W_c)^{K_s}$, which equals 0.868 at nine channels, 0.343 at 68 channels, and 0.258 at 86 channels. Because the nine-quantile map is non-square in instantaneous inputs, exact unit-determinant volume preservation applies strictly in residual feature space and equivalently to the one-step raw branch in centered active coordinates.
 
-\subsection{Coordinate-Free Cauchy--Stokes Incompressible Flow}
+\subsection{Cauchy--Stokes-Inspired Volume-Preserving Flow}
 \label{subsec:cauchy_stokes}
 
-A raw residual vector mixes coupled physical sensors and ignores regime-dependent covariance. Applying an unconstrained neural map to $\mathbf{r}_h$ invites volume collapse along quiet axes. We therefore transform every residual vector $\mathbf{y} \in \mathbb{R}^{K_s}$ through $L = 2$ stacked Cauchy--Stokes incompressible blocks conditioned strictly on past context $\mathbf{h}_{t-1}$:
+Raw residuals still reflect sensor coupling, yet an unconstrained map over residuals can collapse quiet directions. We pass each residual vector $\mathbf{y} \in \mathbb{R}^{K_s}$ through $L = 2$ volume-preserving blocks conditioned only on past context $\mathbf{h}_{t-1}$:
 \begin{equation}
 \mathbf{B}_\ell(\mathbf{y}; \mathbf{h}_{t-1}) = \mathbf{Q}_0^\top \Bigl(\mathcal{S}_{\mathbf{h}_{t-1}} \circ \mathcal{D}_{\mathbf{h}_{t-1}}\bigl(\mathbf{Q}_0 \mathbf{Q}_{\mathrm{dyn}}(\mathbf{h}_{t-1}) \mathbf{y}\bigr)\Bigr).
 \label{eq:cauchy_block}
 \end{equation}
-In continuum kinematics, the local velocity gradient decomposes into rigid rotation (vorticity), volume-preserving principal stretching (traceless strain), and divergence-free nonlinear shear \cite{chorin1993mathematical}. Sandwiching strain and shear between $\mathbf{Q}_0$ and its exact inverse $\mathbf{Q}_0^\top$ implements a symmetric polar frame: it decorrelates coupled sensors in learned principal coordinates and then returns the whitened residual to the original sensor axes so coordinate $k$ continues to track sensor $k$.
+Each block rotates residuals into learned axes, stretches and shears them there, and rotates back via $\mathbf{Q}_0^\top$. Every block initializes to the identity and returns to sensor coordinates so output $k$ stays anchored near sensor $k$.
 
-\subsubsection{Exact $\mathrm{SO}(K_s)$ Vorticity Rotations}
-Each block combines a full-rank static Cayley rotation $\mathbf{Q}_0 \in \mathrm{SO}(K_s)$ \cite{trockman2021orthogonalizing} with a context-modulated low-rank Woodbury--Cayley rotation $\mathbf{Q}_{\mathrm{dyn}}(\mathbf{h}) \in \mathrm{SO}(K_s)$ of rank $d_r = \min(K_s, 8)$:
+\subsubsection{Rotation} Each block combines a fixed Cayley rotation $\mathbf{Q}_0$ \cite{trockman2021orthogonalizing} with a context-dependent rank-$d_r$ rotation $\mathbf{Q}_{\mathrm{dyn}}(\mathbf{h})$, where $d_r = \min(K_s, 8)$:
 \begin{equation}
 \begin{aligned}
 \mathbf{Q}_0 &= (\mathbf{I} - \mathbf{S}_0)^{-1}(\mathbf{I} + \mathbf{S}_0), \qquad \mathbf{S}_0 = -\mathbf{S}_0^\top, \\
-\mathbf{Q}_{\mathrm{dyn}}(\mathbf{h})\mathbf{y} &= \mathbf{y} + 2\mathbf{U}\bigl(\mathbf{I}_{d_r} - \mathbf{M}(\mathbf{h})\mathbf{U}^\top \mathbf{U}\bigr)^{-1}\mathbf{M}(\mathbf{h})\mathbf{U}^\top \mathbf{y},
+\mathbf{Q}_{\mathrm{dyn}}(\mathbf{h})\mathbf{y} &= \mathbf{y} + 2\mathbf{U}\bigl(\mathbf{I}_{d_r} - \mathbf{M}(\mathbf{h})\mathbf{U}^\top \mathbf{U}\bigr)^{-1}\mathbf{M}(\mathbf{h})\mathbf{U}^\top \mathbf{y}.
 \end{aligned}
 \label{eq:cayley}
 \end{equation}
-where $\mathbf{U}$ is a learned $K_s \times d_r$ basis and $\mathbf{M}(\mathbf{h})$ is a bounded skew-symmetric matrix projected from the past context, with entries bounded smoothly by $2\tanh(\cdot/2)$. Because the resulting dynamic generator $\mathbf{U}\mathbf{M}(\mathbf{h})\mathbf{U}^\top$ is skew-symmetric, the Woodbury identity evaluates its full Cayley transform through one small $d_r \times d_r$ linear solve per timestep shared across all parcels and horizons. Both static and dynamic rotations satisfy unit determinant identically.
+Here $\mathbf{U}$ is a learned low-rank basis and $\mathbf{M}(\mathbf{h})$ is a context-driven skew-symmetric matrix with entries bounded by two via hyperbolic tangent clamping. Both rotation matrices stay strictly orthogonal with exact unit singular values even when the basis weights vary freely during training, because the generated skew-symmetric product and its Gram matrix are recomputed at every step.
 
-\subsubsection{Traceless Strain and Symplectic Streamfunction Shear}
-Inside the rotated frame, a hyperbolic strain layer rescales principal axes with zero log-sum so volume stays constant. A symplectic St\"ormer--Verlet kick-drift shear then acts on canonical coordinate pairs $(\mathbf{q}, \mathbf{p}) \in \mathbb{R}^{d} \times \mathbb{R}^{d}$ ($d = \lfloor K_s/2 \rfloor$, leaving an odd trailing channel untouched), as written in~\eqref{eq:strain_shear}.
+\subsubsection{Traceless Strain and Two-Stage Symplectic Euler Shear} Traceless strain stretches some axes while contracting others so log-stretches sum to zero. Coordinates split into paired halves $(\mathbf{q}, \mathbf{p})$ of dimension $d = \lfloor K_s/2 \rfloor$, leaving any odd final channel untouched, and pass through a two-stage symplectic Euler kick--drift step:
 \begin{equation}
 \begin{aligned}
 \mathcal{D}_{\mathbf{h}}(\mathbf{u}) &= \mathbf{u} \odot \exp\!\bigl(\boldsymbol{\eta}(\mathbf{h})\bigr), \qquad \textstyle\sum_{j=1}^{K_s}\eta_j(\mathbf{h}) = 0, \\
@@ -74,30 +80,39 @@ Inside the rotated frame, a hyperbolic strain layer rescales principal axes with
 \end{aligned}
 \label{eq:strain_shear}
 \end{equation}
-Here the log-strain vector $\boldsymbol{\eta}(\mathbf{h})$ is centered after smooth hyperbolic-tangent bounding $1.5\tanh(\cdot/1.5)$ inside $(-1.5, 1.5)$, guaranteeing that the diagonal strain Jacobian has unit determinant. The scalar potentials $V$ and $T$ have exact tanh-weighted gradients bounded by 0.5, producing two unit-triangular shear steps with unit determinant. Composing~\eqref{eq:euler_residuals}--\eqref{eq:strain_shear} guarantees exact unit end-to-end step-1 Jacobian determinant for every input and weight setting.
+Raw log-stretches pass through hyperbolic tangent clamping at $\eta_{\max} = 1.5$ and zero-mean centering. Each centered entry stays below $M(K_s) = 2(1 - 1/K_s)\eta_{\max}$, which is always under 3, and centering cancels in the spread so the strain condition number stays strictly below $e^3 \approx 20.09$. The scalar potentials sum hyperbolic tangent features with context weights bounded by $\gamma_s = 0.5$ and linear projections $\mathbf{W}_v, \mathbf{W}_t$ of width $m = \min(H, \max(16, d))$. Their Hessian spectral norms are bounded by $L_V = \gamma_s \|\mathbf{W}_v\|_2^2$ and $L_T = \gamma_s \|\mathbf{W}_t\|_2^2$.
 
-\subsection{Strip-the-Physics Controls and Attribution Smearing}
+\subsubsection{Distinguishing Volume, Sensitivity, and Attribution} Volume preservation, directional sensitivity, and attribution fidelity are three distinct properties. Unit singular values on every rotation, the strain bound, and the kick--drift shear bound $\sigma_{\max}(\mathbf{J}_{\mathcal{S}}) \le \phi(L_V)\phi(L_T)$, where $\phi(L) = (L + \sqrt{L^2 + 4})/2$, combine into closed-form bi-Lipschitz singular-value bounds for the $L$-block map $\Phi$. Separately, we measure cross-sensor mixing through the off-diagonal Jacobian energy fraction $L_{\mathrm{off}}(\mathbf{J})$:
+\begin{equation}
+\begin{aligned}
+c_\Phi &\le \sigma_{\min}(\mathbf{J}_\Phi) \le 1 \le \sigma_{\max}(\mathbf{J}_\Phi) \le c_\Phi^{-1}, \\
+c_\Phi &= \prod_{\ell=1}^{L} e^{-M(K_s)}\bigl[\phi(L_{V,\ell})\,\phi(L_{T,\ell})\bigr]^{-1}, \\
+L_{\mathrm{off}}(\mathbf{J}) &= \frac{\sum_{i \neq j} |J_{ij}|^2}{\|\mathbf{J}\|_F^2}.
+\end{aligned}
+\label{eq:bounds_leakage}
+\end{equation}
+Because $\mathbf{W}_v$ and $\mathbf{W}_t$ are unconstrained learned parameters regularized only by AdamW weight decay,~\eqref{eq:bounds_leakage} holds globally for any fixed trained weights $\theta$. A parameter-independent worst-case bound over unconstrained training would require explicit spectral clamping of those matrices. Numerical autograd checks across $K \in \{9, 38, 86\}$ verified 135 of 135 perturbed and trained Jacobians with zero violations (for trained two-block Incomp-Quantile at $K = 86$, singular values span $[0.304, 2.287]$ with $\kappa = 7.33$). Likewise, symmetric framing $\mathbf{Q}_0^\top \cdots \mathbf{Q}_0$ does not guarantee zero sensor mixing, because stretching and shear inside rotated axes generate off-diagonal terms measured directly by $L_{\mathrm{off}}(\mathbf{J})$.
+
+\subsection{Shared-Protocol Architectural Controls}
 \label{subsec:controls}
 
-To isolate volume preservation, coordinate-free Cauchy--Stokes geometry, and Lagrangian quantile parcels, we build five matched controls. Every model shares the same float64 splitter, linear anchor, training budget, and horizons.
+Five matched controls share the splitter, linear velocity anchor, horizons, training budget, and constant-channel guarding so every difference isolates one design choice.
 
-\emph{NICE-Quantile (axis-aligned volume-preserving control):} Replaces the two Cauchy--Stokes blocks with $2L = 4$ alternating additive coupling steps on fixed even/odd channel halves $(\mathbf{y}_a, \mathbf{y}_b)$:
+\noindent\emph{NICE-Quantile (same volume rule, coupling geometry):} Replaces our blocks with $2L = 4$ additive coupling layers on fixed even and odd halves $(\mathbf{y}_a, \mathbf{y}_b)$:
 \begin{equation}
 \mathbf{y}_a' = \mathbf{y}_a, \qquad \mathbf{y}_b' = \mathbf{y}_b + \mathbf{m}_\theta(\mathbf{y}_a, \mathbf{h}_{t-1}),
 \label{eq:nice}
 \end{equation}
-where $\mathbf{m}_\theta$ is a two-layer GELU MLP matched in parameter count. Because each step has a unit-triangular Jacobian, NICE-Quantile also satisfies $\det \mathbf{J} = 1$ identically. Yet whenever sensor $k$ in half $\mathbf{y}_a$ faults, $\mathbf{m}_\theta(\mathbf{y}_a, \mathbf{h}_{t-1})$ injects dense shifts into every channel of half $\mathbf{y}_b$, smearing a localized single-sensor fault across unrelated channels.
+where $\mathbf{m}_\theta$ is a size-matched two-layer network. NICE-Quantile matches Incomp-Quantile on inputs, parameters, and unit determinant, isolating flow geometry. A fault in $\mathbf{y}_a$ shifts every channel of $\mathbf{y}_b$, causing high attribution leakage.
 
-\emph{Incomp-Raw (no-quantile ablation):} Keeps the exact Cauchy--Stokes $\det \mathbf{J} = 1$ flow and explicit-Euler multi-horizon continuity on raw centered states $\tilde{\mathbf{x}}_t$ alone, removing the $M = 9$ quantile parcels ($m_{\mathrm{pts}} = 0$).
+\noindent\emph{Incomp-Raw (no quantiles):} Keeps the Cauchy--Stokes-inspired flow and balance residuals on centered raw readings alone.
 
-\emph{Free-Quantile and Free-Moment (unconstrained controls):} Remove the volume-preserving flow completely and train unconstrained 48-wide causal dilated convolutional predictors under multi-horizon trapezoidal MSE on either the nine quantile parcels (Free-Quantile) or four non-fluid rolling moments (mean, SD, minimum, and maximum; Free-Moment).
+\noindent\emph{Free-Quantile, Free-Moment, and Res-Only (no flow):} These three models drop the flow and score prediction residuals directly. Free-Quantile uses nine quantiles at width 48, Free-Moment uses four rolling statistics (mean, SD, minimum, maximum) at width 48, and Res-Only uses raw readings at width 36. Unlike the flows, these frozen models integrate velocities with the trapezoidal rule; Section~\ref{subsec:res_hai} adds an explicit-Euler control showing that the integration rule does not explain the flow gains. Our main evaluation applies the identical constant-channel guard to all six internal models and all five external baselines, and reports exact unguarded parity alongside.
 
-\emph{Res-Only (anchored backbone baseline):} Keeps only the linear anchor and unconstrained 36-wide convolutional predictor on raw centered state residuals without quantiles or volume preservation.
-
-\subsection{Training Objective, Causal Scoring, and Constant-Channel Guard}
+\subsection{Composite Objective, Scoring, and Constant-Channel Guard}
 \label{subsec:scoring}
 
-Because $\log|\det \mathbf{J}| = 0$ holds structurally at every step, the exact multi-horizon Gaussian NLL reduces to a pure mean-squared energy over the transformed residuals $\mathbf{z}_h^{\mathrm{front}} \in \mathbb{R}^{K_s}$ and $\mathbf{z}_h^{\mathrm{q}} \in \mathbb{R}^{K_s \times M}$:
+Overlapping horizons and the raw and quantile branches are correlated deterministic transforms of one stream rather than an independent joint density. Training therefore minimizes a multi-horizon composite Gaussian objective over transformed residuals $\mathbf{z}_h^{\mathrm{front}}$ and $\mathbf{z}_h^{\mathrm{q}}$, whose residual-space log-determinant term is identically zero:
 \begin{equation}
 \begin{aligned}
 \mathcal{L}_{\mathrm{MH}} &= \frac{1}{2|\mathcal{H}|}\sum_{h \in \mathcal{H}}\!\left(\mathbb{E}\!\left[\frac{\|\mathbf{z}_h^{\mathrm{front}}\|_2^2}{K_s}\right] + \mathbb{E}\!\left[\frac{\|\mathbf{z}_h^{\mathrm{q}}\|_F^2}{K_s M}\right]\right), \\
@@ -106,9 +121,9 @@ s_t &= \max\!\bigl(\max_k s_{t,k},\; s_t^{\mathrm{const}}\bigr).
 \end{aligned}
 \label{eq:loss_score}
 \end{equation}
-Here $\bar{z}_{t,k,h}^{\mathrm{q}} = \bigl(\frac{1}{M}\sum_{m=1}^{M} (z_{t,k,m,h}^{\mathrm{q}})^2 + 10^{-12}\bigr)^{1/2}$ is the per-sensor $W_2$-like transformed quantile norm, and $\rho_{k,h}^{\mathrm{f}}, \rho_{k,h}^{\mathrm{q}}$ are per-sensor RMS scales fitted strictly on the in-fit validation tail (floored at $10^{-4}$). Incomp-Raw omits the second expectation and quantile term in~\eqref{eq:loss_score}.
+Fixing residual-space volume removes the trivial collapse shortcut without extra penalty terms. At inference, $\bar{z}_{t,k,h}^{\mathrm{q}} = \bigl(\frac{1}{M}\sum_{m=1}^{M} (z_{t,k,m,h}^{\mathrm{q}})^2 + 10^{-12}\bigr)^{1/2}$ aggregates the nine quantiles per sensor, and $\rho_{k,h}^{\mathrm{f}}, \rho_{k,h}^{\mathrm{q}}$ are validation RMS scales floored at $10^{-4}$.
 
-Channels with nominal training SD $\le 10^{-8}$ are excluded from the active state $\tilde{\mathbf{x}}_t$ so they never singularize the linear anchor, yet industrial safety flags and interlocks often sit constant during normal operation and flip from $0$ to $1$ during an attack. All three volume-preserving models include a parameter-free constant-channel step guard $s_t^{\mathrm{const}} = \max_{c \in \mathcal{C}_0} |x_{t,c} - x_{0,c}| / 0.01$ with direct per-sensor attribution on $c \in \mathcal{C}_0$. Algorithm~\ref{alg:incomp} summarizes fitting and deployment.
+Channels with zero healthy variation ($\text{SD} \le 10^{-8}$, set $\mathcal{C}_0$) carry no dynamics and bypass the flow. A deterministic guard $s_t^{\mathrm{const}} = \max_{c \in \mathcal{C}_0} |x_{t,c} - x_{0,c}| / 0.01$ watches those interlocks relative to the stream's initial reading $x_{0,c}$. This simple rule sits outside the flow design and is applied uniformly across all compared models under matched guarding. Algorithm~\ref{alg:incomp} summarizes fitting and causal inference.
 
 \begin{algorithm}[t]
 \caption{Multi-Horizon Incompressible Flow Fit and Causal Inference}
@@ -116,27 +131,27 @@ Channels with nominal training SD $\le 10^{-8}$ are excluded from the active sta
 \footnotesize
 \begin{algorithmic}[1]
 \Require Nominal splits $\mathcal{X}_{\mathrm{fit}}, \mathcal{X}_{\mathrm{cal}}$; test stream $\{\mathbf{x}_t\}$
-\Ensure Causal anomaly scores $\{s_t\}$, alarms $\{a_t\}$, per-sensor rankings $\{\mathbf{a}_t\}$
+\Ensure Causal scores $\{s_t\}$, alarms $\{\hat{y}_t\}$, per-sensor scores $\{\mathbf{s}_t\}$
 \State Fit float64 state/port splitter and constant-channel mask $\mathcal{C}_0$ on $\mathcal{X}_{\mathrm{fit}}$.
-\State Center state $\tilde{\mathbf{x}}_t$ and extract $W_q = 32$ quantile parcels $\mathbf{Q}_t$~\eqref{eq:center_quantile}; hold out final 15\% of $\mathcal{X}_{\mathrm{fit}}$ for early stopping and RMS scales.
+\State Center state $\tilde{\mathbf{x}}_t$ and extract $W_q = 32$ quantile parcels $\mathbf{Q}_t$~\eqref{eq:center_quantile}; reserve final 15\% of $\mathcal{X}_{\mathrm{fit}}$ for early stopping and RMS scales.
 \State Fit ridge linear velocity anchor $(\mathbf{A}_0, \mathbf{B}_0, \mathbf{c}_0)$ across $\mathcal{H} = \{1, 8, 64\}$.
-\State Train causal trunk + Cauchy--Stokes blocks~\eqref{eq:cauchy_block}--\eqref{eq:strain_shear} for 20 AdamW epochs minimizing exact $\det \mathbf{J} = 1$ NLL~\eqref{eq:loss_score} on $\le 1{,}536$ chunks.
+\State Train causal trunk + blocks~\eqref{eq:cauchy_block}--\eqref{eq:strain_shear} for 20 AdamW epochs minimizing composite objective~\eqref{eq:loss_score} on $\le 1{,}536$ chunks.
 \State Fit validation RMS scales $(\rho_{k,h}^{\mathrm{f}}, \rho_{k,h}^{\mathrm{q}})$ and freeze cutoff $\tau$ on $\mathcal{X}_{\mathrm{cal}}$ (cal0.005 or SPOT).
 \For{each causal step $t$ at deployment}
-    \State Compute residuals~\eqref{eq:euler_residuals}, apply flow~\eqref{eq:cauchy_block}, score $s_{t,k}$ and $s_t$~\eqref{eq:loss_score}, emit $\mathbb{I}(s_t > \tau)$ and top-ranked sensors.
+    \State Compute residuals~\eqref{eq:euler_residuals}, apply flow~\eqref{eq:cauchy_block}, compute $\mathbf{s}_t = (s_{t,1}, \dots, s_{t,K})$ and $s_t$~\eqref{eq:loss_score}, emit $\hat{y}_t = \mathbb{I}(s_t > \tau)$ and top-ranked sensors.
 \EndFor
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Built-In Properties, Operational Blind Spots, and Complexity}
+\subsection{Properties, Blind Spots, and Cost}
 \label{subsec:properties}
 
-Four operational properties follow directly from~\eqref{eq:center_quantile}--\eqref{eq:loss_score} and are verified empirically in Section~\ref{sec:results}:
+Four operational properties follow from the design:
 \begin{enumerate}[label=\arabic*), leftmargin=*, nosep, itemsep=1pt]
-    \item \emph{Zero nullspace collapse:} Because every operator in~\eqref{eq:cauchy_block} has exact unit Jacobian determinant, no linear or nonlinear combination of active sensors can be compressed toward zero volume during training.
-    \item \emph{Sensor-aligned attribution:} Wrapping strain and shear in $\mathbf{Q}_0^\top (\cdot) \mathbf{Q}_0$ maps diagonalized anomalies back onto their originating sensor axes, avoiding the even/odd channel mixing of~\eqref{eq:nice}.
-    \item \emph{DC-offset invariance and plateau blind spot:} Float64 trailing boxcar centering cancels arbitrary constant shifts identically, yet a constant plateau fault that persists longer than 64 steps without changing local variance or cross-sensor dynamics returns to baseline after step 63.
-    \item \emph{Constant-channel sensitivity:} Monitoring $\mathcal{C}_0$ catches $0 \to 1$ interlock flips immediately, assuming truly constant training channels remain stable under benign test operation.
+    \item \emph{No total collapse:} Residual-space volume stays fixed for any weights, with explicit singular-value bounds~\eqref{eq:bounds_leakage} for fixed $\theta$.
+    \item \emph{Low but nonzero sensor mixing:} Ending each block with $\mathbf{Q}_0^\top$ avoids coupling-flow half-splitting~\eqref{eq:nice}, though stretching and shear in rotated axes leave small off-diagonal leakage $L_{\mathrm{off}}(\mathbf{J})$.
+    \item \emph{Offset invariance with a finite plateau window:} Centering cancels constant shifts. After a permanent $+8\sigma$ step at $t_0$, $\tilde{\mathbf{x}}_t$ resets at $t_0 + 63$, yet the quantile window and $h = 64$ difference echo push scores to a peak around steps 60--67. Scores stay above cal0.005 for a median of 111--123 steps for Incomp-Quantile and 95--102 steps for raw models before entering a permanent blind spot, with residual perturbations vanishing by steps 166--167 and 138--139.
+    \item \emph{Constant-channel sensitivity:} The guard flags any shift on $\mathcal{C}_0$ immediately, assuming interlocks remain fixed during normal operation.
 \end{enumerate}
 
-Per-step computational complexity scales linearly in stream length $T$. The static Cayley factor $\mathbf{Q}_0$ is computed once per evaluation pass ($O(K_s^3)$ once, negligible for $K_s \le 86$). At each timestep, the Woodbury--Cayley solve costs $O(d_r^3 + K_s d_r (1 + M)|\mathcal{H}|)$ with $d_r \le 8$, avoiding any $O(K_s^3)$ per-step matrix inversion. Parameter counts stay compact across all stream widths. On Main-118, Incomp-Raw averages 16.3k weights, NICE-Quantile averages 24.9k, and Incomp-Quantile averages 25.9k. Matched controls average 25.0k for Free-Moment, 28.4k for Free-Quantile, and 9.6k for Res-Only. On 86-channel HAI 22.04, sizes range from 19.6k to 84.8k weights.
+Runtime grows linearly with stream length. Static Cayley inversion of $\mathbf{Q}_0$ costs one $O(K_s^3)$ solve per pass. Each time step then costs $O\bigl(K_s^2(1 + M)|\mathcal{H}| + K_s(d_r + m)(1 + M)|\mathcal{H}| + d_r^3\bigr)$ per block, where the two dense $\mathbf{Q}_0$ multiplications take roughly 60\% of per-block floating-point operations at $K_s = 60$--$68$ (65.2\% at $K_s = 86$). Parameter counts average 9.6k--28.4k on Main-118 and 19.6k--84.8k on HAI (Tables~\ref{tab:hai234} and~\ref{tab:arch118}).

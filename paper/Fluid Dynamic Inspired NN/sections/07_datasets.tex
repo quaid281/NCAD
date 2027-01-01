@@ -1,19 +1,19 @@
-\section{Experimental Protocol, Benchmarks, and Controls}
+\section{Experimental Protocol}
 \label{sec:exp}
 
-Every model trains strictly on nominal prefixes, scores only the final causal step of each aligned window, and deploys under frozen thresholds with zero test-time adaptation. All 15 architectural hyperparameters and the source code cryptographic digests were locked on 24 development streams before evaluating any external benchmark.
+Every model trains from scratch on each stream's healthy fit split, scores the latest step of each causal window, and runs with frozen cutoffs. We locked all 15 hyperparameters and frozen model code on 24 development streams before opening any test cohort. Generalization therefore tests frozen design and protocol transfer across streams, not zero-shot weight transfer.
 
-\subsection{Disjoint Benchmark Cohorts and Quarantine}
+\subsection{Datasets and Their Roles}
 \label{subsec:exp_datasets}
 
-We partition 276 real multivariate streams across 16 benchmarks into four strictly disjoint cohorts (Table~\ref{tab:datasets}) \cite{Hundman2018b, su2019robust, abdulaal2021practical, bachlin2010wearable, jacob2021exathlon, roggen2010collecting, moritz2018gecco, birgelen2018anomaly, hogue2019metro, angryk2020multivariate, dalpozzolo2018credit, moody2001impact, greenwald1990improved, sharafaldin2018cicids, zhou2026mtsbench, filonov2016multivariate, shin2023hai}.
+We evaluate 276 real streams from 17 distinct benchmarks across four disjoint cohorts (Table~\ref{tab:datasets}) \cite{Hundman2018b, su2019robust, abdulaal2021practical, bachlin2010wearable, jacob2021exathlon, roggen2010collecting, moritz2018gecco, birgelen2018anomaly, hogue2019metro, angryk2020multivariate, dalpozzolo2018credit, moody2001impact, greenwald1990improved, sharafaldin2018cicids, zhou2026mtsbench, filonov2016multivariate, shin2023hai}. No test data are shared across cohorts.
 
-\emph{Dev-24 (24 development streams):} Combines 19 streams from six datasets, called Dev-19, with the first test run of the 86-channel industrial control system (ICS) testbed HAI 22.04 (HAI-dev1, seven attacks) and four 16-channel Gasoil Heating Loop streams called GHL-dev4 \cite{filonov2016multivariate}. Every architectural decision and hyperparameter freeze occurred exclusively on Dev-24.
+\noindent\emph{Dev-24 (development):} All design choices used only Dev-24. It combines Dev-19 across six datasets, the first HAI 22.04 test run (HAI-dev1, seven attacks), and four 16-channel Gasoil Heating Loop streams called GHL-dev4 \cite{filonov2016multivariate}.
 
-\emph{Untouched HAI 22.04 test2--4 (three runs, 51 attacks):} Uses the remaining three quarantined HAI 22.04 test files ($K = 86$, 18 constant channels, 273{,}843 aligned steps) to evaluate coupled-plant detection and per-sensor root-cause localization across 51 documented attacks. The first four nominal runs form $\mathcal{X}_{\mathrm{fit}}$, the fifth sets thresholds ($\mathcal{X}_{\mathrm{cal}}$), and the sixth measures holdout false alarms ($\mathcal{X}_{\mathrm{hold}}$). Ground-truth attack target sensors come from official HAI 22.04 technical documentation, cross-checked against all 86 column names to fix minor PDF tag typos.
+\noindent\emph{HAI 22.04 test2--4 (unseen runs on one plant):} Three further test files contain 51 unseen attacks over 273{,}843 scored steps at 1~Hz. Of the 86 channels, 60 are continuously varying active state channels ($K_s = 60$) and 26 are discrete or constant side inputs ($K_u = 26$, including 18 constant channels). Healthy runs train1--4 form $\mathcal{X}_{\mathrm{fit}}$, train5 sets cutoffs ($\mathcal{X}_{\mathrm{cal}}$), and train6 measures holdout false alarms ($\mathcal{X}_{\mathrm{hold}}$). Official annotations identify the attacked sensors or actuators, testing attack-target localization on unseen runs of the same plant.
 
-\emph{Untouched Main-118 (118 streams, nine datasets):} Covers 118 streams ranging from 9 to 55 channels across wearable, spacecraft, server, water, activity, and fraud telemetry, with 117 fault-bearing streams plus fault-free Daphnet S09R01E4. To test width scaling cleanly, we split Main-118 into three regimes: narrow with $K \le 10$ covering 16 streams, mid-width with $11 \le K \le 35$ covering 71 streams, and wide with $K \ge 36$ covering 31 streams.
+\noindent\emph{Main-118 (unseen streams, nine datasets):} These 118 streams span 9 to 55 channels across wearables, spacecraft, servers, water, activity, and fraud, including fault-free Daphnet S09R01E4. We also stratify them into 16 narrow ($K \le 10$), 71 mid-width ($11 \le K \le 35$), and 31 wide ($K \ge 36$) streams.
 
-\emph{Untouched Holdout-131 (131 streams, three datasets):} Quarantines 125 two-channel electrocardiogram (ECG) recordings from MITDB and SVDB alongside six 72-channel CICIDS network intrusion traces. None of these three datasets appears in Dev-24 or Main-118.
+\noindent\emph{Holdout-131 (three unseen datasets):} None of these datasets appears in Dev-24 or Main-118. The cohort holds 125 two-channel electrocardiogram (ECG) recordings from MITDB and SVDB alongside six 72-channel CICIDS network traces.
 
 \input{sections/tab_datasets.tex}

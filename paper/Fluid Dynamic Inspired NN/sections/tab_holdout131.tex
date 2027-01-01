@@ -2,7 +2,7 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{1.4pt}
-\caption{Untouched Holdout-131 Generalization Benchmark ($n = 131$: 47 MITDB, 78 SVDB, 6 CICIDS; Frozen Seed 42)}
+\caption{Untouched Holdout-131 Generalization Benchmark ($n = 131$: 47 MITDB, 78 SVDB, 6 CICIDS; Matched Guarding, Frozen Seed 42)}
 \label{tab:holdout131}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -27,15 +27,15 @@
 \cmidrule(lr){2-9} \cmidrule(lr){10-11} \cmidrule(lr){12-12} \cmidrule(lr){13-14}
 \textbf{Model} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{VUS-ROC $\uparrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{pA@1 $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{F1 $\uparrow$}} & {\textbf{hFPR}} & {\textbf{tFPR}} & {\textbf{ECG}} & {\textbf{CICIDS}} & {\textbf{VUS-PR}} & {\textbf{ER $\uparrow$}} & {\textbf{tFPR}} \\
 \midrule
-\textbf{Incomp-Quantile} & 0.3917 & 0.7781 & \underline{0.8264} & \underline{0.6694} & \bfseries 0.8505 & 0.2749 & 1.20 & 4.47 & 0.3925 & 0.3748 & 0.3833 & \bfseries 0.7459 & 2.52 \\
-NICE-Quantile & 0.3970 & \underline{0.7815} & 0.8253 & 0.6388 & 0.8411 & 0.2776 & 1.15 & 4.37 & 0.3969 & \bfseries 0.3980 & \underline{0.3931} & 0.7179 & 2.53 \\
-\textbf{Incomp-Raw} & 0.3595 & 0.7486 & \bfseries 0.8584 & \bfseries 0.6936 & \underline{0.8430} & 0.2418 & \bfseries 1.12 & \bfseries 3.05 & 0.3579 & 0.3931 & 0.3664 & \underline{0.7373} & \bfseries 1.48 \\
+\textbf{Incomp-Quantile} & 0.3917 & 0.7781 & \underline{0.8266} & \underline{0.6693} & \bfseries 0.8505 & 0.2749 & 1.20 & 4.47 & 0.3925 & 0.3749 & 0.3834 & \bfseries 0.7459 & 2.52 \\
+NICE-Quantile & 0.3969 & \underline{0.7815} & 0.8254 & 0.6388 & 0.8411 & 0.2776 & 1.15 & 4.37 & 0.3969 & \bfseries 0.3977 & \underline{0.3930} & 0.7179 & 2.53 \\
+\textbf{Incomp-Raw} & 0.3595 & 0.7486 & \bfseries 0.8584 & \bfseries 0.6936 & \underline{0.8430} & 0.2418 & \bfseries 1.12 & \bfseries 3.05 & 0.3579 & 0.3934 & 0.3665 & \underline{0.7373} & \bfseries 1.48 \\
 \addlinespace[1.5pt]
-Free-Moment & \bfseries 0.4030 & \bfseries 0.7855 & 0.7962 & 0.6110 & 0.8225 & \bfseries 0.2863 & \underline{1.14} & 4.73 & \bfseries 0.4033 & 0.3956 & \bfseries 0.3955 & 0.7079 & 2.76 \\
-Free-Quantile & \underline{0.4001} & 0.7791 & 0.7968 & 0.6063 & 0.8139 & \underline{0.2818} & 1.19 & 4.71 & \underline{0.4006} & 0.3896 & 0.3924 & 0.7005 & 2.95 \\
-Res-Only & 0.3781 & 0.7536 & 0.7926 & 0.5962 & 0.7888 & 0.2652 & 1.25 & \underline{3.84} & 0.3772 & \underline{0.3959} & 0.3776 & 0.6976 & \underline{2.35} \\
+Free-Moment & \bfseries 0.4030 & \bfseries 0.7855 & 0.7962 & 0.6109 & 0.8225 & \bfseries 0.2863 & \underline{1.14} & 4.73 & \bfseries 0.4033 & \underline{0.3957} & \bfseries 0.3955 & 0.7079 & 2.76 \\
+Free-Quantile & \underline{0.4001} & 0.7791 & 0.7967 & 0.6062 & 0.8141 & \underline{0.2818} & 1.19 & 4.72 & \underline{0.4006} & 0.3888 & 0.3921 & 0.7005 & 2.95 \\
+Res-Only & 0.3780 & 0.7537 & 0.7925 & 0.5962 & 0.7886 & 0.2652 & 1.25 & \underline{3.84} & 0.3772 & 0.3949 & 0.3773 & 0.6976 & \underline{2.35} \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (hFPR and tFPR in \%). Holdout-131 comprises 125 two-channel ECG streams (95.4\%: 47 MITDB, 78 SVDB) and six 72-channel CICIDS streams. MITDB VUS-PR is led by Incomp-Quantile (0.3679); SVDB by Free-Moment (0.4271). Macro3 pA@1 is led by Incomp-Raw (0.5248) and Incomp-Quantile (0.5146). SPOT F1: Free-Moment 0.2686, Free-Quantile 0.2681, NICE-Quantile 0.2589, Incomp-Quantile 0.2519, Res-Only 0.2471, Incomp-Raw 0.2129.}
+\par\vspace{2.5pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (hFPR/tFPR in \%). Only CICIDS trace 3 triggers guarding, so guarded and unguarded scores agree within $\le 8\!\times\!10^{-5}$ everywhere. Holdout-131 comprises 125 ECG streams (95.4\%: 47 MITDB, 78 SVDB) and six CICIDS traces (drift $2.2\times$--$2.5\times$ hold, $6.1\times$--$9.5\times$ test). MITDB VUS-PR: Incomp-Quantile 0.3679; SVDB: Free-Moment 0.4271 vs.\ 0.4073. Macro3 pA@1: Incomp-Raw 0.5246, Incomp-Quantile 0.5140. SPOT F1: 0.2129 (Incomp-Raw) to 0.2686 (Free-Moment).}
 \end{table*}

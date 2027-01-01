@@ -1,8 +1,8 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{1.8pt}
-\caption{Paired Stream-Level Contrasts Across Cohorts and Earlier Data-Side Fluid PDE Controls (cal0.005)}
+\setlength{\tabcolsep}{1.4pt}
+\caption{Statistical Contrasts With Holm--Bonferroni \& Cluster CIs, HAI 22.04 Flow-Geometry Ablation, and Data-Side PDE Controls (cal0.005)}
 \label{tab:ablations}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -12,34 +12,67 @@
     S[table-format=+1.4]
     c
     c
-    r
+    c
+    c
     @{}
 }
 \toprule
-\multicolumn{7}{@{}l}{\textbf{(a) Paired Contrasts Across Dev-19 ($n = 19$), Untouched Main-118 ($n = 118$), and Untouched Holdout-131 ($n = 131$)}} \\
+\multicolumn{8}{@{}l}{\textbf{(a) Paired Contrasts Across Dev-19 ($n=19$), Main-118 ($n=118$), and Holdout-131 ($n=131$) Under Matched Guarding}} \\
 \midrule
-\textbf{Cohort} & \textbf{Model Contrast (A vs.\ B)} & \textbf{Metric} & {\textbf{Mean $\Delta$}} & {\textbf{95\% Bootstrap CI}} & {\textbf{W / L}} & {\textbf{Wilcoxon $p$}} \\
+\textbf{Cohort} & \textbf{Model Contrast (A vs.\ B)} & \textbf{Metric} & {\textbf{Mean $\Delta$}} & {\textbf{Stream 95\% CI}} & {\textbf{Raw $p$ / $p_{\mathrm{Holm}}$}} & {\textbf{Ds W/L}} & {\textbf{Cluster 95\% CI}} \\
 \midrule
-Dev-19 & Free-Quantile vs.\ Free-Moment & VUS-PR & +0.0306 & $[+0.0125,\; +0.0543]$ & 14 / 5 & 0.0028 \\
-\addlinespace[1.2pt]
-Main-118 & Free-Quantile vs.\ Free-Moment & VUS-PR & -0.0076 & $[-0.0201,\; +0.0058]$ & 46 / 66 & 0.0308 \\
-Main-118 & Incomp-Quantile vs.\ NICE-Quantile & VUS-PR & -0.0092 & $[-0.0174,\; -0.0017]$ & 33 / 46 & 0.0308 \\
-Main-118 & Incomp-Quantile vs.\ NICE-Quantile & F1 & -0.0181 & $[-0.0305,\; -0.0072]$ & 23 / 45 & 0.0054 \\
-Main-118 & Incomp-Quantile vs.\ Free-Quantile & hFPR (\%) & -3.55 & $[-6.68,\; -1.09]$ & 34 / 57 & 0.0083 \\
-Main-118 & NICE-Quantile vs.\ Free-Quantile & pA@5 & +0.0631 & $[+0.0195,\; +0.1084]$ & 44 / 32 & 0.0232 \\
-Main-118 & Incomp-Raw vs.\ Free-Quantile & pA@5 & +0.0560 & $[+0.0071,\; +0.1059]$ & 53 / 31 & 0.0098 \\
-Main-118 ($11 \le K \le 35$) & Incomp-Quantile vs.\ Res-Only & VUS-PR & +0.0386 & $[+0.0106,\; +0.0694]$ & 40 / 30 & 0.0226 \\
-\addlinespace[1.2pt]
-Holdout-131 & Incomp-Quantile vs.\ Free-Moment & VUS-PR & -0.0113 & $[-0.0205,\; -0.0025]$ & 52 / 79 & 0.0454 \\
-Holdout-131 & Incomp-Quantile vs.\ Free-Moment & pA@1 & +0.0584 & $[+0.0317,\; +0.0863]$ & 87 / 27 & $9.2\!\times\!10^{-8}$ \\
-Holdout-131 & Incomp-Quantile vs.\ NICE-Quantile & pA@1 & +0.0307 & $[+0.0126,\; +0.0496]$ & 72 / 39 & 0.0010 \\
-Holdout-131 & Incomp-Quantile vs.\ Res-Only & VUS-PR & +0.0136 & $[+0.0032,\; +0.0244]$ & 89 / 42 & 0.0014 \\
-Holdout-131 & Incomp-Raw vs.\ Res-Only & pA@1 & +0.0974 & $[+0.0662,\; +0.1277]$ & 97 / 17 & $3.2\!\times\!10^{-14}$ \\
-Holdout-131 & Free-Quantile vs.\ Free-Moment & VUS-PR & -0.0028 & $[-0.0083,\; +0.0028]$ & 57 / 74 & 0.0958 \\
+Dev-19 & Free-Quantile vs.\ Free-Moment & VUS-PR & +0.0306 & $[+0.0124,\; +0.0550]$ & 0.0028 / 0.0284 & 3 / 3 & $[+0.0084,\; +0.0678]$ \\
+\addlinespace[1.0pt]
+Main-118 & Incomp-Quantile vs.\ Free-Quantile & hFPR (\%) & -3.74 & $[-6.93,\; -1.26]$ & 0.0003 / \textbf{0.0023} & 2 / 7 & $[-7.77,\; +0.36]$ \\
+Main-118 & NICE-Quantile vs.\ Free-Quantile & hFPR (\%) & -4.44 & $[-7.71,\; -1.78]$ & 0.0002 / \textbf{0.0120}$^{\ddagger}$ & 2 / 7 & $[-8.95,\; -0.13]$ \\
+Main-118 & Incomp-Quantile vs.\ NICE-Quantile & F1 & -0.0189 & $[-0.0319,\; -0.0077]$ & 0.0021 / \textbf{0.0126} & 2 / 7 & $[-0.0396,\; -0.0068]$ \\
+Main-118 & NICE-Quantile vs.\ Free-Quantile & pA@5 & +0.0402 & $[+0.0105,\; +0.0712]$ & 0.0420 / 0.1269 & \textbf{9 / 0} & $[+0.0153,\; +0.0720]$ \\
+Main-118 & Incomp-Raw vs.\ Free-Quantile & pA@5 & +0.0318 & $[-0.0053,\; +0.0681]$ & 0.0317 / 0.1269 & \textbf{7 / 2} & $[+0.0056,\; +0.0727]$ \\
+Main-118 & Incomp-Quantile vs.\ NICE-Quantile & VUS-PR & -0.0089 & $[-0.0172,\; -0.0013]$ & 0.0194 / 0.0972 & 1 / 8 & $[-0.0174,\; -0.0033]$ \\
+Main-118 ($11\!\le\!K\!\le\!35$) & Incomp-Quantile vs.\ Res-Only & VUS-PR & +0.0099 & $[-0.0093,\; +0.0298]$ & 0.5866 / 0.5866 & 3 / 2 & $[-0.0072,\; +0.0223]$ \\
+\addlinespace[1.0pt]
+Holdout-131 & Incomp-Quantile vs.\ NICE-Quantile & pA@1 & +0.0306 & $[+0.0128,\; +0.0503]$ & 0.0011 / \textbf{0.0116} & \textbf{3 / 0} & $[+0.0075,\; +0.0503]$ \\
+Holdout-131 & Incomp-Quantile vs.\ Free-Moment & pA@1 & +0.0584 & $[+0.0323,\; +0.0859]$ & $9.8\!\times\!10^{-8}$ / $\mathbf{1.2\!\times\!10^{-6}}$ & 2 / 1 & $[-0.0595,\; +0.0560]$ \\
+Holdout-131 & Incomp-Raw vs.\ Res-Only & pA@1 & +0.0974 & $[+0.0667,\; +0.1286]$ & $3.3\!\times\!10^{-14}$ / $\mathbf{4.5\!\times\!10^{-13}}$ & 2 / 1 & $[-0.0820,\; +0.0966]$ \\
+Holdout-131 & Incomp-Quantile vs.\ Res-Only & VUS-PR & +0.0137 & $[+0.0028,\; +0.0243]$ & 0.0013 / \textbf{0.0151} & 2 / 1 & $[-0.0139,\; +0.0211]$ \\
+Holdout-131 & Incomp-Quantile vs.\ Free-Moment & VUS-PR & -0.0113 & $[-0.0207,\; -0.0026]$ & 0.0452 / 0.1359 & 1 / 2 & $[-0.0307,\; +0.0053]$ \\
 \bottomrule
 \end{tabular*}
 
-\vspace{2.5pt}
+\vspace{2.2pt}
+
+\begin{tabular*}{\textwidth}{
+    @{\extracolsep{\fill}}
+    l
+    S[table-format=2.1]
+    S[table-format=1.4]
+    S[table-format=1.4]
+    S[table-format=2.1]
+    S[table-format=2.1]
+    S[table-format=1.3]
+    S[table-format=1.3]
+    S[table-format=3.1]
+    c
+    @{}
+}
+\toprule
+\multicolumn{10}{@{}l}{\textbf{(b) HAI 22.04 Flow-Geometry and Orthogonally-Framed NICE Ablation (Seed 42, Matched Guarding, Identical Trunk \& Residuals)}} \\
+\midrule
+\textbf{Flow Variant} & {\textbf{Par.\ (k)}} & {\textbf{Pool.\ VPR}} & {\textbf{3-File VPR}} & {\textbf{Full T3}} & {\textbf{+32s T3}} & {\textbf{Full MRR}} & {\textbf{$L_{\mathrm{off}}(\mathbf{J})$}} & {\textbf{$\kappa(\mathbf{J})$}} & {\textbf{$\max|\log|\det \mathbf{J}||$}} \\
+\midrule
+\textbf{Full Cauchy--Stokes} & 84.8 & 0.5018 & 0.5305 & \bfseries 64.7 & 49.0 & \underline{0.488} & 0.041 & 91.7 & $1.0\!\times\!10^{-5}$ \\
+Rotation + Strain (no shear) & 72.3 & 0.5078 & 0.5324 & \underline{60.8} & 49.0 & 0.471 & 0.039 & 117.8 & $1.2\!\times\!10^{-5}$ \\
+Strain-Only (diagonal $\mathcal{D}$) & 65.7 & 0.4764 & 0.5006 & 58.8 & 43.1 & 0.479 & \bfseries 0.000 & 89.7 & $9.0\!\times\!10^{-6}$ \\
+\textbf{Orthog.-Framed NICE} ($\mathbf{Q}_0^\top \circ \mathrm{NICE} \circ \mathbf{Q}_0$) & 78.2 & 0.5017 & 0.5180 & 58.8 & \bfseries 56.9 & \bfseries 0.500 & 0.469 & 182.4 & $3.2\!\times\!10^{-6}$ \\
+No Inverse Pullback (drop $\mathbf{Q}_0^\top$) & 84.8 & 0.5081 & \bfseries 0.5356 & 56.9 & \underline{51.0} & 0.462 & 0.178 & 93.3 & $8.3\!\times\!10^{-6}$ \\
+Rotation-Only ($\mathbf{Q}_0^\top \mathbf{Q}_0 \mathbf{Q}_{\mathrm{dyn}}$) & 67.7 & 0.4920 & 0.5053 & 54.9 & 39.2 & 0.474 & \bfseries 0.000 & \bfseries 1.0 & $1.9\!\times\!10^{-6}$ \\
+Rotation-Only (no pullback) & 67.7 & 0.4957 & 0.5057 & 51.0 & 37.3 & 0.414 & 0.019 & \bfseries 1.0 & $1.7\!\times\!10^{-6}$ \\
+Randomized-Partition NICE & 76.4 & \underline{0.5116} & 0.5282 & 47.1 & 23.5 & 0.396 & 0.782 & 112.7 & $1.4\!\times\!10^{-6}$ \\
+Standard NICE (even/odd) & 76.4 & \bfseries 0.5231 & \underline{0.5344} & 45.1 & 35.3 & 0.421 & 0.855 & 126.6 & $1.2\!\times\!10^{-6}$ \\
+\bottomrule
+\end{tabular*}
+
+\vspace{2.2pt}
 
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -54,18 +87,18 @@ Holdout-131 & Free-Quantile vs.\ Free-Moment & VUS-PR & -0.0028 & $[-0.0083,\; +
     @{}
 }
 \toprule
-\multicolumn{8}{@{}l}{\textbf{(b) Earlier Data-Side Fluid PDE Controls on Development Streams (VUS-PR under cal0.005)}} \\
+\multicolumn{8}{@{}l}{\textbf{(c) Earlier Data-Side Fluid PDE Controls on Development Streams (VUS-PR under cal0.005)}} \\
 \midrule
 & & \multicolumn{3}{c}{\textbf{Dev-19 ($n = 19$)}} & \multicolumn{3}{c}{\textbf{HAI-dev1 ($K = 86$)}} \\
 \cmidrule(lr){3-5} \cmidrule(lr){6-8}
 \textbf{Data-Side Physics Family} & \textbf{Matched Unconstrained Control} & {\textbf{Physics}} & {\textbf{Control}} & {\textbf{$\Delta$}} & {\textbf{Physics}} & {\textbf{Control}} & {\textbf{$\Delta$}} \\
 \midrule
-Galerkin Skew Advection & Anchored Conv Predictor & 0.3645 & \bfseries 0.3912 & -0.0267 & 0.3619 & {0.3555$^{\dagger}$} & +0.0064 \\
-Viscoelastic Maxwell FDT & Unconstrained Maxwell MSE & 0.2960 & \bfseries 0.3428 & -0.0468 & 0.1758 & \bfseries 0.2640 & -0.0882 \\
-Resolvent / FTLE / Ducros & Residual-Only Conv & 0.3532 & \bfseries 0.3804 & -0.0272 & 0.3525 & \bfseries 0.3878 & -0.0353 \\
-Barotropic Dilatation (3-seed) & Unconstrained Quantile Conv & \bfseries 0.4138 & 0.4100 & +0.0038 & 0.3657 & \bfseries 0.4160 & -0.0503 \\
+Advection (Galerkin Skew) & Anchored Conv Predictor & 0.3645 & \bfseries 0.3912 & -0.0267 & 0.3619 & {0.3555$^{\dagger}$} & +0.0064 \\
+Viscoelastic Stress (Maxwell) & Unconstrained Maxwell MSE & 0.2960 & \bfseries 0.3428 & -0.0468 & 0.1758 & \bfseries 0.2640 & -0.0882 \\
+Stretching (Resolvent, FTLE, Ducros) & Residual-Only Conv & 0.3532 & \bfseries 0.3804 & -0.0272 & 0.3525 & \bfseries 0.3878 & -0.0353 \\
+Barotropic Compression (3-seed) & Unconstrained Quantile Conv & \bfseries 0.4138 & 0.4100 & +0.0038 & 0.3657 & \bfseries 0.4160 & -0.0503 \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} In (a), $\Delta = \text{A} - \text{B}$ and W/L counts streams with positive/negative signed differences (for hFPR, negative $\Delta$ favors A); CIs use 4{,}000 stream bootstraps on Main-118 and Holdout-131 (2{,}000 on Dev-19); $p$-values are exact two-sided Wilcoxon tests. In (b), $^{\dagger}$anchored quadratic control reached 0.4021 VUS-PR on HAI-dev1 (untrained Galerkin 0.3767; neural skew advection 0.2721); barotropic dilatation also doubled Dev-19 tFPR (11.76\% vs.\ 5.72\%) and cut pA@5 from 0.6744 to 0.5370.}
+\par\vspace{2.5pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} In (a), $\Delta = \text{A} - \text{B}$ (negative hFPR favors A); Holm--Bonferroni $p_{\mathrm{Holm}}$ adjusts within the 7 Main-118 contrasts (bold $< 0.05$; $^{\ddagger}$Holm-65 grid: Incomp-Quantile vs.\ Free-Quantile $p_{\mathrm{Holm65}} = 0.021$ and NICE vs.\ Free-Quantile $p_{\mathrm{Holm65}} = 0.012$; unguarded $0.043$ and $0.034$) and 14 Dev-19/Holdout-131 contrasts. Cluster CIs resample 9 datasets on Main-118 (sign-flip $p = 0.0039$ for NICE vs.\ Free-Quantile pA@5) and stratify Macro3 on Holdout-131. Unguarded Main-118 keeps mid-width VUS-PR null ($+0.0152, p = 0.196$) and Incomp-Raw vs.\ Free-Quantile pA@5 at $+0.0441$ ($p_{\mathrm{Holm7}} = 0.041$). In (b), all 9 variants keep $\max|\log|\det \mathbf{J}|| \le 1.2\!\times\!10^{-5}$ and are bit-identical unguarded. In (c), $^{\dagger}$anchored quadratic control reached 0.4021 VUS-PR on HAI-dev1; barotropic doubled Dev-19 tFPR (11.76\% vs.\ 5.72\%).}
 \end{table*}

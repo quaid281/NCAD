@@ -1,84 +1,93 @@
 \section{Experimental Results}
 \label{sec:results}
 
-We evaluate the frozen six-model suite in strict quarantine order. We begin with untouched coupled-plant detection and localization on HAI 22.04 test2--4, then examine cross-domain generalization on Main-118 and Holdout-131, and close with synthetic geometry audits and development strip-the-physics controls.
+Our design makes two claims: single-sensor faults stay visible through learned transformations, and returning to sensor axes keeps attribution localized. We first verify visibility and directional conditioning on synthetic faults, then evaluate HAI 22.04 detection, causal localization, external baselines, and flow-geometry ablations. Next, we test cross-dataset transfer under matched guarding on Main-118 and Holdout-131, and close with earlier data-side fluid controls. Overall, our flow avoids both collapse and NICE's localization failure, cuts HAI false-alarm bursts, and lowers calibration drift on Main-118, while simpler baselines still lead several overall ranking scores.
 
-\subsection{Untouched Coupled-Plant Detection and Localization (HAI 22.04)}
-\label{subsec:res_hai}
-
-Coupled industrial plants mix smooth process dynamics with discrete interlock flags across dozens of interacting sensors. On untouched three-seed HAI 22.04 test2--4 (51 attacks, Table~\ref{tab:hai234} and Fig.~\ref{fig:hai234}), feature-space volume preservation improves both detection and per-sensor localization.
-
-\input{sections/tab_hai234.tex}
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.82\textwidth]{figures/fig3_hai234_detection_localization.pdf}
-\caption{Untouched three-seed HAI 22.04 test2--4 performance ($K = 86$, 51 attacks). (a) Pooled-51 and three-file detection VUS-ROC, VUS-PR, and cal0.005 F1. (b) Per-sensor root-cause localization (Top-1, Top-3, Top-5, and MRR), isolating Cauchy--Stokes alignment versus NICE half-split smearing.}
-\label{fig:hai234}
-\end{figure*}
-
-Incomp-Raw leads pooled detection. Specifically, it ranks first in pooled VUS-PR at $0.5312 \pm 0.0012$, three-file VUS-PR at 0.5499, pA@5 at 0.9168, and cal0.005 F1 at $0.5468 \pm 0.0046$, using 43.2k parameters. Incomp-Quantile ranks first in pooled VUS-ROC at $0.8967 \pm 0.0005$, three-file VUS-ROC at 0.8988, and static SPOT event recall at 0.6536. Every model keeps holdout false alarms between 0.59\% and 0.66\% under cal0.005, showing tight nominal calibration on the unseen plant run.
-
-Root-cause localization separates the two volume-preserving geometries decisively. Across all 51 attacks, Incomp-Quantile ranks first in Top-3 accuracy at $60.78 \pm 1.96\%$, Top-5 accuracy at $69.93 \pm 2.26\%$, and MRR at $0.4878 \pm 0.0056$, beating axis-aligned NICE-Quantile by 16.34 percentage points in Top-3 accuracy and $+0.0903$ in MRR. Incomp-Quantile also leads Top-3 accuracy on every individual test file: 66.7\% on test2, 63.3\% on test3, and 55.6\% on test4. NICE-Quantile drops to 44.44\% Top-3 and 0.3975 MRR despite sharing the exact same quantile input and unit Jacobian determinant. That gap matches our mechanism in Section~\ref{subsec:controls}. Because additive coupling splits channels into arbitrary halves, a fault on one sensor injects dense bias into the opposite half, smearing peak attribution across unrelated channels.
-
-\subsection{Untouched Cross-Domain Generalization (Main-118)}
-\label{subsec:res_main118}
-
-Moving from one 86-channel plant to 118 heterogeneous streams across nine datasets exposes sharp trade-offs between false-alarm control, channel width, and coupling geometry (Table~\ref{tab:arch118} and Fig.~\ref{fig:generalization}a--c).
-
-\input{sections/tab_arch118_main.tex}
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.81\textwidth]{figures/fig4_main118_holdout131_generalization.pdf}
-\caption{Untouched cross-domain generalization across Main-118 (top, $n = 118$) and Holdout-131 (bottom, $n = 131$, 95.4\% two-channel ECG). (a, d) Holdout nominal FPR under frozen cal0.005. (b, e) Stream-mean and dataset-macro VUS-PR. (c, f) Channel-width stratified VUS-PR.}
-\label{fig:generalization}
-\end{figure*}
-
-Two advantages of volume preservation transfer cleanly to Main-118. First, all three $\det \mathbf{J} = 1$ models nearly halve holdout false-positive rate relative to unconstrained predictors: NICE-Quantile averages 4.49\% hFPR, Incomp-Raw 5.03\%, and Incomp-Quantile 5.17\%, compared with 8.16\% for Free-Moment and 8.71\% for Free-Quantile ($p = 0.0083$ for Incomp-Quantile vs.\ Free-Quantile, Table~\ref{tab:ablations}a). Second, volume-preserving models sweep dataset-balanced Macro9 averages. Incomp-Raw leads Macro9 VUS-PR at 0.3260, pA@5 at 0.7515, cal0.005 F1 at 0.1622, and static SPOT F1 at 0.1921. Strong scores on GECCO (0.635 VUS-PR) and CreditCard (0.360) anchor that macro lead.
-
-Honest stream-weighted comparisons reveal two reversals. First, Main-118 stream means weigh 40 SMAP and 18 SMD streams heavily, and axis-aligned NICE-Quantile edges Cauchy--Stokes Incomp-Quantile there. NICE-Quantile leads Incomp-Quantile in VUS-PR at 0.2863 versus 0.2771 ($p = 0.0308$) and in VUS-ROC at 0.6988 versus 0.6924 ($p = 0.0156$). It also leads in F1 at 0.1927 versus 0.1746 ($p = 0.0054$). When per-sensor localization is not required, additive coupling gives slightly stronger scalar detection at comparable parameter count. Second, the development advantage of unconstrained quantiles over rolling moments reverses completely. Free-Quantile beat Free-Moment by $+0.0306$ VUS-PR on Dev-19 ($p = 0.0028$), yet trailed Free-Moment on untouched Main-118 by $-0.0076$ VUS-PR ($p = 0.0308$) and $-0.0322$ pA@5 ($p = 0.0129$).
-
-Stratifying Main-118 by channel count clarifies where incompressible flows help most (Table~\ref{tab:arch118}b). In the dominant mid-width stratum ($11 \le K \le 35$, $n = 71$), all three volume-preserving flows outrank every unconstrained baseline: NICE-Quantile leads at 0.2694 VUS-PR and 0.7807 pA@5, followed by Incomp-Quantile at 0.2647 ($+0.0386$ over Res-Only, $p = 0.0226$) and Incomp-Raw at 0.2581. By contrast, on narrow streams ($K \le 10$, $n = 16$, mainly 9-channel Daphnet) and wide server streams ($K \ge 36$, $n = 31$, mainly SMD), Res-Only leads VUS-PR at 0.2272 and 0.3874, while Incomp-Quantile trails Res-Only on $K \le 10$ ($p = 0.0151$) and Free-Quantile on $K \ge 36$ ($p = 0.0274$). Over-parameterizing low-width streams with nine quantile parcels adds variance, and SMD server faults already align cleanly with raw multi-horizon prediction residuals.
-
-\subsection{Untouched Cross-Domain Generalization (Holdout-131)}
-\label{subsec:res_holdout131}
-
-Holdout-131 tests zero-modification transfer to three unseen datasets: 125 two-channel ECG recordings (47 MITDB, 78 SVDB, 95.4\% of streams) plus six 72-channel CICIDS intrusion traces (Table~\ref{tab:holdout131} and Fig.~\ref{fig:generalization}d--f). Because two-channel waveforms differ sharply from industrial telemetry, Holdout-131 splits performance cleanly along metric type.
-
-\input{sections/tab_holdout131.tex}
-
-Volume-preserving flows sweep low-false-alarm event ranking and frozen event recall across Holdout-131. Incomp-Raw ranks first in pA@5 at 0.8584, first in pA@1 at 0.6936, and lowest in test nominal false-positive rate at 3.05\% under cal0.005 (1.48\% under SPOT), beating Res-Only by $+0.0974$ pA@1 ($p = 3.2 \times 10^{-14}$, Table~\ref{tab:ablations}a). Incomp-Quantile ranks first in frozen event recall at 0.8505 under cal0.005 and 0.7459 under static SPOT. It also ranks second in pA@5 at 0.8264 and pA@1 at 0.6694, beating NICE-Quantile by $+0.0307$ pA@1 ($p = 0.0010$). Incomp-Quantile also beats Res-Only across all four ranking metrics ($p \le 0.0014$) and leads MITDB VUS-PR at 0.3679.
-
-Continuous precision--recall curves tell a different story on two-channel ECG. Free-Moment leads overall VUS-PR at 0.4030, VUS-ROC at 0.7855, cal0.005 F1 at 0.2863, and Macro3 VUS-PR at 0.3955, beating Incomp-Quantile in overall VUS-PR by $+0.0113$ ($p = 0.0454$) while losing $-0.0302$ pA@5 ($p = 1.2 \times 10^{-5}$) and $-0.0584$ pA@1 ($p = 9.2 \times 10^{-8}$). That gap stems mainly from SVDB ($n = 78$, Free-Moment 0.4271 vs.\ Incomp-Quantile 0.4073 VUS-PR), where smooth amplitude-envelope moments track prolonged arrhythmia plateaus cleanly across high-recall operating points. Meanwhile, the Dev-19 advantage of Free-Quantile over Free-Moment does not reappear on Holdout-131: Free-Quantile trails Free-Moment by $-0.0028$ VUS-PR ($p = 0.0958$) and $-0.0064$ VUS-ROC ($p = 0.0035$). On the six 72-channel CICIDS streams, NICE-Quantile leads VUS-PR at 0.3980 and F1 at 0.0437, whereas Res-Only leads pA@1 at 0.2105.
-
-\subsection{Synthetic Geometry Audit and Strip-the-Physics Controls}
+\subsection{Single-Sensor Faults, Conditioning, and Amplitude Sensitivity}
 \label{subsec:res_audit}
 
-Controlled synthetic probes verify directly why volume preservation prevents silent sensor blindness (Table~\ref{tab:probes}a and Fig.~\ref{fig:audit}). Across $K \in \{9, 38, 86\}$, all three incompressible flows satisfy $|\log|\det \mathbf{J}|| \le 2.4 \times 10^{-6}$, matching machine precision for float32 linear algebra. On the single-sensor $8\sigma$ 12-step fault probe, every volume-preserving model attains 100.0\% point recall across all three widths. By contrast, a trained unconstrained encoder collapses its Jacobian log-determinant from $-11.76$ at $K = 9$ to $-100.93$ at $K = 38$ and $-244.55$ at $K = 86$, cutting $8\sigma$ point recall down to 81.7\%, 60.0\%, and 10.0\%.
+We first inject 12-step single-sensor faults at moderate and large amplitudes into synthetic streams across 9, 38, and 86 channels (Table~\ref{tab:probes}(a), Fig.~\ref{fig:audit}). Training an unconstrained encoder with standard variance and covariance penalties \cite{bardes2022vicreg} cuts its 86-channel $8\sigma$ point recall from 76.7\% before training to 10.0\% after. All three volume-preserving flows maintain 100\% recall at every width, keeping residual-space log-determinants within $3.6 \times 10^{-6}$ of zero and condition numbers between 4.2 and 6.6.
 
 \input{sections/tab_probes_and_stats.tex}
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.82\textwidth]{figures/fig2_volume_collapse_audit.pdf}
-\caption{Controlled synthetic geometry audit across $K \in \{9, 38, 86\}$. (a) End-to-end $\log|\det \mathbf{J}|$ stays within $2.4 \times 10^{-6}$ for volume-preserving flows but collapses to $-244.6$ in trained unconstrained encoders. (b) Single-sensor $8\sigma$ point recall drops to 10.0\% under collapse. (c) Constant-channel $0 \to 1$ flip recall at $K = 86$.}
+\includegraphics[width=0.94\textwidth]{figures/fig2_volume_collapse_audit.pdf}
+\caption{Synthetic geometry and sensitivity audit ($K \in \{9, 38, 86\}$, seed 42). (a) Residual-space $\log|\det \mathbf{J}|$ stays at zero for volume-preserving flows and deeply negative for the unconstrained encoder. (b) At $4\sigma$ ($K=86$), all three flows separate above raw-residual controls, while trained encoder recall collapses at $8\sigma$ as $\kappa(\mathbf{J})$ grows 65-fold. (c) Deterministic guard-only probe ($0 \to 1$ flip).}
 \label{fig:audit}
 \end{figure*}
 
-The 86-channel constant-channel flip audit isolates discrete interlock sensitivity. On both 12-step and 200-step $0 \to 1$ flips of a nominal-zero channel, all three volume-preserving models attain 100.0\% point recall and 1.000 area under the receiver-operating curve (AUROC), with Incomp-Quantile holding test nominal FPR at 0.30\%. Every unconstrained control misses the 12-step flip, scoring 0.0\% to 2.1\% point recall and 0.452 to 0.628 AUROC. Even on the 200-step flip, unconstrained point recall stays at or below 2.0\%.
+The encoder's failure explains why volume alone does not determine sensitivity. Before training, its log-determinant is even more negative ($-258.86$ vs.\ $-244.55$ trained), yet its $8\sigma$ recall is 76.7\%. Because 82.1\% of stream variance lies in a nine-dimensional shared subspace, the variance penalty inflates the top nine singular values threefold. That raises $\log|\det \mathbf{J}|$ while shrinking $\sigma_{\min}$ 21-fold and inflating $\kappa(\mathbf{J})$ 65-fold from $3.77 \times 10^4$ to $2.47 \times 10^6$, which inflates background scale 3.3-fold and drowns single-sensor faults below cutoff.
 
-Table~\ref{tab:probes}b reports the frozen three-seed Dev-24 confirmation alongside the earlier data-side fluid PDE pilots in Table~\ref{tab:ablations}b. Before inverting physics into feature space, we evaluated four data-side fluid constraints on Dev-19 and HAI-dev1 under identical preprocessing and frozen thresholds. Every data-side PDE lost to its matched strip-the-physics control. Galerkin skew-symmetric advection trailed an anchored convolutional predictor by $-0.0267$ VUS-PR on Dev-19 (and trailed an anchored quadratic control at 0.4021 on HAI-dev1). Viscoelastic Maxwell dynamics lost by $-0.0468$ on Dev-19 and $-0.0882$ on HAI-dev1. Adding FTLE and Ducros Jacobian scores degraded residual-only detection by $-0.0272$ on Dev-19 and $-0.0353$ on HAI-dev1. Even barotropic dilatation, which edged unconstrained quantiles by $+0.0038$ on Dev-19, doubled test FPR from 5.72\% to 11.76\%, cut pA@5 from 0.6744 to 0.5370, and fell $-0.0503$ behind on HAI-dev1. Those consistent null results drove our move from data-side PDEs to feature-space incompressible operators.
+At moderate amplitude ($4\sigma$, $K = 86$), volume-preserving flows also separate from flow-free controls. All three flows reach 85.0\%--88.3\% point recall, ahead of Free-Quantile at 66.7\%, Res-Only at 43.3\%, and Free-Moment at 25.0\% (Table~\ref{tab:probes}(a)). By contrast, the $0 \to 1$ constant-channel flip is purely a guard check: guarded models catch 100\% of flipped steps, whereas unguarded models catch at most 2.1\% (Fig.~\ref{fig:audit}(c)).
+
+\subsection{Plant Detection, Causal Localization, and Geometry Ablations}
+\label{subsec:res_hai}
+
+HAI 22.04 tests 51 unseen attacks on 86 coupled channels under matched guarding (Table~\ref{tab:hai234}, Fig.~\ref{fig:hai234}). Unguarded scoring differs by exact $0.000000$ across all six internal models on HAI, because active-state scores already dominate the two constant interlocks triggered in test4.
+
+\input{sections/tab_hai234.tex}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig3_hai234_detection_localization.pdf}
+\caption{Three-seed HAI 22.04 benchmark (51 unseen attacks, matched guarding). (a) Detection scores (pooled VUS-PR, 3-file VUS-PR, and 3-file F1) comparing internal models and top external baselines. (b) Retrospective full-window and causal +32s Top-3 attack-target localization alongside measured 60$\times$60 Jacobian leakage $L_{\mathrm{off}}(\mathbf{J})$.}
+\label{fig:hai234}
+\end{figure*}
+
+\noindent\emph{Detection and Operational Behavior vs.\ External Baselines:} Volume-preserving flows lead HAI detection. Incomp-Raw reaches the highest pooled VUS-PR at 0.5310 and F1 at 0.5458, while Incomp-Quantile leads VUS-ROC at 0.8939. All six internal models beat the five external baselines by wide margins on VUS-PR ($0.479$--$0.531$ vs.\ $0.241$--$0.434$) and F1 ($0.464$--$0.546$ vs.\ $0.238$--$0.345$). Cond-RealNVP ($\det \mathbf{J} \neq 1$, mean $|\log|\det \mathbf{J}|| = 168.1$) trails Incomp-Raw by 0.1497 VUS-PR, and Mahalanobis-LW reaches 0.4335 VUS-PR with low event recall (0.5686). At cal0.005, Incomp-Quantile emits the fewest false-alarm bursts among matched models at 5.07 FA/hr, versus 8.48 for NICE-Quantile and 9.55 for Free-Moment. Its mean detection delay is shortest at 28.1~s (median 23.0~s; Incomp-Raw median 20.2~s). Holdout FPR stays near target for all internal models (0.59\%--0.64\%), and SPOT trims false-alarm rates below 1.31 FA/hr at lower event recall.
+
+\noindent\emph{Attack-Target Localization and Jacobian Leakage:} Flow geometry governs whether sensor identity survives. Under identical inputs, guarding, and $\det \mathbf{J} = 1$, Incomp-Quantile reaches 61.44\% full-window Top-3 accuracy versus 44.44\% for NICE-Quantile ($+16.99$ percentage points, paired permutation $p = 0.0032$, exact McNemar 10 wins to 1 loss, $p = 0.0117$). The lead holds under strictly causal scoring within 32~s of first alarm. There, Incomp-Quantile reaches 49.7\% unconditional Top-3 (59.8\% conditional on detected) and Incomp-Raw leads at 51.6\%, versus 32.7\% for NICE ($p \le 0.0093$). Measured HAI Jacobians explain this gap directly: nominal leakage $L_{\mathrm{off}}(\mathbf{J})$ is 0.039 for Incomp-Quantile (96.1\% diagonal energy) and 0.054 for Incomp-Raw, versus 0.841 for NICE, a 22-fold reduction.
+
+Two limits qualify this result. First, Incomp-Quantile's 6.5 to 7.8 percentage-point Full Top-3 lead over flow-free controls (53.59\%--54.90\%) is not statistically significant on $N = 51$ attacks ($p \ge 0.072$). Those controls also reach 42.5\%--49.0\% on causal +32s Top-3. Our flow therefore prevents coupling-flow attribution collapse rather than proving a decisive localization gain over unmixed residuals. Second, every external baseline trails our flows on full-window (29.41\%--50.98\%) and causal +32s Top-3 (21.6\%--33.3\%). Gradient attribution on Cond-RealNVP collapses to 9.80\% Top-3.
+
+\noindent\emph{Component and Orthogonally-Framed NICE Ablations:} Table~\ref{tab:ablations}(b) dissects flow components on HAI (seed 42, identical trunk and residuals). Wrapping NICE inside our fixed orthogonal frame ($\mathbf{Q}_0^\top \circ \mathrm{NICE}_4 \circ \mathbf{Q}_0$) recovers $+13.7$ points of full Top-3 (58.8\% vs.\ 45.1\%) and reaches 56.9\% +32s Top-3 and 0.500 MRR. Orthogonal axis framing thus drives much of the localization recovery. Still, orthogonally framed NICE suffers 11.6$\times$ higher Jacobian leakage ($0.469$ vs.\ $0.041$) and double the condition number ($\kappa = 182.4$ vs.\ $91.7$) of the full Cauchy--Stokes flow.
+
+Dropping $\mathbf{Q}_0^\top$ (No Inverse Pullback) quadruples leakage to 0.178 and lowers full Top-3 by 7.8 points. Randomizing NICE's channel split per layer still leaves leakage at 0.782 and +32s Top-3 at 23.5\%, ruling out an even/odd split artifact, while Rotation-Only stays near identity ($\kappa = 1.00$) because Euclidean norm is rotation-invariant. Separately, switching unconstrained controls from trapezoidal to explicit-Euler integration shifts HAI VUS-PR by at most 0.0075 and gives $p \ge 0.10$ on Dev-19. The integration rule thus cannot explain the flows' HAI lead, though explicit Euler trims unconstrained HAI false-alarm bursts by 31\%--41\%.
+
+\subsection{Main-118 Under Matched Guarding: Calibration Stability vs.\ Ranking}
+\label{subsec:res_main118}
+
+Main-118 evaluates 118 streams across nine datasets under matched guarding, removing guard asymmetry on all 65 streams where constant channels trigger (mainly 37 SMAP and 11 MSL streams; Table~\ref{tab:arch118}, Fig.~\ref{fig:generalization}(a)--(c)).
+
+\input{sections/tab_arch118_main.tex}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig4_main118_holdout131_generalization.pdf}
+\caption{Matched-guard generalization on Main-118 (top) and Holdout-131 (bottom, 95.4\% two-channel ECG). (a), (d) Holdout FPR versus the 0.5\% calibration target (dashed line). (b), (e) Stream-mean and dataset-balanced VUS-PR (with Holdout-131 pA@1). (c), (f) Performance by channel width on Main-118 and by subgroup on Holdout-131.}
+\label{fig:generalization}
+\end{figure*}
+
+\noindent\emph{Improved Stability Under Calibration Drift:} Volume preservation cuts holdout false-positive rates across both guard modes and both thresholds. Under matched cal0.005, volume-preserving flows average 4.47\%--5.16\% hFPR versus 7.43\%--8.90\% for unconstrained controls. Paired drops versus Free-Quantile are the only two contrasts surviving Holm--Bonferroni across all 65 Main-118 tests: $-3.74$ points for Incomp-Quantile ($p_{\mathrm{Holm65}} = 0.021$) and $-4.44$ points for NICE-Quantile ($p_{\mathrm{Holm65}} = 0.012$; 9-dataset cluster CI $[-8.95, -0.13]$, Table~\ref{tab:ablations}(a)). The same gap holds unguarded at 4.40\%--5.10\% versus 7.33\%--8.83\% ($p_{\mathrm{Holm65}} \le 0.043$). Under SPOT, flows likewise keep hFPR at 3.64\%--4.51\% versus 6.62\%--9.13\%. All models still exceed the 0.5\% target substantially ($8.9\times$--$10.3\times$ holdout drift for flows vs.\ $14.9\times$--$17.8\times$ for unconstrained controls, and $29\times$--$38\times$ on test splits), so volume preservation improves drift stability rather than achieving exact calibration.
+
+\noindent\emph{Macro-9 and Dataset-Cluster Lead vs.\ Guard-Parity Correction:} When all nine datasets carry equal weight, volume-preserving flows still take the top three ranks on VUS-PR and pA@5 (Table~\ref{tab:arch118}(a)). Incomp-Raw leads Macro-9 VUS-PR at 0.3257 (0.3222 unguarded), aided by single-stream GECCO and CreditCard. At the dataset-cluster level, NICE-Quantile beats Free-Quantile on pA@5 in 9 of 9 datasets (exact sign-flip $p = 0.0039$, cluster CI $[+0.0153, +0.0720]$), and Incomp-Raw wins 7 of 9 ($p = 0.0469$).
+
+Matching the guard also corrects an earlier artifact. Guarding unconstrained controls lifts their VUS-PR by 0.013--0.025 on the 65 triggered streams, especially SMAP. Consequently, the mid-width ($11 \le K \le 35$) VUS-PR gap between Incomp-Quantile and Res-Only collapses to null both guarded ($+0.0099, p = 0.587$) and unguarded ($+0.0152, p = 0.196$). Overall stream-mean VUS-PR slightly favors Free-Moment (0.2919) and Res-Only (0.2865), while NICE-Quantile still beats Incomp-Quantile on F1 ($-0.0189, p_{\mathrm{Holm7}} = 0.0126$). Narrow and wide streams favor flow-free controls (Res-Only leads narrow, $p = 0.0085$; Free-Quantile beats Incomp-Quantile on wide, $p = 0.0260$), and Free-Quantile's Dev-19 lead over Free-Moment ($p = 0.0028$) reverses on Main-118 ($p = 0.050$).
+
+\subsection{Holdout-131: Low-FPR Event Ranking on Unseen Datasets}
+\label{subsec:res_holdout131}
+
+Holdout-131 spans three unseen datasets: 125 two-channel ECG streams (95.4\%) and six 72-channel CICIDS traces (Table~\ref{tab:holdout131}, Fig.~\ref{fig:generalization}(d)--(f)). Only CICIDS trace 3 triggers constant-channel guarding, so guarded and unguarded scores agree within $8 \times 10^{-5}$ everywhere.
+
+\input{sections/tab_holdout131.tex}
+
+Volume-preserving flows lead every low-FPR event metric (pA@5, pA@1, and ER under cal0.005 and SPOT), and four contrasts survive Holm--Bonferroni adjustment (Table~\ref{tab:ablations}(a)). Incomp-Quantile beats NICE-Quantile on pA@1 by $+0.0306$ ($p_{\mathrm{Holm14}} = 0.0116$) across all three datasets (stratified Macro3 CI $[+0.0075, +0.0503]$). Larger pA@1 gains by Incomp-Raw over Res-Only ($+0.0974, p_{\mathrm{Holm14}} = 4.5 \times 10^{-13}$) and Incomp-Quantile over Free-Moment ($+0.0584, p_{\mathrm{Holm14}} = 1.2 \times 10^{-6}$) stem from ECG streams and cross zero on CICIDS. Free-Moment leads overall VUS-PR at 0.4030 (mainly on long SVDB arrhythmias), while holdout FPR clusters tightly across all six models (1.12\%--1.25\%).
+
+\subsection{Data-Side Fluid PDE Controls and Dev-19 Baselines}
+\label{subsec:res_dataside}
+
+Before freezing our design, we tested four fluid PDE constraints directly on sensor dynamics: Galerkin skew advection, Maxwell viscoelastic stress, finite-time Lyapunov exponent (FTLE) stretching diagnostics, and barotropic compression (Table~\ref{tab:ablations}(c)). None beat its matched control on both Dev-19 and HAI-dev1; six of eight VUS-PR deltas are negative, and barotropic compression doubled Dev-19 tFPR (11.76\% vs.\ 5.72\%). Table~\ref{tab:probes}(b) logs the frozen Dev-24 results. On low-dimensional Dev-19, TimesNet-Causal (0.4036 VUS-PR) and Cond-RealNVP (0.3960) are competitive under matched guarding, but all five external baselines fall to 0.320--0.369 when unguarded.
 
 \input{sections/tab_ablations_latency.tex}
 
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
-Our experiments replace blanket physics-informed claims with an evidence-backed decision boundary across distinct operational regimes.
+\noindent\emph{What the Fluid Constraint Contributes:} Four matched results isolate its role. Residual-space volume preservation prevents collapse where a VICReg encoder fails and improves $4\sigma$ synthetic recall over raw residuals. Returning to sensor axes cuts HAI Jacobian leakage 22-fold below NICE, yielding a $+16.99$-point localization lead retrospectively and within 32~s of alarm while beating all five external baselines. Volume preservation also cuts calibration drift on Main-118 across guard modes and thresholds and sharpens low-FPR ranking on Holdout-131. Incompressibility acts as a geometric safeguard for learned maps, not a physical model of telemetry.
 
-\emph{When Cauchy--Stokes beats NICE, and when NICE wins.} Both flows enforce $\det \mathbf{J} = 1$, halve holdout FPR on Main-118, and pass every synthetic volume-collapse check. When operators need per-sensor root-cause localization on a coupled plant, symmetric polar framing ($\mathbf{Q}_0^\top \cdots \mathbf{Q}_0$) is essential: Incomp-Quantile beats NICE-Quantile by 16.34 percentage points in Top-3 accuracy on HAI 22.04 because it avoids even/odd channel mixing. When operators only need a scalar alarm on medium-to-high-width streams, axis-aligned NICE-Quantile achieves slightly higher stream-weighted VUS-PR and F1 on Main-118 ($p \le 0.031$).
+\noindent\emph{Practical Model Choice:} For causal attack-target localization and low false-alarm burst rates on coupled plants, Incomp-Quantile (5.07 FA/hr, 61.4\% full Top-3) and Incomp-Raw (0.531 VUS-PR, 51.6\% +32s Top-3) are the strongest models tested. When only aggregate detection matters on mid-width streams without attribution, NICE-Quantile edges ahead in F1, while orthogonally framed NICE recovers much of the localization gap at higher leakage and condition number. For narrow streams or long arrhythmias where full event coverage dominates VUS-PR, simpler flow-free models do as well or better.
 
-\emph{Why quantile parcels help on mid-width streams yet reverse across cohorts.} Nine 1D quantile parcels track subtle distributional shape shifts without iterative optimal transport. That capacity helps on mid-width telemetry ($11 \le K \le 35$) and HAI localization, yet two-channel ECG and narrow streams ($K \le 10$) gain less from a 9-parcel expansion. On Holdout-131, volume-preserving raw and quantile flows dominate sharp low-FPR event ranking (pA@5, pA@1, frozen ER), whereas unconstrained four-moment convolutions hold a modest continuous VUS-PR lead on prolonged SVDB arrhythmias. Practitioners should match the front-end to stream width and operating target rather than assuming one fixed feature set.
+\noindent\emph{Plateau and Ramp Blind Spots:} Trailing centering cancels constant shifts, creating two blind spots. First, after a $+8\sigma$ step at $t_0$, $\tilde{\mathbf{x}}_t$ resets at step 63 while the quantile window and $h = 64$ echo push scores to a peak around steps 60--67. Scores stay above cal0.005 for 111--123 steps for Incomp-Quantile (95--102 for raw models) before entering a permanent blind spot. Second, all six models scored 0.00 ER on GHL-dev4 because tank level ramps linearly ($+0.0020$/step) for over 1{,}000 steps before the danger label while 13 of 16 channels stay frozen. Centering and velocity balance cancel that ramp, holding peak anomaly scores to 0.53--3.32 RMS against cal0.005 cutoffs of 14.9--60.0 RMS from valve switching. Every model then spikes $3.1\times$--$5.2\times$ above cutoff within 10 steps of shutdown.
 
-\emph{Honest scope limits and blind spots.} Four limitations bound our claims. First, float64 trailing centering ($W_c = 64$) cancels benign level shifts identically, yet a purely flat step fault persisting beyond 64 steps without altering local variance fades after step 63. Second, the constant-channel step guard assumes zero-variance training channels stay constant during normal deployment; a benign maintenance toggle on an idle flag triggers an alarm. Third, all four GHL-dev4 streams score 0.00 event recall across all six models under static cal0.005 because their 0.18\% fault rate lies below the fixed 0.5\% tail; rare-fault streams need task-specific cutoffs. Fourth, Main-118 and Holdout-131 report frozen single-seed (seed 42) results across 249 streams, and Holdout-131 is 95.4\% two-channel ECG, so multi-seed testing on additional wide plants remains future work.
+\noindent\emph{Architectural and Evidence Boundaries:} Shear weights $\mathbf{W}_v, \mathbf{W}_t$ are not spectrally clamped during training, dense $\mathbf{Q}_0$ multiplications scale as $O(K_s^2)$ per step, and the constant-channel guard assumes interlocks never toggle in normal maintenance. Matched guarding, external baselines, and the explicit-Euler control resolved earlier confounds and retracted the SMAP mid-width artifact. Remaining limits are clear: Main-118 and Holdout-131 run one frozen seed, localization covers unseen runs of one 86-channel plant (with non-significant gains over flow-free residuals on $N = 51$), and 95.4\% of Holdout-131 is two-channel ECG trained per stream rather than zero-shot.

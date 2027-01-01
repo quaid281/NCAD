@@ -1,8 +1,8 @@
 \begin{table*}[!t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{1.5pt}
-\caption{Untouched Main-118 Benchmark ($n = 118$, Nine Datasets, Frozen Seed 42): (a) Overall, Macro9, and SPOT; (b) Width-Stratified Performance}
+\setlength{\tabcolsep}{1.3pt}
+\caption{Untouched Main-118 Benchmark ($n = 118$, Nine Datasets, Matched Guarding, Frozen Seed 42): (a) Overall, Macro9, and SPOT; (b) Width Strata}
 \label{tab:arch118}
 \begin{tabular*}{\textwidth}{
     @{\extracolsep{\fill}}
@@ -18,23 +18,24 @@
     S[table-format=1.4]
     S[table-format=1.4]
     S[table-format=1.4]
+    S[table-format=1.2]
     S[table-format=2.1]
     @{}
 }
 \toprule
-\multicolumn{13}{@{}l}{\textbf{(a) Overall Stream Mean ($n = 118$, cal0.005), Dataset-Balanced Macro9 Mean, and Static SPOT Summary}} \\
+\multicolumn{14}{@{}l}{\textbf{(a) Overall Stream Mean ($n = 118$, cal0.005), Dataset-Balanced Macro9 Mean, and Static SPOT Summary (Matched Guarding)}} \\
 \midrule
-& \multicolumn{7}{c}{\textbf{Overall Stream Mean (cal0.005)}} & \multicolumn{3}{c}{\textbf{Macro9 (cal0.005)}} & {\textbf{SPOT}} & {\textbf{Size}} \\
-\cmidrule(lr){2-8} \cmidrule(lr){9-11} \cmidrule(lr){12-12} \cmidrule(lr){13-13}
-\textbf{Model} & {\textbf{VUS-PR $\uparrow$}} & {\textbf{VUS-ROC $\uparrow$}} & {\textbf{pA@5 $\uparrow$}} & {\textbf{ER $\uparrow$}} & {\textbf{F1 $\uparrow$}} & {\textbf{hFPR}} & {\textbf{tFPR}} & {\textbf{VUS-PR}} & {\textbf{pA@5}} & {\textbf{F1}} & {\textbf{F1 $\uparrow$}} & {\textbf{Params (k)}} \\
+& \multicolumn{7}{c}{\textbf{Overall Stream Mean (cal0.005)}} & \multicolumn{3}{c}{\textbf{Macro9 (cal0.005)}} & \multicolumn{2}{c}{\textbf{SPOT}} & {\textbf{Size}} \\
+\cmidrule(lr){2-8} \cmidrule(lr){9-11} \cmidrule(lr){12-13} \cmidrule(lr){14-14}
+\textbf{Model} & {\textbf{VUS-PR}} & {\textbf{VUS-ROC}} & {\textbf{pA@5}} & {\textbf{ER}} & {\textbf{F1}} & {\textbf{hFPR}} & {\textbf{tFPR}} & {\textbf{VUS-PR}} & {\textbf{pA@5}} & {\textbf{F1}} & {\textbf{F1}} & {\textbf{hFPR}} & {\textbf{Par.}} \\
 \midrule
-NICE-Quantile & \bfseries 0.2863 & \bfseries 0.6988 & \bfseries 0.7618 & \bfseries 0.8007 & \bfseries 0.1927 & \bfseries 4.49 & \bfseries 14.69 & \underline{0.3010} & 0.7135 & \underline{0.1585} & \bfseries 0.1767 & 24.9 \\
-\textbf{Incomp-Quantile} & 0.2771 & 0.6924 & 0.7493 & 0.7717 & 0.1746 & 5.17 & \underline{15.65} & 0.2930 & \underline{0.7190} & 0.1533 & 0.1582 & 25.9 \\
-\textbf{Incomp-Raw} & 0.2759 & \underline{0.6935} & \underline{0.7547} & \underline{0.7860} & 0.1704 & \underline{5.03} & 15.72 & \bfseries 0.3260 & \bfseries 0.7515 & \bfseries 0.1622 & 0.1622 & 16.3 \\
+NICE-Quantile & 0.2853 & 0.6977 & \bfseries 0.7626 & \bfseries 0.8007 & \bfseries 0.1930 & \bfseries 4.47 & \bfseries 14.68 & \underline{0.3004} & 0.7141 & \underline{0.1587} & \underline{0.1773} & \bfseries 3.64 & 24.9 \\
+\textbf{Incomp-Quantile} & 0.2763 & 0.6938 & 0.7489 & 0.7691 & 0.1741 & 5.16 & \underline{15.63} & 0.2924 & \underline{0.7187} & 0.1529 & 0.1573 & \underline{4.49} & 25.9 \\
+\textbf{Incomp-Raw} & 0.2756 & 0.6935 & 0.7542 & \underline{0.7793} & 0.1705 & \underline{5.03} & 15.74 & \bfseries 0.3257 & \bfseries 0.7511 & \bfseries 0.1620 & 0.1622 & 4.51 & 16.3 \\
 \addlinespace[1.5pt]
-Free-Moment & \underline{0.2833} & 0.6927 & 0.7309 & 0.7772 & \underline{0.1799} & 8.16 & 15.99 & 0.2878 & 0.6877 & 0.1531 & \underline{0.1693} & 25.0 \\
-Free-Quantile & 0.2757 & 0.6766 & 0.6987 & 0.7467 & 0.1712 & 8.71 & 17.66 & 0.2845 & 0.6417 & 0.1424 & 0.1608 & 28.4 \\
-Res-Only & 0.2690 & 0.6779 & 0.7204 & 0.7548 & 0.1580 & 6.90 & 16.70 & 0.2848 & 0.6617 & 0.1412 & 0.1435 & 9.6 \\
+Free-Moment & \bfseries 0.2919 & \bfseries 0.7109 & \underline{0.7559} & 0.7686 & \underline{0.1925} & 8.22 & 17.30 & 0.2886 & 0.6940 & 0.1567 & \bfseries 0.1836 & 7.96 & 25.0 \\
+Free-Quantile & 0.2843 & 0.6941 & 0.7224 & 0.7591 & 0.1836 & 8.90 & 19.16 & 0.2853 & 0.6484 & 0.1451 & 0.1749 & 9.13 & 28.4 \\
+Res-Only & \underline{0.2865} & \underline{0.6993} & 0.7449 & 0.7514 & 0.1759 & 7.43 & 17.62 & 0.2913 & 0.6714 & 0.1475 & 0.1649 & 6.62 & 9.6 \\
 \bottomrule
 \end{tabular*}
 
@@ -58,21 +59,21 @@ Res-Only & 0.2690 & 0.6779 & 0.7204 & 0.7548 & 0.1580 & 6.90 & 16.70 & 0.2848 & 
     @{}
 }
 \toprule
-\multicolumn{13}{@{}l}{\textbf{(b) Channel-Width Stratified Breakdown on Main-118 (Frozen cal0.005)}} \\
+\multicolumn{13}{@{}l}{\textbf{(b) Channel-Width Stratified Breakdown on Main-118 (Matched Guarding, Frozen cal0.005)}} \\
 \midrule
 & \multicolumn{4}{c}{\textbf{Narrow: $K \le 10$ ($n = 16$)}} & \multicolumn{4}{c}{\textbf{Mid-Width: $11 \le K \le 35$ ($n = 71$)}} & \multicolumn{4}{c}{\textbf{Wide: $K \ge 36$ ($n = 31$)}} \\
 \cmidrule(lr){2-5} \cmidrule(lr){6-9} \cmidrule(lr){10-13}
 \textbf{Model} & {\textbf{VUS-PR}} & {\textbf{pA@5}} & {\textbf{F1}} & {\textbf{tFPR}} & {\textbf{VUS-PR}} & {\textbf{pA@5}} & {\textbf{F1}} & {\textbf{tFPR}} & {\textbf{VUS-PR}} & {\textbf{pA@5}} & {\textbf{F1}} & {\textbf{tFPR}} \\
 \midrule
-NICE-Quantile & 0.1803 & 0.6862 & \underline{0.1088} & \underline{13.46} & \bfseries 0.2694 & \bfseries 0.7807 & \bfseries 0.1784 & \bfseries 16.30 & 0.3764 & 0.7549 & 0.2661 & 11.64 \\
-\textbf{Incomp-Quantile} & 0.1685 & 0.6903 & 0.0932 & \bfseries 12.60 & \underline{0.2647} & \underline{0.7681} & \underline{0.1713} & \underline{17.99} & 0.3581 & 0.7347 & 0.2217 & 11.86 \\
-\textbf{Incomp-Raw} & \underline{0.2200} & \underline{0.7513} & 0.1017 & 14.51 & 0.2581 & 0.7656 & 0.1536 & 18.47 & 0.3439 & 0.7313 & 0.2420 & \underline{10.04} \\
+NICE-Quantile & 0.1803 & 0.6862 & \underline{0.1088} & 13.46 & \underline{0.2685} & \bfseries 0.7818 & \underline{0.1787} & \bfseries 16.33 & 0.3746 & 0.7555 & \underline{0.2667} & 11.55 \\
+\textbf{Incomp-Quantile} & 0.1685 & 0.6903 & 0.0932 & \underline{12.60} & 0.2640 & \underline{0.7674} & 0.1709 & \underline{17.98} & 0.3568 & 0.7349 & 0.2209 & 11.79 \\
+\textbf{Incomp-Raw} & \underline{0.2200} & \bfseries 0.7513 & 0.1017 & 14.51 & 0.2583 & 0.7658 & 0.1547 & 18.47 & 0.3422 & 0.7289 & 0.2398 & \underline{10.11} \\
 \addlinespace[1.5pt]
-Free-Moment & 0.2105 & 0.6947 & 0.0976 & 14.64 & 0.2567 & 0.7053 & 0.1586 & 18.71 & 0.3796 & \bfseries 0.8070 & 0.2684 & 10.46 \\
-Free-Quantile & 0.1794 & 0.6853 & 0.0997 & 16.82 & 0.2492 & 0.6805 & 0.1426 & 20.80 & \underline{0.3831} & 0.7468 & \bfseries 0.2711 & 10.88 \\
-Res-Only & \bfseries 0.2272 & \bfseries 0.7594 & \bfseries 0.1213 & 16.40 & 0.2262 & 0.6893 & 0.1175 & 20.01 & \bfseries 0.3874 & \underline{0.7727} & \underline{0.2685} & \bfseries 9.29 \\
+Free-Moment & 0.2107 & 0.6880 & 0.0969 & \bfseries 12.23 & \bfseries 0.2723 & 0.7501 & \bfseries 0.1804 & 21.40 & \underline{0.3758} & \bfseries 0.8019 & 0.2664 & 10.53 \\
+Free-Quantile & 0.1798 & 0.6786 & 0.0990 & 14.27 & 0.2668 & 0.7221 & 0.1663 & 23.89 & 0.3748 & 0.7444 & 0.2643 & 10.85 \\
+Res-Only & \bfseries 0.2275 & \underline{0.7394} & \bfseries 0.1205 & 14.26 & 0.2541 & 0.7262 & 0.1473 & 21.96 & \bfseries 0.3891 & \underline{0.7902} & \bfseries 0.2684 & \bfseries 9.41 \\
 \bottomrule
 \end{tabular*}
-\vspace{2pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (hFPR and tFPR in \%). Ranking/ER/F1 average $n = 117$ fault-bearing streams; hFPR/tFPR average all $n = 118$. Macro9 averages all nine datasets equally (SPOT Macro9 F1 is led by Incomp-Raw at 0.1921). Incomp-Raw leads GECCO (0.635 VUS-PR) and CreditCard (0.360); NICE-Quantile leads SMAP (0.334) and MSL (0.347); Res-Only leads SMD (0.434).}
+\par\vspace{2.5pt}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold}; second \underline{underlined} (hFPR/tFPR in \%; Par.\ in k). Ranking/ER/F1 average $n=117$ fault-bearing streams; FPR averages all $n=118$. Unguarded parity keeps the hFPR gap (flows 4.40\%--5.10\% vs.\ 7.33\%--8.83\%; SPOT 3.52\%--4.39\% vs.\ 6.46\%--9.04\%) and Macro9 top-three (Incomp-Raw 0.3222, NICE 0.3002, Incomp-Quantile 0.2902), lowering stream-mean VUS-PR by 0.007--0.014 on all models. Drift ratios vs.\ 0.5\% target: $8.9\times$--$10.3\times$ hold / $29.4\times$--$31.5\times$ test (flows) vs.\ $14.9\times$--$17.8\times$ / $34.6\times$--$38.3\times$ (unconstrained). Dataset VUS-PR leaders: Incomp-Raw GECCO (0.635) and CreditCard (0.360); NICE Exathlon (0.286) and MSL (0.346); Free-Moment SMAP (0.344); Res-Only SMD (0.427) and Daphnet (0.211).}
 \end{table*}
