@@ -2,7 +2,7 @@
 
 This guide documents exact data-split index ranges, versioned mTSBench-348 manifest reconciliation, upstream NASA preprocessing and class alignment, algebraic notes for Eqs. (6)--(7), synthetic probe and multi-regime switching specifications, all ablation/rate-cap/single-population configurations, pAUC/Early-64 integration audits, statistical Holm families, saved trajectory status, and CLI commands to reproduce all tables, figures, and unit tests in `paper/BTSP Inspired NN/NeuralBTSP.tex`.
 
-## 1. Environment & 14-Item Reproducibility Checklist Index
+## 1. Environment & 15-Item Reproducibility Checklist Index
 
 - Python 3.10, PyTorch 2.10 (CUDA 13.0), Numba 0.64, NumPy, SciPy, Pandas, Pytest.
 - Hardware reference: NVIDIA RTX 5090 (31.8 GB VRAM), Intel Core i9-14900KF (127.8 GB RAM).
@@ -23,6 +23,7 @@ This guide documents exact data-split index ranges, versioned mTSBench-348 manif
 | 12 | End-to-end reproduction & manuscript verification CLI commands | `scripts/run_*.py`, `scripts/build_and_verify_manuscript.py` | Sec. 8 |
 | 13 | Complete Experiment Provenance Manifest (Tables I--VI, Figs. 1--4), Bug-Fix Taxonomy & UnboundedLMS Distribution | `reports/btsp_experiment_provenance_manifest.json`, `reports/btsp_postfix_sync_summary.json`, `reports/btsp_postfix_fig_and_unbounded.json` | Sec. 9--10 |
 | 14 | Supporting Follow-Up Audits: Variance-Damped Cauchy Score, `DiagWeighted_L2` Middle Ablation, Matched HAI 22.04 Controls, 249-Stream Scale, & `BinPCA` | `reports/diag_l2_control_{p35,hai}.json`, `reports/cauchynll_scale_{main118,te131}.json`, `reports/ablation_binary_compress_{smap_msl,hai,cicids}.json` | Sec. 11 |
+| 15 | Real Recurring-Regime 23-Episode Roster, Active Parameter Breakdown, `w/o asinh` & `w/o Eligibility Traces` Retraining Provenance, & SMAP/MSL Floor Sensitivity | `scripts/tnnls_r10_review/eval_{real_recurring_regimes,missing_ablations}.py`, `reports/tnnls_r10_{real_recurring_regimes,missing_ablations}.{csv,json}` | Sec. 12 |
 
 ## 2. Versioned mTSBench-348 Manifest, Upstream Preprocessing & Class Alignment
 
@@ -382,7 +383,7 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 | Telemetry-only scoring, CA-NeuralBTSP `pAUC@5%` | `0.890` on the nine strong streams; `0.893` across all 15 |
 | BinPCA, CA-NeuralBTSP, four failing contextual streams | `pAUC@5%` rises to `0.665` |
 | BinPCA and Cauchy, CICIDS, CA-NeuralBTSP | `pAUC@5%` `0.201` (default filter, raw channels), `0.206` (BinPCA alone), `0.257` (Cauchy alone), `0.278` (both), chance `0.265`; BinPCA lowers `pAUC@1%` under either score (`0.093` to `0.061`, `0.129` to `0.078`) |
-| Eligibility traces | No single-part ablation was run; Delta-Rule Control removes traces, gating, and competition together. |
+| Eligibility traces | Superseded by single-part ablation `CA_NoElig` (`\lambda_e = 0`, Table IV and Sec. 12.3): Pooled-35 `pAUC@5%` `0.890` vs. `0.889` (`p_raw = 0.065`), `0.99%` Test FPR, `5,529` active trained parameters. |
 | Holm family sizes | four tests in Table II, seven or 14 in Table III, nine in Table IV, two to 13 in follow-ups |
 
 ## 7. Submission & Companion-Manuscript Disclosure Checklist
@@ -457,7 +458,11 @@ python scripts/run_binary_channel_ablation.py nasa
 python scripts/run_binary_channel_ablation.py hai
 python scripts/run_binary_channel_ablation.py cicids
 
-# 14. Compile NeuralBTSP.tex and run full IEEE TNNLS quality gates (<=13 pages, 0 Overfull hbox, 0 AI/readability warnings, 0 undefined acronyms)
+# 14. Missing single-part ablations (w/o eligibility traces, w/o asinh) & 23-episode real recurring-regime audit
+python scripts/tnnls_r10_review/eval_missing_ablations.py
+python scripts/tnnls_r10_review/eval_real_recurring_regimes.py
+
+# 15. Compile NeuralBTSP.tex and run full IEEE TNNLS quality gates (<=13 pages, 0 Overfull hbox, 0 AI/readability warnings, 0 undefined acronyms)
 python scripts/build_and_verify_manuscript.py --paper-dir "paper/BTSP Inspired NN" --enforce-page-limit
 python .agents/skills/beautiful-research-tables/scripts/audit_latex_tables.py "paper/BTSP Inspired NN" --strict
 ```
@@ -672,3 +677,79 @@ Evaluating all five adaptive predictors under identical `Resolvent_L2`, `DiagWei
 | CICIDS (`n=6`) | Delta-Rule Control | `CoordDamp_CauchyNLL` | `Raw` / `BinPCA_All01` | 72 / 59 | 0.2605 / 0.2956 | 0.1157 / 0.1138 | 0.1685 / 0.2235 | 0.100 / 0.119 | 0.004 / 0.004 | 0.52 / 0.53 |
 | CICIDS (`n=6`) | Online LOO NLMS | `Resolvent_L2` | `Raw` / `BinPCA_All01` | 72 / 59 | 0.2415 / 0.2592 | 0.0795 / 0.0855 | 0.1691 / 0.1867 | 0.050 / 0.058 | 0.007 / 0.006 | 0.43 / 0.39 |
 | CICIDS (`n=6`) | Online LOO NLMS | `CoordDamp_CauchyNLL` | `Raw` / `BinPCA_All01` | 72 / 59 | 0.2862 / 0.2992 | 0.1636 / 0.1668 | 0.2124 / 0.2241 | 0.100 / 0.096 | 0.010 / 0.010 | 0.36 / 0.34 |
+
+## 12. Real-World Recurring-Regime 23-Episode Roster & Third-Pass Audit Provenance
+
+### 12.1 Complete 23-Episode Real-World Recurring-Regime Roster (`scripts/tnnls_r10_review/eval_real_recurring_regimes.py`)
+
+- **Saved artifacts:** `reports/tnnls_r10_real_recurring_regimes.csv` (`483` rows = `23` episodes $\times$ `3` seeds `{42, 123, 456}` $\times$ `7` models) and `reports/tnnls_r10_real_recurring_regimes.json` (manifest, summaries, paired Wilcoxon tests, and causality audit `max_prefix_diff = 0.0`).
+- **Exact 14-file reconciliation across both tracks (`12 + 11 - 9 = 14` distinct source files):**
+  - *Track 1 (`native_continuous`, 12 episodes, 12 unique files):* `4` HAI (`train1,2,3,5`), `5` SMD (`machine-1-8, 2-2, 2-4, 2-5, 3-10`), `1` Daphnet (`S05R02E0_test`), `1` OPPORTUNITY (`S1-ADL2_test`), `1` GECCO (`water_quality_train`).
+  - *Track 2 (`real_block_spliced`, 11 episodes, 11 unique files):* `7` non-HAI excursions from Track 1 (`4` SMD dropping `m2-2` whose return drifts to `shift_raw_ret = 3.42 > shift_raw_b = 2.63`, plus Daphnet, OPPORTUNITY, GECCO) trimming the opening `150`-step gradual return ramp (`[r0:r0+150)`) plus `4` HAI hardware PLC Auto/Manual runs (`train2,3,4,6`).
+  - *Shared files (`9`):* `7` non-HAI files (identical `X_tr..B` spans) plus `2` HAI files (`train2.csv`, `train3.csv`) drawn from completely disjoint timestamp spans (`train2`: `[166730:171206)` vs. `[22215:28265)`; `train3`: `[28800:33511)` vs. `[58190:64240)`). Track-1-only (`3`): `HAI train1.csv, train5.csv`, `SMD machine-2-2_train.csv`. Track-2-only (`2`): `HAI train4.csv, train6.csv`.
+- **Regime selection & diagnostic disclosures:**
+  - All `23` index tuples are hardcoded in `build_episode_roster()` (`L109--145`), strictly verified zero-anomaly (`_verify_zero_anomalies`) and sample-disjoint with `ISO_GAP = 64` steps between `X_tr`, `X_sel`, `X_q`, `X_cal`, and `A0` (`build_episode_blocks`, `L210--285`).
+  - *Track 1 (no mode labels):* `HAI P2_ManualGO == 0` throughout all four Track 1 HAI spans, and mTSBench CSVs for SMD, Daphnet, OPPORTUNITY, and GECCO contain only numeric sensors plus `timestamp`/`is_anomaly`. Regimes are verified model-blind by a frozen Leave-One-Out Ridge cross-sensor criterion (`_loo_ridge_diagnostics`, $\alpha = 10^{-2}$, $\tau_{99.5}$ on `X_cal`: `ridge_fpr_b = 0.227--0.964` dropping to `ridge_fpr_ret100 = 0.000--0.390`) and active-channel standardized shift (`shift_raw_b = 1.38--13.02`, `shift_asinh_b = 0.74--1.79`).
+  - *Track 2 HAI pre-Manual `Ret-A` disclosure & `train2` LOO-Ridge note:* The four HAI switches are grounded in hardware PLC Auto/Manual flags (`P2_AutoGO`, `P2_ManualGO`, `P2_MASW`, `P2_ATSW_Lamp`, `P2_MASW_Lamp`), with `B` (`1,200` steps) starting at the exact Auto$\to$Manual flip (`shift_raw_b = 106.72--198.01`, `Frozen_Ref B_FPR = 100.0%`). Because HAI Manual runs last `6,849--7,445` s (~2 h), `Ret-A` (`1,000` steps) is not taken post-Manual; it is a strictly disjoint unused Auto block *immediately preceding* the Manual flip (`[b0+64 : b_blk0)`), separated from `A0` by a `64`-step gap and spliced after `B` in `[A0 | B | Ret-A]`. On `HAI_spl_train2_AM`, `ridge_fpr_b = 0.000` solely because a calibration spike lifted LOO-Ridge $\tau_{99.5} = 24.25 > \max_B 23.33$, while `shift_raw_b = 169.58` and `Frozen_Ref B_FPR = 100.0%`.
+
+| Track | Dataset | Recording / Stream ID (`source_file`, $K$) | Selection Criterion | Calibration Interval (`X_tr` / `X_cal`) | Regime A/B/A Boundaries (Eval Interval) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Track 1 (Native) | HAI 22.04 | `HAI_nat_train1` (`train1.csv`, $K=86$) | LOO-Ridge + raw shift (`ridgeB=0.954`, `R100=0.200`, `rawB=1.88`) | `tr=[48000:49141)` / `cal=[49893:50431)` | `A0=[50495:50800)`, `B=[50800:53000)`, `RetA=[53000:54000)` |
+| Track 1 (Native) | HAI 22.04 | `HAI_nat_train2` (`train2.csv`, $K=86$) | LOO-Ridge + raw shift (`ridgeB=0.548`, `R100=0.000`, `rawB=3.90`) | `tr=[166730:167752)` / `cal=[168504:168985)` | `A0=[169049:169330)`, `B=[169330:170206)`, `RetA=[170206:171206)` |
+| Track 1 (Native) | HAI 22.04 | `HAI_nat_train3` (`train3.csv`, $K=86$) | LOO-Ridge + raw shift (`ridgeB=0.585`, `R100=0.030`, `rawB=1.38`) | `tr=[28800:30203)` / `cal=[30955:31616)` | `A0=[31680:32000)`, `B=[32000:32511)`, `RetA=[32511:33511)` |
+| Track 1 (Native) | HAI 22.04 | `HAI_nat_train5` (`train5.csv`, $K=86$) | LOO-Ridge + raw shift (`ridgeB=0.227`, `R100=0.010`, `rawB=4.94`) | `tr=[106800:107881)` / `cal=[108633:109143)` | `A0=[109207:109500)`, `B=[109500:109980)`, `RetA=[109980:110980)` |
+| Track 1 (Native) | SMD | `SMD_nat_m1_8` (`machine-1-8_train.csv`, $K=38$) | LOO-Ridge + raw shift (`ridgeB=0.956`, `R100=0.000`, `rawB=1.97`) | `tr=[500:1357)` / `cal=[2087:2491)` | `A0=[2555:2800)`, `B=[2800:3166)`, `RetA=[3166:4166)` |
+| Track 1 (Native) | SMD | `SMD_nat_m2_2` (`machine-2-2_train.csv`, $K=38$) | LOO-Ridge + raw shift (`ridgeB=0.740`, `R100=0.020`, `rawB=2.63`) | `tr=[2000:2731)` / `cal=[3383:3727)` | `A0=[3791:4000)`, `B=[4000:5137)`, `RetA=[5137:6137)` |
+| Track 1 (Native) | SMD | `SMD_nat_m2_4` (`machine-2-4_train.csv`, $K=38$) | LOO-Ridge + raw shift (`ridgeB=0.778`, `R100=0.000`, `rawB=1.53`) | `tr=[16500:17293)` / `cal=[17985:18359)` | `A0=[18423:18650)`, `B=[18650:18988)`, `RetA=[18988:19988)` |
+| Track 1 (Native) | SMD | `SMD_nat_m2_5` (`machine-2-5_train.csv`, $K=38$) | LOO-Ridge + raw shift (`ridgeB=0.855`, `R100=0.390`, `rawB=1.92`) | `tr=[500:1357)` / `cal=[2087:2491)` | `A0=[2555:2800)`, `B=[2800:3104)`, `RetA=[3104:4104)` |
+| Track 1 (Native) | SMD | `SMD_nat_m3_10` (`machine-3-10_train.csv`, $K=38$) | LOO-Ridge + raw shift (`ridgeB=0.964`, `R100=0.010`, `rawB=13.02`) | `tr=[16000:16731)` / `cal=[17383:17727)` | `A0=[17791:18000)`, `B=[18000:18978)`, `RetA=[18978:19978)` |
+| Track 1 (Native) | Daphnet | `Daph_nat_S05R02E0` (`S05R02E0_test.csv`, $y=0$, $K=9$) | LOO-Ridge + raw shift (`ridgeB=0.825`, `R100=0.050`, `rawB=4.83`) | `tr=[22632:23363)` / `cal=[24015:24359)` | `A0=[24423:24632)`, `B=[24632:24884)`, `RetA=[24884:25884)` |
+| Track 1 (Native) | OPPORTUNITY | `OPP_nat_S1_ADL2` (`S1-ADL2_test.csv`, $y=0$, $K=32$) | LOO-Ridge + raw shift (`ridgeB=0.562`, `R100=0.000`, `rawB=2.97`) | `tr=[13000:13731)` / `cal=[14383:14727)` | `A0=[14791:15000)`, `B=[15000:15607)`, `RetA=[15607:16607)` |
+| Track 1 (Native) | GECCO | `GECCO_nat_train` (`water_quality_train.csv`, $K=9$) | LOO-Ridge + raw shift (`ridgeB=0.392`, `R100=0.270`, `rawB=1.44`) | `tr=[19000:19752)` / `cal=[20416:20771)` | `A0=[20835:21050)`, `B=[21050:21405)`, `RetA=[21405:22405)` |
+| Track 2 (Spliced) | HAI 22.04 | `HAI_spl_train2_AM` (`train2.csv`, $K=86$) | PLC `P2_AutoGO`/`P2_ManualGO` flip @ `27065` (`rawB=169.58`, pre-B Auto `RetA`) | `tr=[22215:24015)` / `cal=[24767:25617)` | `A0=[25681:26001)`, `B=[27065:28265)`, `RetA=[26065:27065)` |
+| Track 2 (Spliced) | HAI 22.04 | `HAI_spl_train3_AM` (`train3.csv`, $K=86$) | PLC `P2_AutoGO`/`P2_ManualGO` flip @ `63040` (`ridgeB=1.000`, `rawB=177.21`, pre-B Auto `RetA`) | `tr=[58190:59990)` / `cal=[60742:61592)` | `A0=[61656:61976)`, `B=[63040:64240)`, `RetA=[62040:63040)` |
+| Track 2 (Spliced) | HAI 22.04 | `HAI_spl_train4_AM` (`train4.csv`, $K=86$) | PLC `P2_AutoGO`/`P2_ManualGO` flip @ `5785` (`ridgeB=0.939`, `rawB=106.72`, pre-B Auto `RetA`) | `tr=[935:2735)` / `cal=[3487:4337)` | `A0=[4401:4721)`, `B=[5785:6985)`, `RetA=[4785:5785)` |
+| Track 2 (Spliced) | HAI 22.04 | `HAI_spl_train6_AM` (`train6.csv`, $K=86$) | PLC `P2_AutoGO`/`P2_ManualGO` flip @ `23433` (`ridgeB=0.999`, `rawB=198.01`, pre-B Auto `RetA`) | `tr=[18583:20383)` / `cal=[21135:21985)` | `A0=[22049:22369)`, `B=[23433:24633)`, `RetA=[22433:23433)` |
+| Track 2 (Spliced) | SMD | `SMD_spl_m1_8` (`machine-1-8_train.csv`, $K=38$) | Same A/B as Track 1; drop 150-step ramp `[3166:3316)` (`ridgeB=0.956`, `R100=0.000`) | `tr=[500:1357)` / `cal=[2087:2491)` | `A0=[2555:2800)`, `B=[2800:3166)`, `RetA=[3316:4166)` |
+| Track 2 (Spliced) | SMD | `SMD_spl_m2_4` (`machine-2-4_train.csv`, $K=38$) | Same A/B as Track 1; drop 150-step ramp `[18988:19138)` (`ridgeB=0.778`, `R100=0.000`) | `tr=[16500:17293)` / `cal=[17985:18359)` | `A0=[18423:18650)`, `B=[18650:18988)`, `RetA=[19138:19988)` |
+| Track 2 (Spliced) | SMD | `SMD_spl_m2_5` (`machine-2-5_train.csv`, $K=38$) | Same A/B as Track 1; drop 150-step ramp `[3104:3254)` (`ridgeB=0.855`, `R100=0.000`) | `tr=[500:1357)` / `cal=[2087:2491)` | `A0=[2555:2800)`, `B=[2800:3104)`, `RetA=[3254:4104)` |
+| Track 2 (Spliced) | SMD | `SMD_spl_m3_10` (`machine-3-10_train.csv`, $K=38$) | Same A/B as Track 1; drop 150-step ramp `[18978:19128)` (`ridgeB=0.964`, `R100=0.000`) | `tr=[16000:16731)` / `cal=[17383:17727)` | `A0=[17791:18000)`, `B=[18000:18978)`, `RetA=[19128:19978)` |
+| Track 2 (Spliced) | Daphnet | `Daph_spl_S05R02E0` (`S05R02E0_test.csv`, $y=0$, $K=9$) | Same A/B as Track 1; drop 150-step ramp `[24884:25034)` (`ridgeB=0.825`, `R100=0.030`) | `tr=[22632:23363)` / `cal=[24015:24359)` | `A0=[24423:24632)`, `B=[24632:24884)`, `RetA=[25034:25884)` |
+| Track 2 (Spliced) | OPPORTUNITY | `OPP_spl_S1_ADL2` (`S1-ADL2_test.csv`, $y=0$, $K=32$) | Same A/B as Track 1; drop 150-step ramp `[15607:15757)` (`ridgeB=0.562`, `R100=0.000`) | `tr=[13000:13731)` / `cal=[14383:14727)` | `A0=[14791:15000)`, `B=[15000:15607)`, `RetA=[15757:16607)` |
+| Track 2 (Spliced) | GECCO | `GECCO_spl_train` (`water_quality_train.csv`, $K=9$) | Same A/B as Track 1; drop 150-step ramp `[21405:21555)` (`ridgeB=0.392`, `R100=0.010`) | `tr=[19000:19752)` / `cal=[20416:20771)` | `A0=[20835:21050)`, `B=[21050:21405)`, `RetA=[21555:22405)` |
+
+*(Note: All intervals are 0-indexed half-open `[start:end)`. Full `X_sel` and `X_q` intervals sit chronologically between `X_tr` and `X_cal` with exact `64`-step isolation gaps on all 23 episodes, deterministically computed by `build_episode_blocks` in `eval_real_recurring_regimes.py:210--250`.)*
+
+### 12.2 Active Parameter Count Breakdown & Pooled-35 Table IV Mean Reconciliation
+
+In both `TwoPopNeuralBTSPModel` (`src/models/neural_btsp.py:492--497`) and `CellAutonomousNeuralBTSPModel` (`src/models/ca_neural_btsp.py:263--268`), `logit_lam_d` has shape `(K,)` (sensor-specific), `logit_lam_e` has shape `(24,)` = `(d_ca3,)` (feature-specific), and `logit_lam_p` and `raw_rho` are shared scalars `()`. Only `raw_eta` ($\eta \to \eta_k$) and `raw_theta` ($\theta_{\mathrm{plat}} \to \alpha_{\theta,k}$) expand from `()` to `(K,)`, explaining the exact $+2(K - 1)$ active parameter difference (`14,356` vs. `14,526` at $K = 86$; `6,388` vs. `6,462` at $K = 38$). Because `CellAutonomousNeuralBTSPModel` wraps `self.backbone = TwoPopNeuralBTSPModel(...)`, naive `sum(p.numel() for p in ca.parameters())` includes $K + 28$ unused frozen `backbone.*` Phase-2 scalars (`14,640` at $K = 86$); `ca.param_count()` (`ca_neural_btsp.py:276--279`) and all benchmark tables report active parameters only.
+
+| Component ($d_{\mathrm{node}} = 16, d_{\mathrm{ca3}} = 24, K \ge 2$) | NeuralBTSP shape (numel at $K=86$ / $38$) | CA-NeuralBTSP active shape (numel) | Active Diff |
+| :--- | :--- | :--- | :---: |
+| Phase-1 backbone (`ch_emb`, `mix_w`, `node_mlp`, `ca3_mlp`, `w_base`, `b_base`) | $K^2 + 41K + 3{,}320$ (`14,242` / `6,322`) | identical (`backbone.*`) | `0` |
+| `logit_lam_d` ($\lambda_{d,k}$) | `(K,)` (`86` / `38`) | `(K,)` (`86` / `38`) | `0` |
+| `logit_lam_p` ($\lambda_p$) | `()` (`1` / `1`) | `()` (`1` / `1`) | `0` |
+| `logit_lam_e` ($\boldsymbol{\lambda}_e$) | `(24,)` (`24` / `24`) | `(24,)` (`24` / `24`) | `0` |
+| `raw_eta` ($\eta / \eta_k$) | `()` (`1` / `1`) | `(K,)` (`86` / `38`) | `+(K-1)` (`+85` / `+37`) |
+| `raw_theta` ($\theta_{\mathrm{plat}} / \alpha_{\theta,k}$) | `()` (`1` / `1`) | `(K,)` (`86` / `38`) | `+(K-1)` (`+85` / `+37`) |
+| `raw_rho` ($\rho$) | `()` (`1` / `1`) | `()` (`1` / `1`) | `0` |
+| **Active Total** | $K^2 + 42K + 3{,}348$ (**`14,356`** / **`6,388`**) | $K^2 + 44K + 3{,}346$ (**`14,526`** / **`6,462`**) | **`+2(K-1)` (`+170` / `+74`)** |
+
+- **Table IV Pooled-35 stream-averaged `Params`:** Across the 35 Pooled-35 streams ($K \in [9, 38]$, $\bar{K} = 1014/35 = 28.9714$, $\overline{K^2} = 32634/35 = 932.4$), stream-averaged active counts are $932.4 + 42\bar{K} + 3{,}348 = 5{,}497.20 \to 5{,}497$ (`NeuralBTSP`), $932.4 + 44\bar{K} + 3{,}346 = 5{,}553.14 \to 5{,}553$ (`CA-NeuralBTSP`), and $5{,}553.14 - 24 = 5{,}529.14 \to 5{,}529$ (`w/o Eligibility Traces`, excluding `logit_lam_e` from active trained parameters).
+
+### 12.3 `w/o asinh` & `w/o Eligibility Traces` Retraining Provenance (`scripts/tnnls_r10_review/eval_missing_ablations.py`)
+
+- **Saved artifacts:** `reports/tnnls_r10_missing_ablations.csv` (`315` rows = `35` streams $\times$ `3` seeds $\times$ `3` arms) and `reports/tnnls_r10_missing_ablations.json` (`CA_Canonical` bit-matches `btsp_postfix_table4_hsig.csv` `CA_Full` to $\le 8.9 \times 10^{-16}$ across all 105 runs).
+- **`w/o asinh (Linear z-Score)` (`CA_NoAsinh`):** Retrained **100% from scratch across every stage** (zero `asinh` checkpoint reuse): fresh `_LinearZScoreBackbone` (`y_ec3 = x_seq`, identical `1e-4` std floor) trains Phase 1 for `30` epochs (`p1_val_mse` differs from `CA_Canonical` on `105/105` runs, median `0.324` vs. `0.114`), re-encodes all five blocks and $\sigma_{\mathrm{nom}}$, retrains Phase-2 BPTT (`45` epochs), and refits $\mathbf{W}_d$ and $\tau_{99.5}$ from scratch.
+- **`w/o Eligibility Traces (\lambda_e = 0)` (`CA_NoElig`):** Shares the frozen `asinh` Phase-1 checkpoint with `CA_Canonical` (`max |p1_val_mse diff| == 0.0` across all 105 runs), retrains Phase-2 BPTT with `lam_e` clamped to `0.0` (`logit_lam_e` omitted from trained parameters, yielding `5,529` active params), and refits $\mathbf{W}_d$ and $\tau_{99.5}$.
+- **Complete 19-row Table IV Phase-1 audit:** Four rows retrain Phase 1 from scratch (`Linear Peer Encoder`, `w/o Peer-Only Mask`, `CA w/o Peer-Only Mask`, and `w/o asinh`); the remaining 15 rows share the canonical frozen `asinh` Phase-1 checkpoints.
+
+### 12.4 SMAP/MSL Upstream Scaling Sensitivity Across Preprocessing Floors (`0.01` vs. `10^{-4}`)
+
+The `15` affected point-fault streams reflect the conservative Stage-1 static floor (`0.01`). Under the implemented two-stage online pipeline (`a_1 * a_2 = max(sd_tail_raw, 1e-4 * a_1)`), Stage 2 algebraically cancels Stage 1's `0.01` floor on all five low-variance non-constant streams (`MSL:P-14`, `SMAP:D-5, E-6, D-4, G-4`), so only the `10` constant streams trigger Stage-2 clamping (`11` under a single-stage raw `10^{-4}` floor including `MSL:P-14`). Zero of `15` contextual (`min sd_fit = 0.1436`) and zero of `2` mixed (`min sd_fit = 0.1737`) streams hit either floor.
+
+| Floor Criterion (Channel 0) | Point (`n=36`) | Contextual (`n=15`) | Mixed (`n=2`) | Unaffected (`n_pt / n_all`) | CA-Resolvent PT `pAUC@5%` (FPR) | CA-Resolvent ALL `pAUC@5%` (FPR) | FCF PT `pAUC@5%` (FPR) | FCF ALL `pAUC@5%` (FPR) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Static Stage-1 (`sd_fit < 0.01`) | 15 (10 const + 5 low-var) | 0 | 0 | `21 / 38` | `0.953` (`0.52%`) | `0.884` (`0.94%`) | `0.951` (`1.12%`) | `0.910` (`1.29%`) |
+| Single-stage online (`raw sd_fit < 1e-4`) | 11 (10 const + `MSL:P-14`) | 0 | 0 | `25 / 42` | `0.958` (`4.31%`) | `0.893` (`3.15%`) | `0.936` (`3.79%`) | `0.905` (`2.86%`) |
+| Implemented Stage-2 (`sd2 < 1e-4`) | 10 (10 const only) | 0 | 0 | `26 / 43` | `0.957` (`4.20%`) | `0.894` (`3.11%`) | `0.938` (`4.04%`) | `0.907` (`3.04%`) |

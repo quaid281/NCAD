@@ -31,9 +31,9 @@ Peer features form in three steps. A shared two-layer multilayer perceptron (MLP
 
 \noindent\emph{Frozen and Online Predictors:} Keeping two predictors allows adaptation without overwriting healthy behavior, an engineering choice that BTSP does not supply. The frozen predictor outputs $\hat{y}_{t,k}^{\mathrm{base}} = \langle \mathbf{w}_{\mathrm{base},k}, \boldsymbol{\phi}_{t,k} \rangle + b_{\mathrm{base},k}$ and leaves the frozen residual $d_{t,k}^{\mathrm{st}} = y_{t,k} - \hat{y}_{t,k}^{\mathrm{base}}$. The online predictor adds a correction from fast weights $(\mathbf{W}_{\mathrm{btsp}}(t), \mathbf{b}_{\mathrm{btsp}}(t))$, which start at zero. This online correction $\Delta y_{t,k}^{\mathrm{pl}} = \langle \mathbf{w}_{\mathrm{btsp},k}(t), \boldsymbol{\phi}_{t,k} \rangle + b_{\mathrm{btsp},k}(t)$ leaves the online residual $d_{t,k}^{\mathrm{pl}} = d_{t,k}^{\mathrm{st}} - \Delta y_{t,k}^{\mathrm{pl}}$.
 
-\noindent\emph{Predictor Competition:} A smooth competition weight $\gamma_t = \sigma\bigl(6(\|\mathbf{d}_t^{\mathrm{st}}\|_2^2 - \|\mathbf{d}_t^{\mathrm{pl}}\|_2^2)\bigr)$ favors the lower squared error, giving the blended residual $\mathbf{d}_t^{\mathrm{eff}} = (1 - \gamma_t)\mathbf{d}_t^{\mathrm{st}} + \gamma_t \mathbf{d}_t^{\mathrm{pl}}$. When a healthy regime returns, the frozen residual shrinks and $\gamma_t$ falls, so the frozen predictor takes over without relearning.
+\noindent\emph{Predictor Competition:} A smooth competition weight $\gamma_t = \sigma\bigl(6(\|\mathbf{d}_t^{\mathrm{st}}\|_2^2 - \|\mathbf{d}_t^{\mathrm{pl}}\|_2^2)\bigr)$ favors the lower squared error, giving the blended residual $\mathbf{d}_t^{\mathrm{eff}} = (1 - \gamma_t)\mathbf{d}_t^{\mathrm{st}} + \gamma_t \mathbf{d}_t^{\mathrm{pl}}$. When a healthy regime returns, the frozen residual shrinks and $\gamma_t$ falls, so the frozen predictor takes over at once.
 
-\noindent\emph{Slow-Error Gate:} Learning should follow lasting change, not single spikes. Three EMA traces with learned decays $\lambda_d, \lambda_e, \lambda_p \in (0, 1)$ supply that memory. Slow error $\mathbf{V}_d(t)$ averages the blended residual. Eligibility $\mathbf{e}_t$ tracks recently active peer features, as BTSP does for recent inputs, and $\mathbf{q}_t$ holds the gated error for learning:
+\noindent\emph{Slow-Error Gate:} Learning should follow lasting change, not single spikes. Three EMA traces supply that memory via learned decays: sensor-specific $\lambda_{d,k} \in (0, 1)$, feature-specific $\boldsymbol{\lambda}_e \in (0, 1)^{d_{\mathrm{ca3}}}$, and shared $\lambda_p \in (0, 1)$. Slow error $\mathbf{V}_d(t)$ averages the blended residual. Eligibility $\mathbf{e}_t$ tracks recently active peer features, as BTSP does for recent inputs, and $\mathbf{q}_t$ holds the gated error for learning:
 \begin{equation}
 \begin{aligned}
 V_{d,k}(t) &= \lambda_{d,k} V_{d,k}(t-1) + (1 - \lambda_{d,k}) d_{t,k}^{\mathrm{eff}}, \\
@@ -41,7 +41,7 @@ V_{d,k}(t) &= \lambda_{d,k} V_{d,k}(t-1) + (1 - \lambda_{d,k}) d_{t,k}^{\mathrm{
 \end{aligned}
 \label{eq:vd_elig}
 \end{equation}
-Here $\lambda_{d,k}$ is shared ($\lambda_d$) in NeuralBTSP and sensor-specific in CA-NeuralBTSP. The gate opens smoothly as the RMS of the slow error approaches and exceeds a learned threshold $\theta_{\mathrm{plat}} > 0$. It acts as BTSP's plateau potential does \cite{bittner2017behavioral}, but waits for lasting error. It scales how much of the online residual enters $\mathbf{q}_t$. In all BTSP variants, updates begin after five initialization steps:
+Both NeuralBTSP and CA-NeuralBTSP share this decay structure ($K$ scalars for $\lambda_{d,k}$, $d_{\mathrm{ca3}}$ for $\boldsymbol{\lambda}_e$, scalar $\lambda_p$) plus scalar leak $\rho$ in~\eqref{eq:milstein_update}. The gate opens smoothly as the RMS of the slow error approaches and exceeds a learned threshold $\theta_{\mathrm{plat}} > 0$. It acts as BTSP's plateau potential does \cite{bittner2017behavioral}, but waits for lasting error. It scales how much of the online residual enters $\mathbf{q}_t$. In all BTSP variants, updates begin after five initialization steps:
 \begin{equation}
 \begin{aligned}
 g_{\mathrm{plat}}(t) &= \sigma\!\left(4\Bigl(\sqrt{\tfrac{1}{K}\|\mathbf{V}_d(t)\|_2^2 + 10^{-6}} - \theta_{\mathrm{plat}}\Bigr)\right), \\
@@ -63,7 +63,7 @@ g_{\mathrm{plat}}(t) &= \sigma\!\left(4\Bigl(\sqrt{\tfrac{1}{K}\|\mathbf{V}_d(t)
 \end{equation}
 The rectified linear unit (ReLU) selects the upward or downward step. The learning rate $\eta = 0.95\,\sigma(\alpha_\eta) \in (0, 0.95)$ starts at 0.08, the leak is $\rho = 0.02\,\sigma(\alpha_\rho) \in (0, 0.02)$, and the cap is $W_{\max} = 2.5$. Biases use the same rule with drive $\eta\, q_{t,k}/(1 + \|\mathbf{e}_{t,k}\|_2^2)$. In CA1 recordings, current weight sets the sign \cite{milstein2021bidirectional}; here gated error does.
 
-\noindent\emph{Cell-Autonomous Extension (CA-NeuralBTSP):} When sensors differ widely in noise level, one global threshold can suppress learning on low-noise sensors. For only $2(K - 1)$ extra scalar parameters, CA-NeuralBTSP gives each sensor its own version of three controls (Fig.~\ref{fig:neural_btsp_arch}(b)):
+\noindent\emph{Cell-Autonomous Extension (CA-NeuralBTSP):} When sensors differ widely in noise level, one global threshold can suppress learning on low-noise sensors. Expanding only $\eta \to \eta_k$ and $\theta_{\mathrm{plat}} \to \alpha_{\theta,k}$ adds $2(K - 1)$ active parameters to set three controls per sensor (Fig.~\ref{fig:neural_btsp_arch}(b)):
 \begin{enumerate}[label=(\arabic*), leftmargin=*, nosep, itemsep=0pt]
     \item \emph{Competition:} each sensor blends the two predictors independently, with $\gamma_{t,k} = \sigma\bigl(6((d_{t,k}^{\mathrm{st}})^2 - (d_{t,k}^{\mathrm{pl}})^2)\bigr)$.
     \item \emph{Threshold:} each threshold scales with that sensor's healthy error, $\theta_k = \operatorname{softplus}(\alpha_{\theta,k})\,\sigma_{\mathrm{nom},k}$, where $\sigma_{\mathrm{nom},k} = \sqrt{\operatorname{MSE}_{\mathrm{sel},k} + 10^{-4}}$ is its floored validation RMS. Equation~\eqref{eq:plateau_gate} then compares $\sqrt{V_{d,k}(t)^2 + 10^{-6}}$ with $\theta_k$.
@@ -87,7 +87,7 @@ Here $w_0$ skips the first steps of each episode, $\mathrm{sg}$ stops gradients,
 \end{equation}
 with $\delta = \max\bigl(0.02,\, 0.05(\operatorname{median}_i \lambda_i + 10^{-4})\bigr)$ and gain $f(\lambda) = \sqrt{\lambda}/(\lambda + \delta)$. The score $s_t = \|(\mathbf{d}_t^{\mathrm{eff}} - \boldsymbol{\mu}_d)\mathbf{W}_d\|_2$ is compared against $\tau_{99.5}$ (Algorithm~\ref{alg:neural_btsp}).
 
-Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) amplifies low-variance directions, whereas the resolvent gain peaks at $\lambda = \delta$ and falls smoothly to zero along tiny eigenvalues. This strongly damps constant sensors, which appear in 76 of 118 streams in our primary benchmark (Main-118, Section~\ref{subsec:exp_datasets}) and 76\% of MSL channels. An optional floor $F \in [0, 1]$ lifts gain below $\delta$ to $\max(f(\lambda_i), 0.5 F / \sqrt{\delta})$; primary runs keep $F = 0$, selected retrospectively on mTSBench.
+Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) amplifies low-variance directions, whereas the resolvent gain peaks at $\lambda = \delta$ and falls smoothly to zero along tiny eigenvalues. This strongly damps constant sensors, which appear in 76 of 118 streams in our primary benchmark (Main-118, Section~\ref{subsec:exp_datasets}) and 76\% of MSL channels. An optional floor $F \in [0, 1]$ lifts gain below $\delta$ to $\max(f(\lambda_i), 0.5 F / \sqrt{\delta})$; primary runs keep $F = 0$ (selected on mTSBench).
 
 \begin{algorithm}[t]
 \caption{Fitting, Calibration, and Causal Inference}
@@ -112,7 +112,7 @@ Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) amplifies low-variance dir
 \subsection{Complexity, Structural Properties, and Blind Spots}
 \label{subsec:complexity}
 
-\noindent\emph{Complexity:} NeuralBTSP has $K^2 + 42K + 3{,}348$ parameters (14,356 at 86 channels) and CA-NeuralBTSP has $K^2 + 44K + 3{,}346$ (14,526). Each sensor carries 51 mutable scalars, and step cost scales as $O(K^2 + K d_{\mathrm{ca3}})$ (quadratic in channels and linear in feature width).
+\noindent\emph{Complexity:} NeuralBTSP has $K^2 + 42K + 3{,}348$ active parameters (14,356 at 86 channels) and CA-NeuralBTSP has $K^2 + 44K + 3{,}346$ (14,526, adding 170 from per-sensor rates and thresholds). Each sensor carries 51 mutable scalars, and step cost scales as $O(K^2 + K d_{\mathrm{ca3}})$ (quadratic in channels, linear in width).
 
 \noindent\emph{Bounded Weights and Capacity:} The weight cap limits how much of a fault the online predictor can explain away. Because~\eqref{eq:milstein_update} convexly combines the decayed weight with $\pm W_{\max}$, fast weights and biases stay inside $[-W_{\max}, +W_{\max}]$ for any input. With RMS-bounded features ($\|\boldsymbol{\phi}_{t,k}\|_1 < d_{\mathrm{ca3}} = 24$), each sensor and the centered score satisfy:
 \begin{equation}
@@ -123,17 +123,17 @@ s_t &\ge \sigma_{\min}(\mathbf{W}_d)\sqrt{\textstyle\sum_{k=1}^{K} L_{t,k}^2},
 \end{aligned}
 \label{eq:capacity_bound}
 \end{equation}
-with the shared $\gamma_t$ in NeuralBTSP. Here $L_{t,k}$ is the minimum surviving residual on sensor $k$ after subtracting the maximum online correction and centering offset; clearing it guarantees a positive score (not an alarm) when $\sigma_{\min}(\mathbf{W}_d) > 0$. On Pooled-35, realized $\max|\Delta y_{t,k}^{\mathrm{pl}}|$ has median 8.34 and peak 39.91, a 13.3\% median fraction of the 62.5 ceiling. Across all 105 runs, $\sigma_{\min}(\mathbf{W}_d) < 10^{-3}$ in 11.4\% of runs (12 of 105, three streams), so~\eqref{eq:capacity_bound} characterizes formal capacity rather than a tight operational floor.
+with the shared $\gamma_t$ in NeuralBTSP. Here $L_{t,k}$ is the minimum surviving residual on sensor $k$ after subtracting the maximum online correction and centering offset; clearing it guarantees a positive score (not an alarm) when $\sigma_{\min}(\mathbf{W}_d) > 0$. On Pooled-35, realized $\max|\Delta y_{t,k}^{\mathrm{pl}}|$ has median 8.34 and peak 39.91, a 13.3\% median fraction of the 62.5 ceiling. Across all 105 runs, $\sigma_{\min}(\mathbf{W}_d) < 10^{-3}$ in 11.4\% of runs (12 of 105, three streams), so~\eqref{eq:capacity_bound} characterizes formal capacity rather than a tight floor.
 
-\noindent\emph{Per-Sensor Competition Residual Bound:} Under CA-NeuralBTSP's per-sensor competition, each blended residual cannot exceed the better local predictor by more than 0.114 in compressed units:
+\noindent\emph{Per-Sensor Competition Residual Bound:} Under per-sensor competition, setting $a = \min(|d_{t,k}^{\mathrm{st}}|, |d_{t,k}^{\mathrm{pl}}|)$ and $u = \max(|d_{t,k}^{\mathrm{st}}|, |d_{t,k}^{\mathrm{pl}}|) - a \ge 0$ gives $(a + u)^2 - a^2 = 2au + u^2 \ge u^2$, so
 \begin{equation*}
-|d_{t,k}^{\mathrm{eff}}| \le \min\bigl(|d_{t,k}^{\mathrm{st}}|, |d_{t,k}^{\mathrm{pl}}|\bigr) + 0.114.
+|d_{t,k}^{\mathrm{eff}}| \le a + \frac{u}{1 + e^{6u^2}} \le a + 0.114.
 \end{equation*}
-This coordinate-wise guarantee does not extend to NeuralBTSP's shared scalar competition when other sensors remain nonzero. Letting $u > 0$ denote the gap above the smaller magnitude gives an excess bounded by $u/(1 + e^{6u^2}) \le 0.11344 < 0.114$ (peak near $u = 0.351$; for general sharpness $\beta$, roughly $0.278/\sqrt{\beta}$). It holds on all 8,000 Fig.~\ref{fig:aba_switch} return steps.
+The excess peaks at $0.11344$ near $u = 0.351$ ($\approx 0.278/\sqrt{\beta}$ for sharpness $\beta$), holds on all 8,000 Fig.~\ref{fig:aba_switch} return steps, and does not extend to NeuralBTSP's shared $\gamma_t$. It quiets regime returns via the frozen predictor while allowing an adapted predictor to mask an absorbed fault.
 
 \noindent\emph{Blind Spots:} Faults preserving healthy peer correlations look normal, and~\eqref{eq:spectral_filter} damps low-variance directions. Opposite-sign residuals can partly cancel in $\mathbf{d}_t^{\mathrm{eff}}$ (Section~\ref{subsec:res_theory}), and no sensor-only monitor separates a slow fault from identical drift.
 
-\noindent\emph{Slow-Ramp Absorption and Gate-Activation Boundary:} A slowly growing fault can be absorbed before the gate opens. Let the frozen residual grow as $r_t = \dot{\mu}t$ in compressed units, with online correction $c_t$. In the plastic-predictor-dominant regime ($\gamma^* \approx 1$), a local linear approximation reduces the per-sensor dynamics. This yields an approximate gate-activation boundary $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$ at horizon $T$:
+\noindent\emph{Slow-Ramp Absorption and Gate-Activation Boundary:} A slowly growing fault can be absorbed before the gate opens. Faster ramps escape, while higher learning rates absorb faster ramps. A ramp escapes when the online predictor lags too far behind ($\dot{\mu}_{\mathrm{crit,lin}}$) or its correction saturates ($\dot{\mu}_{\mathrm{cap}}$). The slower speed sets the approximate boundary $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$ at horizon $T$. Let the frozen residual grow as $r_t = \dot{\mu}t$ in compressed units, with online correction $c_t$. When the online predictor dominates the blend ($\gamma^* \approx 1$), local linearization gives:
 \begin{equation}
 \begin{aligned}
 q_t &= \lambda_p q_{t-1} + (1 - \lambda_p)\, g^*(r_t - c_t),\\
@@ -143,6 +143,6 @@ c_{t+1} &= (1 - \rho)c_t + W_{\max}\eta q_t,\\
 \end{aligned}
 \label{eq:prop3_mucrit}
 \end{equation}
-Here $\chi$ is the fraction of affected sensors, $g^*$ is the midpoint gate value, $\kappa = W_{\max}\eta g^*$ is the effective learning gain (absorbing settled eligibility, normalization, and bias updates), and $C_k$ bounds the correction in~\eqref{eq:capacity_bound}. Escape speed is the smaller of tracking-lag escape below the weight cap ($\dot{\mu}_{\mathrm{crit,lin}}$) and cap saturation ($\dot{\mu}_{\mathrm{cap}}$); higher rates absorb faster ramps.
+Here $\chi$ is the affected sensor fraction, $g^*$ is the midpoint gate value, $\kappa = W_{\max}\eta g^*$ is the effective gain (absorbing settled eligibility, normalization, and bias), and $C_k$ bounds the correction in~\eqref{eq:capacity_bound}. Under CA-NeuralBTSP's per-sensor gating, the $\sqrt{\chi}$ factor in~\eqref{eq:prop3_mucrit} drops out.
 
-This boundary is a plastic-predictor-dominant local approximation ($\gamma^* \approx 1$), not an unrestricted linearization around zero (where $\gamma = 0.5$). It omits the small RMS stabilizer in~\eqref{eq:plateau_gate} and assumes small updates, uncapped weights, settled eligibility, equally ramping affected sensors, and a positive denominator (plus zero-initialized traces for $\dot{\mu}_{\mathrm{cap}}$). Linearized stability holds when $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$ (without $\sqrt{\chi}$ in CA-NeuralBTSP). We claim no global nonlinear stability, and~\eqref{eq:prop3_mucrit} marks the gate midpoint rather than the alarm cutoff; the reproducibility package gives details.
+This approximation is local: it holds near $\gamma^* \approx 1$, not around zero, where $\gamma = 0.5$. It omits the RMS stabilizer in~\eqref{eq:plateau_gate} and assumes small updates, uncapped weights, settled eligibility, equal ramps, and a positive denominator. Here $\dot{\mu}_{\mathrm{crit,lin}}$ uses the asymptotic ramp-tracking solution and neglects initialization transients. Exceeding $\dot{\mu}_{\mathrm{cap}}$, which assumes zero-initialized traces, then suffices to reach the gate midpoint. Linearized stability holds when $\kappa(1 - \lambda_p) < (2 - \rho)(1 + \lambda_p)$, but we claim no global nonlinear stability. The boundary marks the gate midpoint rather than the alarm cutoff (details in the reproducibility package).

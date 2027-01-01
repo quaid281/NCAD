@@ -10,7 +10,7 @@ Streams fit independently across three tiers. \emph{Design and diagnostic subset
 
 Of 348 mTSBench series \cite{zhou2026mtsbench}, we exclude 66: 30 synthetic GutenTAG series, four development streams dropped from Main-118, and 32 with under 1,600 healthy rows.
 
-Upstream scaling affects 46 of 53 Main-118 SMAP/MSL streams, where channel 0 arrives scaled to $[-1, 1]$ by its test range. Standardization cancels this except on 15 nearly constant point-fault streams (10 constant, five low-variance); Section~\ref{subsec:res_contextual} checks sensitivity without them. Static baselines use a 0.01 floor. Online models use $10^{-4}$ and $\operatorname{asinh}$.
+Upstream scaling affects 46 of 53 Main-118 SMAP/MSL streams, scaling channel 0 to $[-1, 1]$ by its test range. Static baselines use a 0.01 floor. Online models add a second-stage $10^{-4}$ floor and $\operatorname{asinh}$. Standardization cancels this except on 15 point-fault streams under the 0.01 static floor (10 constant, five low-variance). Under the online $10^{-4}$ floor, only the 10 constant streams trigger second-stage clamping (11 by raw training standard deviation, adding MSL:P-14). No contextual or mixed stream hits either floor (0/15 and 0/2; $\min \sigma \ge 0.143$). Section~\ref{subsec:res_contextual} checks both.
 
 HAI 22.04 logs 86 unscaled supervisory control and data acquisition (SCADA) channels at 1 Hz across boiler, turbine, and water-treatment hardware. Six healthy files span 279 h; four test files cover 359,924 steps with 58 attacks. It is one industrial control system (ICS) plant ($G = 1$ independent source); we omit HAI 23.05 because it records the same plant.
 

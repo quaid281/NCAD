@@ -24,8 +24,8 @@ Fusion (residual + correction) & \underline{0.671} & \bfseries 0.660 & 10.83 & \
 {Score Filter (Identical CA Residuals)} & {pAUC@5\% $\uparrow$} & {Test FPR (\%) $\downarrow$} & {FPR p95 (\%) $\downarrow$} & {Zero ($A{=}2$)} & {Zero ($A{=}4$)} & {Low ($A{=}2$)} & {High ($A{=}2$)} \\
 \midrule
 \textbf{Covariance filter ($F=0$, default)} & \underline{0.889} & \underline{0.99} & \underline{3.49} & 1.0 & 1.0 & 19.8 & \bfseries 46.3 \\
-Diag.\ Weighted $L_2$ ($O(K)$) & 0.885 & 1.01 & 3.80 & 1.0 & 1.1 & 23.5 & \underline{45.6} \\
-\textbf{Coord.\ Cauchy NLL ($O(K)$)} & \bfseries 0.903 & \bfseries 0.80 & \bfseries 2.65 & 1.2 & 2.4 & 44.9 & 43.9 \\
+Diag.\ Weighted $L_2$ & 0.885 & 1.01 & 3.80 & 1.0 & 1.1 & 23.5 & \underline{45.6} \\
+\textbf{Coord.\ Cauchy NLL} & \bfseries 0.903 & \bfseries 0.80 & \bfseries 2.65 & 1.2 & 2.4 & 44.9 & 43.9 \\
 Covariance filter ($F=1.0$) & 0.863 & 5.23 & 43.70 & \underline{76.2} & \bfseries 95.0 & \underline{65.8} & 43.9 \\
 Whitening ($\delta$) & 0.861 & 6.22 & 55.01 & \bfseries 90.4 & \bfseries 95.0 & \bfseries 91.8 & 36.8 \\
 Unweighted $L_2$ & 0.837 & 4.61 & 32.30 & 39.3 & \underline{94.9} & 36.3 & 36.3 \\

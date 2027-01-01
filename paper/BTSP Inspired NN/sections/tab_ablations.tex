@@ -26,7 +26,7 @@ Linear Peer Encoder (LOO) & 23854 & 0.884 & 0.695 & 0.693 & 0.830 & 0.117 & 1.36
 \addlinespace[2.5pt]
 \multicolumn{10}{@{}l}{\emph{II. Building up CA-NeuralBTSP, and simplified versions}} \\
 \textbf{CA-NeuralBTSP} (full, stride-1 schedule) & 5553 & 0.889 & 0.707 & 0.743 & 0.776 & 0.080 & 0.99 & 0.73 & 2.27 \\
-\quad w/o Eligibility Traces ($\lambda_e = 0$) & 5553 & 0.890 & 0.707 & 0.746 & 0.772 & 0.079 & 0.99 & 0.73 & 2.25 \\
+\quad w/o Eligibility Traces ($\lambda_e = 0$) & 5529 & 0.890 & 0.707 & 0.746 & 0.772 & 0.079 & 0.99 & 0.73 & 2.25 \\
 \quad w/o $\operatorname{asinh}$ (Linear $z$-Score) & 5553 & 0.786 & 0.667 & 0.653 & 0.888 & 0.222 & 16.46 & 8.18 & 2.50 \\
 CA-NeuralBTSP, Matched Compute (stride 4) & 5553 & 0.890 & 0.708 & 0.745 & 0.786 & 0.082 & 1.07 & 0.75 & 2.23 \\
 NeuralBTSP + Stride-1 Schedule & 5497 & 0.889 & \underline{0.731} & 0.738 & 0.824 & 0.100 & 1.20 & 0.91 & 2.23 \\
@@ -40,5 +40,5 @@ CA w/o Peer-Only Mask (Self-Vis.) & 5553 & 0.832 & 0.678 & 0.651 & 0.755 & 0.129
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Pooled-35 three-seed means; best \textbf{bold}, second \underline{underlined}. The stride-1 schedule has longer episodes (428.9k vs.\ 93.3k steps at stride 4). Linear Peer and Self-Vis.\ retrain Phase 1; others share checkpoints. Without bounds, median peak weight is $4.86$, but $3/105$ runs reach the $10^6$ cap. $\max|\mathbf{W}|$ covers corrections (Single-Pop.: full predictor).}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Pooled-35 three-seed means; best \textbf{bold}, second \underline{underlined}. Params is the stream mean of active parameters. Stride-1 runs longer episodes (428.9k vs.\ 93.3k steps). Linear Peer, Self-Vis., and w/o $\operatorname{asinh}$ retrain Phase 1 (plus Phase 2, $\mathbf{W}_d$, $\tau_{99.5}$) from scratch; others share frozen $\operatorname{asinh}$ Phase-1 checkpoints. Unbounded median peak weight is $4.86$ ($3/105$ hit $10^6$). $\max|\mathbf{W}|$: corrections (Single-Pop.: full predictor).}
 \end{table*}
