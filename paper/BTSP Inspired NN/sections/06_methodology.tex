@@ -41,7 +41,7 @@ V_{d,k}(t) &= \lambda_{d,k} V_{d,k}(t-1) + (1 - \lambda_{d,k}) d_{t,k}^{\mathrm{
 \end{aligned}
 \label{eq:vd_elig}
 \end{equation}
-Both NeuralBTSP and CA-NeuralBTSP share this decay structure ($K$ scalars for $\lambda_{d,k}$, $d_{\mathrm{ca3}}$ for $\boldsymbol{\lambda}_e$, scalar $\lambda_p$) plus scalar leak $\rho$ in~\eqref{eq:milstein_update}. The gate opens smoothly as the RMS of the slow error approaches and exceeds a learned threshold $\theta_{\mathrm{plat}} > 0$. It acts as BTSP's plateau potential does \cite{bittner2017behavioral}, but waits for lasting error. It scales how much of the online residual enters $\mathbf{q}_t$. In all BTSP variants, updates begin after five initialization steps:
+Both NeuralBTSP and CA-NeuralBTSP share this decay structure ($K$ scalars for $\lambda_{d,k}$, $d_{\mathrm{ca3}}$ for $\boldsymbol{\lambda}_e$, scalar $\lambda_p$) plus scalar leak $\rho$ in~\eqref{eq:milstein_update}. The gate opens smoothly as the RMS of the slow error crosses a learned threshold $\theta_{\mathrm{plat}} > 0$. By design, it acts as BTSP's plateau potential does \cite{bittner2017behavioral} and is intended to wait for lasting error. It scales the online residual entering $\mathbf{q}_t$; BTSP variants update after five initialization steps:
 \begin{equation}
 \begin{aligned}
 g_{\mathrm{plat}}(t) &= \sigma\!\left(4\Bigl(\sqrt{\tfrac{1}{K}\|\mathbf{V}_d(t)\|_2^2 + 10^{-6}} - \theta_{\mathrm{plat}}\Bigr)\right), \\
@@ -80,14 +80,14 @@ Training has two phases, so that learning how to adapt cannot distort the health
 \end{equation}
 Here $w_0$ skips the first steps of each episode, $\mathrm{sg}$ stops gradients, and $\lambda_\eta$ penalizes the mean rate. Buffers reset per episode and block. NeuralBTSP uses stride 4, 128-step episodes ($w_0 = 8$), AdamW rate 0.02 (0.1 for $\alpha_\eta$), and $\lambda_\eta = 0.05$. CA-NeuralBTSP and delta-rule controls use a \emph{stride-1 schedule}: 192-step episodes ($w_0 = 12$), rate 0.03, and $\lambda_\eta = 0.01$; non-gated controls update from step 1.
 
-\noindent\emph{Covariance Filter and Gain Floor:} Healthy residuals vary widely along some directions and barely along others. In these low-variance directions, harmless shifts look large once rescaled, so we damp them instead. One causal pass over $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ estimates the healthy blended residual mean $\boldsymbol{\mu}_d$ and covariance $\hat{\boldsymbol{\Sigma}}_d = \mathbf{Q}\operatorname{diag}(\lambda_i)\mathbf{Q}^\top$, defining our covariance filter in resolvent form:
+\noindent\emph{Covariance Filter and Gain Floor:} Healthy residuals vary widely along some directions and barely along others, where rescaling magnifies harmless shifts; we damp them instead. One causal pass over $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ estimates the healthy blended residual mean $\boldsymbol{\mu}_d$ and covariance $\hat{\boldsymbol{\Sigma}}_d = \mathbf{Q}\operatorname{diag}(\lambda_i)\mathbf{Q}^\top$, defining a variance-damping spectral filter (hereafter covariance filter) in resolvent form:
 \begin{equation}
 \mathbf{W}_d = \hat{\boldsymbol{\Sigma}}_d^{1/2}(\hat{\boldsymbol{\Sigma}}_d + \delta \mathbf{I}_K)^{-1} = \mathbf{Q}\operatorname{diag}(f(\lambda_i))\mathbf{Q}^\top,
 \label{eq:spectral_filter}
 \end{equation}
 with $\delta = \max\bigl(0.02,\, 0.05(\operatorname{median}_i \lambda_i + 10^{-4})\bigr)$ and gain $f(\lambda) = \sqrt{\lambda}/(\lambda + \delta)$. The score $s_t = \|(\mathbf{d}_t^{\mathrm{eff}} - \boldsymbol{\mu}_d)\mathbf{W}_d\|_2$ is compared against $\tau_{99.5}$ (Algorithm~\ref{alg:neural_btsp}).
 
-Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) amplifies low-variance directions, whereas the resolvent gain peaks at $\lambda = \delta$ and falls smoothly to zero along tiny eigenvalues. This strongly damps constant sensors, which appear in 76 of 118 streams in our primary benchmark (Main-118, Section~\ref{subsec:exp_datasets}) and 76\% of MSL channels. An optional floor $F \in [0, 1]$ lifts gain below $\delta$ to $\max(f(\lambda_i), 0.5 F / \sqrt{\delta})$; primary runs keep $F = 0$ (selected on mTSBench).
+Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) amplifies low-variance directions, whereas the resolvent gain peaks at $\lambda = \delta$ and falls smoothly to zero along tiny eigenvalues. This strongly damps constant sensors, present in 76 of 118 Main-118 streams (Section~\ref{subsec:exp_datasets}) and 76\% of MSL channels. An optional floor $F \in [0, 1]$ lifts gain below $\delta$ to $\max(f(\lambda_i), 0.5 F / \sqrt{\delta})$; primary runs keep $F = 0$ (selected on mTSBench).
 
 \begin{algorithm}[t]
 \caption{Fitting, Calibration, and Causal Inference}
@@ -95,7 +95,7 @@ Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) amplifies low-variance dir
 \scriptsize
 \begin{algorithmic}[1]
 \Require Healthy splits $\mathcal{X}_{\mathrm{tr}}, \mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q, \mathcal{X}_{\mathrm{cal}}$; test stream $\{\mathbf{x}_t\}_{t \ge 1}$
-\Ensure Strictly causal calibrated alarms $\{a_t\}_{t \ge 1}$
+\Ensure Causal calibrated alarms $\{a_t\}_{t \ge 1}$ (scoring before adaptation)
 \State \textbf{Offline Training (Phases 1--2):}
 \State \quad \emph{Phase 1:} Fit $(\boldsymbol{\mu}_{\mathrm{tr}}, \boldsymbol{\sigma}_{\mathrm{tr}})$, peer encoder, and $(\mathbf{W}_{\mathrm{base}}, \mathbf{b}_{\mathrm{base}})$ on $\mathcal{X}_{\mathrm{tr}}$ (early stop on $\mathcal{X}_{\mathrm{sel}}$); freeze; save $\sigma_{\mathrm{nom},k}$ on $\mathcal{X}_{\mathrm{sel}}$ for CA.
 \State \quad \emph{Phase 2:} Meta-learn adaptation parameters via BPTT under~\eqref{eq:p2_loss} on $(\mathcal{X}_{\mathrm{sel}}, \mathcal{X}_q)$ with zero-init state per episode.
@@ -123,7 +123,7 @@ s_t &\ge \sigma_{\min}(\mathbf{W}_d)\sqrt{\textstyle\sum_{k=1}^{K} L_{t,k}^2},
 \end{aligned}
 \label{eq:capacity_bound}
 \end{equation}
-with the shared $\gamma_t$ in NeuralBTSP. Here $L_{t,k}$ is the minimum surviving residual on sensor $k$ after subtracting the maximum online correction and centering offset; clearing it guarantees a positive score (not an alarm) when $\sigma_{\min}(\mathbf{W}_d) > 0$. On Pooled-35, realized $\max|\Delta y_{t,k}^{\mathrm{pl}}|$ has median 8.34 and peak 39.91, a 13.3\% median fraction of the 62.5 ceiling. Across all 105 runs, $\sigma_{\min}(\mathbf{W}_d) < 10^{-3}$ in 11.4\% of runs (12 of 105, three streams), so~\eqref{eq:capacity_bound} characterizes formal capacity rather than a tight floor.
+with the shared $\gamma_t$ in NeuralBTSP. Here $L_{t,k}$ is the minimum surviving residual on sensor $k$ after subtracting the maximum online correction and centering offset; clearing it guarantees a positive score (not an alarm) when $\sigma_{\min}(\mathbf{W}_d) > 0$. On Pooled-35, realized $\max|\Delta y_{t,k}^{\mathrm{pl}}|$ has median 8.34 and peak 39.91, a 13.3\% median share of 62.5. Across all 105 runs, $\sigma_{\min}(\mathbf{W}_d) < 10^{-3}$ in 12 of 105 runs (11.4\%, three streams), so~\eqref{eq:capacity_bound} characterizes formal capacity rather than a tight floor.
 
 \noindent\emph{Per-Sensor Competition Residual Bound:} Under per-sensor competition, setting $a = \min(|d_{t,k}^{\mathrm{st}}|, |d_{t,k}^{\mathrm{pl}}|)$ and $u = \max(|d_{t,k}^{\mathrm{st}}|, |d_{t,k}^{\mathrm{pl}}|) - a \ge 0$ gives $(a + u)^2 - a^2 = 2au + u^2 \ge u^2$, so
 \begin{equation*}
@@ -133,7 +133,7 @@ The excess peaks at $0.11344$ near $u = 0.351$ ($\approx 0.278/\sqrt{\beta}$ for
 
 \noindent\emph{Blind Spots:} Faults preserving healthy peer correlations look normal, and~\eqref{eq:spectral_filter} damps low-variance directions. Opposite-sign residuals can partly cancel in $\mathbf{d}_t^{\mathrm{eff}}$ (Section~\ref{subsec:res_theory}), and no sensor-only monitor separates a slow fault from identical drift.
 
-\noindent\emph{Slow-Ramp Absorption and Gate-Activation Boundary:} A slowly growing fault can be absorbed before the gate opens. Faster ramps escape, while higher learning rates absorb faster ramps. A ramp escapes when the online predictor lags too far behind ($\dot{\mu}_{\mathrm{crit,lin}}$) or its correction saturates ($\dot{\mu}_{\mathrm{cap}}$). The slower speed sets the approximate boundary $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$ at horizon $T$. Let the frozen residual grow as $r_t = \dot{\mu}t$ in compressed units, with online correction $c_t$. When the online predictor dominates the blend ($\gamma^* \approx 1$), local linearization gives:
+\noindent\emph{Slow-Ramp Absorption and Gate-Activation Boundary:} A slowly growing fault can be absorbed before the gate opens. Faster ramps cross the gate, while higher learning rates absorb faster ramps. A ramp reaches the gate midpoint when the online predictor lags behind ($\dot{\mu}_{\mathrm{crit,lin}}$) or its correction saturates ($\dot{\mu}_{\mathrm{cap}}$). The slower speed sets the local gate-activation boundary $\dot{\mu}_{\mathrm{crit}} = \min(\dot{\mu}_{\mathrm{crit,lin}}, \dot{\mu}_{\mathrm{cap}})$ at horizon $T$. Let the frozen residual grow as $r_t = \dot{\mu}t$ in compressed units, with online correction $c_t$. When the online predictor dominates the blend ($\gamma^* \approx 1$), local linearization gives:
 \begin{equation}
 \begin{aligned}
 q_t &= \lambda_p q_{t-1} + (1 - \lambda_p)\, g^*(r_t - c_t),\\
