@@ -2,18 +2,21 @@
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
-\caption{Diagnostic Audits: (a) Residual Split (Section~\ref{subsubsec:conceals}), (b) Score Filter and Blind-Spot Probe (Section~\ref{subsubsec:visibility}), and (c) Fixed Versus Moving Cutoff (Section~\ref{subsubsec:moving_thresh})}
+\caption{Diagnostic Audits: (a) Transition-Fault Visibility (Section~\ref{subsubsec:returning}), (b) Score Filter and Blind-Spot Probe (Section~\ref{subsubsec:visibility}), and (c) Fixed Versus Moving Cutoff (Section~\ref{subsubsec:moving_thresh})}
 \label{tab:theory_ghl}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.3] S[table-format=2.2] S[table-format=1.3] S[table-format=1.3] S[table-format=1.2] @{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l S[table-format=2.1] S[table-format=2.1] S[table-format=+2.1, retain-explicit-plus=true] S[table-format=1.2] S[table-format=1.2] S[table-format=3.1] S[table-format=3.1] S[table-format=+2.1, retain-explicit-plus=true] S[table-format=1.2] @{}}
 \toprule
-& \multicolumn{3}{c}{(a) Dev-19 ($n=19$)} & \multicolumn{3}{c}{Active-11 ($n=11$)} & \multicolumn{3}{c}{GHL-14 ($n=14$)} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
-{Scored Signal} & {pAUC@5\%} & {ER} & {FPR (\%)} & {pAUC@5\%} & {ER} & {FPR (\%)} & {pAUC@5\%} & {ER} & {FPR (\%)} \\
+& \multicolumn{5}{c}{(a) Real Sharp Switches ($\pm 4\sigma$, $n{=}11$, 3 seeds)} & \multicolumn{4}{c}{Synthetic Half-Amp.\ ($\mathrm{S}_{\mathrm{mod}}$, $n{=}10$)} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-10}
+{Model} & {ER (\%) $\uparrow$} & {H-Win (\%) $\downarrow$} & {$D_{\mathrm{net}}$ (pp) $\uparrow$} & {Delay $\downarrow$} & {D/H50 $\uparrow$} & {ER (\%) $\uparrow$} & {H-Win (\%) $\downarrow$} & {$D_{\mathrm{net}}$ (pp) $\uparrow$} & {D/H50 $\uparrow$} \\
 \midrule
-\textbf{Blended residual ($\mathbf{d}_t^{\mathrm{eff}}$)} & \bfseries 0.732 & \underline{0.632} & \bfseries 2.50 & \bfseries 0.877 & \bfseries 0.816 & \bfseries 1.22 & 0.000 & 0.000 & \bfseries 0.58 \\
-Online correction ($\|\Delta \mathbf{y}_t^{\mathrm{pl}}\|_2$) & 0.175 & 0.191 & \underline{8.81} & 0.299 & 0.624 & 46.60 & \bfseries 0.391 & \bfseries 0.421 & 7.90 \\
-Weight displacement ($\|\mathbf{W}_{\mathrm{btsp}}\|_F$) & 0.113 & 0.177 & 9.86 & 0.137 & 0.521 & 45.46 & 0.114 & 0.137 & \underline{4.01} \\
-Fusion (residual + correction) & \underline{0.671} & \bfseries 0.660 & 10.83 & \underline{0.626} & \bfseries 0.816 & \underline{39.82} & \underline{0.351} & \underline{0.264} & 6.41 \\
+\textbf{CA-NeuralBTSP} & 62.1 & \bfseries 24.2 & \bfseries +37.9 & 0.76 & 1.32 & 100.0 & \underline{50.0} & \underline{+50.0} & \bfseries 2.22 \\
+B-Delta + Per-Sensor Comp. & 86.4 & 51.5 & \underline{+34.8} & 1.00 & \underline{1.35} & 100.0 & \bfseries 40.0 & \bfseries +60.0 & 2.00 \\
+$\text{H}_{\mathrm{sig}}$-Clip & 65.2 & \underline{27.3} & \bfseries +37.9 & 0.93 & 1.33 & 100.0 & \bfseries 40.0 & \bfseries +60.0 & \underline{2.02} \\
+\addlinespace[1.5pt]
+CA Single-Pop. & \underline{89.4} & 87.9 & +1.5 & \bfseries 0.00 & 1.23 & 100.0 & 100.0 & 0.0 & 0.98 \\
+Bounded Delta-Rule & \bfseries 90.9 & 81.8 & +9.1 & 1.60 & 1.30 & 100.0 & 100.0 & 0.0 & 0.96 \\
+Online LOO NLMS & 86.4 & 81.8 & +4.5 & \underline{0.32} & \bfseries 1.40 & 100.0 & 100.0 & 0.0 & 1.23 \\
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
@@ -45,5 +48,5 @@ NeuralBTSP (No Plast., $\eta{\equiv}0$) & 0.644 & \bfseries 0.913 & 48.40 & 229.
 \bottomrule
 \end{tabular*}
 \vspace{1pt}
-\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold} (ties bolded); second \underline{underlined}. ER = event recall; FPR = test FPR. (a) Scoring $\mathbf{d}_t^{\mathrm{eff}}$ vs.\ the online correction on one fixed NeuralBTSP pass. (b) Whitening uses $1/\sqrt{\lambda_i + \delta}$; Cauchy and diagonal-weighted $L_2$ are defined in Section~\ref{subsec:exp_baselines}; probe columns show share above cutoff for $\pm A\mathbf{q}_i$ injected along zero- ($<10^{-8}$), low- ($<\delta$), or high-variance ($>\delta$) directions. (c) Trailing 2,000-step 99.5th-percentile cutoff $\tau_{t-1}$ (refreshed every 16 steps; Paused skips up to 200 consecutive alarms), scored via $\tilde{s}_t=s_t/\max(\tau_{t-1},10^{-6})$.}
+\parbox{\textwidth}{\scriptsize\emph{Note:} Best \textbf{bold} (ties bolded; unanimous plain); second \underline{underlined}. ER = event recall; FPR = test FPR. (a) Frozen $\tau_{99.5}$, 50-step return faults; H-Win = healthy-window alarm rate (not pointwise FPR); $D_{\mathrm{net}} = \mathrm{ER} - \text{H-Win}$ (pp); Delay = mean steps over detected runs (synthetic 0.00); D/H50 = fault-to-healthy peak ratio; real averages $\pm 4\sigma$ (66 paired windows/model). (b) Whitening uses $1/\sqrt{\lambda_i + \delta}$; Cauchy and diag.-weighted $L_2$ follow Section~\ref{subsec:exp_baselines}; probes inject $\pm A\mathbf{q}_i$ along zero- ($<10^{-8}$), low- ($<\delta$), or high-variance ($>\delta$) axes. (c) Trailing 2,000-step $\tau_{t-1}$ (16-step refresh; Paused skips $\le 200$ alarms), scored via $\tilde{s}_t=s_t/\max(\tau_{t-1},10^{-6})$.}
 \end{table*}

@@ -14,7 +14,7 @@ This guide documents exact data-split index ranges, versioned mTSBench-348 manif
 | 3 | Exact chronological five-block split indices | `scripts/tnnls_revision/run_r4_audit_experiments.py::_split_nominal_5block_post` | Sec. 3 |
 | 4 | Pre-specified HAI 22.04 protocol & post-fix rerun | `reports/btsp_hai2204_frozen_config.json`, `reports/btsp_t3_hai2204_seeded.csv` | Sec. 3, 9 |
 | 5 | Full Eq. (7) derivation & $(1-\gamma^*)\kappa \ll \rho$ sensitivity | `reports/btsp_r5_audit_fixes.json`, `reports/btsp_pass4_audit_checks.json` | Sec. 4 |
-| 6 | Synthetic slow-ramp (plotted here only) & 8-ch switching (Fig. 4) generators | `scripts/run_neural_btsp_theory_and_displacement_probe.py`, `scripts/run_tnnls_r2_scale_and_regime.py` | Sec. 5 |
+| 6 | Synthetic slow-ramp (plotted here only), archived Residual Split (formerly Table V(a)), & 8-ch switching (Fig. 3) generators | `scripts/run_neural_btsp_theory_and_displacement_probe.py`, `scripts/run_tnnls_r2_scale_and_regime.py` | Sec. 5 |
 | 7 | All ablation configs, rate-cap audit, & single-pop bounds | `src/models/`, `scripts/run_tnnls_r2_ca_isolation.py`, `reports/btsp_pass4_audit_checks.json` | Sec. 4, 6 |
 | 8 | Complete 60-row 3-way spacecraft scoring table (`joint`/`raw_l2`/`ch0_only`) | `reports/btsp_postfix_table6_smap_msl_3rules.csv`, `reports/btsp_pass2_raw_norm_audit.csv`, `reports/btsp_postfix_sync_summary.json` | Sec. 6 |
 | 9 | Statistical test families & Holm-adjusted $p$-values | `reports/btsp_postfix_sync_summary.json`, `reports/tnnls_r2_scale_audit.json`, `reports/tnnls_rev_pooled35_summary.json` | Sec. 6 |
@@ -160,6 +160,18 @@ Implemented in `scripts/run_tnnls_r2_scale_and_regime.py::_gen_regime_series`, `
 - **Nonlinear coupled channels & regimes (`A`, `B`, `C`):** Channels `0..2` equal `(u1, u2, u3)`; channels `3..7` are nonlinear couplings $c_{3a}u_1^2 + c_{3b}u_2 + o_3$, $\sin(u_1+u_2) + c_4 u_3 + o_4$, $c_{5a}u_1 u_2 + c_{5b}u_3 + o_5$, $\tanh(u_1-u_2) + c_6 u_3 + o_6$, and $c_{7a}(u_1^2+u_2^2) + c_{7b}u_3 + o_7$. Regime `A` uses zero offsets; Regimes `B` and `C` shift both coupling coefficients and opposite-sign channel offsets (`±1.50` to `±1.85`).
 - **Training/calibration splits:** `X_tr` = `2,400` steps (`A`), `X_sel` = `1,600` steps (`A` + `[0.95, -0.85, 0.80, -0.75, 0.85]` on ch `3..7`), `X_q` = `1,600` steps (`A` + `[-0.90, 0.80, -0.75, 0.80, -0.85]` on ch `3..7`), `X_cal` = `1,600` steps (`A`).
 - **Test sequences & injected faults:** `aba_4000` (`800 A -> 1200 B -> 1000 A -> 1000 A+Faults`, reported here only) and `abcab_5800` (`800 A -> 1000 B -> 1000 C -> 1000 A -> 1000 B -> 1000 B+Faults`, Fig. 3). The final 1,000-step segment injects a moderate fault at `[100:350]` (`ch 3: +1.5, ch 5: -1.3, ch 6: +1.1`) and a sharp fault at `[550:750]` (`ch 0: +3.8, ch 4: -3.2, ch 7: +3.4`), followed by a 250-step post-fault recovery window `[750:1000]`.
+
+### 5.3 Residual Split Diagnostic Audit (Formerly Table V(a), Section V-D.1)
+Archived from the manuscript when Table V(a) was promoted to the controlled transition-fault visibility comparison (`scripts/run_neural_btsp_theory_and_displacement_probe.py`, seed 42, single fixed `NeuralBTSP` pass; `reports/nbtsp_theory_probe_{dev19,act11,ghl14}_real.csv`):
+
+| Scored Signal | Dev-19 pAUC@5% | Dev-19 ER | Dev-19 FPR (%) | Active-11 pAUC@5% | Active-11 ER | Active-11 FPR (%) | GHL-14 pAUC@5% | GHL-14 ER | GHL-14 FPR (%) |
+| :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| **Blended residual ($\mathbf{d}_t^{\mathrm{eff}}$)** | **0.732** | 0.632 | **2.50** | **0.877** | **0.816** | **1.22** | 0.000 | 0.000 | **0.58** |
+| Online correction ($\|\Delta \mathbf{y}_t^{\mathrm{pl}}\|_2$) | 0.175 | 0.191 | 8.81 | 0.299 | 0.624 | 46.60 | **0.391** | **0.421** | 7.90 |
+| Weight displacement ($\|\mathbf{W}_{\mathrm{btsp}}\|_F$) | 0.113 | 0.177 | 9.86 | 0.137 | 0.521 | 45.46 | 0.114 | 0.137 | 4.01 |
+| Fusion (residual + correction) | 0.671 | **0.660** | 10.83 | 0.626 | **0.816** | 39.82 | 0.351 | 0.264 | 6.41 |
+
+*(Note: Dev-19 $n = 19$, Active-11 $n = 11$, GHL-14 $n = 14$; ER = event recall; FPR = test FPR. Scoring the online correction or weight displacement partially recovers absorbed GHL-14 ramps but elevates Active-11 test FPR from `1.22%` to `46.60%` and `45.46%`; fusion retains `39.82%` FPR.)*
 
 ## 6. Single-Population Controls, Bounded Delta + Competition, Statistical Families, Metric Integration, & Saved Trajectories
 
@@ -536,7 +548,7 @@ Every table (I--VI) and figure (1--3) in `NeuralBTSP.tex` maps to verified code 
 | **Table III(b)** (HAI 22.04) | `f8fce07` / `e3d5b86` | `42,123,456` | All 3 neural models freshly rerun (pre-`__init__` seeded + 3-seed `max|W|`); RLS/NLMS/frozen & uncontended timings verified unaffected | `run_btsp_t3_reruns.py`, `run_btsp_postfix_sync.py`, `run_btsp_hai2204_eval.py` | `btsp_t3_hai2204_seeded.csv`, `btsp_postfix_null_shift_table3c.json`, `btsp_hai2204_eval.csv`, `btsp_r2_single_step_latency.json` |
 | **Table III(c)** (Shift Nulls) | `f8fce07` / `e3d5b86` | `42` | All 4 models freshly rerun on both Pooled-35 & HAI 22.04 (`<= 1.5e-13` exact seed-42 parity) | `run_btsp_postfix_sync.py` | `btsp_postfix_null_shift_table3c.json`, `btsp_postfix_sync_summary.json` |
 | **Table IV** (Ablations & `H_sig`) | `f8fce07` / `e3d5b86` | `42,123,456` | All Part I ablations, `V1Sig_RevisedP2Only`, `H_sig` (exact `0.0` bit-identity to saved `btsp_variant_h_sigeta_pooled35.csv`), `CA_Full`/`CA_HardArgmin`/`CA_AllowSelf`, and 3 stride-4 sigmoid edits freshly rerun; clipped & CA Single-Pop verified unaffected | `run_btsp_postfix_sync.py`, `run_btsp_t3_reruns.py`, `run_btsp_ca_controls.py`, `run_btsp_r2_audit_addons.py` | `btsp_postfix_table4_{ablations,hsig}.csv`, `btsp_t3_{nbtsp_sigmoid,unbounded_matched}_pooled35.csv`, `btsp_clipped_delta_pooled35.csv`, `btsp_r2_hsig_clip_casingle_pooled35.csv` |
-| **Table V(a)** (Residual Split) | `e3d5b86` | `42` | Verified unaffected (structural readout probe; `0/75` dead-ReLU stalls on Act-11/GHL-14) | `run_neural_btsp_theory_and_displacement_probe.py` | `nbtsp_theory_probe_{dev19,act11,ghl14}_real.csv` |
+| **Table V(a)** (Transition-Fault Visibility) | current | `0..9` (S), `42,123,456` (R) | 6-model controlled switch-time injection audit (Track R $\pm 4\sigma$ & Track S `S_mod`; `0.0` causality & anchor parity) | `eval_transition_fault_visibility.py` | `transition_fault_visibility.csv` |
 | **Table V(b)** (Spectral Probe) | `e3d5b86` | `42,123,456` | Verified unaffected (uses frozen Pooled-35 `CA-NeuralBTSP` residuals; `0.0` parity) | `run_btsp_spectral_fault_probe.py` | `btsp_spectral_fault_probe_{real,dir}.csv`, `btsp_spectral_fault_probe_summary.json` |
 | **Table V(c)** (Adaptive Cutoffs) | `f8fce07` / `e3d5b86` | `42,123,456` | Corrected `NeuralBTSP` freshly rerun (matches Table III(a) verbatim); CA/NoPlast `0.0` parity verified; NLMS deterministic | `run_btsp_postfix_sync.py`, `run_btsp_r2_audit_addons.py` | `btsp_postfix_table5c_adapt_z.csv`, `btsp_r2_adapt_z_and_episodes_pooled35.csv` |
 | **Table VI** (SMAP+MSL) | `f8fce07` / `e3d5b86` | `42,123,456` | Corrected `NeuralBTSP`, matched-schedule `Delta-Rule`, and seeded `CA`/`NoPlast` freshly rerun across `joint`/`raw_l2`/`ch0_only` (`0.0` joint parity vs. Main-118) | `run_btsp_postfix_sync.py`, `analyze_btsp_postfix_stats.py` | `btsp_postfix_table6_smap_msl_3rules.csv`, `btsp_t3_nbtsp_sigmoid_main118.csv`, `btsp_pass2_raw_norm_audit.csv`, `btsp_postfix_sync_summary.json` |
@@ -544,6 +556,7 @@ Every table (I--VI) and figure (1--3) in `NeuralBTSP.tex` maps to verified code 
 | **Fig. 2** (Real Plant Traces) | current | `42` | Seed-42 real-data traces on `GHL:43_Lev_corr_Temp_fault_seed_189_vars_23` (`HT_temperature.T`, `dur=863`) and `HAI 22.04` `test4` attack `#8` (`dur=64 s`, `Frozen` vs. `Resolvent` vs. `Cauchy`); synthetic Eq. (7) probe remains verified (`r = 0.974`, `95.3%`) in `nbtsp_theory_probe_summary.json` | `generate_neural_btsp_results_figures.py` | `figures/real_plant_traces.{svg,pdf}`, `btsp_fig3_real_traces.json` |
 | **Fig. 3** (Regime Switching) | `f8fce07` / `e3d5b86` | `0..9` | Regenerated post-bug-fix from unified 12-model CUDA pre-`__init__`-seeded runs (`0.0` anchor parity), 2 matched panels on `abcab_5800` | `run_btsp_t3_reruns.py`, `run_btsp_postfix_sync.py`, `generate_neural_btsp_results_figures.py` | `figures/aba_regime_switching.{svg,pdf}`, `btsp_t3_switching_seeded.json`, `btsp_postfix_switching_companions.json` |
 | *Archive:* Scale Frontier | `f8fce07` / `e3d5b86` | `42,123,456` | Omitted from final manuscript (redundant with Table II); retained as archived reproducibility plot | `generate_neural_btsp_results_figures.py` | `figures/scale_frontier.{svg,pdf}`, `btsp_t3_nbtsp_sigmoid_{main118,te131}.csv` |
+| *Archive:* Residual Split (formerly Table V(a)) | `e3d5b86` | `42` | Preserved in Section 5.3; summarized in Section V-D.1 prose (`0/75` dead-ReLU stalls on Act-11/GHL-14) | `run_neural_btsp_theory_and_displacement_probe.py` | `nbtsp_theory_probe_{dev19,act11,ghl14}_real.csv` |
 
 ## 11. Supporting Follow-Up Audits: Variance-Damped Cauchy Score, `DiagWeighted_L2` Control, Matched HAI 22.04 Controls, 249-Stream Scale, & `BinPCA`
 
@@ -846,18 +859,74 @@ Seed-averaged first-100-step return-to-A FPR (`return_a_burst100_fpr`, %) per da
 | `R_3x` | B-Delta Control | 4.00 | 81.8 | 69.7 / 90.9 / 45.5 | +9.1 | 3.20 | 1.63 | 1.32 | 1.85 | 1.28 | 1.59 | 0.952 | 0.612 |
 | `R_3x` | Online LOO NLMS | 2.55 | 81.8 | 54.5 / 90.9 / 54.5 | +9.1 | 0.60 | 1.09 | 1.36 | 1.39 | 1.32 | 1.20 | 0.982 | 0.785 |
 
-**Sign-symmetric Track R (`+/-4.0 sd` averaged per episode, `n = 11`):**
+**Sign-symmetric Track R (`+/-4.0 sd` averaged per episode, `n = 11`, $N = 66$ paired windows/model; promoted to Table V(a)):**
 
-| Model | H100% | H50Ep% | Pre / Dur / Pst ER% | `J` (pp) | DurDl | `D/H50` | `D/Pre` | `pAUC5` |
+| Model | H100% | H50Ep% (`H-Win`) | Pre / Dur / Pst ER% | `D_net` (`J`, pp) | `Dl_raw` / `Dl_ep` | `D/H50` | `D/Pre` | `pAUC5` |
 | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| **CA-NeuralBTSP** | 0.70 | 24.2 | 48.5 / 62.1 / 39.4 | **+37.9** | 3.56 | 1.32 | 1.06 | 0.967 |
-| **B-Delta + PerCh** | 0.85 | 51.5 | 66.7 / 86.4 / 39.4 | **+34.8** | 0.97 | 1.35 | 1.07 | 0.952 |
-| **H_sig-Clip** | 0.76 | 27.3 | 47.0 / 65.2 / 37.9 | **+37.9** | 3.75 | 1.33 | 1.07 | 0.967 |
-| CA Single-Pop. | 2.52 | 87.9 | 48.5 / 89.4 / 42.4 | +1.5 | 0.00 | 1.23 | 1.61 | 0.967 |
-| B-Delta Control | 4.00 | 81.8 | 71.2 / 90.9 / 45.5 | +9.1 | 1.60 | 1.30 | 1.60 | 0.948 |
-| Online LOO NLMS | 2.55 | 81.8 | 68.2 / 86.4 / 54.5 | +4.5 | 0.30 | 1.40 | 1.23 | 0.982 |
+| **CA-NeuralBTSP** | 0.70 | 24.2 | 48.5 / 62.1 / 39.4 | **+37.9** | 0.76 / 3.56 | 1.32 | 1.06 | 0.967 |
+| **B-Delta + PerCh** | 0.85 | 51.5 | 66.7 / 86.4 / 39.4 | **+34.8** | 1.00 / 0.96 | 1.35 | 1.07 | 0.952 |
+| **H_sig-Clip** | 0.76 | 27.3 | 47.0 / 65.2 / 37.9 | **+37.9** | 0.93 / 3.75 | 1.33 | 1.07 | 0.967 |
+| CA Single-Pop. | 2.52 | 87.9 | 48.5 / 89.4 / 42.4 | +1.5 | 0.00 / 0.00 | 1.23 | 1.61 | 0.967 |
+| B-Delta Control | 4.00 | 81.8 | 71.2 / 90.9 / 45.5 | +9.1 | 1.60 / 1.60 | 1.30 | 1.60 | 0.948 |
+| Online LOO NLMS | 2.55 | 81.8 | 68.2 / 86.4 / 54.5 | +4.5 | 0.32 / 0.30 | 1.40 | 1.23 | 0.982 |
 
-*(Note on `DurDl`: sign-symmetric `DurDl` averages detected `(seed, sign)` runs within each episode before averaging across episodes with at least one detection, yielding `CA 3.56`, `PerCh 0.97`, `H_sig-Clip 3.75`, `CA Single-Pop. 0.00`, `B-Delta 1.60`, and `NLMS 0.30`.)*
+*(Note on `Delay`: `Dl_raw` [reported in Table V(a), matching Section IV-D's per-caught-fault definition] averages steps from fault onset to first alarm over all detected runs [`41/66` CA, `57/66` PerCh, `43/66` `H_sig-Clip`, `59/66` Single-Pop., `60/66` B-Delta, `57/66` NLMS; median `0.0` for all six models]. `Dl_ep` averages episode means over episodes with $\ge 1$ detection [`8/11` CA & `H_sig-Clip`, `10/11` others], yielding `3.56 / 3.75` solely because `GECCO_spl_train` detects `1/6` run at delay `28.0`; all other CA detected runs fire at delay `0.0` [`37` runs] or `1.0` [`3` runs].)*
+
+### 13.3 Exact $2 \times 2$ Paired Window Outcome Tables (`Both / Fault-only / Healthy-only / Neither`)
+
+Binary indicator verification confirms `0/774` mismatches between `(healthy_ret50_fpr > 0)` and `(healthy_ret50_peak_norm > 1.0)` and `0/774` mismatches between `(dur_er == 1)` and `(dur_peak_norm > 1.0)`. On every model and split below, `(Fault-only - Healthy-only) / N` matches $D_{\mathrm{net}}$ to `< 1e-14`.
+
+**Track R Paired Windows (`+/-4.0 sd` pooled `N = 66`; per-spec `R_4x`, `R_4x_neg`, `R_3x` each `N = 33`):**
+
+| Split (`N`) | Model | Both (`1,1`) | Fault-only (`1,0`) | Healthy-only (`0,1`) | Neither (`0,0`) | $D_{\mathrm{net}}$ (pp) |
+| :--- | :--- | :-: | :-: | :-: | :-: | :-: |
+| `+/-4 sd` (`66`) | **CA-NeuralBTSP** | 16 | **25** | **0** | 25 | **+37.88** |
+| `+/-4 sd` (`66`) | **B-Delta + PerCh** | 32 | **25** | 2 | 7 | **+34.85** |
+| `+/-4 sd` (`66`) | **H_sig-Clip** | 18 | **25** | **0** | 23 | **+37.88** |
+| `+/-4 sd` (`66`) | CA Single-Pop. | 57 | 2 | 1 | 6 | +1.52 |
+| `+/-4 sd` (`66`) | Bounded Delta-Rule | 54 | 6 | 0 | 6 | +9.09 |
+| `+/-4 sd` (`66`) | Online LOO NLMS | 51 | 6 | 3 | 6 | +4.55 |
+| `R_4x` (`33`) | CA / PerCh / `H_sig-Clip` | 8 / 16 / 9 | 12 / 13 / 13 | 0 / 1 / 0 | 13 / 3 / 11 | +36.36 / +36.36 / +39.39 |
+| `R_4x` (`33`) | Single-Pop. / B-Delta / NLMS | 29 / 27 / 27 | 1 / 3 / 3 | 0 / 0 / 0 | 3 / 3 / 3 | +3.03 / +9.09 / +9.09 |
+| `R_4x_neg` (`33`) | CA / PerCh / `H_sig-Clip` | 8 / 16 / 9 | 13 / 12 / 12 | 0 / 1 / 0 | 12 / 4 / 12 | +39.39 / +33.33 / +36.36 |
+| `R_4x_neg` (`33`) | Single-Pop. / B-Delta / NLMS | 28 / 27 / 24 | 1 / 3 / 3 | 1 / 0 / 3 | 3 / 3 / 3 | 0.00 / +9.09 / 0.00 |
+| `R_3x` (`33`) | CA / PerCh / `H_sig-Clip` | 8 / 14 / 9 | 12 / 9 / 13 | 0 / 3 / 0 | 13 / 7 / 11 | +36.36 / +18.18 / +39.39 |
+| `R_3x` (`33`) | Single-Pop. / B-Delta / NLMS | 29 / 27 / 27 | 1 / 3 / 3 | 0 / 0 / 0 | 3 / 3 / 3 | +3.03 / +9.09 / +9.09 |
+
+**Track S Paired Windows (`S_mod`, `S_std`, `S_adv_C`; `N = 10` seeds each, identical binary counts across all three specs):**
+
+| Model | Both (`1,1`) | Fault-only (`1,0`) | Healthy-only (`0,1`) | Neither (`0,0`) | $D_{\mathrm{net}}$ (pp) |
+| :--- | :-: | :-: | :-: | :-: | :-: |
+| **CA-NeuralBTSP** | 5 | 5 | 0 | 0 | +50.0 |
+| **B-Delta + PerCh** | 4 | 6 | 0 | 0 | +60.0 |
+| **H_sig-Clip** | 4 | 6 | 0 | 0 | +60.0 |
+| CA Single-Pop. | 10 | 0 | 0 | 0 | 0.0 |
+| Bounded Delta-Rule | 10 | 0 | 0 | 0 | 0.0 |
+| Online LOO NLMS | 10 | 0 | 0 | 0 | 0.0 |
+
+### 13.4 Explicit Testing Families, Raw & Holm-Adjusted $p$-Values, Win/Tie/Loss, & 95% Bootstrap CIs
+
+All $p$-values use exact two-sided tie-preserving paired Wilcoxon signed-rank tests (exact $2^{n_{\mathrm{nz}}}$ mid-rank permutation evaluated on exact integer multiples of $1/6$ on Track R to avoid IEEE 754 float64 ULP tie-breaking, as in Section 12.5), Holm--Bonferroni adjusted within each declared family. Bootstrap 95% CIs use `10,000` resamples (episode-level `ep-boot` and 5-dataset cluster-level `ds-cl` on Track R; seed-level on Track S).
+
+| Family (`m`, Metric, $n$) | Comparison | Mean Diff | W / T / L | Paired Range | 95% Ep./Seed Boot CI | 95% Dataset-Clustered CI | $p_{\mathrm{raw}}$ | $p_{\mathrm{Holm}}$ |
+| :--- | :--- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| **R-Comp** ($m=2$, $D_{\mathrm{net}}$, $n=11$) | `CA-NeuralBTSP` vs. `CA Single-Pop.` | +36.36 pp | 6 / 5 / 0 | [0.0, +100.0] | [+15.15, +57.58] | [+6.67, +51.52] | 0.03125 | 0.06250 |
+| **R-Comp** ($m=2$, $D_{\mathrm{net}}$, $n=11$) | `B-Delta + PerCh` vs. `Bounded Delta-Rule` | +25.76 pp | 6 / 4 / 1 | [-16.67, +66.67] | [+9.09, +42.42] | [-6.67, +36.67] | 0.03125 | 0.06250 |
+| **R-CA** ($m=3$, $D_{\mathrm{net}}$, $n=11$) | `CA-NeuralBTSP` vs. `CA Single-Pop.` | +36.36 pp | 6 / 5 / 0 | [0.0, +100.0] | [+15.15, +57.58] | [+6.67, +51.52] | 0.03125 | 0.09375 |
+| **R-CA** ($m=3$, $D_{\mathrm{net}}$, $n=11$) | `CA-NeuralBTSP` vs. `Bounded Delta-Rule` | +28.79 pp | 5 / 6 / 0 | [0.0, +100.0] | [+7.58, +51.52] | [+3.33, +37.25] | 0.06250 | 0.12500 |
+| **R-CA** ($m=3$, $D_{\mathrm{net}}$, $n=11$) | `CA-NeuralBTSP` vs. `Online LOO NLMS` | +33.33 pp | 5 / 6 / 0 | [0.0, +100.0] | [+12.12, +57.58] | [+13.33, +45.45] | 0.06250 | 0.12500 |
+| **R-PerCh** ($m=3$, $D_{\mathrm{net}}$, $n=11$) | `B-Delta + PerCh` vs. `CA Single-Pop.` | +33.33 pp | 8 / 2 / 1 | [-16.67, +66.67] | [+15.15, +50.00] | [-3.33, +45.10] | 0.01172 | **0.03516** |
+| **R-PerCh** ($m=3$, $D_{\mathrm{net}}$, $n=11$) | `B-Delta + PerCh` vs. `Bounded Delta-Rule` | +25.76 pp | 6 / 4 / 1 | [-16.67, +66.67] | [+9.09, +42.42] | [-6.67, +36.67] | 0.03125 | 0.06250 |
+| **R-PerCh** ($m=3$, $D_{\mathrm{net}}$, $n=11$) | `B-Delta + PerCh` vs. `Online LOO NLMS` | +30.30 pp | 7 / 2 / 2 | [-33.33, +100.0] | [+7.58, +53.03] | [+3.33, +40.48] | 0.03906 | 0.06250 |
+| **S-CA** ($m=3$, `S_mod` `D/H50`, $n=10$) | `CA-NeuralBTSP` (2.22) vs. `CA Single-Pop.` (0.98) | +1.24x | 10 / 0 / 0 | [+0.43, +2.56] | [+0.88, +1.65] | -- | 0.00195 | **0.00586** |
+| **S-CA** ($m=3$, `S_mod` `D/H50`, $n=10$) | `CA-NeuralBTSP` (2.22) vs. `Bounded Delta-Rule` (0.96) | +1.26x | 10 / 0 / 0 | [+0.44, +2.55] | [+0.92, +1.66] | -- | 0.00195 | **0.00586** |
+| **S-CA** ($m=3$, `S_mod` `D/H50`, $n=10$) | `CA-NeuralBTSP` (2.22) vs. `Online LOO NLMS` (1.23) | +0.99x | 10 / 0 / 0 | [+0.40, +1.66] | [+0.74, +1.26] | -- | 0.00195 | **0.00586** |
+| **S-PerCh** ($m=3$, `S_mod` `D/H50`, $n=10$) | `B-Delta + PerCh` (2.00) vs. `CA Single-Pop.` (0.98) | +1.02x | 10 / 0 / 0 | [+0.26, +2.13] | [+0.67, +1.40] | -- | 0.00195 | **0.00586** |
+| **S-PerCh** ($m=3$, `S_mod` `D/H50`, $n=10$) | `B-Delta + PerCh` (2.00) vs. `Bounded Delta-Rule` (0.96) | +1.04x | 10 / 0 / 0 | [+0.43, +2.13] | [+0.71, +1.41] | -- | 0.00195 | **0.00586** |
+| **S-PerCh** ($m=3$, `S_mod` `D/H50`, $n=10$) | `B-Delta + PerCh` (2.00) vs. `Online LOO NLMS` (1.23) | +0.77x | 10 / 0 / 0 | [+0.24, +1.62] | [+0.50, +1.08] | -- | 0.00195 | **0.00586** |
+
+- *Companion competition parity & per-dataset $D_{\mathrm{net}}$ (`+/-4.0 sd`, Track R):* `CA-NeuralBTSP` vs. `H_sig-Clip` (`0.00 pp`, `0/11/0` W/T/L, `p_raw = 1.000`); `CA-NeuralBTSP` vs. `B-Delta + PerCh` (`+3.03 pp`, `4/5/2`, `p_raw = 0.8125`). Per-dataset mean $D_{\mathrm{net}}$ (`CA` vs. `Single-Pop. / B-Delta / NLMS`): `SMD` `66.7` vs. `8.3 / 25.0 / 25.0`, `HAI` `33.3` vs. `0.0 / 0.0 / 0.0`, `GECCO` `16.7` vs. `-16.7 / 0.0 / -50.0`, `Daphnet` and `OPPORTUNITY` `0.0` vs. `0.0`.
+- *Protocol invariants verified directly in `scripts/eval_transition_fault_visibility.py`:* `select_track_r_channel` chooses the $\mathcal{X}_{\mathrm{tr}}$-only median-variance active continuous channel (`sd_tr > 1e-3`, `> 2` unique values; `0/11` fallback triggers). Perturbations add `mult * sd_tr[k*]` to raw unstandardized observations *before* standardization and $\operatorname{asinh}$ compression, using identical injected arrays, frozen checkpoints/filters/$\tau_{99.5}$ cutoffs, and independent rollouts from identical zero fast-weight initial states (`0.0` pre-onset prefix diff).
 
 - *Track R paired Wilcoxon (`n = 11`, two-sided) & honest caveats:*
   - Net excess detection `J = DurER - H50Ep%`: `CA-NeuralBTSP` beats `CA Single-Pop.` across every spec (`R_3x`: `+33.3 pp`, `R_4x`: `+33.3 pp`, `R_4x_neg`: `+39.4 pp`, sign-avg: `+36.4 pp`; all `p_raw = 0.0312`), with `p_raw = 0.0625--0.125` vs. `B-Delta Control` and `Online LOO NLMS`; `B-Delta + PerCh` beats `B-Delta Control` on `R_4x` (`+27.3 pp`, `p_raw = 0.0469`) and sign-avg (`+25.8 pp`, `p_raw = 0.0312`).
