@@ -87,7 +87,7 @@ Here $w_0$ skips the first steps of each episode, $\mathrm{sg}$ stops gradients,
 \end{equation}
 with $\delta = \max\bigl(0.02,\, 0.05(\operatorname{median}_i \lambda_i + 10^{-4})\bigr)$ and gain $f(\lambda) = \sqrt{\lambda}/(\lambda + \delta)$. The score $s_t = \|(\mathbf{d}_t^{\mathrm{eff}} - \boldsymbol{\mu}_d)\mathbf{W}_d\|_2$ is compared against $\tau_{99.5}$ (Algorithm~\ref{alg:neural_btsp}).
 
-Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) amplifies low-variance directions, whereas the resolvent gain peaks at $\lambda = \delta$ and falls smoothly to zero along tiny eigenvalues. This strongly damps constant sensors, present in 76 of 118 Main-118 streams (Section~\ref{subsec:exp_datasets}) and 76\% of MSL channels. An optional floor $F \in [0, 1]$ lifts gain below $\delta$ to $\max(f(\lambda_i), 0.5 F / \sqrt{\delta})$; primary runs keep $F = 0$ (selected on mTSBench).
+Regularized whitening ($1/\sqrt{\lambda_i + \delta}$) amplifies low-variance directions, whereas the resolvent gain peaks at $\lambda = \delta$ and decays smoothly to zero for small eigenvalues. This strongly damps constant sensors, present in 76 of 118 Main-118 streams (Section~\ref{subsec:exp_datasets}) and 76\% of MSL channels. An optional floor $F \in [0, 1]$ lifts gain below $\delta$ to $\max(f(\lambda_i), 0.5 F / \sqrt{\delta})$; primary runs keep $F = 0$ (selected on mTSBench).
 
 \begin{algorithm}[t]
 \caption{Fitting, Calibration, and Causal Inference}
