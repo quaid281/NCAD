@@ -5,7 +5,7 @@ description: >
   unanchored claims, or manuscript prose violations—even if the user simply asks to "clean up AI writing," "make this
   sound more human," "check for AI tells," or "run the anti-AI audit." Supports detect-only, rewrite, in-place file
   edit, and structure-audit modes. Do not use for general structural readability rewrites (use edit-for-readability) or
-  standalone 0–100 AI-likelihood scoring (use detect-ai).
+  readability grade-level scoring (use readability).
 version: 3.43.0
 license: MIT
 compatibility: Any AI coding assistant supporting the agentskills.io SKILL.md format.

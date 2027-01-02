@@ -53,9 +53,16 @@ Reviewers at IEEE TNNLS immediately reject multi-gate rule engines tuned iterati
   - Every surviving post-hoc stage must independently prove statistically significant value in a drop-one development ablation; null dampers (`p^BH >= 0.05`) and defensive ratio blends must be pruned or absorbed structurally into the neural architecture.
 
 ### Pre-Merge Audit Checklist
-1. How many hand-tuned scalar thresholds exist in this module (target $\le 4$)? Can any be eliminated via exact quantiles or continuous weighting?
-2. Does the post-freeze scoring pipeline contain **$\le 3$ distinct post-hoc mechanisms**, each independently justified by a drop-one ablation?
-3. Were **zero** constants modified after seeing primary or holdout stream outcomes?
-4. If the module operates across domain/regime boundaries, are there $\ge 2$ unseen datasets verifying that regime?
-5. Is there an input-matched classical baseline running on the same extracted representation?
-6. Does the module name literally describe the mathematics implemented in code?
+- [ ] Module contains `<= 4` hand-tuned scalar thresholds (remaining constants replaced by exact quantiles or continuous weighting).
+- [ ] Post-freeze scoring pipeline chains `<= 3` distinct post-hoc mechanisms, each independently justified by a drop-one development ablation.
+- [ ] Zero constants were tuned after inspecting primary or holdout evaluation outcomes (`[INV-FROZEN-DEV-ONLY]`).
+- [ ] Cross-domain/regime claims are verified on `>= 2` unseen independent datasets (never extrapolate from a single $G=1$ dataset).
+- [ ] An input-matched classical control runs on the exact same extracted representation.
+- [ ] Module and operator names literally match the mathematics implemented in code (`[INV-HONEST-NAMING]`).
+
+## Gotchas
+
+- **Do not patch evaluation failures with downstream gates:** Adding a rule or cutoff after inspecting failures on `archive118`, `GECCO`, or `Exathlon` turns the benchmark into a training set and breaks `[INV-FROZEN-DEV-ONLY]`.
+- **Never stack back-to-back normalizations or redundant clamps:** `nn.LayerNorm` followed immediately by `F.layer_norm`, or `torch.tanh`/`torch.clamp` wrapped around an already algebraically bounded resolvent, violates `[INV-NO-REDUNDANCY]`.
+- **Do not duplicate forward passes inside `compute_objective`:** Every leaf submodule must execute at most once per forward pass; reuse detached tensors instead of re-calling `self._predict(...)`.
+- **No physics or neuroscience branding for classical statistics:** Never call PCA subspace projections, EMA trackers, or ring buffers *Laminar*, *Turbulence*, or *BTSP* unless that actual operator governs the layer.

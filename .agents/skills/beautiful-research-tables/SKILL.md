@@ -17,12 +17,12 @@ This skill implements a complete workflow for creating, refactoring, and auditin
 
 ## 1. The 4-Stage Iterative Table Workflow
 
-Never treat a raw `\begin{tabular}{|c|c|c|}` or a `\resizebox{\textwidth}{!}{...}` wrapper as acceptable for publication. Every manuscript table follows four stages:
+Progress checklist (never leave `\begin{tabular}{|c|c|c|}` or `\resizebox` in a manuscript):
 
-1. **Stage 1 — Audit & Structural Design**: Run [`scripts/audit_latex_tables.py`](./scripts/audit_latex_tables.py) on the target `.tex` file to identify anti-patterns (`\resizebox`, vertical pipes `|`, `\hline`, repeated body units, unaligned numeric columns). Decide whether the table belongs in a single column (`table`, width `3.5 in` / `\columnwidth`) or double column (`table*`, width `7.16 in` / `\textwidth`).
-2. **Stage 2 — Typeset with `booktabs` + `siunitx` (or `tabularray`)**: Use `\toprule`, `\midrule`, `\cmidrule(lr){a-b}`, and `\bottomrule` for horizontal structure; `S[table-format=...]` for decimal alignment; hoisted units in headers; and `\addlinespace` to separate logical row cohorts.
-3. **Stage 3 — Fit & Compile in the Target Manuscript**: Replace `\resizebox` with native typographic sizing (`\footnotesize` or `\scriptsize`, calibrated `\tabcolsep`, or `tabular*` with `@{\extracolsep{\fill}}`). Compile the manuscript PDF and inspect the `.log` file for `Overfull \hbox` warnings.
-4. **Stage 4 — Verify Data Integrity, Visual Balance & Page Budget**: Re-run [`scripts/audit_latex_tables.py`](./scripts/audit_latex_tables.py) to confirm zero P0/P1 violations, verify that all numerical values, `\label{...}`, and `\cite{...}` keys remain 100% intact, and verify the manuscript page count via `pypdf`.
+- [ ] **Stage 1 — Audit:** Run [`scripts/audit_latex_tables.py`](./scripts/audit_latex_tables.py) on the target `.tex` file to catch `\resizebox`, vertical pipes `|`, `\hline`, repeated body units, and unaligned numeric columns; pick single-column (`table`) vs. double-column (`table*`).
+- [ ] **Stage 2 — Typeset:** Format with `booktabs` (`\toprule`, `\midrule`, `\cmidrule(lr){a-b}`, `\bottomrule`), `siunitx` `S` columns, hoisted header units, and `\addlinespace` row grouping.
+- [ ] **Stage 3 — Fit & Compile:** Fit cleanly using `\footnotesize`/`\scriptsize`, tuned `\tabcolsep`, or `tabular*` with `@{\extracolsep{\fill}}`; compile and verify zero `Overfull \hbox` warnings.
+- [ ] **Stage 4 — Validate Loop:** Re-run [`scripts/audit_latex_tables.py`](./scripts/audit_latex_tables.py) until 0 P0/P1 issues remain, confirm every number/`\label`/`\cite` is byte-for-byte unchanged, and confirm page budget compliance.
 
 ---
 
@@ -96,7 +96,7 @@ Never treat a raw `\begin{tabular}{|c|c|c|}` or a `\resizebox{\textwidth}{!}{...
 - **Stand-Alone Table Notes Below `\bottomrule`**: Every abbreviation, statistical test notation ($p$-value method, bootstrap resample count, confidence interval type), cohort size ($N$), and boldface convention ("Best results in **bold**; second-best \underline{underlined}") must be explained in a note block flush-left beneath `\bottomrule` using `threeparttable` or `\parbox{\columnwidth}{\footnotesize ...}`.
 
 ### Principle 8: `IEEEtran` Page-Budget & Zero-Corruption Guardrails
-- **Compact `booktabs` Spacing for Tight Page Budgets**: When a manuscript operates under a strict page ceiling (such as 13 pages in IEEE TIFS), preserve `booktabs` proportions while tightening vertical padding locally inside the `table` environment instead of crushing `\arraystretch` below `0.90`:
+- **Compact `booktabs` Spacing for Tight Page Budgets**: When a manuscript operates under a strict page ceiling (such as 13 pages in IEEE TNNLS), preserve `booktabs` proportions while tightening vertical padding locally inside the `table` environment instead of crushing `\arraystretch` below `0.90`:
   ```latex
   \setlength{\aboverulesep}{0.4ex}
   \setlength{\belowrulesep}{0.5ex}
@@ -106,76 +106,19 @@ Never treat a raw `\begin{tabular}{|c|c|c|}` or a `\resizebox{\textwidth}{!}{...
 
 ---
 
-## 3. Canonical Before & After Transformation
-
-### Before (Common Anti-Patterns)
-```latex
-\begin{table*}[!t]
-    \centering
-    \renewcommand{\arraystretch}{0.85}
-    \caption{Cross-Model Benchmark Summary}
-    \label{tab:bad_example}
-    \resizebox{0.98\textwidth}{!}{
-    \begin{tabular}{|l|c|c|c|c|}
-        \hline
-        \textbf{Scenario} & \textbf{Models} & \textbf{LIH Coverage} & \textbf{Total Coverage} & \textbf{LLM latency, mean / med (ms)} \\
-        \hline\hline
-        GPU Attacker & 11 & 90.9\% & 98.4\% & 1,739 / 339 ms \\
-        Web Exploitation & 5 & 90.7\% & 98.3\% & 1,177 / 291 ms \\
-        DB Exploitation & 4 & 86.2\% & 96.7\% & 1,134 / 550 ms \\
-        \hline
-    \end{tabular}
-    }
-\end{table*}
-```
-
-### After (`booktabs` + `siunitx` + Hierarchical Spanners, Zero `\resizebox`)
-```latex
-\begin{table}[!t]
-    \centering
-    \footnotesize
-    \setlength{\tabcolsep}{4.5pt}
-    \caption{Cross-Model Benchmark Summary by Attack Scenario}
-    \label{tab:good_example}
-    \begin{tabular*}{\columnwidth}{
-        @{\extracolsep{\fill}}
-        l
-        S[table-format=2.0]
-        S[table-format=2.1]
-        S[table-format=2.1]
-        S[table-format=4.0]
-        S[table-format=3.0]
-        @{}
-    }
-        \toprule
-        & & \multicolumn{2}{c}{\textbf{Coverage (\%)}} & \multicolumn{2}{c}{\textbf{LIH Latency (ms)}} \\
-        \cmidrule(lr){3-4} \cmidrule(lr){5-6}
-        \textbf{Scenario} & {\textbf{Models}} & {\textbf{LIH}} & {\textbf{Total}} & {\textbf{Mean}} & {\textbf{Median}} \\
-        \midrule
-        GPU Attacker     & 11 & \bfseries 90.9 & \bfseries 98.4 & 1739 & 339 \\
-        Web Exploitation &  5 & 90.7           & 98.3           & 1177 & \bfseries 291 \\
-        DB Exploitation  &  4 & 86.2           & 96.7           & \bfseries 1134 & 550 \\
-        \bottomrule
-    \end{tabular*}
-    \vspace{2pt}
-    \parbox{\columnwidth}{\scriptsize\emph{Note:} Coverage values report unweighted scenario means across $N=20$ evaluated model-scenario runs. Best performance per column is shown in \textbf{bold}.}
-\end{table}
-```
-
----
-
-## 4. Executable Helpers, Templates & References
+## 3. Executable Helpers, Templates & References
 
 - **Automated LaTeX Table Linter**: [`scripts/audit_latex_tables.py`](./scripts/audit_latex_tables.py)
-  Scans `.tex` files or directories for `\resizebox` around tables, vertical pipes `|`, `\hline`/`\cline`, untrimmed `\cmidrule`, repeated body units (`\%`, `ms`), and caption placement:
+  Run after every table edit to verify zero `\resizebox`, vertical pipes `|`, `\hline`/`\cline`, untrimmed `\cmidrule`, or repeated body units:
   ```powershell
-  python .agents/skills/beautiful-research-tables/scripts/audit_latex_tables.py Paper/
+  & "C:/Users/andre/anaconda3/envs/alpha/python.exe" .agents/skills/beautiful-research-tables/scripts/audit_latex_tables.py paper/
   ```
-- **Ready-to-Use LaTeX Templates**: [`examples/beautiful_ieee_tables.tex`](./examples/beautiful_ieee_tables.tex)
-  Contains four complete, copy-pasteable templates:
-  1. Single-column `IEEEtran` quantitative table (`tabular*` + `booktabs` + `siunitx`).
-  2. Double-column `table*` benchmark with hierarchical `\cmidrule(lr)` spanners and 95% confidence intervals.
-  3. Modern `tabularray` (`tblr`) scientific table with native `booktabs` and `siunitx` libraries.
-  4. Qualitative/architectural feature matrix (`\ding{51}` / `--`) with `\addlinespace` cohort grouping.
-- **Deep-Dive Typographic Reference**: [`references/tex_se_112343_681429_guide.md`](./references/tex_se_112343_681429_guide.md)
-  Detailed guide to TeX.SE #112343 and #681429 patterns, confidence interval formatting, `siunitx` v3 syntax, and `IEEEtran` float placement optimization.
+- **When to read [`examples/beautiful_ieee_tables.tex`](./examples/beautiful_ieee_tables.tex):** Load whenever drafting a new single-column `tabular*`, double-column `table*` with `\cmidrule(lr)` spanners and CIs, `tabularray` (`tblr`), or qualitative feature matrix (`\ding{51}` / `--`).
+- **When to read [`references/tex_se_112343_681429_guide.md`](./references/tex_se_112343_681429_guide.md):** Load when troubleshooting `siunitx` v3 alignment, complex CI formatting, or `IEEEtran` float placement issues.
+
+## Gotchas
+
+- **Protect text headers inside `siunitx` `S` columns:** Always wrap non-numeric headers or entries in braces (`{\textbf{Models}}`, `{--}`), or `siunitx` will throw a parsing error or misalign the column.
+- **Bold numbers in `S` columns without outer braces:** Configure `\robustify\bfseries` and `\sisetup{detect-all, mode=text}`, then write `\bfseries 98.4` (NOT `{\bfseries 98.4}`) so decimal alignment stays intact.
+- **Respect the manuscript table cap (`[INV-MAX-6-TABLES]`):** Never add a 7th `\begin{table}`/`\begin{table*}`; fold secondary breakdowns into an existing multi-panel table or 1–2 sentences of prose.
+- **Never hide side-benchmarks in `\tiny` footnotes:** Table notes exist strictly to define abbreviations, sample sizes ($N$), and bold/significance conventions in 1–3 short lines.

@@ -4,19 +4,13 @@ description: >
   Use this skill whenever creating, editing, or refactoring Python modules in src/, scripts/, or tests/. Enforces
   <= 800 LOC per file ([INV-800LOC]), <= 20 files per directory, root-cause elegance, autograd/CUDA memory hygiene, and
   100% passing pytest verification. Do not use for manuscript LaTeX prose or figure styling.
-runtime_sop:
-  - "[INV-800LOC] Enforce <= 800 LOC per file (Facade pattern) and <= 20 files per directory across src/ and tests/ with atomic state writes."
-  - "[INV-ELEGANCE] All solutions must be elegant: resolve defects at the root cause; zero band-aids/shims; favor minimal moving parts and vectorized idioms."
-  - "Detach autograd graphs outside backward passes (.detach()), snapshot checkpoints to host CPU (.detach().cpu().clone()), and guard PyTorch hooks/executors with try/finally."
-  - "Ban df.iterrows() and silent except Exception: pass; require 100% passing pytest verification with real mathematical assertions."
 ---
 
 # Code & Test Hygiene, Modularization & Anti-Bloat Guard Skill
 
 This skill governs structural codebase modularity, runtime memory/resource hygiene, CUDA allocator & asyncio backpressure stability, Pandas Copy-on-Write block management, PyTorch hook/logging handler lifecycle, GPU/vectorized kernel latency, and test-suite integrity across `src/`, `scripts/`, and `tests/`.
 
-> **Progressive Disclosure Reference**:
-> - [`references/memory_cuda_and_kernel_hygiene.md`](file:///C:/Users/andre/OneDrive/Desktop/NCAD_CS/.agents/skills/code-hygiene-and-modularization/references/memory_cuda_and_kernel_hygiene.md): Deep Memory, CUDA Anti-Fragmentation, Asyncio Backpressure & Vectorized Kernels (SOP 5 & SOP 6).
+> **When to read [`references/memory_cuda_and_kernel_hygiene.md`](./references/memory_cuda_and_kernel_hygiene.md):** Load whenever implementing or debugging PyTorch training/evaluation loops, CUDA memory bucketing, Pandas DataFrame caches, PyTorch `Dataset` wrappers, forward hooks, or `asyncio` background workers (SOP 5 & SOP 6).
 
 ---
 
@@ -41,7 +35,7 @@ No folder in `src/` or `tests/` may contain more than **20 files** (unlimited su
 3. **Real Mathematical Assertions & Singleton Isolation**: Ban `assert True`; verify Crouzeix contractivity bounds, Stiefel orthogonality ($\|\mathbf{W}^\top\mathbf{W} - \mathbf{I}\|_F < \epsilon$), positive-definite stress cones ($\lambda_{\min}(\boldsymbol{\Sigma}) \ge \gamma$), Littlewood-Paley partition of unity, and degree-1 scale homogeneity ($D(c \cdot e) = c \cdot D(e)$). Reset any patched module-level singletons via `autouse=True` fixtures.
 
 ### SOP 5: Memory Leak Prevention, CUDA Anti-Fragmentation & Asyncio Backpressure
-*(Full implementation guide: [`references/memory_cuda_and_kernel_hygiene.md`](file:///C:/Users/andre/OneDrive/Desktop/NCAD_CS/.agents/skills/code-hygiene-and-modularization/references/memory_cuda_and_kernel_hygiene.md))*
+*(Read [`references/memory_cuda_and_kernel_hygiene.md`](./references/memory_cuda_and_kernel_hygiene.md) when touching PyTorch loops, CUDA memory, Pandas caches, or asyncio workers.)*
 1. **Autograd & Checkpoints**: Detach stored tensors (`z_tgt.detach()`); wrap evaluation and SPOT calibration in `torch.inference_mode()`; snapshot best `state_dict` to host CPU via `{k: v.detach().cpu().clone() ...}`.
 2. **CUDA Bucketing**: Pad dynamic batch evaluations to power-of-two sizes ($2^{\lceil \log_2 B \rceil}$); never call `torch.cuda.empty_cache()` inside per-stream benchmark loops.
 3. **Asyncio & Workers**: Store fire-and-forget tasks in a strong-reference set (`self._bg_tasks.add(t); t.add_done_callback(self._bg_tasks.discard)`); bound `asyncio.Queue(maxsize=...)`.
@@ -58,9 +52,15 @@ No folder in `src/` or `tests/` may contain more than **20 files** (unlimited su
 
 ---
 
-## 2. Audit & Verification CLI Reference
-Execute from `workdir="C:/Users/andre/OneDrive/Desktop/NCAD_CS"`:
+## 2. Verification Loop & Gotchas
+
+Run tests after every Python edit and fix all failures before finishing:
 ```powershell
-& "C:\Users\andre\anaconda3\envs\alpha\python.exe" -m pytest tests/ -q
-& "C:\Users\andre\anaconda3\envs\alpha\python.exe" scripts/build_and_verify_manuscript.py
+& "C:/Users/andre/anaconda3/envs/alpha/python.exe" -m pytest tests/ -q
 ```
+
+### Gotchas
+- **Use `alpha` Python, never system `python`:** System Python 3.13 has no `torch` installed; always run scripts and `pytest` with `C:/Users/andre/anaconda3/envs/alpha/python.exe`.
+- **Never call `df.iterrows()`:** Triggers Cython `ObjectEngine` segfaults under Pandas 2.x/3.x; use `df.to_dict(orient="records")` or vectorized NumPy/tensor ops.
+- **Never call `torch.cuda.empty_cache()` inside per-stream loops:** Calling it repeatedly stalls streams and worsens allocator fragmentation; pad batch sizes to powers of two instead.
+- **Always remove PyTorch hooks in `try ... finally`:** Leaked forward hooks retain entire autograd graphs across benchmark streams and silently cause OOM crashes.

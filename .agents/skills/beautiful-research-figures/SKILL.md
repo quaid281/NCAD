@@ -12,18 +12,18 @@ description: >-
 
 # Beautiful Research Figures (`beautiful-research-figures`)
 
-This skill implements a complete, end-to-end workflow for creating publication-ready, **100% true-vector** figures tailored for two-column academic manuscripts (such as IEEE Transactions and `docs/our_paper/main.tex`), synthesizing **Dr. Andrey Churkin's 8 Principles of Beautiful Figures** with automated **Inkscape MCP (`inkmcp`)** vector manipulation and verification.
+This skill implements an end-to-end workflow for creating publication-ready, **100% true-vector** figures tailored for two-column academic manuscripts (such as IEEE Transactions `.tex` papers), synthesizing **Dr. Andrey Churkin's 8 Principles of Beautiful Figures** with automated **Inkscape MCP (`inkmcp`)** vector manipulation and verification.
 
 ---
 
 ## 1. The 4-Stage Iterative Workflow
 
-Never treat `plt.savefig()` as the final step. Every research figure follows four stages:
+Progress checklist (never treat `plt.savefig()` as the final step):
 
-1. **Stage 1 — Code in Python (`matplotlib`)**: Parameterize canvas size, font scaling, median-centered zoom-out ranges, subtle dual-hierarchy grids, explicit `zorder`, external-only legends, and grayscale-safe color schemes using [`scripts/ieee_vector_style.py`](./scripts/ieee_vector_style.py).
-2. **Stage 2 — Refine in Vector Graphics Software (`inkmcp` / Inkscape)**: Load the exported `.svg` in the `inkmcp` MCP server (`set_active_svg`), inspect/adjust vector groups, add callouts or mathematical annotations without data overlap, and export clean PDF/SVG via `inkscape_cli_export`.
-3. **Stage 3 — Test in the Target Manuscript (`main.tex`)**: Place the `.pdf` figure into the actual two-column LaTeX template (`0.9\columnwidth` or `\textwidth`) and inspect rendered font sizes, line weights, and layout balance at 100% page zoom.
-4. **Stage 4 — Iterate**: Verify vector purity using [`scripts/verify_vector_figure.py`](./scripts/verify_vector_figure.py) (or the `inspect_vector_figure` MCP tool) and refine margins, legend placement, or `zoom_out` until zero visual defects remain.
+- [ ] **Stage 1 — Code in Python (`matplotlib`):** Parameterize canvas size, font scaling, median-centered zoom-out ranges, subtle dual-hierarchy grids, explicit `zorder`, external-only legends, and grayscale-safe palettes via [`scripts/ieee_vector_style.py`](./scripts/ieee_vector_style.py).
+- [ ] **Stage 2 — Refine in Vector Software (`inkmcp` / Inkscape):** Load the exported `.svg` in `inkmcp` (`set_active_svg`), inspect/adjust vector groups, add non-overlapping annotations, and export clean PDF/SVG via `inkscape_cli_export`.
+- [ ] **Stage 3 — Test in Target Manuscript (`.tex`):** Place the `.pdf` into the two-column LaTeX template (`\columnwidth` or `\textwidth`), compile, and inspect rendered font sizes, line weights, and layout balance at 100% zoom.
+- [ ] **Stage 4 — Validate Loop:** Run [`scripts/verify_vector_figure.py`](./scripts/verify_vector_figure.py) (or `inspect_vector_figure`); fix any raster leaks, tight-side violations (`> 2%`), or undersized fonts (`< 7–8 pt`), and re-verify until clean.
 
 ---
 
@@ -127,13 +127,20 @@ Never treat `plt.savefig()` as the final step. Every research figure follows fou
 - **Vector Purity, Side-Margin & IEEE Font Validator**: [`scripts/verify_vector_figure.py`](./scripts/verify_vector_figure.py)
   Run via CLI to verify that any `.svg` or `.pdf` figure contains true vector paths/text, zero unintended raster `<image>` leaks, **zero excess left/right whitespace (`<= 2.0%` per side)**, and IEEE-compliant scaled font sizes:
   ```powershell
-  & "C:\Users\andre\anaconda3\envs\pinknoise\python.exe" .agents/skills/beautiful-research-figures/scripts/verify_vector_figure.py path/to/figure.pdf --target-width-in 7.16 --require-tight-sides
+  & "C:/Users/andre/anaconda3/envs/alpha/python.exe" .agents/skills/beautiful-research-figures/scripts/verify_vector_figure.py path/to/figure.pdf --target-width-in 7.16 --require-tight-sides
   ```
-- **Complete 2D & 3D Reference Implementations**:
-  - [`examples/beautiful_2d_scatter_regression.py`](./examples/beautiful_2d_scatter_regression.py)
-  - [`examples/beautiful_3d_surface.py`](./examples/beautiful_3d_surface.py)
-- **Deep-Dive Reference & Inkscape MCP Guide**:
-  - [`references/churkin_principles_and_inkscape_workflow.md`](./references/churkin_principles_and_inkscape_workflow.md)
+
+### Reference & Example Loading Guide (Progressive Disclosure)
+- Read [`references/churkin_principles_and_inkscape_workflow.md`](./references/churkin_principles_and_inkscape_workflow.md) when designing complex multi-panel layouts, custom colormaps, or Inkscape DOM post-processing steps.
+- Read [`examples/beautiful_2d_scatter_regression.py`](./examples/beautiful_2d_scatter_regression.py) when creating 2D scatter/regression/Pareto plots.
+- Read [`examples/beautiful_3d_surface.py`](./examples/beautiful_3d_surface.py) when creating 3D surface plots requiring max-facet coloring and transparent panes.
+
+## Gotchas
+
+- **Matplotlib 3.8+ rasterizes colorbars by default:** Always call `cbar.solids.set_rasterized(False)` (done automatically by `save_true_vector_figure()`), or `verify_vector_figure.py` will fail on embedded raster images.
+- **White background patch traps Inkscape cropping:** Matplotlib writes a full-canvas white `<rect>`, causing Inkscape `--export-area-drawing` to keep empty side gutters. Use `trim_pdf_horizontal_margins()` so left/right whitespace stays `<= 2.0%`.
+- **Never call `plt.tight_layout()` on square-aspect or 3D figures:** It breaks `set_aspect('equal')` and fails on 3D projections; use `bbox_inches="tight"` at save time and explicit `fig.subplots_adjust(...)` instead.
+- **Never place legends inside axes:** Always place legends outside (`bbox_to_anchor=(0.5, 1.10)`, `frameon=False`) and suppress duplicate entries with `"_nolegend_"`.
 
 ---
 
